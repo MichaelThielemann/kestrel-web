@@ -34,10 +34,19 @@ async function readStates(): Promise<Map<string, SecondFactorState>> {
 }
 
 async function readEnrolled(): Promise<Map<string, SecondFactorState>> {
-  return new Map((await deps.api<string[]>(deps.capabilities.route('secondFactorUsers'))).map((id): [string, SecondFactorState] => [id, 'confirmed']))
+  return new Map(
+    (await deps.api<string[]>(deps.capabilities.route('secondFactorUsers'))).map((id): [string, SecondFactorState] => [
+      id,
+      'confirmed',
+    ]),
+  )
 }
 
-interface LoadedFactors { states: Map<string, SecondFactorState> | null, exact: boolean, failure: DisplayText | null }
+interface LoadedFactors {
+  states: Map<string, SecondFactorState> | null
+  exact: boolean
+  failure: DisplayText | null
+}
 
 async function loadFactors(): Promise<LoadedFactors> {
   const hasStates = deps.capabilities.has('secondFactorStates')
@@ -59,14 +68,20 @@ async function loadFactors(): Promise<LoadedFactors> {
 async function load() {
   try {
     const listed = await deps.api<User[]>(deps.capabilities.route('listUsers'))
-    columns.value = { roles: seesUserField('roles'), active: seesUserField('active'), created: seesUserField('createdAt') }
+    columns.value = {
+      roles: seesUserField('roles'),
+      active: seesUserField('active'),
+      created: seesUserField('createdAt'),
+    }
     users.value = listed
     const loaded = await loadFactors()
     factors.value = loaded.states
     factorsExact.value = loaded.exact
     factorsFailure.value = loaded.failure
     loadError.value = null
-  } catch (e) { loadError.value = apiErrorDisplay(t, e, t('users.loadError')) }
+  } catch (e) {
+    loadError.value = apiErrorDisplay(t, e, t('users.loadError'))
+  }
 }
 const panel = ref<{ focusTitle: () => void } | null>(null)
 const { reloading, recovered, reload } = useLoadRetry(load, () => loadError.value !== null, panel)
@@ -75,11 +90,19 @@ await load()
 const newOpen = ref(false)
 const createSlot = inject(CREATE_PANEL, null)
 const createPanel: CreatePanel = {
-  get canCreate() { return deps.capabilities.has('createUser') },
-  openCreate: () => { newOpen.value = true },
+  get canCreate() {
+    return deps.capabilities.has('createUser')
+  },
+  openCreate: () => {
+    newOpen.value = true
+  },
 }
-onMounted(() => { if (createSlot) createSlot.value = createPanel })
-onUnmounted(() => { if (createSlot?.value === createPanel) createSlot.value = null })
+onMounted(() => {
+  if (createSlot) createSlot.value = createPanel
+})
+onUnmounted(() => {
+  if (createSlot?.value === createPanel) createSlot.value = null
+})
 const editUser = ref<User | null>(null)
 const deleteUser = ref<User | null>(null)
 function openLinked(id: string) {
@@ -90,17 +113,25 @@ function openLinked(id: string) {
 if (deps.capabilities.has('updateUser')) useQueryLink('account', openLinked)
 const resetFactorUser = ref<User | null>(null)
 
-function isSelf(u: User) { return identity.value?.id === u.id }
-function factorOf(u: User): SecondFactorState { return factors.value?.get(u.id) ?? 'none' }
-const factorBadge: Record<SecondFactorState, { variant: 'success' | 'warning' | 'muted', label: string }> = {
+function isSelf(u: User) {
+  return identity.value?.id === u.id
+}
+function factorOf(u: User): SecondFactorState {
+  return factors.value?.get(u.id) ?? 'none'
+}
+const factorBadge: Record<SecondFactorState, { variant: 'success' | 'warning' | 'muted'; label: string }> = {
   confirmed: { variant: 'success', label: 'users.secondFactorOn' },
   pending: { variant: 'warning', label: 'users.secondFactorPending' },
   none: { variant: 'muted', label: 'users.secondFactorOff' },
 }
 
 function rowMenu(u: User) {
-  return userRowMenu(u, { self: isSelf(u), capabilities: deps.capabilities, t, ...(factors.value === null ? {} : { secondFactor: factorOf(u) === 'confirmed' }) })
-    .filter((item) => item.value !== 'toggle' || columns.value.active)
+  return userRowMenu(u, {
+    self: isSelf(u),
+    capabilities: deps.capabilities,
+    t,
+    ...(factors.value === null ? {} : { secondFactor: factorOf(u) === 'confirmed' }),
+  }).filter((item) => item.value !== 'toggle' || columns.value.active)
 }
 
 async function toggleActive(u: User) {
@@ -108,7 +139,12 @@ async function toggleActive(u: User) {
     deps,
     userId: u.id,
     active: u.active,
-    ops: { setBusy: (on) => { busyId.value = on ? u.id : null }, busy: () => busyId.value === u.id },
+    ops: {
+      setBusy: (on) => {
+        busyId.value = on ? u.id : null
+      },
+      busy: () => busyId.value === u.id,
+    },
     refresh: load,
   })
   toastUnexpected(deps, result)
@@ -130,45 +166,70 @@ const { formatDateTime } = useAdminFormat()
     <KestrelUiPanel ref="panel" :title="t('system.tabs.users')" :flush="!loadError" fill>
       <KestrelUiAlert v-if="loadError" variant="error">
         <KestrelUiMessageLines :text="loadError" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            @click="reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
 
       <template v-else>
-      <KestrelUiAlert v-if="factorsFailure" variant="info" band><KestrelUiMessageLines :text="factorsFailure" /></KestrelUiAlert>
-      <KestrelUiTableScroll :label="t('system.tabs.users')">
-        <KestrelUiTable stack class="users__table">
-          <template #head>
-            <th scope="col">{{ t('users.colUsername') }}</th>
-            <th v-if="columns.roles" scope="col">{{ t('users.colRoles') }}</th>
-            <th v-if="columns.active" scope="col">{{ t('users.colActive') }}</th>
-            <th v-if="factors !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
-            <th v-if="columns.created" scope="col">{{ t('users.colCreated') }}</th>
-            <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
-          </template>
-          <template #body>
-            <tr v-for="u in users" :key="u.id">
-              <td><KestrelRecordName :name="visibleName(u.username)" file /></td>
-              <td v-if="columns.roles"><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
-              <td v-if="columns.active"><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
-              <td v-if="factors !== null">
-                <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>
-                <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
-              </td>
-              <td v-if="columns.created" class="ui-table__cell--meta"><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
-              <td class="ui-table__col--actions">
-                <div class="ui-table__actions">
-                  <KestrelUiActionMenu
-                    :items="rowMenu(u)"
-                    :label="t('users.rowActions', { username: visibleName(u.username) })"
-                    :disabled="busyId === u.id"
-                    @select="(action) => onSelect(u, action)"
-                  />
-                </div>
-              </td>
-            </tr>
-          </template>
-        </KestrelUiTable>
-      </KestrelUiTableScroll>
+        <KestrelUiAlert v-if="factorsFailure" variant="info" band
+          ><KestrelUiMessageLines :text="factorsFailure"
+        /></KestrelUiAlert>
+        <KestrelUiTableScroll :label="t('system.tabs.users')">
+          <KestrelUiTable stack class="users__table">
+            <template #head>
+              <th scope="col">{{ t('users.colUsername') }}</th>
+              <th v-if="columns.roles" scope="col">{{ t('users.colRoles') }}</th>
+              <th v-if="columns.active" scope="col">{{ t('users.colActive') }}</th>
+              <th v-if="factors !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
+              <th v-if="columns.created" scope="col">{{ t('users.colCreated') }}</th>
+              <th class="ui-table__col--actions" scope="col">
+                <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
+              </th>
+            </template>
+            <template #body>
+              <tr v-for="u in users" :key="u.id">
+                <td><KestrelRecordName :name="visibleName(u.username)" file /></td>
+                <td v-if="columns.roles"><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
+                <td v-if="columns.active">
+                  <KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{
+                    u.active ? t('users.active') : t('users.inactive')
+                  }}</KestrelUiBadge>
+                </td>
+                <td v-if="factors !== null">
+                  <KestrelUiBadge
+                    v-if="factorsExact || factorOf(u) === 'confirmed'"
+                    dot
+                    :variant="factorBadge[factorOf(u)].variant"
+                    >{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge
+                  >
+                  <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
+                </td>
+                <td v-if="columns.created" class="ui-table__cell--meta">
+                  <span class="users__date">{{ formatDateTime(u.createdAt) }}</span>
+                </td>
+                <td class="ui-table__col--actions">
+                  <div class="ui-table__actions">
+                    <KestrelUiActionMenu
+                      :items="rowMenu(u)"
+                      :label="t('users.rowActions', { username: visibleName(u.username) })"
+                      :disabled="busyId === u.id"
+                      @select="(action) => onSelect(u, action)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </KestrelUiTable>
+        </KestrelUiTableScroll>
       </template>
     </KestrelUiPanel>
 

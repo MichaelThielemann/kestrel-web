@@ -58,16 +58,40 @@ const nameEl = ref<HTMLElement | null>(null)
 const nameClipped = useTruncated(nameEl, () => props.label)
 const excerptEl = ref<HTMLElement | null>(null)
 const excerptClipped = useTruncated(excerptEl, () => props.excerptFull || props.excerpt || '', true)
-const tipLines = computed(() => [
-  nameClipped.value ? props.label : null,
-  props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
-  props.directError ? (props.errorMessage || t('blocks.hasProblems')) : null,
-  props.failedMessage ?? null,
-  props.uploading ? t('blocks.uploading') : null,
-  props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : props.gapName ?? (props.nestedGap ? t('blocks.gapsInside') : null),
-].filter((line): line is string => !!line))
+const tipLines = computed(() =>
+  [
+    nameClipped.value ? props.label : null,
+    props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt))
+      ? props.excerptFull || props.excerpt
+      : null,
+    props.directError ? props.errorMessage || t('blocks.hasProblems') : null,
+    props.failedMessage ?? null,
+    props.uploading ? t('blocks.uploading') : null,
+    props.directError || props.failedMessage
+      ? null
+      : props.overLimit
+        ? props.limitMessage || t('blocks.overLimit')
+        : props.nestedError
+          ? t('blocks.invalid')
+          : props.nestedFailure
+            ? t('blocks.renderFailedInside')
+            : (props.gapName ?? (props.nestedGap ? t('blocks.gapsInside') : null)),
+  ].filter((line): line is string => !!line),
+)
 
-const marked = computed(() => !!(props.directError || props.failedMessage || props.overLimit || props.nestedError || props.nestedFailure || props.uploading || props.gapName || props.nestedGap))
+const marked = computed(
+  () =>
+    !!(
+      props.directError ||
+      props.failedMessage ||
+      props.overLimit ||
+      props.nestedError ||
+      props.nestedFailure ||
+      props.uploading ||
+      props.gapName ||
+      props.nestedGap
+    ),
+)
 
 const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate', icon: 'copy' },
@@ -75,7 +99,11 @@ const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuPaste'), value: 'paste', icon: 'clipboard-paste' },
   { label: t('blocks.menuMoveUp'), value: 'up', icon: 'arrow-up', disabled: props.index === 0 },
   { label: t('blocks.menuMoveDown'), value: 'down', icon: 'arrow-down', disabled: props.index === props.total - 1 },
-  ...(props.hidden ? [{ label: t('blocks.menuShow'), value: 'show', icon: 'eye' as const }] : props.hideable ? [{ label: t('blocks.menuHide'), value: 'hide', icon: 'eye-off' as const }] : []),
+  ...(props.hidden
+    ? [{ label: t('blocks.menuShow'), value: 'show', icon: 'eye' as const }]
+    : props.hideable
+      ? [{ label: t('blocks.menuHide'), value: 'hide', icon: 'eye-off' as const }]
+      : []),
   { label: t('blocks.menuRemove'), value: 'remove', icon: 'trash', danger: true },
 ])
 
@@ -89,7 +117,13 @@ function onMenu(action: string): void {
 <template>
   <div
     class="block-tree__row"
-    :class="{ 'block-tree__row--selected': selected, 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone, 'block-tree__row--marked': marked }"
+    :class="{
+      'block-tree__row--selected': selected,
+      'block-tree__row--readonly': readonly,
+      'block-tree__row--add': !!slots.add && !readonly,
+      'block-tree__row--touch': isPhone,
+      'block-tree__row--marked': marked,
+    }"
   >
     <KestrelUiTooltip v-if="!readonly" touch>
       <div
@@ -134,8 +168,12 @@ function onMenu(action: string): void {
       >
         <KestrelUiIcon :name="icon" :size="16" class="block-tree__type-icon" />
         <span ref="nameEl" class="block-tree__node-name">{{ label }}</span>
-        <span v-if="excerpt" class="block-tree__node-excerpt"><span ref="excerptEl" class="block-tree__node-excerpt-text">{{ excerpt }}</span></span>
-        <span v-if="kept" class="block-tree__kept"><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span>
+        <span v-if="excerpt" class="block-tree__node-excerpt"
+          ><span ref="excerptEl" class="block-tree__node-excerpt-text">{{ excerpt }}</span></span
+        >
+        <span v-if="kept" class="block-tree__kept"
+          ><KestrelUiBadge variant="warning">{{ t('editor.conflictBlockKeptMarker') }}</KestrelUiBadge></span
+        >
         <span v-if="!hidden && hiddenByParent" class="block-tree__sr-only">{{ t('blocks.hiddenWithParent') }}</span>
         <span v-if="kept" class="block-tree__sr-only">{{ t(KEPT_HINTS[kept]) }}</span>
         <span v-if="hidden" class="block-tree__hidden">
@@ -190,7 +228,9 @@ function onMenu(action: string): void {
           :label="t('blocks.gapsInside')"
         />
       </KestrelUiButton>
-      <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>
+      <template #content
+        ><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template
+      >
     </KestrelUiTooltip>
     <div v-if="!readonly" class="block-tree__actions">
       <div v-if="slots.add" class="block-tree__row-add"><slot name="add" /></div>
@@ -228,7 +268,12 @@ function onMenu(action: string): void {
     &__row--add:not(.block-tree__row--readonly) {
       --_add: calc(2 * var(--k-h-target-min) + var(--k-space-4));
     }
-    &__row:not(.block-tree__row--readonly, .block-tree__row--add):is(:hover, :focus-within, .block-tree__row--touch, .block-tree__row--marked) {
+    &__row:not(.block-tree__row--readonly, .block-tree__row--add):is(
+        :hover,
+        :focus-within,
+        .block-tree__row--touch,
+        .block-tree__row--marked
+      ) {
       --_more: calc(var(--k-h-target-min) + var(--k-space-4));
     }
     @media (hover: none) {
@@ -332,7 +377,8 @@ function onMenu(action: string): void {
       }
     }
 
-    &__node-label:is(.block-tree__node-label--hidden, .block-tree__node-label--hidden-parent) :is(.block-tree__node-name, .block-tree__type-icon) {
+    &__node-label:is(.block-tree__node-label--hidden, .block-tree__node-label--hidden-parent)
+      :is(.block-tree__node-name, .block-tree__type-icon) {
       color: var(--k-text-muted);
     }
 
@@ -378,7 +424,8 @@ function onMenu(action: string): void {
       margin-inline-end: calc((16px - var(--k-space-6)) / 2);
     }
     &__kept ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__upload-icon, .block-tree__error-dot),
-    &__hidden ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__upload-icon, .block-tree__error-dot) {
+    &__hidden
+      ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__upload-icon, .block-tree__error-dot) {
       margin-inline-start: 0;
     }
     &__upload-icon {
@@ -438,7 +485,8 @@ function onMenu(action: string): void {
       @include mixins.row-hover;
     }
     @media (hover: hover) {
-      &__row:not(:hover, :focus-within, .block-tree__row--touch, :has(.block-tree__row-more [aria-expanded='true'])) .block-tree__row-more {
+      &__row:not(:hover, :focus-within, .block-tree__row--touch, :has(.block-tree__row-more [aria-expanded='true']))
+        .block-tree__row-more {
         opacity: 0;
         pointer-events: none;
       }

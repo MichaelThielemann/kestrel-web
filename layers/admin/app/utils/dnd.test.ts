@@ -12,7 +12,13 @@ function dir(name: string, children: EntryLike[]): EntryLike {
     isFile: false,
     isDirectory: true,
     name,
-    createReader: () => ({ readEntries: (ok) => { const batch = read ? [] : children; read = true; ok(batch) } }),
+    createReader: () => ({
+      readEntries: (ok) => {
+        const batch = read ? [] : children
+        read = true
+        ok(batch)
+      },
+    }),
   }
 }
 
@@ -55,7 +61,10 @@ describe('extractUploads with folder names from the file manager', () => {
   })
 
   it('lets two folders with the same cleaned name share it', async () => {
-    const { uploads, dirs } = await extractUploads(drop(dir('Fotos Sommer', [file('a.png')]), dir('Fotos-Sommer', [file('b.png')])), '')
+    const { uploads, dirs } = await extractUploads(
+      drop(dir('Fotos Sommer', [file('a.png')]), dir('Fotos-Sommer', [file('b.png')])),
+      '',
+    )
     expect(uploads.map((u) => u.folder)).toEqual(['Fotos-Sommer', 'Fotos-Sommer'])
     expect(dirs).toEqual(['Fotos-Sommer'])
   })
@@ -73,7 +82,10 @@ describe('extractUploads with folder names from the file manager', () => {
   })
 
   it('marks folders that land in one, even when one of them needed no change', async () => {
-    const { renamed } = await extractUploads(drop(dir('Urlaub Fotos', []), dir('Urlaub-Fotos', []), dir('Allein Hier', [])), '')
+    const { renamed } = await extractUploads(
+      drop(dir('Urlaub Fotos', []), dir('Urlaub-Fotos', []), dir('Allein Hier', [])),
+      '',
+    )
     expect(renamed).toEqual([
       { from: 'Urlaub Fotos', to: 'Urlaub-Fotos', merged: true },
       { from: 'Urlaub-Fotos', to: 'Urlaub-Fotos', merged: true },
@@ -82,7 +94,10 @@ describe('extractUploads with folder names from the file manager', () => {
   })
 
   it('does not merge same-named folders in different parents', async () => {
-    const { renamed } = await extractUploads(drop(dir('A', [dir('Fotos Sommer', [])]), dir('B', [dir('Fotos Sommer', [])])), '')
+    const { renamed } = await extractUploads(
+      drop(dir('A', [dir('Fotos Sommer', [])]), dir('B', [dir('Fotos Sommer', [])])),
+      '',
+    )
     expect(renamed).toEqual([{ from: 'Fotos Sommer', to: 'Fotos-Sommer' }])
   })
 

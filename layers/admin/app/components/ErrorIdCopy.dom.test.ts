@@ -32,6 +32,8 @@ describe('ErrorIdCopy', () => {
     const wrapper = await mountSuspended(ErrorIdCopy, { props: { id: 'a1b2c3d4e5f6' } })
 
     await wrapper.get('button').trigger('click')
-    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain('The error ID could not be copied.'))
+    await vi.waitFor(() =>
+      expect(useToast().items.map((toast) => toast.message)).toContain('The error ID could not be copied.'),
+    )
   })
 })

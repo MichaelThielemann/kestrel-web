@@ -12,6 +12,7 @@ export { interpolate, translate }
 
 export function useT() {
   const lang = useAdminLang()
-  const t = (key: string, params?: Record<string, unknown>) => translate(adminCatalogs[lang.value] ?? en, en, key, params)
+  const t = (key: string, params?: Record<string, unknown>) =>
+    translate(adminCatalogs[lang.value] ?? en, en, key, params)
   return { t, lang }
 }

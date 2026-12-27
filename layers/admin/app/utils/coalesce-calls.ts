@@ -35,7 +35,8 @@ export function coalesceCalls(run: () => void, opts: CoalesceCallsOptions): Coal
     const now = Date.now()
     if (timer === null) firstAt = now
     clear()
-    const left = opts.maxWaitMs === undefined ? opts.waitMs : Math.min(opts.waitMs, Math.max(0, firstAt + opts.maxWaitMs - now))
+    const left =
+      opts.maxWaitMs === undefined ? opts.waitMs : Math.min(opts.waitMs, Math.max(0, firstAt + opts.maxWaitMs - now))
     timer = setTimeout(fire, left)
   }
 

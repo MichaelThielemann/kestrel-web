@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Stat from "#kestrel-admin/components/ui/Stat.vue";
-import StatStrip from "#kestrel-admin/components/ui/StatStrip.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Stat from '#kestrel-admin/components/ui/Stat.vue'
+import StatStrip from '#kestrel-admin/components/ui/StatStrip.vue'
 
 const meta = {
-  title: "Admin/UI/Stat strip",
+  title: 'Admin/UI/Stat strip',
   component: StatStrip,
   render: () => ({
     components: { Stat, StatStrip },
@@ -16,9 +16,9 @@ const meta = {
       <Stat label="Letztes Rendering" value="vor 12 Min" hint="3 Seiten in 4 s" />
     </StatStrip>`,
   }),
-} satisfies Meta<typeof StatStrip>;
+} satisfies Meta<typeof StatStrip>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Default: Story = {};
+export const Default: Story = {}

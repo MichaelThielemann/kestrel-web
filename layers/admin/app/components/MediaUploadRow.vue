@@ -9,7 +9,15 @@ import { errorIdOf } from '#kestrel-admin/utils/api-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 
-const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; cancellable?: boolean; dismissible?: boolean; framed?: boolean; variants?: UploadVariantPhase }>()
+const props = defineProps<{
+  item: UploadItem
+  preview?: string
+  retryable?: boolean
+  cancellable?: boolean
+  dismissible?: boolean
+  framed?: boolean
+  variants?: UploadVariantPhase
+}>()
 const emit = defineEmits<{ retry: [id: string]; cancel: [id: string]; dismiss: [id: string] }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
@@ -17,7 +25,9 @@ const capabilities = useCapabilities()
 
 const name = computed(() => uploadName(props.item))
 const canRetry = computed(() => canRetryVariants(capabilities))
-const view = computed(() => uploadStateView(props.item, t, props.variants ? { phase: props.variants, canRetry: canRetry.value } : undefined))
+const view = computed(() =>
+  uploadStateView(props.item, t, props.variants ? { phase: props.variants, canRetry: canRetry.value } : undefined),
+)
 const fallbackIcon = computed(() => (props.item.file.type.startsWith('image/') ? 'image' : 'file-text'))
 const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props.item) : undefined))
 </script>
@@ -34,7 +44,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
     :framed="framed"
   >
     <template #leading>
-      <img v-if="preview && item.status !== 'skipped'" :src="preview" alt="">
+      <img v-if="preview && item.status !== 'skipped'" :src="preview" alt="" />
       <KestrelUiIcon v-else :name="fallbackIcon" :size="16" />
     </template>
     <template v-if="retryable || cancellable || dismissible || errorId" #actions>
@@ -61,7 +71,12 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
         />
         <template #content>{{ t('common.cancel') }}</template>
       </KestrelUiTooltip>
-      <KestrelUiDismissButton v-if="dismissible" variant="icon" :label="t('media.upload.dismiss', { name })" @dismiss="emit('dismiss', item.id)" />
+      <KestrelUiDismissButton
+        v-if="dismissible"
+        variant="icon"
+        :label="t('media.upload.dismiss', { name })"
+        @dismiss="emit('dismiss', item.id)"
+      />
     </template>
   </KestrelUiProgressRow>
 </template>

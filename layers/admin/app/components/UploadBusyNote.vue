@@ -7,12 +7,25 @@ const props = defineProps<{ retry: BusyRetry | null }>()
 const { t } = useT()
 
 const repeated = ref(false)
-watch(() => props.retry, (retry) => { if (retry) repeated.value = true }, { immediate: true })
+watch(
+  () => props.retry,
+  (retry) => {
+    if (retry) repeated.value = true
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <KestrelUiLiveStatus :message="repeated ? t('upload.busy.notice') : ''" />
-  <KestrelUiNoteLine v-if="retry" tone="info" :icon="retry.waiting ? 'clock' : 'upload'" as="div" aria-hidden="true" data-test="upload-busy">
+  <KestrelUiNoteLine
+    v-if="retry"
+    tone="info"
+    :icon="retry.waiting ? 'clock' : 'upload'"
+    as="div"
+    aria-hidden="true"
+    data-test="upload-busy"
+  >
     <div>{{ t(retry.waiting ? 'upload.busy.status' : 'media.upload.uploading') }}</div>
     <div>{{ busyRetryText(t, retry) }}</div>
   </KestrelUiNoteLine>

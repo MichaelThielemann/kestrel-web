@@ -44,7 +44,12 @@ function buildPreviewSnapshot(): PreviewSnapshot {
     Object.keys(ctx!.pageFieldsBindings.value.fields),
     values,
   )
-  return { document, locale: ctx!.locale.value, collection: ctx!.pageFieldsBindings.value.collection, blockNames: blockNamesOf(props.content) }
+  return {
+    document,
+    locale: ctx!.locale.value,
+    collection: ctx!.pageFieldsBindings.value.collection,
+    blockNames: blockNamesOf(props.content),
+  }
 }
 
 function publishSnapshot(): void {
@@ -61,12 +66,20 @@ function openPreviewTab() {
 
 const PREVIEW_PUBLISH_WAIT_MS = 300
 const PREVIEW_PUBLISH_MAX_WAIT_MS = 1000
-const publisher = coalesceCalls(publishSnapshot, { waitMs: PREVIEW_PUBLISH_WAIT_MS, maxWaitMs: PREVIEW_PUBLISH_MAX_WAIT_MS })
+const publisher = coalesceCalls(publishSnapshot, {
+  waitMs: PREVIEW_PUBLISH_WAIT_MS,
+  maxWaitMs: PREVIEW_PUBLISH_MAX_WAIT_MS,
+})
 function publishNow(): void {
   publisher.cancel()
   publishSnapshot()
 }
-watch(() => ctx?.valuesRevision.value, () => { if (ctx) publisher.request() })
+watch(
+  () => ctx?.valuesRevision.value,
+  () => {
+    if (ctx) publisher.request()
+  },
+)
 
 const stage = ref<HTMLElement | null>(null)
 const viewport = ref<HTMLElement | null>(null)
@@ -74,7 +87,6 @@ const { frames, shownId, busy, reload, reveal, loaded } = usePreviewFrames(ifram
 const frameElements = (): HTMLIFrameElement[] => [...(viewport.value?.querySelectorAll('iframe') ?? [])]
 const frame = usePreviewFrame(stage, 1280)
 const { width, height, fit, mode, shownWidth, scale, scalePct, canvasStyle, viewportStyle } = frame
-
 
 function reloadPreview() {
   publishNow()
@@ -84,7 +96,7 @@ function reloadPreview() {
 usePreviewImageReload((id) => ctx !== null && holdsString(buildPreviewSnapshot().document, id), reloadPreview)
 
 function onWindowMessage(event: MessageEvent) {
-  const sender = frameElements().find(frame => frame.contentWindow === event.source)
+  const sender = frameElements().find((frame) => frame.contentWindow === event.source)
   if (!sender) return
   const message = parsePreviewMessage(event, window.location.origin)
   if (!message) return
@@ -97,13 +109,18 @@ function onWindowMessage(event: MessageEvent) {
 }
 
 function postZoom() {
-  for (const frame of frameElements()) frame.contentWindow?.postMessage(zoomMessage(scale.value), window.location.origin)
+  for (const frame of frameElements())
+    frame.contentWindow?.postMessage(zoomMessage(scale.value), window.location.origin)
 }
 
 watch(scale, postZoom)
 
 function postSelected(): void {
-  for (const frame of frameElements()) frame.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null, props.selectedLabel), window.location.origin)
+  for (const frame of frameElements())
+    frame.contentWindow?.postMessage(
+      selectedMessage(props.selectedId ?? null, props.selectedLabel),
+      window.location.origin,
+    )
 }
 
 watch(() => [props.selectedId, props.selectedLabel], postSelected)
@@ -136,7 +153,13 @@ onUnmounted(() => {
     />
 
     <div ref="stage" class="block-preview__stage">
-      <div ref="viewport" class="block-preview__viewport" :class="{ 'block-preview__viewport--shown': shownId }" :style="viewportStyle" :aria-busy="busy">
+      <div
+        ref="viewport"
+        class="block-preview__viewport"
+        :class="{ 'block-preview__viewport--shown': shownId }"
+        :style="viewportStyle"
+        :aria-busy="busy"
+      >
         <iframe
           v-for="item in frames"
           :key="item.id"
@@ -197,7 +220,9 @@ onUnmounted(() => {
       background: var(--k-bg-canvas);
       overflow: hidden;
 
-      &--shown { background: var(--k-preview-bg); }
+      &--shown {
+        background: var(--k-preview-bg);
+      }
     }
     &__loading {
       position: absolute;
@@ -225,9 +250,13 @@ onUnmounted(() => {
 
   @media (prefers-reduced-motion: no-preference) {
     .block-preview__viewport--shown {
-      transition: width var(--k-duration) var(--k-ease), height var(--k-duration) var(--k-ease);
+      transition:
+        width var(--k-duration) var(--k-ease),
+        height var(--k-duration) var(--k-ease);
 
-      .block-preview__canvas { transition: transform var(--k-duration) var(--k-ease); }
+      .block-preview__canvas {
+        transition: transform var(--k-duration) var(--k-ease);
+      }
     }
   }
 }

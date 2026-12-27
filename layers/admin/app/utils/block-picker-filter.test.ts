@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { collectBlockTags, filterAliasedBlocks, filterBlockTypes, normalizeForSearch, offeredBlockTypes } from './block-picker-filter'
+import {
+  collectBlockTags,
+  filterAliasedBlocks,
+  filterBlockTypes,
+  normalizeForSearch,
+  offeredBlockTypes,
+} from './block-picker-filter'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { AliasedBlockEntry } from './block-tree'
 
-const hero: SerializedBlock = { name: 'hero', label: { en: 'Hero', de: 'Held' }, description: { en: 'A big banner', de: 'Ein Banner für die Startseite' }, tags: ['hero', 'marketing'], fields: {} }
-const uberHero: SerializedBlock = { name: 'ueber-uns', label: { en: 'About us', de: 'Über uns' }, tags: ['marketing'], fields: {} }
+const hero: SerializedBlock = {
+  name: 'hero',
+  label: { en: 'Hero', de: 'Held' },
+  description: { en: 'A big banner', de: 'Ein Banner für die Startseite' },
+  tags: ['hero', 'marketing'],
+  fields: {},
+}
+const uberHero: SerializedBlock = {
+  name: 'ueber-uns',
+  label: { en: 'About us', de: 'Über uns' },
+  tags: ['marketing'],
+  fields: {},
+}
 const columns: SerializedBlock = { name: 'boxed-container', label: 'Boxed container', tags: ['layout'], fields: {} }
 const untagged: SerializedBlock = { name: 'prose', label: 'Prose', fields: {} }
 

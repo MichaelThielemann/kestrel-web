@@ -23,8 +23,12 @@ export function useTranslationCurrent(opts: UseTranslationCurrentOptions) {
   const marking = ref(false)
   const refused = ref<DisplayText>('')
   const refusal = computed<DisplayText>(() => (opts.stale.value ? refused.value : ''))
-  watch(opts.locale, () => { refused.value = '' })
-  watch(opts.stale, (stale) => { if (!stale) refused.value = '' })
+  watch(opts.locale, () => {
+    refused.value = ''
+  })
+  watch(opts.stale, (stale) => {
+    if (!stale) refused.value = ''
+  })
 
   async function confirmCurrent(): Promise<void> {
     refused.value = ''
@@ -35,9 +39,13 @@ export function useTranslationCurrent(opts: UseTranslationCurrentOptions) {
       locale: opts.locale.value,
       expectedUpdatedAt: opts.expectedUpdatedAt.value,
       ops: {
-        setBusy: (on) => { marking.value = on },
+        setBusy: (on) => {
+          marking.value = on
+        },
         busy: () => marking.value,
-        setError: (message) => { refused.value = message ?? '' },
+        setError: (message) => {
+          refused.value = message ?? ''
+        },
       },
       onStale: opts.checkFreshness,
       onDone: opts.applyState,

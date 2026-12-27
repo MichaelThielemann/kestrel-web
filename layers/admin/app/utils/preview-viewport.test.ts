@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clampDim, fillWidth, fitScale, matchPreset, resolveDim, PRESETS } from './preview-viewport'
 
-
 describe('fitScale', () => {
   it('caps at 100% and never depends on availH for an auto device height', () => {
     expect(fitScale(3000, 500, 1440, 'auto')).toBe(1)
@@ -57,7 +56,12 @@ describe('matchPreset / clampDim', () => {
   })
 })
 
-function simulateStageWidth(measureWidth: (overflowing: boolean) => number, deviceWidth: number, availH: number, frames: number) {
+function simulateStageWidth(
+  measureWidth: (overflowing: boolean) => number,
+  deviceWidth: number,
+  availH: number,
+  frames: number,
+) {
   const seen: number[] = []
   let overflowing = false
   for (let i = 0; i < frames; i += 1) {

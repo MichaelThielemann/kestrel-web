@@ -6,7 +6,13 @@ import type { ActionStep } from '#kestrel-core/app/utils/actions'
 import type { FieldTypes } from '#kestrel-core/field-types'
 import { failureText, outcomeWords } from '../../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { copyBody, hasTranslation, MAX_SLUG_ATTEMPTS, skippedUniqueFields, slugFieldsOf } from '../../utils/duplicate-record'
+import {
+  copyBody,
+  hasTranslation,
+  MAX_SLUG_ATTEMPTS,
+  skippedUniqueFields,
+  slugFieldsOf,
+} from '../../utils/duplicate-record'
 import { numberedAddress } from '../../utils/kestrel/address'
 import { fieldErrorsFromDetails } from '../../utils/edit-form'
 import { humanizeFieldName } from '../../utils/humanize'
@@ -48,20 +54,32 @@ function fieldLabel(fields: Record<string, SerializedField>, name: string, lang:
   return resolveLocalized(fields[name]?.label, lang ?? 'en') ?? humanizeFieldName(name)
 }
 
-function failureLead(t: Translate, failure: Failure, fields: Record<string, SerializedField>, lang: string | undefined): string {
+function failureLead(
+  t: Translate,
+  failure: Failure,
+  fields: Record<string, SerializedField>,
+  lang: string | undefined,
+): string {
   switch (failure.code) {
-    case 'NOT_FOUND': return t('duplicate.gone')
-    case 'FORBIDDEN': return t('duplicate.forbidden')
+    case 'NOT_FOUND':
+      return t('duplicate.gone')
+    case 'FORBIDDEN':
+      return t('duplicate.forbidden')
     case 'VALIDATION': {
       const first = fieldErrorsFromDetails(failure.details, Object.keys(fields))[0]
-      return first ? t('duplicate.fieldInvalid', { field: fieldLabel(fields, first.field, lang) }) : t('duplicate.failed')
+      return first
+        ? t('duplicate.fieldInvalid', { field: fieldLabel(fields, first.field, lang) })
+        : t('duplicate.failed')
     }
     case 'MEDIA_TYPE_NOT_ACCEPTED': {
-      const ref = (failure.details?.refs ?? []).find((entry) => entry.contentType !== undefined && entry.accept !== undefined)
+      const ref = (failure.details?.refs ?? []).find(
+        (entry) => entry.contentType !== undefined && entry.accept !== undefined,
+      )
       if (!ref) return t('duplicate.failed')
       return `${t('duplicate.fieldInvalid', { field: fieldLabel(fields, ref.field, lang) })} ${mediaTypeText(t, ref.accept ?? [], ref.contentType ?? '')}`
     }
-    default: return t('duplicate.failed')
+    default:
+      return t('duplicate.failed')
   }
 }
 
@@ -70,14 +88,20 @@ function failureLead(t: Translate, failure: Failure, fields: Record<string, Seri
  * is gone or a refused permission, reads as its sentence alone; a lost answer to the create request adds that the
  * copy may exist.
  */
-export function toastDuplicateFailure(deps: ActionDeps, failure: Failure, fields: Record<string, SerializedField>, creating: boolean): string {
+export function toastDuplicateFailure(
+  deps: ActionDeps,
+  failure: Failure,
+  fields: Record<string, SerializedField>,
+  creating: boolean,
+): string {
   const lead = failureLead(deps.t, failure, fields, deps.lang?.())
   const sent = creating ? { ...failure, outcome: outcomeWords(deps.t, 'duplicate') } : failure
   toastFailure(deps, lead, sent)
   return failureText(deps.t, lead, sent)
 }
 
-const isPathConflict = (failure: Failure): boolean => failure.code === 'CONFLICT' && (failure.details?.conflicts?.length ?? 0) > 0
+const isPathConflict = (failure: Failure): boolean =>
+  failure.code === 'CONFLICT' && (failure.details?.conflicts?.length ?? 0) > 0
 
 /**
  * Creates the copy of the record read before. Its slugs are numbered from `-2` on until the server accepts them;
@@ -87,7 +111,19 @@ const isPathConflict = (failure: Failure): boolean => failure.code === 'CONFLICT
  */
 export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, DuplicateOutcome> {
   return defineUiStep<I, DuplicateOutcome>('duplicate.create', async (ctx) => {
-    const { deps, collection, locale, translatable, fields, workflow, blocksEnabled, blocks, fieldTypes, titleSuffix, genId } = ctx.input
+    const {
+      deps,
+      collection,
+      locale,
+      translatable,
+      fields,
+      workflow,
+      blocksEnabled,
+      blocks,
+      fieldTypes,
+      titleSuffix,
+      genId,
+    } = ctx.input
     const source = ctx.result?.source
     if (!source) throw new Error('duplicate.create needs the record read first')
 
@@ -100,20 +136,37 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
     const skipped = skippedUniqueFields(fields, source).map((name) => fieldLabel(fields, name, deps.lang?.()))
     const preparing = preparePatterns(fields, blocks)
     if (preparing) await preparing
-    const { values: known, strays } = withoutStrays(source, Object.keys(source), blocksEnabled ? BLOCKS_FIELD : '', { fields, blocks, fieldTypes }, { dropBlocks: true })
-    const leftOut = strayPlaces(deps.t, deps.lang?.() ?? 'en', strays, source, { fields, blocks }).map((place) => strayLine(deps.t, place))
+    const { values: known, strays } = withoutStrays(
+      source,
+      Object.keys(source),
+      blocksEnabled ? BLOCKS_FIELD : '',
+      { fields, blocks, fieldTypes },
+      { dropBlocks: true },
+    )
+    const leftOut = strayPlaces(deps.t, deps.lang?.() ?? 'en', strays, source, { fields, blocks }).map((place) =>
+      strayLine(deps.t, place),
+    )
     const body = copyBody({ fields, source: known, locale, translatable, workflow, blocksEnabled, titleSuffix, genId })
     const slugFields = slugFieldsOf(fields).filter((name) => typeof body[name] === 'string' && body[name] !== '')
     const bases = new Map(slugFields.map((name) => [name, String(body[name])]))
     const route = deps.capabilities.verbRoute(collection, 'create')
     const attempts = slugFields.length > 0 ? MAX_SLUG_ATTEMPTS : 1
-    let gone: readonly { field: string, to: string }[] = []
+    let gone: readonly { field: string; to: string }[] = []
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
-      const attemptBody = { ...body, ...Object.fromEntries(gone.map(({ field }) => [field, null])), ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])) }
+      const attemptBody = {
+        ...body,
+        ...Object.fromEntries(gone.map(({ field }) => [field, null])),
+        ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])),
+      }
       try {
         const copy = await deps.api<Document>(route, { body: attemptBody })
-        const emptied = gone.map(({ field, to }) => deps.t('duplicate.missing', { field: fieldLabel(fields, field, deps.lang?.()), cause: missingText(deps.t, to) }))
+        const emptied = gone.map(({ field, to }) =>
+          deps.t('duplicate.missing', {
+            field: fieldLabel(fields, field, deps.lang?.()),
+            cause: missingText(deps.t, to),
+          }),
+        )
         ctx.result = { ...ctx.result, skipped, leftOut: [...leftOut, ...emptied], copy }
         return
       } catch (e) {

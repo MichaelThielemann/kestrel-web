@@ -13,7 +13,7 @@ export function usePreviewFrames(src: Ref<string>) {
 
   function reload(): void {
     clearTimeout(grace)
-    const shown = frames.value.find(frame => frame.id === shownId.value)
+    const shown = frames.value.find((frame) => frame.id === shownId.value)
     const next = src.value ? { id: ++count, src: src.value } : null
     if (!shown) shownId.value = 0
     frames.value = next ? (shown ? [shown, next] : [next]) : []
@@ -35,5 +35,12 @@ export function usePreviewFrames(src: Ref<string>) {
   watch(src, reload, { immediate: true })
   onUnmounted(() => clearTimeout(grace))
 
-  return { frames, shownId, busy: computed(() => frames.value.length > 0 && newest() !== shownId.value), reload, reveal, loaded }
+  return {
+    frames,
+    shownId,
+    busy: computed(() => frames.value.length > 0 && newest() !== shownId.value),
+    reload,
+    reveal,
+    loaded,
+  }
 }

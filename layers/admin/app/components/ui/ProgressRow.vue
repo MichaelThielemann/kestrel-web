@@ -3,16 +3,19 @@ import { computed, useSlots } from 'vue'
 import type { DisplayText } from '../../utils/display-text'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone } from '../../utils/progress-row'
 
-const props = withDefaults(defineProps<{
-  title: string
-  meta?: string
-  status?: ProgressRowStatus
-  progress?: ProgressRowProgress
-  message?: DisplayText
-  tone?: ProgressRowTone
-  truncate?: boolean
-  framed?: boolean
-}>(), { tone: 'default', truncate: false, framed: false })
+const props = withDefaults(
+  defineProps<{
+    title: string
+    meta?: string
+    status?: ProgressRowStatus
+    progress?: ProgressRowProgress
+    message?: DisplayText
+    tone?: ProgressRowTone
+    truncate?: boolean
+    framed?: boolean
+  }>(),
+  { tone: 'default', truncate: false, framed: false },
+)
 
 const slots = useSlots()
 const reasonTone = computed(() => {
@@ -22,12 +25,24 @@ const reasonTone = computed(() => {
 </script>
 
 <template>
-  <div class="ui-progress-row" :class="[`ui-progress-row--${tone}`, { 'ui-progress-row--truncate': truncate, 'ui-progress-row--framed': framed, 'ui-progress-row--boxed': $slots.leading || $slots.actions }]">
+  <div
+    class="ui-progress-row"
+    :class="[
+      `ui-progress-row--${tone}`,
+      {
+        'ui-progress-row--truncate': truncate,
+        'ui-progress-row--framed': framed,
+        'ui-progress-row--boxed': $slots.leading || $slots.actions,
+      },
+    ]"
+  >
     <div class="ui-progress-row__body">
       <span v-if="$slots.leading" class="ui-progress-row__leading"><slot name="leading" /></span>
       <div class="ui-progress-row__main">
         <div class="ui-progress-row__line">
-          <KestrelUiClipped class="ui-progress-row__title" :text="title"><slot name="title">{{ title }}</slot></KestrelUiClipped>
+          <KestrelUiClipped class="ui-progress-row__title" :text="title"
+            ><slot name="title">{{ title }}</slot></KestrelUiClipped
+          >
           <span v-if="meta" class="ui-progress-row__meta">{{ meta }}</span>
         </div>
         <KestrelUiProgress
@@ -56,14 +71,31 @@ const reasonTone = computed(() => {
         <slot name="status">
           <template v-if="status">
             <KestrelUiMark v-if="status.busy" :size="16" busy class="ui-progress-row__status-icon" />
-            <KestrelUiIcon v-else-if="status.icon" :name="status.icon" :size="16" class="ui-progress-row__status-icon" />
+            <KestrelUiIcon
+              v-else-if="status.icon"
+              :name="status.icon"
+              :size="16"
+              class="ui-progress-row__status-icon"
+            />
             <span>{{ status.text }}</span>
           </template>
         </slot>
       </span>
       <div v-if="message || $slots.details" class="ui-progress-row__below">
-        <KestrelUiNoteLine v-if="message && reasonTone" :tone="reasonTone" size="sm" as="div" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title"><template v-if="$slots.facts" #facts><slot name="facts" /></template></KestrelUiMessageLines></KestrelUiNoteLine>
-        <div v-else-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title"><template v-if="$slots.facts" #facts><slot name="facts" /></template></KestrelUiMessageLines></div>
+        <KestrelUiNoteLine
+          v-if="message && reasonTone"
+          :tone="reasonTone"
+          size="sm"
+          as="div"
+          class="ui-progress-row__message"
+          ><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title"
+            ><template v-if="$slots.facts" #facts><slot name="facts" /></template></KestrelUiMessageLines
+        ></KestrelUiNoteLine>
+        <div v-else-if="message" class="ui-progress-row__message">
+          <KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title"
+            ><template v-if="$slots.facts" #facts><slot name="facts" /></template
+          ></KestrelUiMessageLines>
+        </div>
         <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span v-if="$slots.actions" class="ui-progress-row__actions"><slot name="actions" /></span>

@@ -23,7 +23,15 @@ const role = computed(() => {
 </script>
 
 <template>
-  <div class="ui-alert" :class="[`ui-alert--${variant}`, { 'ui-alert--band': band }]" :role="role" :aria-live="quiet ? 'off' : undefined" @focusin="onUse" @click.capture="onUse" @focusout="onLeave">
+  <div
+    class="ui-alert"
+    :class="[`ui-alert--${variant}`, { 'ui-alert--band': band }]"
+    :role="role"
+    :aria-live="quiet ? 'off' : undefined"
+    @focusin="onUse"
+    @click.capture="onUse"
+    @focusout="onLeave"
+  >
     <KestrelUiIcon :name="noticeIcon[variant]" :size="16" class="ui-alert__icon" />
     <div class="ui-alert__content">
       <p v-if="$slots.title?.()?.[0]" class="ui-alert__title"><slot name="title" /></p>

@@ -60,24 +60,28 @@ export function useMediaMoveTo({ deps, ops, refresh, selection, folders, canMove
   const jobs = useMediaJobs()
   const inLibrary = selection.mode === 'library'
   const browser = useMediaMove({ deps, ops, refresh, links: inLibrary })
-  const asked = shallowRef<{ items: readonly LibraryItem[], elsewhere: number } | null>(null)
+  const asked = shallowRef<{ items: readonly LibraryItem[]; elsewhere: number } | null>(null)
   const target = ref<string | null>(null)
 
   function release(keys: string[]): string[] {
-    if (inLibrary) selection.forget(keys.filter((key) => key.startsWith('file:')).map((key) => key.slice('file:'.length)))
+    if (inLibrary)
+      selection.forget(keys.filter((key) => key.startsWith('file:')).map((key) => key.slice('file:'.length)))
     return keys
   }
 
   const moving = { ...browser, retry: async () => release(await browser.retry()) }
 
-  const named = (item: LibraryItem): MovedItem => ({ item: toOpItem(item), name: item.type === 'folder' ? item.folder.name : item.file.filename })
+  const named = (item: LibraryItem): MovedItem => ({
+    item: toOpItem(item),
+    name: item.type === 'folder' ? item.folder.name : item.file.filename,
+  })
 
-  async function send(items: readonly LibraryItem[], dest: string): Promise<{ started: boolean, moved: string[] }> {
+  async function send(items: readonly LibraryItem[], dest: string): Promise<{ started: boolean; moved: string[] }> {
     const files = items.flatMap((item) => (item.type === 'file' ? [item.file] : []))
     const job = jobs.move(files, dest)
     if (job === null) return { started: true, moved: release(await browser.move(items.map(named), dest)) }
     ops.setBusy(true)
-    if (!await job.finally(() => ops.setBusy(false))) return { started: false, moved: [] }
+    if (!(await job.finally(() => ops.setBusy(false)))) return { started: false, moved: [] }
     if (inLibrary) selection.clear()
     const rest = items.filter((item) => !isFile(item))
     if (rest.length > 0) await browser.move(rest.map(named), dest)
@@ -104,35 +108,50 @@ export function useMediaMoveTo({ deps, ops, refresh, selection, folders, canMove
     }
     void send(items, dest).then(({ started }) => {
       const failure = jobs.failure.value
-      if (!started && failure !== null) (failure.refused ? deps.toast.warning ?? deps.toast.error : deps.toast.error)(failure.text)
+      if (!started && failure !== null)
+        (failure.refused ? (deps.toast.warning ?? deps.toast.error) : deps.toast.error)(failure.text)
     })
   }
 
   const going = computed(() => {
     const dest = target.value?.slice(1)
-    return dest === undefined ? asked.value?.items ?? [] : (asked.value?.items ?? []).filter((item) => goesTo(item, dest))
+    return dest === undefined
+      ? (asked.value?.items ?? [])
+      : (asked.value?.items ?? []).filter((item) => goesTo(item, dest))
   })
-  const label = (items: readonly LibraryItem[]) => itemCountLabel(t, items.filter(isFile).length, items.filter((item) => !isFile(item)).length)
+  const label = (items: readonly LibraryItem[]) =>
+    itemCountLabel(t, items.filter(isFile).length, items.filter((item) => !isFile(item)).length)
 
   const question = computed((): MoveQuestion | null => {
     if (asked.value === null) return null
     const { items, elsewhere } = asked.value
-    const options = moveTargets(items, folders()).map((folder) => ({ value: valueOf(folder), label: folderOrigin(folder, t('media.topLevel')) }))
+    const options = moveTargets(items, folders()).map((folder) => ({
+      value: valueOf(folder),
+      label: folderOrigin(folder, t('media.topLevel')),
+    }))
     const files = items.filter(isFile).length
     const there = files - going.value.filter(isFile).length
     const [only] = items
     const name = items.length === 1 && only !== undefined ? named(only).name : undefined
-    const nowhere = options.length > 0 ? undefined : foldersInTheWay(items, folders())
-      ? { message: t('media.moveTo.allChosen'), fix: t('media.moveTo.allChosen.fix') }
-      : { message: t('media.moveTo.noFolder'), fix: t('media.moveTo.noFolder.fix') }
+    const nowhere =
+      options.length > 0
+        ? undefined
+        : foldersInTheWay(items, folders())
+          ? { message: t('media.moveTo.allChosen'), fix: t('media.moveTo.allChosen.fix') }
+          : { message: t('media.moveTo.noFolder'), fix: t('media.moveTo.noFolder.fix') }
     return {
-      title: name === undefined ? t('media.moveTo.title', { what: label(items) }) : t('media.moveTo.titleNamed', { name }),
+      title:
+        name === undefined ? t('media.moveTo.title', { what: label(items) }) : t('media.moveTo.titleNamed', { name }),
       ...(name === undefined ? {} : { name }),
       options,
       facts: [
         ...filesElsewhere(t, lang.value, elsewhere, files),
-        ...(there === 0 ? [] : [t(`media.moveTo.there_${pluralRule(lang.value, there)}`, { n: formatCount(there, lang.value) })]),
-        ...(nowhere === undefined && jobs.staysInTab('move', going.value.filter(isFile).length) ? [t('list.runsInTab')] : []),
+        ...(there === 0
+          ? []
+          : [t(`media.moveTo.there_${pluralRule(lang.value, there)}`, { n: formatCount(there, lang.value) })]),
+        ...(nowhere === undefined && jobs.staysInTab('move', going.value.filter(isFile).length)
+          ? [t('list.runsInTab')]
+          : []),
       ],
       ...(nowhere === undefined ? {} : { nowhere }),
       button: items.length === 1 ? t('media.selection.move') : t('media.moveTo.title', { what: label(going.value) }),
@@ -153,7 +172,9 @@ export function useMediaMoveTo({ deps, ops, refresh, selection, folders, canMove
     if (!started) return
     close()
     if (moved.length < items.length) return
-    const verb = items.every(isFile) ? { kind: 'move' as const, folder: dest } : { kind: 'step' as const, label: t('media.move.into', { folder: dest === '' ? t('media.topLevel') : dest }) }
+    const verb = items.every(isFile)
+      ? { kind: 'move' as const, folder: dest }
+      : { kind: 'step' as const, label: t('media.move.into', { folder: dest === '' ? t('media.topLevel') : dest }) }
     deps.toast.success(doneText(t, verb, moved.length))
   }
 

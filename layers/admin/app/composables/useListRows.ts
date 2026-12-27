@@ -50,8 +50,13 @@ export function useListRows(opts: ListRowsOptions): {
   const rows = ref<Record<string, unknown>[]>([])
   const total = ref(0)
   const entries = ref<number>()
-  const verb = (): ListVerb => (opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' : 'listAll')
-  const perPage = computed(() => Math.min(opts.perPage.value, capabilities.verbMaxLimit(opts.collection.value, verb()) ?? opts.perPage.value))
+  const verb = (): ListVerb =>
+    opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies')
+      ? 'listWorkingCopies'
+      : 'listAll'
+  const perPage = computed(() =>
+    Math.min(opts.perPage.value, capabilities.verbMaxLimit(opts.collection.value, verb()) ?? opts.perPage.value),
+  )
 
   const fallbackTitles = ref<Record<string, string>>({})
 
@@ -67,15 +72,41 @@ export function useListRows(opts: ListRowsOptions): {
     return { limit: perPage.value, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) }
   }
 
-  async function readTitles(read: ListVerb, field: string, nameless: readonly string[], offset: number, background: boolean): Promise<Iterable<[string, unknown]>> {
+  async function readTitles(
+    read: ListVerb,
+    field: string,
+    nameless: readonly string[],
+    offset: number,
+    background: boolean,
+  ): Promise<Iterable<[string, unknown]>> {
     if (read === 'listWorkingCopies') {
-      return readField({ api, capabilities }, { collection: opts.collection.value, field, locale: primary.value, ids: nameless, entries: entries.value, background })
+      return readField(
+        { api, capabilities },
+        {
+          collection: opts.collection.value,
+          field,
+          locale: primary.value,
+          ids: nameless,
+          entries: entries.value,
+          background,
+        },
+      )
     }
-    const page = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), { query: query(primary.value, offset), background })
+    const page = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), {
+      query: query(primary.value, offset),
+      background,
+    })
     return page.items.map((row) => [String(row.id), row[field]])
   }
 
-  async function loadFallbackTitles(read: ListVerb, items: Record<string, unknown>[], locale: string | undefined, offset: number, mine: number, background: boolean) {
+  async function loadFallbackTitles(
+    read: ListVerb,
+    items: Record<string, unknown>[],
+    locale: string | undefined,
+    offset: number,
+    mine: number,
+    background: boolean,
+  ) {
     if (!background) fallbackTitles.value = {}
     if (!locale || locale === primary.value) return
     const field = opts.titleKey?.() ?? 'title'
@@ -84,7 +115,9 @@ export function useListRows(opts: ListRowsOptions): {
     try {
       const titles = await readTitles(read, field, nameless, offset, background)
       if (mine !== seq) return
-      fallbackTitles.value = Object.fromEntries([...titles].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''))
+      fallbackTitles.value = Object.fromEntries(
+        [...titles].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''),
+      )
     } catch {
       fallbackTitles.value = {}
     }
@@ -96,7 +129,10 @@ export function useListRows(opts: ListRowsOptions): {
     const offset = (opts.page.value - 1) * perPage.value
     try {
       const read = verb()
-      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), { query: query(locale, offset), background })
+      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), {
+        query: query(locale, offset),
+        background,
+      })
       if (mine !== seq) return true
       if (!wanted()) return false
       quiet.value = background

@@ -31,11 +31,15 @@ export interface AgreedParts {
 }
 
 /** The part of a query that agrees to delete that many parts. */
-export interface Consent { dropUndeclared?: number }
+export interface Consent {
+  dropUndeclared?: number
+}
 
 function deletedPartsOf(error: unknown): DeletedParts | null {
   const details = apiErrorDetails(error)
-  return details?.reason === 'undeclared' && typeof details.total === 'number' ? { total: details.total, unhidden: details.unhidden ?? 0, ...(details.places ? { places: details.places } : {}) } : null
+  return details?.reason === 'undeclared' && typeof details.total === 'number'
+    ? { total: details.total, unhidden: details.unhidden ?? 0, ...(details.places ? { places: details.places } : {}) }
+    : null
 }
 
 /**
@@ -43,14 +47,18 @@ function deletedPartsOf(error: unknown): DeletedParts | null {
  * counts another number, `agree` asks with that one before the write is sent again, told `again` when a number was sent
  * before; null when the answer is no. Without `agree`, and when the server refuses the number it named itself, the refusal is thrown.
  */
-export async function withConsent<T>(send: (consent: Consent) => Promise<T>, agree: ((parts: DeletedParts, again: boolean) => Promise<boolean>) | undefined, agreed?: number): Promise<{ answer: T } | null> {
+export async function withConsent<T>(
+  send: (consent: Consent) => Promise<T>,
+  agree: ((parts: DeletedParts, again: boolean) => Promise<boolean>) | undefined,
+  agreed?: number,
+): Promise<{ answer: T } | null> {
   for (let total = agreed; ;) {
     try {
       return { answer: await send(total === undefined ? {} : { dropUndeclared: total }) }
     } catch (e) {
       const parts = deletedPartsOf(e)
       if (parts === null || agree === undefined || parts.total === total) throw e
-      if (!await agree(parts, total !== undefined)) return null
+      if (!(await agree(parts, total !== undefined))) return null
       total = parts.total
     }
   }

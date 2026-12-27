@@ -12,12 +12,28 @@ const exporting = ref(false)
 const repairing = ref(false)
 
 async function onExportMedia() {
-  const result = await runAction(exportMedia, { deps, ops: { setBusy: (on) => { exporting.value = on }, busy: () => exporting.value } })
+  const result = await runAction(exportMedia, {
+    deps,
+    ops: {
+      setBusy: (on) => {
+        exporting.value = on
+      },
+      busy: () => exporting.value,
+    },
+  })
   toastUnexpected(deps, result)
 }
 
 async function onRepairPublicMedia() {
-  const result = await runAction(repairPublicMedia, { deps, ops: { setBusy: (on) => { repairing.value = on }, busy: () => repairing.value } })
+  const result = await runAction(repairPublicMedia, {
+    deps,
+    ops: {
+      setBusy: (on) => {
+        repairing.value = on
+      },
+      busy: () => repairing.value,
+    },
+  })
   toastUnexpected(deps, result)
 }
 </script>
@@ -28,14 +44,30 @@ async function onRepairPublicMedia() {
     <KestrelUiPanel v-if="deps.capabilities.has('repairPublicMedia')" :title="t('delivery.repairPanelTitle')">
       <template #help>{{ t('delivery.repairPublicDesc') }}</template>
       <template #actions>
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="repairing" @click="onRepairPublicMedia">{{ t('delivery.repairPublic') }}</KestrelUiButton>
+        <KestrelUiButton
+          type="button"
+          size="sm"
+          variant="secondary"
+          icon="rotate-cw"
+          :loading="repairing"
+          @click="onRepairPublicMedia"
+          >{{ t('delivery.repairPublic') }}</KestrelUiButton
+        >
       </template>
       <p class="delivery__effect">{{ t('delivery.repairPublicEffect') }}</p>
     </KestrelUiPanel>
     <KestrelUiPanel v-if="deps.capabilities.has('exportMedia')" :title="t('delivery.exportTitle')">
       <template #help><KestrelInlineCodeText :text="t('delivery.exportDesc')" /></template>
       <template #actions>
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="download" :loading="exporting" @click="onExportMedia">{{ t('delivery.export') }}</KestrelUiButton>
+        <KestrelUiButton
+          type="button"
+          size="sm"
+          variant="secondary"
+          icon="download"
+          :loading="exporting"
+          @click="onExportMedia"
+          >{{ t('delivery.export') }}</KestrelUiButton
+        >
       </template>
     </KestrelUiPanel>
   </div>

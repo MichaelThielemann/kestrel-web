@@ -6,7 +6,9 @@ const props = defineProps<{
   html: string | null | undefined
 }>()
 
-const { data: sanitized } = await useSanitizedHtml(() => (typeof props.html === 'string' ? stripBrokenPageLinks(props.html) : ''))
+const { data: sanitized } = await useSanitizedHtml(() =>
+  typeof props.html === 'string' ? stripBrokenPageLinks(props.html) : '',
+)
 </script>
 
 <template>

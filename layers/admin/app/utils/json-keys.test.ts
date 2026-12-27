@@ -49,7 +49,9 @@ describe('repeatedJsonKey', () => {
     let injected = 0
     for (let i = 0; i < 2000; i++) {
       const plain = write(0, { left: false })
-      expect(() => { JSON.parse(plain) }).not.toThrow()
+      expect(() => {
+        JSON.parse(plain)
+      }).not.toThrow()
       expect(repeatedJsonKey(plain), plain).toBeUndefined()
       const repeat = { left: true }
       const repeated = write(0, repeat)

@@ -2,7 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import InsertDivider from './InsertDivider.vue'
 
-const mount = (props: Record<string, unknown> = {}) => mountSuspended(InsertDivider, { props: { label: 'Insert at 2', ...props } })
+const mount = (props: Record<string, unknown> = {}) =>
+  mountSuspended(InsertDivider, { props: { label: 'Insert at 2', ...props } })
 
 describe('InsertDivider', () => {
   it('offers one named button and reports the press', async () => {

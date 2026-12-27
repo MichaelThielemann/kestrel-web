@@ -7,7 +7,12 @@ describe('useSubmitGuard', () => {
     let release: () => void = () => {}
     let runs = 0
     const guarded = useSubmitGuard(ref(false))
-    const submit = guarded(() => { runs += 1; return new Promise<void>((resolve) => { release = resolve }) })
+    const submit = guarded(() => {
+      runs += 1
+      return new Promise<void>((resolve) => {
+        release = resolve
+      })
+    })
 
     const first = submit()
     await submit()
@@ -22,7 +27,10 @@ describe('useSubmitGuard', () => {
 
   it('does nothing while the caller is busy', async () => {
     let runs = 0
-    const submit = useSubmitGuard(ref(true))(() => { runs += 1; return Promise.resolve() })
+    const submit = useSubmitGuard(ref(true))(() => {
+      runs += 1
+      return Promise.resolve()
+    })
 
     await submit()
     expect(runs).toBe(0)
@@ -30,7 +38,10 @@ describe('useSubmitGuard', () => {
 
   it('lets the next call through after a run that throws', async () => {
     let runs = 0
-    const submit = useSubmitGuard(ref(false))(() => { runs += 1; return Promise.reject(new Error('boom')) })
+    const submit = useSubmitGuard(ref(false))(() => {
+      runs += 1
+      return Promise.reject(new Error('boom'))
+    })
 
     await expect(submit()).rejects.toThrow('boom')
     await expect(submit()).rejects.toThrow('boom')

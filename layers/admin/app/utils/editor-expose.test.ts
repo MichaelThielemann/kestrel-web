@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { isSingletonActionsEditor } from './editor-expose'
 
-const editor = { formId: 'singleton-editor', canSave: true, dirty: false, saving: false, canWrite: true, undo: () => {} }
+const editor = {
+  formId: 'singleton-editor',
+  canSave: true,
+  dirty: false,
+  saving: false,
+  canWrite: true,
+  undo: () => {},
+}
 
 describe('isSingletonActionsEditor', () => {
   it('accepts an editor that carries every member the singleton actions read', () => {

@@ -15,10 +15,17 @@ export interface WorkingCopyView {
 }
 
 export function isCopyView(value: unknown): value is WorkingCopyView {
-  return typeof value === 'object' && value !== null
-    && 'snapshot' in value && typeof value.snapshot === 'object' && value.snapshot !== null
-    && 'updatedAt' in value && typeof value.updatedAt === 'number'
-    && 'baseUpdatedAt' in value && typeof value.baseUpdatedAt === 'number'
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'snapshot' in value &&
+    typeof value.snapshot === 'object' &&
+    value.snapshot !== null &&
+    'updatedAt' in value &&
+    typeof value.updatedAt === 'number' &&
+    'baseUpdatedAt' in value &&
+    typeof value.baseUpdatedAt === 'number'
+  )
 }
 
 /** The stored entry as the editor shows it while a working copy exists: the copy's fields over the entry, without its status, which belongs to the workflow, and the copy's `updatedAt`, which a save of the copy is checked against. */
@@ -29,7 +36,9 @@ export function overlayCopy(row: Document, copy: WorkingCopyView, statusField: s
 
 export type ApplyRefusal = 'sameActor' | 'copyChanged' | 'pageChanged' | 'copyGone'
 
-export function applyRefusal(failure: { code?: string, details?: ApiErrorDetails } | null | undefined): ApplyRefusal | null {
+export function applyRefusal(
+  failure: { code?: string; details?: ApiErrorDetails } | null | undefined,
+): ApplyRefusal | null {
   if (failure?.code === 'NOT_FOUND') return 'copyGone'
   if (failure?.code !== 'CONFLICT') return null
   if (failure.details?.reason === 'sameActor') return 'sameActor'

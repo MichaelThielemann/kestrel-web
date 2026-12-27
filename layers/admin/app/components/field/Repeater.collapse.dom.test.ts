@@ -66,7 +66,8 @@ describe('a new row whose first field is rich text', () => {
 
 const toggles = (wrapper: VueWrapper) => wrapper.findAll('.ui-repeater__toggle')
 const bodies = (wrapper: VueWrapper) => wrapper.findAll('.ui-repeater__body')
-const shown = (wrapper: VueWrapper) => bodies(wrapper).map((body) => body.element instanceof HTMLElement && body.element.style.display !== 'none')
+const shown = (wrapper: VueWrapper) =>
+  bodies(wrapper).map((body) => body.element instanceof HTMLElement && body.element.style.display !== 'none')
 const titles = (wrapper: VueWrapper) => wrapper.findAll('.ui-repeater__title').map((title) => title.text())
 const rowLabel = (key: 'move_down' | 'duplicate_label' | 'remove_label', n: number, title: string) =>
   label(`field.repeater.${key}`, { row: label('field.repeater.row_name', { n, title }) })
@@ -81,7 +82,12 @@ describe('Repeater rows that collapse', () => {
 
     const four = await mount(rowsOf(...FOUR))
     expect(shown(four)).toEqual([false, false, false, false])
-    expect(toggles(four).map((toggle) => toggle.attributes('aria-expanded'))).toEqual(['false', 'false', 'false', 'false'])
+    expect(toggles(four).map((toggle) => toggle.attributes('aria-expanded'))).toEqual([
+      'false',
+      'false',
+      'false',
+      'false',
+    ])
   })
 
   it('opens and closes a row by a button that names its body, and keeps what was typed', async () => {
@@ -109,20 +115,32 @@ describe('Repeater rows that collapse', () => {
   })
 
   it('titles a row without text by its date', async () => {
-    const dated: FieldDef = { type: 'repeater', options: { fields: { day: { type: 'datetime', options: { precision: 'date' } } } } }
+    const dated: FieldDef = {
+      type: 'repeater',
+      options: { fields: { day: { type: 'datetime', options: { precision: 'date' } } } },
+    }
     const wrapper = await mount([{ day: Date.UTC(2026, 4, 3, 12) }], { field: dated })
     expect(titles(wrapper)[0]).toContain('2026')
   })
 
   it('shows the next filled field behind the title and numbers each row for a screen reader', async () => {
-    const rule: FieldDef = { type: 'repeater', options: { fields: { from: { type: 'text' }, to: { type: 'text' }, link: { type: 'link' } } } }
-    const wrapper = await mount([
-      { from: '/old', to: '/new' },
-      { from: '/shop', to: '', link: { type: 'external', url: 'https://example.com' } },
-      { from: '', to: '' },
-    ], { field: rule })
-    expect(toggles(wrapper).map((toggle) => toggle.find('.ui-repeater__summary').exists() ? toggle.get('.ui-repeater__summary').text() : null))
-      .toEqual(['/new', 'https://example.com', null])
+    const rule: FieldDef = {
+      type: 'repeater',
+      options: { fields: { from: { type: 'text' }, to: { type: 'text' }, link: { type: 'link' } } },
+    }
+    const wrapper = await mount(
+      [
+        { from: '/old', to: '/new' },
+        { from: '/shop', to: '', link: { type: 'external', url: 'https://example.com' } },
+        { from: '', to: '' },
+      ],
+      { field: rule },
+    )
+    expect(
+      toggles(wrapper).map((toggle) =>
+        toggle.find('.ui-repeater__summary').exists() ? toggle.get('.ui-repeater__summary').text() : null,
+      ),
+    ).toEqual(['/new', 'https://example.com', null])
     expect(toggles(wrapper)[0]!.text()).toContain(label('field.repeater.item_label', { n: 1 }))
     expect(titles(wrapper)).toEqual(['/old', '/shop', label('field.repeater.item_label', { n: 3 })])
     expect(toggles(wrapper)[2]!.text()).toBe(label('field.repeater.item_label', { n: 3 }))
@@ -130,8 +148,17 @@ describe('Repeater rows that collapse', () => {
 
   it('breaks an address in the title and the summary only after a slash, and leaves other texts alone', async () => {
     const rule: FieldDef = { type: 'repeater', options: { fields: { from: { type: 'text' }, to: { type: 'text' } } } }
-    const wrapper = await mount([{ from: '/old/page', to: 'https://example.com/new/page' }, { from: 'and/or here', to: 'plain' }], { field: rule })
-    const parts = (toggle: number) => toggles(wrapper)[toggle]!.findAll('.path-text__part').map((part) => part.text())
+    const wrapper = await mount(
+      [
+        { from: '/old/page', to: 'https://example.com/new/page' },
+        { from: 'and/or here', to: 'plain' },
+      ],
+      { field: rule },
+    )
+    const parts = (toggle: number) =>
+      toggles(wrapper)
+        [toggle]!.findAll('.path-text__part')
+        .map((part) => part.text())
     expect(parts(0)).toEqual(['/old/', 'page', 'https://example.com/', 'new/', 'page'])
     expect(parts(1)).toEqual([])
     expect(titles(wrapper)).toEqual(['/old/page', 'and/or here'])
@@ -151,16 +178,36 @@ describe('Repeater rows that collapse', () => {
   })
 
   it.each([
-    ['added', async (wrapper: VueWrapper) => { await wrapper.get('.ui-repeater__add').trigger('click') }, 4],
-    ['inserted', async (wrapper: VueWrapper) => { await button(wrapper, label('field.repeater.insert_label', { n: 2 })).trigger('click') }, 1],
-    ['duplicated', async (wrapper: VueWrapper) => { await button(wrapper, rowLabel('duplicate_label', 1, 'One')).trigger('click') }, 1],
+    [
+      'added',
+      async (wrapper: VueWrapper) => {
+        await wrapper.get('.ui-repeater__add').trigger('click')
+      },
+      4,
+    ],
+    [
+      'inserted',
+      async (wrapper: VueWrapper) => {
+        await button(wrapper, label('field.repeater.insert_label', { n: 2 })).trigger('click')
+      },
+      1,
+    ],
+    [
+      'duplicated',
+      async (wrapper: VueWrapper) => {
+        await button(wrapper, rowLabel('duplicate_label', 1, 'One')).trigger('click')
+      },
+      1,
+    ],
   ])('opens a row that was %s and puts the focus on it', async (how, act, at) => {
     const wrapper = await mount(rowsOf(...FOUR))
     await act(wrapper)
     await nextTick()
     await nextTick()
     expect(shown(wrapper)).toEqual([0, 1, 2, 3, 4].map((i) => i === at))
-    expect(document.activeElement).toBe(how === 'duplicated' ? toggles(wrapper)[at]!.element : bodies(wrapper)[at]!.get('input[type="text"]').element)
+    expect(document.activeElement).toBe(
+      how === 'duplicated' ? toggles(wrapper)[at]!.element : bodies(wrapper)[at]!.get('input[type="text"]').element,
+    )
   })
 
   it('keeps the state with the row when rows move or one is removed', async () => {
@@ -190,7 +237,10 @@ describe('Repeater rows that collapse', () => {
 
   it('opens the row an undo or redo changes, and no row when something else replaces the value', async () => {
     const restores = ref(0)
-    const context = boundaryCast<EditorFormContext>({ markInvalid: vi.fn(), restores: computed(() => restores.value) }, 'host')
+    const context = boundaryCast<EditorFormContext>(
+      { markInvalid: vi.fn(), restores: computed(() => restores.value) },
+      'host',
+    )
     const wrapper = await mount(rowsOf(...FOUR), { provide: { [editorFormContextKey as symbol]: context } })
 
     await wrapper.setProps({ modelValue: rowsOf('One', 'Two, stored', 'Three', 'Four') })
@@ -225,7 +275,10 @@ describe('Repeater rows that collapse', () => {
   it('marks and opens a row that holds input a save cannot take', async () => {
     const jsonField: FieldDef = { type: 'repeater', options: { fields: { meta: { type: 'json' } } } }
     const context = boundaryCast<EditorFormContext>({ markInvalid: vi.fn() }, 'host')
-    const wrapper = await mount([{ meta: 1 }, { meta: 2 }, { meta: 3 }, { meta: 4 }], { field: jsonField, provide: { [editorFormContextKey as symbol]: context } })
+    const wrapper = await mount([{ meta: 1 }, { meta: 2 }, { meta: 3 }, { meta: 4 }], {
+      field: jsonField,
+      provide: { [editorFormContextKey as symbol]: context },
+    })
     await toggles(wrapper)[3]!.trigger('click')
     await bodies(wrapper)[3]!.get('textarea').setValue('{')
     await toggles(wrapper)[3]!.trigger('click')
@@ -237,12 +290,24 @@ describe('Repeater rows that collapse', () => {
   })
 
   it('opens every row around an error in a nested list', async () => {
-    const nested: FieldDef = { type: 'repeater', options: { fields: { name: { type: 'text' }, links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } } } } }
+    const nested: FieldDef = {
+      type: 'repeater',
+      options: {
+        fields: {
+          name: { type: 'text' },
+          links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } },
+        },
+      },
+    }
     const value = FOUR.map((name) => ({ name, links: FOUR.map((title) => ({ title })) }))
     const wrapper = await mount(value, { field: nested })
-    await wrapper.setProps({ rowErrors: { 1: { fields: { links: { rows: { 2: { fields: { title: 'Missing.' } } } } } } } })
+    await wrapper.setProps({
+      rowErrors: { 1: { fields: { links: { rows: { 2: { fields: { title: 'Missing.' } } } } } } },
+    })
     await nextTick()
-    const open = wrapper.findAll('.ui-repeater__toggle[aria-expanded="true"]').map((toggle) => toggle.get('.ui-repeater__title').text())
+    const open = wrapper
+      .findAll('.ui-repeater__toggle[aria-expanded="true"]')
+      .map((toggle) => toggle.get('.ui-repeater__title').text())
     expect(open).toEqual(['Two', 'Three'])
   })
 
@@ -307,7 +372,15 @@ describe('Repeater rows that are deleted', () => {
   })
 
   it('does the same for a row of a nested list', async () => {
-    const nested: FieldDef = { type: 'repeater', options: { fields: { name: { type: 'text' }, links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } } } } }
+    const nested: FieldDef = {
+      type: 'repeater',
+      options: {
+        fields: {
+          name: { type: 'text' },
+          links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } },
+        },
+      },
+    }
     const wrapper = await mount([{ name: 'Outer', links: [{ title: 'One' }, { title: 'Two' }] }], { field: nested })
     const inner = () => wrapper.findAll('.ui-repeater__body .ui-repeater__title').map((title) => title.text())
     await wrapper.findAll('.ui-repeater__body .ui-repeater__remove')[0]!.trigger('click')
@@ -320,7 +393,10 @@ describe('Repeater rows that are deleted', () => {
 
   it('takes the offer back once the list shows another language, the form steps through its history or the list leaves', async () => {
     const restores = ref(0)
-    const context = boundaryCast<EditorFormContext>({ markInvalid: vi.fn(), restores: computed(() => restores.value) }, 'host')
+    const context = boundaryCast<EditorFormContext>(
+      { markInvalid: vi.fn(), restores: computed(() => restores.value) },
+      'host',
+    )
     const wrapper = await mount(rowsOf(...FOUR), { provide: { [editorFormContextKey as symbol]: context } })
     await deleteRow(wrapper, 0)
     await wrapper.setProps({ locale: 'de' })
@@ -394,7 +470,15 @@ describe('Repeater rows deleted before the value is replaced from outside', () =
   })
 
   it('takes back the offer of a nested list whose entry is replaced by one with the same nested rows', async () => {
-    const nested: FieldDef = { type: 'repeater', options: { fields: { name: { type: 'text' }, links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } } } } }
+    const nested: FieldDef = {
+      type: 'repeater',
+      options: {
+        fields: {
+          name: { type: 'text' },
+          links: { type: 'repeater', options: { fields: { title: { type: 'text' } } } },
+        },
+      },
+    }
     const wrapper = await mount([{ name: 'Outer', links: [{ title: 'One' }, { title: 'Two' }] }], { field: nested })
     await wrapper.findAll('.ui-repeater__body .ui-repeater__remove')[0]!.trigger('click')
     await press()
@@ -427,7 +511,9 @@ describe('Repeater rows moved from the grip', () => {
     await wrapper.findAll('[data-sort="grip"]')[1]!.trigger('keydown', { key: ' ' })
     expect(titles(wrapper)).toEqual(['Two', 'One', 'Three', 'Four'])
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual(rowsOf('Two', 'One', 'Three', 'Four'))
-    expect(wrapper.get('.ui-repeater__live').text()).toBe(label('sortList.dropped', { label: label('field.repeater.row_name', { n: 1, title: 'One' }), pos: 2, total: 4 }))
+    expect(wrapper.get('.ui-repeater__live').text()).toBe(
+      label('sortList.dropped', { label: label('field.repeater.row_name', { n: 1, title: 'One' }), pos: 2, total: 4 }),
+    )
   })
 })
 
@@ -468,7 +554,9 @@ describe('Repeater rows in a narrow list', () => {
     const first = wrapper.findAll('.ui-repeater__row')[0]!
     expect(first.find('.ui-sort-row__wide .ui-repeater__duplicate').exists()).toBe(true)
     expect(first.find('.ui-sort-row__wide .ui-repeater__remove').exists()).toBe(true)
-    expect(button(wrapper, label('field.repeater.row_more', { row })).element.closest('.ui-sort-row__narrow')).not.toBeNull()
+    expect(
+      button(wrapper, label('field.repeater.row_more', { row })).element.closest('.ui-sort-row__narrow'),
+    ).not.toBeNull()
     expect(button(wrapper, label('field.repeater.move_down', { row })).attributes('aria-disabled')).toBeUndefined()
   })
 })

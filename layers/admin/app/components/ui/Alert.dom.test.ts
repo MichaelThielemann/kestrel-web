@@ -16,7 +16,10 @@ describe('KestrelUiAlert', () => {
   })
 
   it('is a plain note without announcement when live is off', async () => {
-    const wrapper = await mountSuspended(Alert, { props: { variant: 'warning', live: 'off' }, slots: { default: 'Text' } })
+    const wrapper = await mountSuspended(Alert, {
+      props: { variant: 'warning', live: 'off' },
+      slots: { default: 'Text' },
+    })
     expect(wrapper.attributes('role')).toBe('note')
   })
 
@@ -39,7 +42,10 @@ describe('KestrelUiAlert', () => {
   })
 
   it('sets what can be done about it below the text, in one place for every box', async () => {
-    const wrapper = await mountSuspended(Alert, { props: { variant: 'error' }, slots: { default: 'It failed', actions: '<button>Retry</button>' } })
+    const wrapper = await mountSuspended(Alert, {
+      props: { variant: 'error' },
+      slots: { default: 'It failed', actions: '<button>Retry</button>' },
+    })
 
     expect(wrapper.get('.ui-alert__actions button').text()).toBe('Retry')
     expect(wrapper.get('.ui-alert__body').text()).toBe('It failed')
@@ -72,7 +78,15 @@ describe('KestrelUiAlert with a disclosure in it', () => {
   it('announces a new message even while the disclosure is still in use', async () => {
     const Held = defineComponent({
       props: { text: { type: String, required: true } },
-      setup: (props) => () => h(Alert, { variant: 'error' }, { default: () => h(MessageLines, { text: { message: props.text, technical: [{ text: 'Server text', server: true }] } }) }),
+      setup: (props) => () =>
+        h(
+          Alert,
+          { variant: 'error' },
+          {
+            default: () =>
+              h(MessageLines, { text: { message: props.text, technical: [{ text: 'Server text', server: true }] } }),
+          },
+        ),
     })
     const wrapper = await mountSuspended(Held, { props: { text: 'First.' }, attachTo: document.body })
     await wrapper.get('summary').trigger('focusin')

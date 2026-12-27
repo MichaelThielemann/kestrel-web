@@ -26,8 +26,18 @@ const bar = ref<HTMLElement | null>(null)
 const noteId = useId()
 let resizes: ResizeObserver | null = null
 
-const { form, folded, inMenu, menuAt, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed } = useBulkBarFit(bar, () => props.actions ?? [])
-const menuItems = computed(() => inMenu.value.map((action) => ({ label: action.label, value: action.key, danger: action.danger, disabled: props.busy || action.disabled || action.loading })))
+const { form, folded, inMenu, menuAt, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed } = useBulkBarFit(
+  bar,
+  () => props.actions ?? [],
+)
+const menuItems = computed(() =>
+  inMenu.value.map((action) => ({
+    label: action.label,
+    value: action.key,
+    danger: action.danger,
+    disabled: props.busy || action.disabled || action.loading,
+  })),
+)
 
 function chooseFromMenu(key: string) {
   const action = props.actions?.find((candidate) => candidate.key === key)
@@ -36,7 +46,14 @@ function chooseFromMenu(key: string) {
 
 const beside = computed(() => (props.actions ?? []).filter((action) => action.beside === true))
 const inRow = computed(() => (props.actions ?? []).filter((action) => action.beside !== true))
-const drawn = (action: BulkAction) => ({ action, side: form.value.stacked && !slots.note ? 'bottom' as const : 'top' as const, busy: props.busy, short: form.value.short, bare: form.value.bare, cut: cut.value.has(action.key) })
+const drawn = (action: BulkAction) => ({
+  action,
+  side: form.value.stacked && !slots.note ? ('bottom' as const) : ('top' as const),
+  busy: props.busy,
+  short: form.value.short,
+  bare: form.value.bare,
+  cut: cut.value.has(action.key),
+})
 
 const head = ref<HTMLElement | null>(null)
 const heldWidth = ref<number>()
@@ -59,11 +76,16 @@ function isBulkMenu(value: unknown): value is BulkMenu {
   return typeof value === 'object' && value !== null && 'isOpen' in value && 'close' in value
 }
 
-watch(() => [text.value, ...(props.actions ?? []).map((action) => action.progress ?? action.label)].join('\n'), () => void fit(), { flush: 'post' })
+watch(
+  () => [text.value, ...(props.actions ?? []).map((action) => action.progress ?? action.label)].join('\n'),
+  () => void fit(),
+  { flush: 'post' },
+)
 
 function scrollerOf(node: HTMLElement): HTMLElement | null {
   for (let parent = node.parentElement; parent; parent = parent.parentElement) {
-    if (parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent
+    if (parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY))
+      return parent
   }
   return null
 }
@@ -118,27 +140,75 @@ onUnmounted(() => {
     @pointerleave="heldWidth = undefined"
     @keydown.capture="dropRepeatedEnter"
   >
-    <div ref="head" class="ui-bulkbar__head" :style="{ minInlineSize: heldWidth === undefined || form.stacked ? undefined : `${heldWidth}px` }">
+    <div
+      ref="head"
+      class="ui-bulkbar__head"
+      :style="{ minInlineSize: heldWidth === undefined || form.stacked ? undefined : `${heldWidth}px` }"
+    >
       <KestrelUiSelectionCount class="ui-bulkbar__count">{{ text }}</KestrelUiSelectionCount>
-      <KestrelUiBulkBarAction v-for="action in beside" :key="action.key" v-bind="drawn(action)" @run="runBeside(action, $event)" />
+      <KestrelUiBulkBarAction
+        v-for="action in beside"
+        :key="action.key"
+        v-bind="drawn(action)"
+        @run="runBeside(action, $event)"
+      />
     </div>
     <div class="ui-bulkbar__actions">
       <slot name="extra" />
       <template v-for="(action, index) in inRow" :key="action.key">
-        <KestrelUiActionMenu v-if="menuUsed && action.key === menuAt" :ref="setMenu" :items="menuItems" :label="t('editor.moreActions')" @select="chooseFromMenu" @close-auto-focus="onMenuCloseFocus">
+        <KestrelUiActionMenu
+          v-if="menuUsed && action.key === menuAt"
+          :ref="setMenu"
+          :items="menuItems"
+          :label="t('editor.moreActions')"
+          @select="chooseFromMenu"
+          @close-auto-focus="onMenuCloseFocus"
+        >
           <template #trigger>
-            <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
+            <KestrelUiButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              icon="more-horizontal"
+              class="ui-bulkbar__more"
+              :class="{ 'ui-bulkbar__away': !form.folded }"
+              :data-bulk-key="BULK_MORE"
+              :aria-label="t('editor.moreActions')"
+              :disabled="busy"
+            />
           </template>
         </KestrelUiActionMenu>
-        <KestrelUiBulkBarAction v-bind="drawn(action)" :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0 }" @run="runListed(action)" />
+        <KestrelUiBulkBarAction
+          v-bind="drawn(action)"
+          :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0 }"
+          @run="runListed(action)"
+        />
       </template>
       <slot />
     </div>
     <KestrelUiTooltip v-if="clearShortcut">
-      <KestrelUiButton type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" :aria-keyshortcuts="clearShortcut.keys" @click="emit('clear')" />
+      <KestrelUiButton
+        type="button"
+        size="sm"
+        variant="ghost"
+        icon="x"
+        class="ui-bulkbar__clear"
+        :aria-label="clearText"
+        :aria-keyshortcuts="clearShortcut.keys"
+        @click="emit('clear')"
+      />
       <template #content><KestrelUiKeyTip :label="clearText" :shortcut="clearShortcut.label" /></template>
     </KestrelUiTooltip>
-    <KestrelUiButton v-else type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" @click="emit('clear')" />
+    <KestrelUiButton
+      v-else
+      type="button"
+      size="sm"
+      variant="ghost"
+      icon="x"
+      class="ui-bulkbar__clear"
+      :aria-label="clearText"
+      @click="emit('clear')"
+    />
     <div v-if="$slots.note" :id="noteId" class="ui-bulkbar__note"><slot name="note" /></div>
   </div>
 </template>

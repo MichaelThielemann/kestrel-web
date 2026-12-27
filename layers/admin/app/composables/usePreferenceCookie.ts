@@ -12,10 +12,17 @@ export function preferenceCookieOptions(protocol: string): Pick<CookieOptions, '
  * While nothing usable is stored, also after the cookie was deleted with the page open, the value is `default()`.
  * Reading never writes the cookie; only setting the value does, so the cookie holds nothing but a choice somebody made.
  */
-export function usePreferenceCookie<T>(name: string, options: { default: () => T; read: (stored: unknown) => T | undefined }): WritableComputedRef<T> {
+export function usePreferenceCookie<T>(
+  name: string,
+  options: { default: () => T; read: (stored: unknown) => T | undefined },
+): WritableComputedRef<T> {
   const stored = useCookie<unknown>(name, preferenceCookieOptions(useRequestURL().protocol))
   return computed({
-    get: () => (stored.value === undefined || stored.value === null ? undefined : options.read(stored.value)) ?? options.default(),
-    set: (value) => { stored.value = value },
+    get: () =>
+      (stored.value === undefined || stored.value === null ? undefined : options.read(stored.value)) ??
+      options.default(),
+    set: (value) => {
+      stored.value = value
+    },
   })
 }

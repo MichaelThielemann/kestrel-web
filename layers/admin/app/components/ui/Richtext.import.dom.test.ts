@@ -15,10 +15,22 @@ const cases: [string, string, string][] = [
     '<ul>\n  <li>\n    <p>One</p>\n    <ul>\n      <li>\n        <p>\n          Two\n        </p>\n      </li>\n    </ul>\n  </li>\n</ul>\n',
     '<ul><li><p>One</p><ul><li><p>Two</p></li></ul></li></ul>',
   ],
-  ['bold text across lines', '<p>a <strong>b\n  c</strong>\n  <em>d </em>\n  e</p>', '<p>a <strong>b c</strong> <em>d </em>e</p>'],
+  [
+    'bold text across lines',
+    '<p>a <strong>b\n  c</strong>\n  <em>d </em>\n  e</p>',
+    '<p>a <strong>b c</strong> <em>d </em>e</p>',
+  ],
   ['lines around a hard break', '<p>a\n  <br>\n  b</p>', '<p>a<br>b</p>'],
-  ['typed spaces and hard spaces beside source breaks', '<p>a  b&nbsp;\n&nbsp;c</p><p>  d  </p>', '<p>a  b&nbsp; &nbsp;c</p><p>  d  </p>'],
-  ['preformatted text', '<pre><code>\n  a\n\n  b  </code></pre>\n<p>x</p>', '<pre><code>\n  a\n\n  b  </code></pre><p>x</p>'],
+  [
+    'typed spaces and hard spaces beside source breaks',
+    '<p>a  b&nbsp;\n&nbsp;c</p><p>  d  </p>',
+    '<p>a  b&nbsp; &nbsp;c</p><p>  d  </p>',
+  ],
+  [
+    'preformatted text',
+    '<pre><code>\n  a\n\n  b  </code></pre>\n<p>x</p>',
+    '<pre><code>\n  a\n\n  b  </code></pre><p>x</p>',
+  ],
 ]
 
 const unwrapped: [string, string, string][] = [
@@ -56,7 +68,11 @@ describe('ui/Richtext line breaks of the HTML source', () => {
     expect(richtextPlainText(bare)).toBe('One\nTwo')
   })
 
-  it.each(['<li>One\n<p>Two</p></li>', '<div>One<div>Two</div></div>', '<p>One</p><table><tbody><tr><td>Two</td></tr></tbody></table>'])('keep the words before a block apart from it, %s', (html) => {
+  it.each([
+    '<li>One\n<p>Two</p></li>',
+    '<div>One<div>Two</div></div>',
+    '<p>One</p><table><tbody><tr><td>Two</td></tr></tbody></table>',
+  ])('keep the words before a block apart from it, %s', (html) => {
     expect(richtextPlainText(html)).toBe('One\nTwo')
   })
 

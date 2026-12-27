@@ -6,7 +6,12 @@ import { useActionDeps } from './useActionDeps'
 import { useT } from './useT'
 
 /** What the record page needs of the version history: whether to offer it, who may label and restore, the field names the drawer lists, and the reload after a restore. */
-export function useRecordHistory(opts: { collection: string, id: string, def: ComputedRef<AdminCollection | null>, editor: () => EditorExpose | null }) {
+export function useRecordHistory(opts: {
+  collection: string
+  id: string
+  def: ComputedRef<AdminCollection | null>
+  editor: () => EditorExpose | null
+}) {
   const { capabilities } = useActionDeps()
   const { t, lang } = useT()
   const historyOpen: Ref<boolean> = ref(false)
@@ -15,7 +20,10 @@ export function useRecordHistory(opts: { collection: string, id: string, def: Co
   const canRestore = computed(() => capabilities.hasVerb(opts.collection, 'restoreRevision'))
   const fieldLabels = computed(() =>
     Object.fromEntries(
-      Object.entries(opts.def.value?.fields ?? {}).map(([name, field]) => [name, headingLabel(t, lang.value, name, field)]),
+      Object.entries(opts.def.value?.fields ?? {}).map(([name, field]) => [
+        name,
+        headingLabel(t, lang.value, name, field),
+      ]),
     ),
   )
   let done: (() => void) | undefined

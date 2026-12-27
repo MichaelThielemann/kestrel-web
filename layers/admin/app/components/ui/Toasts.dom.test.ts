@@ -25,18 +25,27 @@ describe('Toasts', () => {
     useToast().warning('You do not have permission for this.')
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
 
-    expect(document.body.querySelector('.ui-toast--warning')?.textContent).toContain('You do not have permission for this.')
+    expect(document.body.querySelector('.ui-toast--warning')?.textContent).toContain(
+      'You do not have permission for this.',
+    )
     expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('You do not have permission for this.')
-    expect(document.body.querySelector('[role="status"]')?.textContent).not.toContain('You do not have permission for this.')
+    expect(document.body.querySelector('[role="status"]')?.textContent).not.toContain(
+      'You do not have permission for this.',
+    )
     wrapper.unmount()
   })
 
   it('tells the polite live region that a toast carries an action', async () => {
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
-    useToast().push('success', '2 items moved to the trash', { timeout: 8000, action: { label: 'Undo', run: () => {} } })
+    useToast().push('success', '2 items moved to the trash', {
+      timeout: 8000,
+      action: { label: 'Undo', run: () => {} },
+    })
     await nextTick()
 
-    expect(document.body.querySelector('.ui-toasts__live[role="status"]')?.textContent?.trim()).toBe('2 items moved to the trash. Undo available in the notifications.')
+    expect(document.body.querySelector('.ui-toasts__live[role="status"]')?.textContent?.trim()).toBe(
+      '2 items moved to the trash. Undo available in the notifications.',
+    )
     wrapper.unmount()
   })
 
@@ -85,7 +94,15 @@ describe('Toasts', () => {
     document.body.append(main, origin)
     onTestFinished(() => main.remove())
 
-    useToast().push('success', 'Moved', { timeout: 8000, action: { label: 'Undo', run: () => { origin.remove() } } })
+    useToast().push('success', 'Moved', {
+      timeout: 8000,
+      action: {
+        label: 'Undo',
+        run: () => {
+          origin.remove()
+        },
+      },
+    })
     await nextTick()
     origin.focus()
     const action = document.body.querySelector<HTMLButtonElement>('.ui-toast__action')
@@ -99,7 +116,11 @@ describe('Toasts', () => {
 
   it('keeps a toast whose action confirms itself, with the focus on the button, and announces it', async () => {
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
-    useToast().warningWithAction('Not saved', { label: 'Copy input', done: 'Copied', run: () => Promise.resolve(null) }, 0)
+    useToast().warningWithAction(
+      'Not saved',
+      { label: 'Copy input', done: 'Copied', run: () => Promise.resolve(null) },
+      0,
+    )
     await nextTick()
     const button = document.body.querySelector<HTMLButtonElement>('.ui-toast__action')
     const status = document.body.querySelector('.ui-toasts__live[role="status"]')
@@ -107,7 +128,9 @@ describe('Toasts', () => {
     expect(status?.textContent.trim()).toBe('')
     button?.focus()
     button?.click()
-    await vi.waitFor(() => { expect(button?.textContent.trim()).toBe('Copied') })
+    await vi.waitFor(() => {
+      expect(button?.textContent.trim()).toBe('Copied')
+    })
     expect(document.activeElement).toBe(button)
     expect(button?.querySelector('[data-icon="check"]')).not.toBeNull()
     expect(status?.textContent.trim()).toBe('Copied')
@@ -130,12 +153,16 @@ describe('Toasts', () => {
     vi.advanceTimersByTime(5000)
     expect(useToast().items).toHaveLength(1)
 
-    toast.querySelector<HTMLButtonElement>('.ui-toast__action')?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    toast
+      .querySelector<HTMLButtonElement>('.ui-toast__action')
+      ?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     toast.dispatchEvent(new MouseEvent('mouseleave'))
     vi.advanceTimersByTime(5000)
     expect(useToast().items).toHaveLength(1)
 
-    toast.querySelector<HTMLButtonElement>('.ui-toast__action')?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    toast
+      .querySelector<HTMLButtonElement>('.ui-toast__action')
+      ?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     vi.advanceTimersByTime(1000)
     expect(useToast().items).toEqual([])
     wrapper.unmount()
@@ -178,7 +205,9 @@ describe('Toasts', () => {
     useToast().error('Unexpected error.')
     await nextTick()
 
-    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('72px')
+    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe(
+      '72px',
+    )
     wrapper.unmount()
   })
 
@@ -192,7 +221,9 @@ describe('Toasts', () => {
 
     useToast().success('Saved.')
     await nextTick()
-    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('56px')
+    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe(
+      '56px',
+    )
 
     bar.remove()
     useToast().success('Saved again.')
@@ -215,7 +246,8 @@ describe('Toasts', () => {
     document.body.append(main)
     onTestFinished(() => main.remove())
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
-    const lift = () => document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')
+    const lift = () =>
+      document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')
 
     useToast().success('Saved.')
     await nextTick()
@@ -247,7 +279,8 @@ describe('Toasts', () => {
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
     useToast().success('Saved.')
     await nextTick()
-    const lift = () => document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')
+    const lift = () =>
+      document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')
     expect(lift()).toBe('')
 
     const footer = document.createElement('footer')
@@ -279,9 +312,13 @@ describe('Toasts', () => {
       onTestFinished(() => media.mockRestore())
       const rect = HTMLElement.prototype.getBoundingClientRect
       HTMLElement.prototype.getBoundingClientRect = function toastRect() {
-        return this.classList.contains('ui-toasts') ? DOMRect.fromRect({ x: 40, y: window.innerHeight - room, width: 300, height: room - 16 }) : rect.call(this)
+        return this.classList.contains('ui-toasts')
+          ? DOMRect.fromRect({ x: 40, y: window.innerHeight - room, width: 300, height: room - 16 })
+          : rect.call(this)
       }
-      onTestFinished(() => { HTMLElement.prototype.getBoundingClientRect = rect })
+      onTestFinished(() => {
+        HTMLElement.prototype.getBoundingClientRect = rect
+      })
     }
 
     it('keeps the toast area clear of the content for as long as a toast shows', async () => {
@@ -345,17 +382,23 @@ describe('Toasts', () => {
       useToast().success('Saved.')
       await nextTick()
       expect(reserve()).toBe('')
-      expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('56px')
+      expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe(
+        '56px',
+      )
       wrapper.unmount()
     })
   })
 
   describe('a stack that is higher than the screen', () => {
-    async function stacked(): Promise<{ region: HTMLElement, revealed: (string | undefined)[], done: () => void }> {
+    async function stacked(): Promise<{ region: HTMLElement; revealed: (string | undefined)[]; done: () => void }> {
       const revealed: (string | undefined)[] = []
       const { scrollIntoView } = HTMLElement.prototype
-      HTMLElement.prototype.scrollIntoView = function reveal() { revealed.push(this.querySelector('.ui-toast__msg')?.textContent.trim()) }
-      onTestFinished(() => { HTMLElement.prototype.scrollIntoView = scrollIntoView })
+      HTMLElement.prototype.scrollIntoView = function reveal() {
+        revealed.push(this.querySelector('.ui-toast__msg')?.textContent.trim())
+      }
+      onTestFinished(() => {
+        HTMLElement.prototype.scrollIntoView = scrollIntoView
+      })
       const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
       useToast().error('First', 0)
       useToast().error('Second', 0)

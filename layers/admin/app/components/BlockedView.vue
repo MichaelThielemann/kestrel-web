@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { IconName } from '../utils/icons'
 
-withDefaults(defineProps<{ title: string, icon?: IconName }>(), { icon: 'lock' })
+withDefaults(defineProps<{ title: string; icon?: IconName }>(), { icon: 'lock' })
 </script>
 
 <template>

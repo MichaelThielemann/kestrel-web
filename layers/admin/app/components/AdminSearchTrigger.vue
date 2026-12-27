@@ -22,9 +22,13 @@ const { keys, shortcut } = useSearchKey()
     >
       <KestrelUiIcon name="search" class="rail__icon" :size="20" />
       <span class="rail__label">{{ t('search.label') }}</span>{{ ' ' }}
-      <span class="rail__label admin-search-trigger__keys"><KestrelUiKbd>{{ keys }}</KestrelUiKbd></span>
+      <span class="rail__label admin-search-trigger__keys"
+        ><KestrelUiKbd>{{ keys }}</KestrelUiKbd></span
+      >
     </KestrelUiButton>
-    <template #label>{{ t('search.label') }} <KestrelUiKbd>{{ keys }}</KestrelUiKbd></template>
+    <template #label
+      >{{ t('search.label') }} <KestrelUiKbd>{{ keys }}</KestrelUiKbd></template
+    >
   </AdminRailTip>
   <KestrelUiTooltip v-else side="bottom">
     <KestrelUiButton
@@ -39,7 +43,9 @@ const { keys, shortcut } = useSearchKey()
       data-test="admin-search-trigger"
       @click="show"
     />
-    <template #content>{{ t('search.label') }} <KestrelUiKbd>{{ keys }}</KestrelUiKbd></template>
+    <template #content
+      >{{ t('search.label') }} <KestrelUiKbd>{{ keys }}</KestrelUiKbd></template
+    >
   </KestrelUiTooltip>
 </template>
 

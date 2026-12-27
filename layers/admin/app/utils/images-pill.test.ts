@@ -7,7 +7,12 @@ const calm: ImagesPillState = { jobState: null, conflicts: 0, orphaned: 0, pendi
 describe('imagesSizesPill', () => {
   it.each<[string, Partial<ImagesPillState>, string, string]>([
     ['a failed job', { jobState: 'error', conflicts: 2, orphaned: 1, pending: 3 }, 'danger', 'images.pillJobFailed'],
-    ['a conflicting declaration', { conflicts: 2, orphaned: 1, jobState: 'running' }, 'warning', 'images.pillConflict:{"n":2}'],
+    [
+      'a conflicting declaration',
+      { conflicts: 2, orphaned: 1, jobState: 'running' },
+      'warning',
+      'images.pillConflict:{"n":2}',
+    ],
     ['orphaned sizes', { orphaned: 1, jobState: 'running' }, 'warning', 'images.pillOrphaned:{"n":1}'],
     ['a running job', { jobState: 'running', pending: 4 }, 'info', 'images.pillSyncing'],
     ['pending variants', { pending: 4 }, 'info', 'images.pillPending:{"n":4}'],

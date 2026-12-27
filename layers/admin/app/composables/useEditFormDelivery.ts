@@ -30,11 +30,31 @@ export type DeliveryWait = 'pending' | 'overdue' | 'retrying' | null
 
 type Verdict = 'rendered' | 'failed' | 'withdrawn' | 'retrying' | null
 
-function verdictOf(entry: PublishStatusEntry | null, savedAt: number | null, before: PublishStatusEntry | null | undefined, withdrawing: boolean, held: boolean): Verdict {
+function verdictOf(
+  entry: PublishStatusEntry | null,
+  savedAt: number | null,
+  before: PublishStatusEntry | null | undefined,
+  withdrawing: boolean,
+  held: boolean,
+): Verdict {
   if (entry === null) return null
-  if (!withdrawing && savedAt !== null && typeof entry.sourceUpdatedAt === 'number' && entry.sourceUpdatedAt >= savedAt && !entry.stale) return 'rendered'
+  if (
+    !withdrawing &&
+    savedAt !== null &&
+    typeof entry.sourceUpdatedAt === 'number' &&
+    entry.sourceUpdatedAt >= savedAt &&
+    !entry.stale
+  )
+    return 'rendered'
   if (!withdrawing && savedAt !== null && entry.updatedAt >= savedAt && isRetrying(entry)) return 'retrying'
-  if (withdrawing && entry.state !== 'draft' && entry.stale && entry.staleError !== null && (entry.staleSince ?? 0) > (before?.staleSince ?? 0)) return entry.staleFailed ? 'failed' : 'retrying'
+  if (
+    withdrawing &&
+    entry.state !== 'draft' &&
+    entry.stale &&
+    entry.staleError !== null &&
+    (entry.staleSince ?? 0) > (before?.staleSince ?? 0)
+  )
+    return entry.staleFailed ? 'failed' : 'retrying'
   if (before === undefined || entry.updatedAt === (before?.updatedAt ?? null)) return null
   if (held && (savedAt === null || entry.updatedAt < savedAt)) return null
   if (entry.staleFailed || (entry.state === 'error' && !entry.stale)) return 'failed'
@@ -72,7 +92,10 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const controller = new AbortController()
     reading = controller
     if (!quiet) deliveryLoading.value = true
-    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet, signal: controller.signal })
+    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), {
+      background: quiet,
+      signal: controller.signal,
+    })
       .then((entries) => withKeptAddress(deps, entries))
       .catch(() => null)
     if (controller.signal.aborted || mine < shown) return
@@ -83,15 +106,22 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   async function readFor(quiet: boolean): Promise<void> {
     let limit: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([fetchDelivery(quiet), new Promise<void>((resolve) => { limit = setTimeout(resolve, READ_LIMIT_MS) })])
+    await Promise.race([
+      fetchDelivery(quiet),
+      new Promise<void>((resolve) => {
+        limit = setTimeout(resolve, READ_LIMIT_MS)
+      }),
+    ])
     clearTimeout(limit)
   }
 
   const loadDelivery = (): Promise<void> => readFor(false)
 
-  const entryIn = <T extends PublishStatusEntry>(entries: T[] | null, locale: string): T | null => entries?.find((entry) => entry.locale === locale) ?? null
+  const entryIn = <T extends PublishStatusEntry>(entries: T[] | null, locale: string): T | null =>
+    entries?.find((entry) => entry.locale === locale) ?? null
 
-  const deliveryEntry = (): (PublishStatusEntry & EditedDelivery) | null => entryIn(delivery.value, opts.locale?.() ?? '')
+  const deliveryEntry = (): (PublishStatusEntry & EditedDelivery) | null =>
+    entryIn(delivery.value, opts.locale?.() ?? '')
 
   async function snapshotDelivery(): Promise<void> {
     before = undefined
@@ -102,8 +132,13 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const controller = new AbortController()
     let limit: ReturnType<typeof setTimeout> | undefined
     const answer = await Promise.race([
-      api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: true, signal: controller.signal }).catch(() => null),
-      new Promise<null>((resolve) => { limit = setTimeout(resolve, READ_LIMIT_MS, null) }),
+      api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), {
+        background: true,
+        signal: controller.signal,
+      }).catch(() => null),
+      new Promise<null>((resolve) => {
+        limit = setTimeout(resolve, READ_LIMIT_MS, null)
+      }),
     ])
     clearTimeout(limit)
     controller.abort()
@@ -114,7 +149,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   const wasOnline = (): boolean => !!before && isOnline(before)
 
-  async function followChange(load: () => Promise<{ savedAt: number | null, withdrawing: boolean } | null>): Promise<void> {
+  async function followChange(
+    load: () => Promise<{ savedAt: number | null; withdrawing: boolean } | null>,
+  ): Promise<void> {
     const loaded = delivery.value === null ? undefined : deliveryEntry()
     const change = await load()
     if (change === null) return
@@ -159,7 +196,11 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     deliveryWait.value = 'retrying'
     settledEarly = true
     takeDownAnnouncement()
-    failureToast = deps.toast.error(failedText(withdrawing) ?? deps.t(withdrawing ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.retrying'), RETRY_TOAST_MS)
+    failureToast = deps.toast.error(
+      failedText(withdrawing) ??
+        deps.t(withdrawing ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.retrying'),
+      RETRY_TOAST_MS,
+    )
   }
 
   function takeDownOutcome(): void {
@@ -169,12 +210,21 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   function sayFailed(withdrawing: boolean): void {
     takeDownOutcome()
-    outcomeToast = deps.toast.error(failedText(withdrawing) ?? deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')), RETRY_TOAST_MS)
+    outcomeToast = deps.toast.error(
+      failedText(withdrawing) ?? deliveryFailedText(deps.t, withdrawing, capabilities.has('publishAllPages')),
+      RETRY_TOAST_MS,
+    )
   }
 
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false, ran = false): void {
     stopFollowing()
-    if (disposed || !(queued || ran) || !capabilities.hasVerb(collection, 'publishStatus') || (withdrawing && (before === null || before?.state === 'draft'))) return
+    if (
+      disposed ||
+      !(queued || ran) ||
+      !capabilities.hasVerb(collection, 'publishStatus') ||
+      (withdrawing && (before === null || before?.state === 'draft'))
+    )
+      return
     takeDownOutcome()
     const locale = opts.locale?.() ?? ''
     const known = before
@@ -183,7 +233,8 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const current = verdictOf(entryIn(delivery.value, locale), savedAt, known, withdrawing, stale)
     if (current !== null && current !== 'retrying') {
       settledEarly = true
-      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error')) sayFailed(takesOffline)
+      if (current === 'failed' || (current === 'rendered' && entryIn(delivery.value, locale)?.state === 'error'))
+        sayFailed(takesOffline)
       return
     }
     if (!queued && current === null) return
@@ -220,12 +271,19 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
         if (failed) sayFailed(takesOffline)
         return
       }
-      if (deliveryWait.value === 'overdue' || (deliveryWait.value === 'retrying' && Date.now() - startedAt >= giveUpAfterMs)) {
+      if (
+        deliveryWait.value === 'overdue' ||
+        (deliveryWait.value === 'retrying' && Date.now() - startedAt >= giveUpAfterMs)
+      ) {
         schedule(overduePollMs)
         return
       }
       if (Date.now() - startedAt >= giveUpAfterMs) {
-        if (known === undefined && entry !== null && (entry.staleFailed || entry.state === 'draft' || (entry.state === 'error' && !entry.stale))) {
+        if (
+          known === undefined &&
+          entry !== null &&
+          (entry.staleFailed || entry.state === 'draft' || (entry.state === 'error' && !entry.stale))
+        ) {
           stopFollowing()
           if (entry.state !== 'draft') sayFailed(takesOffline)
           return
@@ -286,5 +344,17 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     })
   }
 
-  return { delivery, deliveryLoading, deliveryWait, loadDelivery, deliveryEntry, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline }
+  return {
+    delivery,
+    deliveryLoading,
+    deliveryWait,
+    loadDelivery,
+    deliveryEntry,
+    snapshotDelivery,
+    followChange,
+    trackDelivery,
+    followRetry,
+    noteDeliveryToast,
+    wasOnline,
+  }
 }

@@ -37,7 +37,12 @@ const noteId = useId()
 const showWarning = computed(() => !!props.warning && !props.error)
 const outside = inject(fieldDescriptionKey, undefined)
 provide(fieldDescriptionKey, undefined)
-const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId : undefined, props.note ? noteId : undefined, outside?.value].filter(Boolean).join(' ') || undefined)
+const describedbyAll = computed(
+  () =>
+    [describedby.value, showWarning.value ? warnId : undefined, props.note ? noteId : undefined, outside?.value]
+      .filter(Boolean)
+      .join(' ') || undefined,
+)
 
 const slotProps = computed(() => ({
   'aria-invalid': ariaInvalid.value,
@@ -49,18 +54,38 @@ const slotProps = computed(() => ({
 </script>
 
 <template>
-  <div class="ui-fieldset" role="group" :aria-labelledby="label ? legendId : undefined" :data-invalid="error ? 'true' : undefined">
+  <div
+    class="ui-fieldset"
+    role="group"
+    :aria-labelledby="label ? legendId : undefined"
+    :data-invalid="error ? 'true' : undefined"
+  >
     <div v-if="label" class="ui-fieldset__legend">
       <span class="ui-fieldset__title">
-        <span :id="legendId">{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span>
+        <span :id="legendId"
+          >{{ label }}<span v-if="showRequired" class="ui-fieldset__required" aria-hidden="true">*</span></span
+        >
         <UiFieldHelp v-if="hintBehindHelp" :name="label">{{ hint }}</UiFieldHelp>
       </span>
-      <span v-if="counter || $slots.counter" class="ui-fieldset__counter" :class="{ 'ui-fieldset__counter--warning': counterWarning && (showWarning || !!error) }"><slot name="counter">{{ counter }}</slot></span>
+      <span
+        v-if="counter || $slots.counter"
+        class="ui-fieldset__counter"
+        :class="{ 'ui-fieldset__counter--warning': counterWarning && (showWarning || !!error) }"
+        ><slot name="counter">{{ counter }}</slot></span
+      >
     </div>
     <slot v-bind="slotProps" />
-    <p v-if="hint" :id="hintId" class="ui-fieldset__hint" :class="{ 'ui-fieldset__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-fieldset__error" role="alert"><template v-if="typeof errorText === 'string'">{{ errorText }}</template><UiMessageLines v-else :text="errorText" /></UiNoteLine>
-    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-fieldset__warning"><template v-if="typeof warningText === 'string'">{{ warningText }}</template><UiMessageLines v-else :text="warningText" /></UiNoteLine>
+    <p v-if="hint" :id="hintId" class="ui-fieldset__hint" :class="{ 'ui-fieldset__hint--described': hintBehindHelp }">
+      {{ hint }}
+    </p>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-fieldset__error" role="alert"
+      ><template v-if="typeof errorText === 'string'">{{ errorText }}</template
+      ><UiMessageLines v-else :text="errorText"
+    /></UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-fieldset__warning"
+      ><template v-if="typeof warningText === 'string'">{{ warningText }}</template
+      ><UiMessageLines v-else :text="warningText"
+    /></UiNoteLine>
     <UiNoteLine v-if="note" :id="noteId" tone="info" size="sm" class="ui-fieldset__note">{{ note }}</UiNoteLine>
   </div>
 </template>

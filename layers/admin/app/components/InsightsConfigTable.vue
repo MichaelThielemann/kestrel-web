@@ -4,12 +4,14 @@ import { configHasDefault, configSetText } from '#kestrel-admin/utils/insights-c
 import { configSourceLabel, isConfigRedacted, moduleRoute } from '#kestrel-admin/utils/insights-format'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ rows: readonly ConfigRow[], showModule?: boolean, statusHints?: boolean, sticky?: boolean }>()
+defineProps<{ rows: readonly ConfigRow[]; showModule?: boolean; statusHints?: boolean; sticky?: boolean }>()
 const { t } = useT()
 
 function statusHint({ variable, category }: ConfigRow): string | undefined {
   if (category !== 'default') return undefined
-  return variable.source === undefined ? t('insights.defaultHint') : t('insights.defaultHintFromSource', { source: configSourceLabel(variable.source, t) })
+  return variable.source === undefined
+    ? t('insights.defaultHint')
+    : t('insights.defaultHintFromSource', { source: configSourceLabel(variable.source, t) })
 }
 </script>
 
@@ -23,21 +25,48 @@ function statusHint({ variable, category }: ConfigRow): string | undefined {
       <th scope="col" class="insights-config-table__col-status">{{ t('insights.colStatus') }}</th>
     </template>
     <template #body>
-      <tr v-for="row in rows" :key="`${row.module}:${row.variable.path}`" :class="{ 'insights-config-table__row--danger': row.category === 'notOk' }">
-        <td v-if="showModule" class="insights-config-table__module"><NuxtLink :to="moduleRoute(row.module)">{{ row.module }}</NuxtLink></td>
+      <tr
+        v-for="row in rows"
+        :key="`${row.module}:${row.variable.path}`"
+        :class="{ 'insights-config-table__row--danger': row.category === 'notOk' }"
+      >
+        <td v-if="showModule" class="insights-config-table__module">
+          <NuxtLink :to="moduleRoute(row.module)">{{ row.module }}</NuxtLink>
+        </td>
         <td class="insights-config-table__key">
           <div class="insights-config-table__key-line">
-            <KestrelUiCode plain class="insights-config-table__path"><KestrelUiClipped :text="row.variable.path"><KestrelUiBreakableText :text="row.variable.path" /></KestrelUiClipped></KestrelUiCode>
-            <KestrelUiBadge v-if="row.variable.required" variant="outline" tone="strong" class="insights-config-table__required">{{ t('insights.config.required') }}</KestrelUiBadge>
+            <KestrelUiCode plain class="insights-config-table__path"
+              ><KestrelUiClipped :text="row.variable.path"
+                ><KestrelUiBreakableText :text="row.variable.path" /></KestrelUiClipped
+            ></KestrelUiCode>
+            <KestrelUiBadge
+              v-if="row.variable.required"
+              variant="outline"
+              tone="strong"
+              class="insights-config-table__required"
+              >{{ t('insights.config.required') }}</KestrelUiBadge
+            >
             <span class="insights-config-table__type">{{ row.variable.type }}</span>
           </div>
         </td>
         <td class="insights-config-table__value">
-          <KestrelInsightsConfigValue v-if="configHasDefault(row.variable)" :variable="row.variable" :field="row.category === 'default' ? 'effective' : 'default'" clamp />
+          <KestrelInsightsConfigValue
+            v-if="configHasDefault(row.variable)"
+            :variable="row.variable"
+            :field="row.category === 'default' ? 'effective' : 'default'"
+            clamp
+          />
           <KestrelUiEmptyText v-else as="span">{{ t('insights.config.noDefault') }}</KestrelUiEmptyText>
         </td>
         <td class="insights-config-table__value">
-          <KestrelInsightsConfigValue v-if="(isConfigRedacted(row.variable) && row.variable.set && row.category !== 'default') || configSetText(row.variable) !== null" :variable="row.variable" clamp />
+          <KestrelInsightsConfigValue
+            v-if="
+              (isConfigRedacted(row.variable) && row.variable.set && row.category !== 'default') ||
+              configSetText(row.variable) !== null
+            "
+            :variable="row.variable"
+            clamp
+          />
           <KestrelUiEmptyText v-else-if="row.variable.set" as="span" />
           <KestrelUiEmptyText v-else as="span">{{ t('insights.config.notSet') }}</KestrelUiEmptyText>
         </td>

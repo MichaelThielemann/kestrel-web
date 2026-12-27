@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import UiInsertDivider from "#kestrel-admin/components/ui/InsertDivider.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import UiInsertDivider from '#kestrel-admin/components/ui/InsertDivider.vue'
 
 const meta = {
-  title: "Admin/InsertDivider",
+  title: 'Admin/InsertDivider',
   render: () => ({
     components: { UiInsertDivider },
     template: `<div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 16px; background: var(--k-bg-surface)">
@@ -14,9 +14,9 @@ const meta = {
       </div>
     </div>`,
   }),
-} satisfies Meta;
+} satisfies Meta
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const BothModes: Story = {};
+export const BothModes: Story = {}

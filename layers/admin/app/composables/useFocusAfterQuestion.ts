@@ -7,7 +7,11 @@ import { focusLost } from './useMediaKeyboard'
  * lie over a dialog of its own: focus then goes back into that dialog. `fallback` gives the field or button that takes
  * focus where the one that had it is gone by then, even when something else in the view took it meanwhile.
  */
-export function useFocusAfterQuestion(asked: () => boolean, busy: () => boolean, opts: { overDialog?: boolean, fallback?: () => HTMLElement | null } = {}) {
+export function useFocusAfterQuestion(
+  asked: () => boolean,
+  busy: () => boolean,
+  opts: { overDialog?: boolean; fallback?: () => HTMLElement | null } = {},
+) {
   let origin: HTMLElement | null = null
   let pending = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -25,11 +29,17 @@ export function useFocusAfterQuestion(asked: () => boolean, busy: () => boolean,
     else if (focusLost()) origin?.focus()
   }
 
-  watch([asked, busy], ([open, working]) => {
-    if (open) pending = true
-    if (open || working || !pending) return
-    void nextTick(() => { timer = setTimeout(restore, 0) })
-  }, { flush: 'post' })
+  watch(
+    [asked, busy],
+    ([open, working]) => {
+      if (open) pending = true
+      if (open || working || !pending) return
+      void nextTick(() => {
+        timer = setTimeout(restore, 0)
+      })
+    },
+    { flush: 'post' },
+  )
 
   onMounted(() => document.addEventListener('focusin', onFocusIn))
   onUnmounted(() => {

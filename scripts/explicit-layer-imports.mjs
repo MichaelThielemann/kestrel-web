@@ -69,12 +69,18 @@ function referenceKind(node) {
   const { parent } = node
   if (isDeclarationName(node)) return undefined
   if (ts.isTypeReferenceNode(parent)) return undefined
-  if (ts.isExpressionWithTypeArguments(parent) && ts.isHeritageClause(parent.parent) && parent.parent.token === ts.SyntaxKind.ImplementsKeyword) return undefined
+  if (
+    ts.isExpressionWithTypeArguments(parent) &&
+    ts.isHeritageClause(parent.parent) &&
+    parent.parent.token === ts.SyntaxKind.ImplementsKeyword
+  )
+    return undefined
   if (ts.isShorthandPropertyAssignment(parent)) return parent.name === node ? 'value' : undefined
   if (ts.isTypeQueryNode(parent)) return parent.exprName === node ? 'type' : undefined
   if (ts.isQualifiedName(parent)) return parent.left === node ? typeQueryKind(parent) : undefined
   if (ts.isPropertyAccessExpression(parent)) return parent.expression === node ? 'value' : undefined
-  if (ts.isPropertyAssignment(parent) || ts.isPropertyDeclaration(parent) || ts.isMethodDeclaration(parent)) return parent.name !== node ? 'value' : undefined
+  if (ts.isPropertyAssignment(parent) || ts.isPropertyDeclaration(parent) || ts.isMethodDeclaration(parent))
+    return parent.name !== node ? 'value' : undefined
   if (NAME_POSITIONS.has(parent.kind)) return undefined
   return 'value'
 }
@@ -113,7 +119,10 @@ function templateReferences(descriptor, file, root) {
   let bindingMetadata
   if (descriptor.scriptSetup) {
     try {
-      bindingMetadata = compileScript(descriptor, { id: 'explicit-layer-imports', fs: { fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, realpath: ts.sys.realpath } }).bindings
+      bindingMetadata = compileScript(descriptor, {
+        id: 'explicit-layer-imports',
+        fs: { fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, realpath: ts.sys.realpath },
+      }).bindings
     } catch {
       return undefined
     }
@@ -130,7 +139,10 @@ function templateReferences(descriptor, file, root) {
 function styleOf(source, file) {
   const first = source.statements.find((statement) => ts.isImportDeclaration(statement))
   if (first) {
-    return { quote: first.moduleSpecifier.getText(source).startsWith('"') ? '"' : "'", semicolon: first.getText(source).endsWith(';') }
+    return {
+      quote: first.moduleSpecifier.getText(source).startsWith('"') ? '"' : "'",
+      semicolon: first.getText(source).endsWith(';'),
+    }
   }
   return defaultStyle(file)
 }
@@ -167,13 +179,20 @@ function addImports(code, additions, file) {
   const edits = []
   const fresh = []
   for (const [specifier, { values, types }] of additions) {
-    for (const [names, typeOnly] of [[values, false], [types, true]]) {
+    for (const [names, typeOnly] of [
+      [values, false],
+      [types, true],
+    ]) {
       if (names.length === 0) continue
       const existing = mergeableImport(source, specifier, typeOnly)
       if (existing) {
         const kept = existing.importClause.namedBindings.elements.map((element) => element.getText(source))
         const merged = [...kept, ...names.filter((name) => !kept.includes(name))]
-        edits.push({ start: existing.getStart(source), end: existing.getEnd(), text: importText(specifier, merged, style, typeOnly) })
+        edits.push({
+          start: existing.getStart(source),
+          end: existing.getEnd(),
+          text: importText(specifier, merged, style, typeOnly),
+        })
       } else {
         fresh.push(importText(specifier, names, style, typeOnly))
       }
@@ -188,7 +207,9 @@ function addImports(code, additions, file) {
       edits.push({ start: position, end: position, text: `${fresh.join('\n')}\n${first ? '\n' : ''}` })
     }
   }
-  return edits.sort((a, b) => b.start - a.start).reduce((text, edit) => text.slice(0, edit.start) + edit.text + text.slice(edit.end), code)
+  return edits
+    .sort((a, b) => b.start - a.start)
+    .reduce((text, edit) => text.slice(0, edit.start) + edit.text + text.slice(edit.end), code)
 }
 
 function plan(file, missing, entries) {
@@ -228,7 +249,12 @@ export function processFile(file, text, entries, names, root) {
     const { declared, referenced } = scanScript(text)
     const { additions, blocked } = plan(file, missingNames(referenced, declared, entries, file, names), entries)
     const added = addedNames(additions)
-    return { text: added.length > 0 ? addImports(text, additions, file) : undefined, added, blocked, templateSkipped: false }
+    return {
+      text: added.length > 0 ? addImports(text, additions, file) : undefined,
+      added,
+      blocked,
+      templateSkipped: false,
+    }
   }
   const { descriptor } = parseSfc(text, { filename: file })
   const declared = new Set()
@@ -251,14 +277,24 @@ export function processFile(file, text, entries, names, root) {
   const target = descriptor.scriptSetup ?? descriptor.script
   if (target) {
     const content = addImports(target.content, additions, file)
-    return { text: text.slice(0, target.loc.start.offset) + content + text.slice(target.loc.end.offset), added, blocked, templateSkipped }
+    return {
+      text: text.slice(0, target.loc.start.offset) + content + text.slice(target.loc.end.offset),
+      added,
+      blocked,
+      templateSkipped,
+    }
   }
   const style = defaultStyle(file)
   const lines = [...additions].flatMap(([specifier, group]) => [
     ...(group.values.length > 0 ? [importText(specifier, group.values, style, false)] : []),
     ...(group.types.length > 0 ? [importText(specifier, group.types, style, true)] : []),
   ])
-  return { text: `<script setup lang="ts">\n${lines.join('\n')}\n</script>\n\n${text}`, added, blocked, templateSkipped }
+  return {
+    text: `<script setup lang="ts">\n${lines.join('\n')}\n</script>\n\n${text}`,
+    added,
+    blocked,
+    templateSkipped,
+  }
 }
 
 function sourceFiles(root, directory) {

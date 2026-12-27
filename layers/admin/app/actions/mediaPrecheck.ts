@@ -1,5 +1,12 @@
 import type { DisplayText } from '../utils/display-text'
-import type { DeleteRefusal, MediaFolder, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type {
+  DeleteRefusal,
+  MediaFolder,
+  MediaItem,
+  ReferenceTo,
+  ReferrersAnswer,
+  ReferrersManyAnswer,
+} from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
@@ -30,7 +37,10 @@ export interface PreviewMediaDeleteInput extends WithDeps {
 }
 
 /** How many entries use a file, and how many of them the account may not read. */
-export interface FileUse { total: number; hidden: number }
+export interface FileUse {
+  total: number
+  hidden: number
+}
 
 export interface DeletePrecheck {
   /** Referrers per file id, only for ids with at least one the account may read. */
@@ -61,13 +71,26 @@ export interface DeletePrecheck {
 
 async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[] | null> {
   const read = await readPages<MediaItem>(deps.api, {
-    route: deps.capabilities.route('listMedia'), maxLimit: deps.capabilities.maxLimit('listMedia'), query: { folder: path, recursive: true },
+    route: deps.capabilities.route('listMedia'),
+    maxLimit: deps.capabilities.maxLimit('listMedia'),
+    query: { folder: path, recursive: true },
   })
   return read === null || read.moved ? null : read.rows
 }
 
-async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, uses, refused, undecided }: DeletePrecheck, onChecked: (count: number) => void): Promise<void> {
-  const keep = (id: string, refs: ReferenceTo[] = [], refusals: DeleteRefusal[] | undefined, total = uniquePages(refs).length, hidden = 0) => {
+async function lookup(
+  input: PreviewMediaDeleteInput,
+  ids: readonly string[],
+  { references, uses, refused, undecided }: DeletePrecheck,
+  onChecked: (count: number) => void,
+): Promise<void> {
+  const keep = (
+    id: string,
+    refs: ReferenceTo[] = [],
+    refusals: DeleteRefusal[] | undefined,
+    total = uniquePages(refs).length,
+    hidden = 0,
+  ) => {
     if (refs.length) references.set(id, refs)
     if (total > 0) uses.set(id, { total, hidden })
     if (refusals === undefined) undecided.add(id)
@@ -77,7 +100,8 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
   if (many) {
     for (const block of inBlocks(ids)) {
       const answer = await deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: block.join(',') } })
-      for (const id of block) keep(id, answer.referrers[id], answer.refusals?.[id], answer.total?.[id], answer.hidden?.[id])
+      for (const id of block)
+        keep(id, answer.referrers[id], answer.refusals?.[id], answer.total?.[id], answer.hidden?.[id])
       onChecked(block.length)
     }
     return
@@ -92,7 +116,20 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), uses: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], read: false, folders: null, checked: false, unchecked: 0, tracked, failure: null, pause: null }
+  const report: DeletePrecheck = {
+    references: new Map(),
+    uses: new Map(),
+    refused: new Set(),
+    undecided: new Set(),
+    folderFiles: [],
+    read: false,
+    folders: null,
+    checked: false,
+    unchecked: 0,
+    tracked,
+    failure: null,
+    pause: null,
+  }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
   const paths = ctx.input.folderPaths ?? []
@@ -103,23 +140,37 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
       const files = await filesBelow(deps, path)
       if (files === null) {
         report.folderFiles = []
-        report.failure = withFix(countMessage(deps.t, 'media.remove.unread', paths.length), deps.t('list.deleteRefsUnverified.fix'))
+        report.failure = withFix(
+          countMessage(deps.t, 'media.remove.unread', paths.length),
+          deps.t('list.deleteRefsUnverified.fix'),
+        )
         return
       }
       report.folderFiles.push(...files)
     }
-    if (paths.length && ctx.input.listFolders) report.folders = (await deps.api<MediaFolder[]>(deps.capabilities.route('listMediaFolders'))).map(({ folder }) => folder)
+    if (paths.length && ctx.input.listFolders)
+      report.folders = (await deps.api<MediaFolder[]>(deps.capabilities.route('listMediaFolders'))).map(
+        ({ folder }) => folder,
+      )
     report.read = true
     if (!tracked || (!ctx.input.many && !ctx.input.one)) return
     ids = [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])]
-    await lookup(ctx.input, ids, report, (count) => { answered += count })
+    await lookup(ctx.input, ids, report, (count) => {
+      answered += count
+    })
     report.checked = true
   } catch (e) {
     report.pause = pauseOf(toApiError(e))
     report.unchecked = answered === 0 ? 0 : ids.length - answered
     const failure = !report.read
       ? apiErrorDisplay(deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length))
-      : apiErrorDisplay(deps.t, e, answered === 0 ? deps.t(paths.length || ids.length > 1 ? 'media.remove.unverifiedPlural' : 'media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
+      : apiErrorDisplay(
+          deps.t,
+          e,
+          answered === 0
+            ? deps.t(paths.length || ids.length > 1 ? 'media.remove.unverifiedPlural' : 'media.remove.unverified')
+            : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked),
+        )
     report.failure = withOwnFix(failure, toApiError(e), deps.t('list.deleteRefsUnverified.fix'))
   }
 })
@@ -133,7 +184,10 @@ export const previewDeleteItems = defineAction<PreviewMediaDeleteInput, DeletePr
 /** What `report` says about the use of a file, for the entry of the removal dialog. */
 export function withUse(report: DeletePrecheck, id: string): { uses?: number; hidden?: number; refused?: true } {
   const use = report.uses.get(id)
-  return { ...(use === undefined ? {} : { uses: use.total, hidden: use.hidden }), ...(report.refused.has(id) ? { refused: true } : {}) }
+  return {
+    ...(use === undefined ? {} : { uses: use.total, hidden: use.hidden }),
+    ...(report.refused.has(id) ? { refused: true } : {}),
+  }
 }
 
 /** Whether a removal must stop at a dialog: something is in use, or the site tracks references and the lookup did not finish. */

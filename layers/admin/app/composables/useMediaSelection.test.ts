@@ -6,9 +6,26 @@ import { useMediaSelection, type MediaSelectionMode } from './useMediaSelection'
 
 function file(id: string): LibraryItem {
   const f: MediaItem = {
-    id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: `${id}.jpg`,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: `/media/${id}/${id}.jpg`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
   return { type: 'file', file: f }
 }
@@ -59,7 +76,11 @@ describe('media selection in the library', () => {
     selection.activate(b, { toggle: false, range: true })
 
     expect(ids(selection.selectedItems.value)).toEqual(['docs', 'a', 'b'])
-    expect(selection.selectedTargets()).toEqual([{ type: 'folder', path: 'docs' }, { type: 'file', id: 'a' }, { type: 'file', id: 'b' }])
+    expect(selection.selectedTargets()).toEqual([
+      { type: 'folder', path: 'docs' },
+      { type: 'file', id: 'a' },
+      { type: 'file', id: 'b' },
+    ])
   })
 
   it('extends from the anchor to the focus and shrinks again when the focus moves back', () => {
@@ -101,7 +122,10 @@ describe('media selection in the library', () => {
     expect([selection.count.value, selection.elsewhere.value]).toEqual([2, 1])
     expect([selection.allSelected.value, selection.someSelected.value]).toEqual([false, true])
     expect(selection.isSelected(a)).toBe(true)
-    expect(selection.selectedTargets()).toEqual([{ type: 'file', id: 'b' }, { type: 'file', id: 'a' }])
+    expect(selection.selectedTargets()).toEqual([
+      { type: 'file', id: 'b' },
+      { type: 'file', id: 'a' },
+    ])
 
     selection.deselectAll()
     expect(ids(selection.selectedItems.value)).toEqual(['a'])
@@ -127,7 +151,10 @@ describe('media selection in the library', () => {
     expect([...selection.chosenFiles.value]).toEqual(['a', 'z'])
     expect(selection.elsewhere.value).toBe(1)
     items.value = [reisen]
-    expect(selection.filesElsewhere.value.map(({ id, updatedAt }) => [id, updatedAt])).toEqual([['a', 1], ['z', 9]])
+    expect(selection.filesElsewhere.value.map(({ id, updatedAt }) => [id, updatedAt])).toEqual([
+      ['a', 1],
+      ['z', 9],
+    ])
   })
 
   it('reports whether the whole page or part of it is selected', () => {

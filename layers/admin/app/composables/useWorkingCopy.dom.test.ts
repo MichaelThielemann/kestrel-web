@@ -15,20 +15,56 @@ const verbs = {
   applyWorkingCopy: { method: 'POST', path: '/admin/blog/:id/working-copy/apply' },
   discardWorkingCopy: { method: 'DELETE', path: '/admin/blog/:id/working-copy' },
 }
-const capabilities = capabilityResolver(boundaryCast<AdminSchema>({
-  ...fullAccessSchema,
-  collections: fullAccessSchema.collections.map((collection) => (collection.name === 'blog' ? { ...collection, capabilities: { ...collection.capabilities, ...verbs } } : collection)),
-}, 'json'))
+const capabilities = capabilityResolver(
+  boundaryCast<AdminSchema>(
+    {
+      ...fullAccessSchema,
+      collections: fullAccessSchema.collections.map((collection) =>
+        collection.name === 'blog'
+          ? { ...collection, capabilities: { ...collection.capabilities, ...verbs } }
+          : collection,
+      ),
+    },
+    'json',
+  ),
+)
 
-const copy: WorkingCopyView = { collection: 'blog', documentId: 'a1', locale: 'de', snapshot: { title: 'Neu', status: 'draft' }, updatedAt: 30, baseUpdatedAt: 10, baseRevisionId: null, mine: false }
-const liveRow = boundaryCast<Document>({ id: 'a1', title: 'Alt', status: 'published', updatedAt: 10, createdAt: 1 }, 'json')
-const offlineRow = boundaryCast<Document>({ id: 'a1', title: 'Alt', status: 'draft', updatedAt: 10, createdAt: 1 }, 'json')
+const copy: WorkingCopyView = {
+  collection: 'blog',
+  documentId: 'a1',
+  locale: 'de',
+  snapshot: { title: 'Neu', status: 'draft' },
+  updatedAt: 30,
+  baseUpdatedAt: 10,
+  baseRevisionId: null,
+  mine: false,
+}
+const liveRow = boundaryCast<Document>(
+  { id: 'a1', title: 'Alt', status: 'published', updatedAt: 10, createdAt: 1 },
+  'json',
+)
+const offlineRow = boundaryCast<Document>(
+  { id: 'a1', title: 'Alt', status: 'draft', updatedAt: 10, createdAt: 1 },
+  'json',
+)
 
 function error(status: number, code: string, details?: Record<string, unknown>): Error {
-  return Object.assign(new Error(code), { status, name: 'ApiError', data: { error: code, code, retryable: false, ...(details ? { details } : {}) } })
+  return Object.assign(new Error(code), {
+    status,
+    name: 'ApiError',
+    data: { error: code, code, retryable: false, ...(details ? { details } : {}) },
+  })
 }
 
-function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities, published = false, partial = false, consent: { agreed?: number, answer?: boolean } = {}) {
+function setup(
+  responses: Array<unknown | Error>,
+  dirty = false,
+  fourEyes = false,
+  caps = capabilities,
+  published = false,
+  partial = false,
+  consent: { agreed?: number; answer?: boolean } = {},
+) {
   const agree = vi.fn(() => Promise.resolve(consent.answer === true))
   const { deps, calls, toast } = fakeDeps(responses, caps)
   const reload = vi.fn(() => Promise.resolve())
@@ -41,10 +77,30 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
   const pageChanged = vi.fn(() => Promise.resolve())
   const status = ref<unknown>()
   const state = useWorkingCopy({
-    deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
+    deps,
+    collection: 'blog',
+    id: 'a1',
+    locale: ref('de'),
+    mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
-    dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, warnUnread, takeUnread, signedOut, fourEyes: () => fourEyes, partial: () => partial, pageChanged,
-    savedStatus: () => status.value, hold: (work) => work(), published: () => Promise.resolve(published), agreedNumber: (agreed) => (agreed === named ? consent.agreed : undefined), agree,
+    dirty: () => dirty,
+    save,
+    reload,
+    sync: reload,
+    applying: () => Promise.resolve(),
+    applied: reload,
+    warn,
+    warnUnread,
+    takeUnread,
+    signedOut,
+    fourEyes: () => fourEyes,
+    partial: () => partial,
+    pageChanged,
+    savedStatus: () => status.value,
+    hold: (work) => work(),
+    published: () => Promise.resolve(published),
+    agreedNumber: (agreed) => (agreed === named ? consent.agreed : undefined),
+    agree,
   })
   const read = state.overlay
   state.overlay = async (row, background) => {
@@ -57,10 +113,13 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
 }
 
 describe('useWorkingCopy: reading', () => {
-  it('shows the copy over a live entry, under the copy\'s updatedAt, and keeps the live status', async () => {
+  it("shows the copy over a live entry, under the copy's updatedAt, and keeps the live status", async () => {
     const { state, calls } = setup([copy])
     const shown = await state.overlay(liveRow, false)
-    expect(calls[0]).toMatchObject({ route: { method: 'GET', path: '/admin/blog/a1/working-copy' }, query: { locale: 'de' } })
+    expect(calls[0]).toMatchObject({
+      route: { method: 'GET', path: '/admin/blog/a1/working-copy' },
+      query: { locale: 'de' },
+    })
     expect(shown).toMatchObject({ title: 'Neu', status: 'published', updatedAt: 30 })
     expect(state.view.value).toMatchObject({ pending: true, live: true, canApply: true, canDiscard: true, mine: false })
   })
@@ -100,7 +159,10 @@ describe('useWorkingCopy: applying', () => {
     const { state, calls, toast, reload } = setup([copy, { id: 'a1' }])
     await state.overlay(liveRow, false)
     expect(await state.apply()).toBe(true)
-    expect(calls[1]).toMatchObject({ route: { method: 'POST', path: '/admin/blog/a1/working-copy/apply' }, query: { locale: 'de', expectedUpdatedAt: 30 } })
+    expect(calls[1]).toMatchObject({
+      route: { method: 'POST', path: '/admin/blog/a1/working-copy/apply' },
+      query: { locale: 'de', expectedUpdatedAt: 30 },
+    })
     expect(toast.success).toHaveBeenCalledWith('workingCopy.applied')
     expect(reload).toHaveBeenCalledTimes(1)
   })
@@ -121,7 +183,10 @@ describe('useWorkingCopy: applying', () => {
     expect(withEdits.calls).toHaveLength(1)
   })
 
-  const lost = new ApiError(504, 'no answer', 'HTTP', false, undefined, undefined, undefined, { reached: false, write: true })
+  const lost = new ApiError(504, 'no answer', 'HTTP', false, undefined, undefined, undefined, {
+    reached: false,
+    write: true,
+  })
   const gone = error(404, 'NOT_FOUND')
 
   it('says the copy is already published when the unanswered apply arrived', async () => {
@@ -158,7 +223,10 @@ describe('useWorkingCopy: applying', () => {
     await changed.state.overlay(liveRow, false)
     await changed.state.apply()
     expect(changed.reload).toHaveBeenCalledTimes(1)
-    expect(changed.warn).toHaveBeenCalledWith({ message: 'workingCopy.applyCopyChanged workingCopy.viewCurrent', fix: 'workingCopy.applyCopyChanged.fix' })
+    expect(changed.warn).toHaveBeenCalledWith({
+      message: 'workingCopy.applyCopyChanged workingCopy.viewCurrent',
+      fix: 'workingCopy.applyCopyChanged.fix',
+    })
 
     const moved = setup([copy, error(409, 'CONFLICT', { reason: 'stale', updatedAt: 40 })])
     await moved.state.overlay(liveRow, false)
@@ -188,10 +256,19 @@ describe('useWorkingCopy: applying', () => {
   })
 
   it('shows the apply button as blocked for a person without the right to publish', async () => {
-    const withoutApply = capabilityResolver(boundaryCast<AdminSchema>({
-      ...fullAccessSchema,
-      collections: fullAccessSchema.collections.map((collection) => (collection.name === 'blog' ? { ...collection, capabilities: { ...collection.capabilities, ...verbs, applyWorkingCopy: undefined } } : collection)),
-    }, 'json'))
+    const withoutApply = capabilityResolver(
+      boundaryCast<AdminSchema>(
+        {
+          ...fullAccessSchema,
+          collections: fullAccessSchema.collections.map((collection) =>
+            collection.name === 'blog'
+              ? { ...collection, capabilities: { ...collection.capabilities, ...verbs, applyWorkingCopy: undefined } }
+              : collection,
+          ),
+        },
+        'json',
+      ),
+    )
     const { state } = setup([copy], false, false, withoutApply)
     await state.overlay(liveRow, false)
     expect(state.view.value).toMatchObject({ pending: true, canApply: false, blocked: 'noRight' })
@@ -212,7 +289,10 @@ describe('useWorkingCopy: discarding', () => {
     state.askDiscard()
     expect(state.discardOpen.value).toBe(true)
     await state.discard()
-    expect(calls[1]).toMatchObject({ route: { method: 'DELETE', path: '/admin/blog/a1/working-copy' }, query: { locale: 'de', expectedUpdatedAt: 30 } })
+    expect(calls[1]).toMatchObject({
+      route: { method: 'DELETE', path: '/admin/blog/a1/working-copy' },
+      query: { locale: 'de', expectedUpdatedAt: 30 },
+    })
     expect(toast.success).toHaveBeenCalledWith('workingCopy.discarded')
     expect(reload).toHaveBeenCalledTimes(1)
     expect(state.discardOpen.value).toBe(false)
@@ -223,17 +303,29 @@ describe('useWorkingCopy: discarding', () => {
     await state.overlay(liveRow, false)
     await state.discard()
     expect(reload).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith({ message: 'workingCopy.discardStale workingCopy.viewCurrent', fix: 'workingCopy.discardStale.fix' })
+    expect(warn).toHaveBeenCalledWith({
+      message: 'workingCopy.discardStale workingCopy.viewCurrent',
+      fix: 'workingCopy.discardStale.fix',
+    })
   })
 })
 
 describe('useWorkingCopy: applying over content without a field', () => {
   const refused = (total: number) => error(409, 'CONFLICT', { reason: 'undeclared', places: [], total, unhidden: 1 })
-  const applies = (calls: { route: { path: string }, query?: unknown }[]) => calls.filter(({ route }) => route.path.endsWith('/apply')).map(({ query }) => query)
+  const applies = (calls: { route: { path: string }; query?: unknown }[]) =>
+    calls.filter(({ route }) => route.path.endsWith('/apply')).map(({ query }) => query)
   const base = { locale: 'de', expectedUpdatedAt: 30 }
 
   it('asks with the number of the server and applies the copy once that is agreed to', async () => {
-    const { state, calls, toast, agree } = setup([copy, refused(2), liveRow], false, false, capabilities, false, false, { answer: true })
+    const { state, calls, toast, agree } = setup(
+      [copy, refused(2), liveRow],
+      false,
+      false,
+      capabilities,
+      false,
+      false,
+      { answer: true },
+    )
     await state.overlay(liveRow, false)
     expect(await state.apply()).toBe(true)
     expect(agree).toHaveBeenCalledExactlyOnceWith({ total: 2, unhidden: 1, places: [] }, false)
@@ -259,10 +351,16 @@ describe('useWorkingCopy: applying over content without a field', () => {
   })
 
   it('asks anew, as after another question, when the server counts others by then', async () => {
-    const { state, calls, agree } = setup([copy, refused(3), liveRow], true, false, capabilities, false, false, { agreed: 2, answer: true })
+    const { state, calls, agree } = setup([copy, refused(3), liveRow], true, false, capabilities, false, false, {
+      agreed: 2,
+      answer: true,
+    })
     await state.overlay(liveRow, false)
     expect(await state.apply()).toBe(true)
     expect(agree).toHaveBeenCalledExactlyOnceWith({ total: 3, unhidden: 1, places: [] }, true)
-    expect(applies(calls)).toEqual([{ ...base, dropUndeclared: 2 }, { ...base, dropUndeclared: 3 }])
+    expect(applies(calls)).toEqual([
+      { ...base, dropUndeclared: 2 },
+      { ...base, dropUndeclared: 3 },
+    ])
   })
 })

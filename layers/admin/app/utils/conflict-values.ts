@@ -17,10 +17,19 @@ import { formatFieldDate, formatFieldTime } from '#kestrel-core/app/utils/field-
 const MAX_TEXT = 160
 const LEAD = 60
 
-interface Choice { value: string, label: Localized }
+interface Choice {
+  value: string
+  label: Localized
+}
 
 function isChoice(value: unknown): value is Choice {
-  return typeof value === 'object' && value !== null && 'value' in value && 'label' in value && typeof value.value === 'string'
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'value' in value &&
+    'label' in value &&
+    typeof value.value === 'string'
+  )
 }
 
 function shortened(text: string): string {
@@ -54,9 +63,20 @@ const SEO_KEYS = Object.keys(SEO_LABELS)
 const LINK_ORDER: readonly LinkPart['part'][] = ['target', 'url', 'email', 'tel', 'label', 'hash']
 const LINK_LABELS: Partial<Record<LinkPart['part'], string>> = { label: 'field.link.text', hash: 'field.link.anchor' }
 
-const RECORD_STATES = { pending: 'combobox.loading', missing: 'combobox.not_found', unavailable: 'combobox.not_loaded', found: 'combobox.not_loaded' } as const
+const RECORD_STATES = {
+  pending: 'combobox.loading',
+  missing: 'combobox.not_found',
+  unavailable: 'combobox.not_loaded',
+  found: 'combobox.not_loaded',
+} as const
 
-function recordName(t: Translate, context: ValueContext, id: string, collection: string | undefined, labelField?: string): string {
+function recordName(
+  t: Translate,
+  context: ValueContext,
+  id: string,
+  collection: string | undefined,
+  labelField?: string,
+): string {
   const answer = context.lookUp?.(id, collection, labelField)
   if (answer === undefined || collection === undefined) return t('account.change.reference')
   return answer.name ?? t(RECORD_STATES[answer.state])
@@ -65,7 +85,12 @@ function recordName(t: Translate, context: ValueContext, id: string, collection:
 function fileName(t: Translate, context: ValueContext, id: string): string {
   const answer = context.lookUp?.(id)
   if (answer === undefined) return t('account.change.reference')
-  const states = { pending: 'common.loading', missing: 'field.media.notFound', unavailable: 'combobox.not_loaded', found: 'combobox.not_loaded' } as const
+  const states = {
+    pending: 'common.loading',
+    missing: 'field.media.notFound',
+    unavailable: 'combobox.not_loaded',
+    found: 'combobox.not_loaded',
+  } as const
   return answer.name ?? t(states[answer.state])
 }
 
@@ -73,17 +98,25 @@ function isLinkOf(field: SerializedField | undefined, value: unknown): value is 
   return field?.type === 'link' && isRecord(value) && isLinkValue(value)
 }
 
-function isSeoOf(field: SerializedField | undefined, context: ValueContext, value: unknown): value is Record<string, unknown> {
+function isSeoOf(
+  field: SerializedField | undefined,
+  context: ValueContext,
+  value: unknown,
+): value is Record<string, unknown> {
   return context.name === 'seo' && isRecord(value) && Object.keys(subFieldsOf(field)).length === 0
 }
 
 function linkValueParts(t: Translate, context: ValueContext, value: Record<string, unknown>): Part[] {
   const collection = typeof value.collection === 'string' ? value.collection : undefined
   const parts = linkParts(value, (id) => recordName(t, context, id, collection))
-  return LINK_ORDER.flatMap((key) => parts.filter((part) => part.part === key).map(({ text }) => {
-    const label = LINK_LABELS[key]
-    return { key, label: label === undefined ? null : t(label), text }
-  }))
+  return LINK_ORDER.flatMap((key) =>
+    parts
+      .filter((part) => part.part === key)
+      .map(({ text }) => {
+        const label = LINK_LABELS[key]
+        return { key, label: label === undefined ? null : t(label), text }
+      }),
+  )
 }
 
 function seoPart(t: Translate, context: ValueContext, value: Record<string, unknown>, key: string): Part {
@@ -101,24 +134,38 @@ function seoParts(t: Translate, context: ValueContext, value: Record<string, unk
 
 function joined(t: Translate, parts: Part[], separator: string): string {
   if (!parts.length) return t('editor.conflictValueEmpty')
-  return parts.map(({ label, text }) => (label === null ? shortened(text) : `${label}: ${shortened(text)}`)).join(separator)
+  return parts
+    .map(({ label, text }) => (label === null ? shortened(text) : `${label}: ${shortened(text)}`))
+    .join(separator)
 }
 
 /**
  * A short, readable rendering of a field value for the person who decides between two versions of it: text without
  * markup, choices by their label, yes or no, and a count for lists. Values of other shapes are described, not dumped.
  */
-export function conflictValueText(t: Translate, lang: string, field: SerializedField | undefined, value: unknown, context: ValueContext = {}): string {
+export function conflictValueText(
+  t: Translate,
+  lang: string,
+  field: SerializedField | undefined,
+  value: unknown,
+  context: ValueContext = {},
+): string {
   if (value === null || value === undefined || value === '') return t('editor.conflictValueEmpty')
   if (isLinkOf(field, value)) return joined(t, linkValueParts(t, context, value), '; ')
   if (isSeoOf(field, context, value)) return joined(t, seoParts(t, context, value), '\n')
   if (field?.type === 'media' && typeof value === 'string') return shortened(fileName(t, context, value))
-  if (field?.type === 'relation' && typeof value === 'string') return shortened(recordName(t, context, value, field.relation?.collection, field.relation?.labelField))
+  if (field?.type === 'relation' && typeof value === 'string')
+    return shortened(recordName(t, context, value, field.relation?.collection, field.relation?.labelField))
   const rangeMode = field?.type === 'dateRange' ? dateRangeMode(asFieldDef(field)) : undefined
   if (rangeMode !== undefined && isDateRange(value, rangeMode)) {
     return dateRangeDisplay(value, lang, rangeMode) || t('editor.conflictValueEmpty')
   }
-  if (field !== undefined && isDatetimeField(asFieldDef(field)) && typeof value === 'number' && Number.isFinite(value)) {
+  if (
+    field !== undefined &&
+    isDatetimeField(asFieldDef(field)) &&
+    typeof value === 'number' &&
+    Number.isFinite(value)
+  ) {
     return formatFieldDate(value, lang, datetimePrecision(asFieldDef(field)))
   }
   if (field?.type === 'time' && typeof value === 'string') return formatFieldTime(value, lang) || value
@@ -131,7 +178,8 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
   }
   if (Array.isArray(value)) {
     if (value.length === 0) return t('editor.conflictValueEmpty')
-    if (field?.type === 'choice' && value.every((entry) => typeof entry === 'string')) return shortened(value.map((entry) => choiceLabel(field, entry, lang)).join(', '))
+    if (field?.type === 'choice' && value.every((entry) => typeof entry === 'string'))
+      return shortened(value.map((entry) => choiceLabel(field, entry, lang)).join(', '))
     const counted = field?.type === 'repeater' ? 'editor.conflictValueRows' : 'editor.conflictValueEntries'
     return t(pluralRule(lang, value.length) === 'one' ? `${counted}_one` : counted, { n: value.length })
   }
@@ -158,7 +206,14 @@ const MAX_ITEMS = 5
 
 type Sides = [stored: string, mine: string]
 
-function itemTexts(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown, mine: unknown, context: ValueContext): Sides {
+function itemTexts(
+  t: Translate,
+  lang: string,
+  field: SerializedField | undefined,
+  stored: unknown,
+  mine: unknown,
+  context: ValueContext,
+): Sides {
   const fields = subFieldsOf(field)
   const own = field?.type === 'media' || field?.type === 'link' || field?.type === 'relation' ? field : undefined
   const missing = t('editor.conflictItemMissing')
@@ -171,30 +226,55 @@ function itemTexts(t: Translate, lang: string, field: SerializedField | undefine
   }
   const before = isRecord(stored) ? stored : undefined
   const after = isRecord(mine) ? mine : undefined
-  const parts = Object.entries(fields).map(([name, sub]) => ({ name, label: resolveLocalized(sub.label, lang) ?? humanizeFieldName(name), pair: conflictValuePair(t, lang, sub, before?.[name], after?.[name], context) }))
+  const parts = Object.entries(fields).map(([name, sub]) => ({
+    name,
+    label: resolveLocalized(sub.label, lang) ?? humanizeFieldName(name),
+    pair: conflictValuePair(t, lang, sub, before?.[name], after?.[name], context),
+  }))
   const side = (row: Record<string, unknown> | undefined, at: 'stored' | 'mine'): string =>
-    row === undefined ? missing : parts.filter(({ name }) => row[name] !== undefined).map(({ label, pair }) => `${label}: ${pair[at]}`).join('\n')
+    row === undefined
+      ? missing
+      : parts
+          .filter(({ name }) => row[name] !== undefined)
+          .map(({ label, pair }) => `${label}: ${pair[at]}`)
+          .join('\n')
   return [side(before, 'stored'), side(after, 'mine')]
 }
 
 function sameEntry(field: SerializedField | undefined, stored: unknown[], mine: unknown[], at: number): boolean {
   if (at >= stored.length || at >= mine.length) return false
   if (field?.type !== 'repeater') return valuesEqual(stored[at], mine[at])
-  return fieldContentEqual(() => ({ fields: { rows: field }, blocksField: '', blockFields: {} }))('rows', [stored[at]], [mine[at]])
+  return fieldContentEqual(() => ({ fields: { rows: field }, blocksField: '', blockFields: {} }))(
+    'rows',
+    [stored[at]],
+    [mine[at]],
+  )
 }
 
-function differingItems(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown[], mine: unknown[], context: ValueContext): ConflictItemPair[] {
+function differingItems(
+  t: Translate,
+  lang: string,
+  field: SerializedField | undefined,
+  stored: unknown[],
+  mine: unknown[],
+  context: ValueContext,
+): ConflictItemPair[] {
   const items: ConflictItemPair[] = []
   for (let i = 0; i < Math.max(stored.length, mine.length) && items.length < MAX_ITEMS; i++) {
     if (sameEntry(field, stored, mine, i)) continue
     const [before, after] = itemTexts(t, lang, field, stored[i], mine[i], context)
-    items.push({ label: t(field?.type === 'repeater' ? 'editor.conflictRow' : 'editor.conflictItem', { n: i + 1 }), stored: before, mine: after })
+    items.push({
+      label: t(field?.type === 'repeater' ? 'editor.conflictRow' : 'editor.conflictItem', { n: i + 1 }),
+      stored: before,
+      mine: after,
+    })
   }
   return items
 }
 
 function textOf(field: SerializedField | undefined, value: unknown): string | null {
-  if (typeof value !== 'string' || field?.type === 'choice' || field?.type === 'media' || field?.type === 'relation') return null
+  if (typeof value !== 'string' || field?.type === 'choice' || field?.type === 'media' || field?.type === 'relation')
+    return null
   return field?.type === 'richtext' ? richtextWords(value) : value
 }
 
@@ -217,12 +297,15 @@ function partedSides(stored: Part[], mine: Part[]): [Part[], Part[]] {
     const other = mine.find((entry) => entry.key === part.key)
     if (other) texts.set(part.key, partingTexts(part.text, other.text))
   }
-  const side = (parts: Part[], at: 0 | 1): Part[] => parts.map((part) => ({ ...part, text: texts.get(part.key)?.[at] ?? part.text }))
+  const side = (parts: Part[], at: 0 | 1): Part[] =>
+    parts.map((part) => ({ ...part, text: texts.get(part.key)?.[at] ?? part.text }))
   return [side(stored, 0), side(mine, 1)]
 }
 
 function differingKeys(stored: Record<string, unknown>, mine: Record<string, unknown>): string[] {
-  const differing = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))
+  const differing = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter(
+    (key) => !valuesEqual(stored[key], mine[key]),
+  )
   const filled = differing.filter((key) => !isEmptyValue(stored[key]) || !isEmptyValue(mine[key]))
   return filled.length ? filled : differing
 }
@@ -232,24 +315,60 @@ function differs(t: Translate, names: string[]): string | null {
 }
 
 function linkPartName(t: Translate, key: string): string {
-  const names: Record<string, string> = { id: 'editor.conflictLinkTarget', collection: 'editor.conflictLinkTarget', type: 'field.link.link_type', url: 'field.link.type_url', email: 'field.link.type_email', tel: 'field.link.type_phone', label: 'field.link.text', hash: 'field.link.anchor' }
+  const names: Record<string, string> = {
+    id: 'editor.conflictLinkTarget',
+    collection: 'editor.conflictLinkTarget',
+    type: 'field.link.link_type',
+    url: 'field.link.type_url',
+    email: 'field.link.type_email',
+    tel: 'field.link.type_phone',
+    label: 'field.link.text',
+    hash: 'field.link.anchor',
+  }
   const named = names[key]
   return named === undefined ? humanizeFieldName(key) : t(named)
 }
 
-function linkPair(t: Translate, context: ValueContext, stored: Record<string, unknown>, mine: Record<string, unknown>): ConflictValuePair {
+function linkPair(
+  t: Translate,
+  context: ValueContext,
+  stored: Record<string, unknown>,
+  mine: Record<string, unknown>,
+): ConflictValuePair {
   const [own, other] = partedSides(linkValueParts(t, context, stored), linkValueParts(t, context, mine))
   const sides = { stored: joined(t, own, '; '), mine: joined(t, other, '; ') }
-  const difference = sides.stored === sides.mine ? differs(t, differingKeys(stored, mine).map((key) => linkPartName(t, key))) : null
+  const difference =
+    sides.stored === sides.mine
+      ? differs(
+          t,
+          differingKeys(stored, mine).map((key) => linkPartName(t, key)),
+        )
+      : null
   return { ...sides, difference, items: [] }
 }
 
-function seoPair(t: Translate, context: ValueContext, stored: Record<string, unknown>, mine: Record<string, unknown>): ConflictValuePair {
+function seoPair(
+  t: Translate,
+  context: ValueContext,
+  stored: Record<string, unknown>,
+  mine: Record<string, unknown>,
+): ConflictValuePair {
   const shown = (value: Record<string, unknown>, key: string): string => seoPart(t, context, value, key).text
   const changed = SEO_KEYS.filter((key) => shown(stored, key) !== shown(mine, key))
-  const unshown = differingKeys(stored, mine).filter((key) => !SEO_KEYS.includes(key)).map(humanizeFieldName)
-  if (!changed.length) return { stored: joined(t, seoParts(t, context, stored), '\n'), mine: joined(t, seoParts(t, context, mine), '\n'), difference: differs(t, unshown), items: [] }
-  const [own, other] = partedSides(changed.map((key) => seoPart(t, context, stored, key)), changed.map((key) => seoPart(t, context, mine, key)))
+  const unshown = differingKeys(stored, mine)
+    .filter((key) => !SEO_KEYS.includes(key))
+    .map(humanizeFieldName)
+  if (!changed.length)
+    return {
+      stored: joined(t, seoParts(t, context, stored), '\n'),
+      mine: joined(t, seoParts(t, context, mine), '\n'),
+      difference: differs(t, unshown),
+      items: [],
+    }
+  const [own, other] = partedSides(
+    changed.map((key) => seoPart(t, context, stored, key)),
+    changed.map((key) => seoPart(t, context, mine, key)),
+  )
   return { stored: joined(t, own, '\n'), mine: joined(t, other, '\n'), difference: differs(t, unshown), items: [] }
 }
 
@@ -263,14 +382,38 @@ function differingEntries(field: SerializedField | undefined, stored: unknown[],
  * Renders the stored and the own value of a field side by side. Long texts that share their beginning show the part
  * where they part; lists say how many entries differ and show both versions of each, objects say which of their parts.
  */
-export function conflictValuePair(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown, mine: unknown, context: ValueContext = {}): ConflictValuePair {
+export function conflictValuePair(
+  t: Translate,
+  lang: string,
+  field: SerializedField | undefined,
+  stored: unknown,
+  mine: unknown,
+  context: ValueContext = {},
+): ConflictValuePair {
   if (isLinkOf(field, stored) && isLinkOf(field, mine)) return linkPair(t, context, stored, mine)
-  if ((isSeoOf(field, context, stored) && (isSeoOf(field, context, mine) || !mine)) || (!stored && isSeoOf(field, context, mine))) {
+  if (
+    (isSeoOf(field, context, stored) && (isSeoOf(field, context, mine) || !mine)) ||
+    (!stored && isSeoOf(field, context, mine))
+  ) {
     return seoPair(t, context, isRecord(stored) ? stored : {}, isRecord(mine) ? mine : {})
   }
-  const plain: ConflictValuePair = { stored: conflictValueText(t, lang, field, stored, context), mine: conflictValueText(t, lang, field, mine, context), difference: null, items: [] }
-  if ((field?.type === 'media' || field?.type === 'relation') && !Array.isArray(stored) && !Array.isArray(mine) && plain.stored === plain.mine && !valuesEqual(stored, mine)) {
-    return { ...plain, difference: differs(t, [t(field.type === 'media' ? 'editor.conflictFile' : 'editor.conflictRecord')]) }
+  const plain: ConflictValuePair = {
+    stored: conflictValueText(t, lang, field, stored, context),
+    mine: conflictValueText(t, lang, field, mine, context),
+    difference: null,
+    items: [],
+  }
+  if (
+    (field?.type === 'media' || field?.type === 'relation') &&
+    !Array.isArray(stored) &&
+    !Array.isArray(mine) &&
+    plain.stored === plain.mine &&
+    !valuesEqual(stored, mine)
+  ) {
+    return {
+      ...plain,
+      difference: differs(t, [t(field.type === 'media' ? 'editor.conflictFile' : 'editor.conflictRecord')]),
+    }
   }
   const storedText = textOf(field, stored)
   const mineText = textOf(field, mine)
@@ -283,10 +426,19 @@ export function conflictValuePair(t: Translate, lang: string, field: SerializedF
     const total = Math.max(stored.length, mine.length)
     const n = differingEntries(field, stored, mine)
     const counted = field?.type === 'repeater' ? 'editor.conflictDiffersRows' : 'editor.conflictDiffersEntries'
-    return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? `${counted}_one` : counted, { n, total }), items: differingItems(t, lang, field, stored, mine, context) }
+    return {
+      ...plain,
+      difference: t(pluralRule(lang, total) === 'one' ? `${counted}_one` : counted, { n, total }),
+      items: differingItems(t, lang, field, stored, mine, context),
+    }
   }
   if (isRecord(stored) && isRecord(mine) && field?.type !== 'dateRange') {
-    return { ...plain, difference: t('editor.conflictDiffersParts', { parts: differingKeys(stored, mine).map(humanizeFieldName).join(', ') }) }
+    return {
+      ...plain,
+      difference: t('editor.conflictDiffersParts', {
+        parts: differingKeys(stored, mine).map(humanizeFieldName).join(', '),
+      }),
+    }
   }
   return plain
 }

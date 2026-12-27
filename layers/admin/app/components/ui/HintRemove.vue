@@ -7,5 +7,13 @@ const { t } = useT()
 </script>
 
 <template>
-  <KestrelUiButton size="sm" variant="secondary" class="ui-hint-remove" :aria-label="label ? `${label}: ${name}` : t('hint.removeNamed', { name })" :disabled="disabled" @click="emit('remove')">{{ label ?? t('hint.remove') }}</KestrelUiButton>
+  <KestrelUiButton
+    size="sm"
+    variant="secondary"
+    class="ui-hint-remove"
+    :aria-label="label ? `${label}: ${name}` : t('hint.removeNamed', { name })"
+    :disabled="disabled"
+    @click="emit('remove')"
+    >{{ label ?? t('hint.remove') }}</KestrelUiButton
+  >
 </template>

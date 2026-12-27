@@ -17,7 +17,8 @@ export interface DeleteCounts {
   losing?: number | undefined
 }
 
-const isConsent = (name: string | undefined): name is keyof DeleteConsent => name === 'breakReferences' || name === 'breakAddresses'
+const isConsent = (name: string | undefined): name is keyof DeleteConsent =>
+  name === 'breakReferences' || name === 'breakAddresses'
 
 /** Whether the server deletes in spite of `refusal` once the delete agrees to a number. */
 export const takesConsent = (refusal: Pick<DeleteRefusal, 'consent'>): boolean => isConsent(refusal.consent)
@@ -26,8 +27,12 @@ export const takesConsent = (refusal: Pick<DeleteRefusal, 'consent'>): boolean =
 export function consentTo(refusals: readonly DeleteRefusal[], counts: DeleteCounts | undefined): DeleteConsent {
   const asked = new Set(refusals.map(({ consent }) => consent))
   return {
-    ...(asked.has('breakReferences') ? { breakReferences: counts?.total ?? refusals.filter(({ consent }) => consent === 'breakReferences').length } : {}),
-    ...(asked.has('breakAddresses') ? { breakAddresses: counts?.losing ?? refusals.filter(({ reason }) => reason === 'child').length } : {}),
+    ...(asked.has('breakReferences')
+      ? { breakReferences: counts?.total ?? refusals.filter(({ consent }) => consent === 'breakReferences').length }
+      : {}),
+    ...(asked.has('breakAddresses')
+      ? { breakAddresses: counts?.losing ?? refusals.filter(({ reason }) => reason === 'child').length }
+      : {}),
   }
 }
 
@@ -46,10 +51,18 @@ export function consentCause(t: Translate, details: ApiErrorDetails | undefined)
 }
 
 /** Why a delete that agreed to `agreed` was refused: more is affected than the check found. `null` for another refusal. */
-export function consentRefused(t: Translate, lang: string, details: ApiErrorDetails | undefined, agreed: DeleteConsent = {}): DisplayText | null {
+export function consentRefused(
+  t: Translate,
+  lang: string,
+  details: ApiErrorDetails | undefined,
+  agreed: DeleteConsent = {},
+): DisplayText | null {
   const consent = details?.consent
   if (!isConsent(consent)) return null
   const [n, before] = [details?.total ?? 0, agreed[consent] ?? 0]
   const key = consent === 'breakReferences' ? 'list.deleteChanged' : 'list.deleteChangedAddresses'
-  return { message: t(`${key}_${pluralRule(lang, n)}`, { n: formatCount(n, lang), m: formatCount(before, lang) }), fix: t('list.deleteChanged.fix') }
+  return {
+    message: t(`${key}_${pluralRule(lang, n)}`, { n: formatCount(n, lang), m: formatCount(before, lang) }),
+    fix: t('list.deleteChanged.fix'),
+  }
 }

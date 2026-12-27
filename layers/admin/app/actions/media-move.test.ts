@@ -8,14 +8,30 @@ import { moveItems } from './media-move'
 
 const file = (id: string): OpItem => ({ type: 'file', id })
 const folder = (path: string): OpItem => ({ type: 'folder', path })
-const refusal = (status: number, code: string, details?: ApiErrorDetails) => new ApiError(status, 'refused', code, false, undefined, 'media.update', details)
+const refusal = (status: number, code: string, details?: ApiErrorDetails) =>
+  new ApiError(status, 'refused', code, false, undefined, 'media.update', details)
 
-async function move(responses: unknown[], items: readonly OpItem[], dest = 'dst', reload: () => Promise<void> = () => Promise.resolve()) {
+async function move(
+  responses: unknown[],
+  items: readonly OpItem[],
+  dest = 'dst',
+  reload: () => Promise<void> = () => Promise.resolve(),
+) {
   const { deps, calls, toast } = fakeDeps(responses)
   const order: string[] = []
-  const refresh = vi.fn(() => { order.push('reload'); return reload() })
+  const refresh = vi.fn(() => {
+    order.push('reload')
+    return reload()
+  })
   let busy = false
-  const ops = { setBusy: (on: boolean) => { busy = on; order.push(on ? 'busy:on' : 'busy:off') }, busy: () => busy, setError: vi.fn() }
+  const ops = {
+    setBusy: (on: boolean) => {
+      busy = on
+      order.push(on ? 'busy:on' : 'busy:off')
+    },
+    busy: () => busy,
+    setError: vi.fn(),
+  }
   const result = await runAction(moveItems, { deps, items, dest, ops, refresh })
   if (!result.ok || result.result === undefined) throw new Error('the run did not report')
   return { report: result.result, calls, toast, order, refresh, ops }
@@ -23,7 +39,10 @@ async function move(responses: unknown[], items: readonly OpItem[], dest = 'dst'
 
 describe('moving files and folders from the browser', () => {
   it('sends one request each and reloads once, before the library is free again', async () => {
-    const { report, calls, order } = await move([{}, {}, { path: 'dst/b', moved: 3 }], [file('f1'), file('f2'), folder('a/b')])
+    const { report, calls, order } = await move(
+      [{}, {}, { path: 'dst/b', moved: 3 }],
+      [file('f1'), file('f2'), folder('a/b')],
+    )
 
     expect(calls).toEqual([
       { route: { method: 'PATCH', path: '/media/f1' }, body: { folder: 'dst' }, query: undefined },
@@ -65,7 +84,9 @@ describe('moving files and folders from the browser', () => {
   })
 
   it('reports what it moved and frees the library where the reload fails', async () => {
-    const { report, order } = await move([{}, {}], [file('f1'), file('f2')], 'dst', () => Promise.reject(new Error('the list did not load')))
+    const { report, order } = await move([{}, {}], [file('f1'), file('f2')], 'dst', () =>
+      Promise.reject(new Error('the list did not load')),
+    )
 
     expect(report).toMatchObject({ succeeded: 2, failed: 0 })
     expect(order).toEqual(['busy:on', 'reload', 'busy:off'])
@@ -78,7 +99,11 @@ describe('moving files and folders from the browser', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
-  it.each([['itself', 'a', 'a'], ['a folder below it', 'a', 'a/b'], ['the folder it lies in', 'a/b', 'a']])('leaves out a folder dropped on %s', async (_what, path, dest) => {
+  it.each([
+    ['itself', 'a', 'a'],
+    ['a folder below it', 'a', 'a/b'],
+    ['the folder it lies in', 'a/b', 'a'],
+  ])('leaves out a folder dropped on %s', async (_what, path, dest) => {
     const { report, calls } = await move([], [folder(path)], dest)
 
     expect(calls).toEqual([])

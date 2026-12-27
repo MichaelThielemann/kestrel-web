@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 
-withDefaults(defineProps<{
-  title: string
-  flush?: boolean
-  fill?: boolean
-}>(), { flush: false, fill: false })
+withDefaults(
+  defineProps<{
+    title: string
+    flush?: boolean
+    fill?: boolean
+  }>(),
+  { flush: false, fill: false },
+)
 
 const headingId = useId()
 const title_ = ref<HTMLElement | null>(null)
 
-function focusTitle(): void { title_.value?.focus() }
+function focusTitle(): void {
+  title_.value?.focus()
+}
 defineExpose({ focusTitle })
 </script>
 

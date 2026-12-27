@@ -19,6 +19,11 @@ export function keepsForUsage(item: LibraryItem, filter: MediaUsageFilter, count
 }
 
 /** How many entries use each file of `ids`, those the account may not read included, asked in one request per block of 200. Rejects with the error of a request that failed or that `signal` stopped. */
-export async function readUse(api: ApiClient, route: ApiRoute, ids: readonly string[], signal?: AbortSignal): Promise<Map<string, number>> {
-  return new Map([...await readReferrers(api, route, ids, signal)].map(([id, { total }]) => [id, total]))
+export async function readUse(
+  api: ApiClient,
+  route: ApiRoute,
+  ids: readonly string[],
+  signal?: AbortSignal,
+): Promise<Map<string, number>> {
+  return new Map([...(await readReferrers(api, route, ids, signal))].map(([id, { total }]) => [id, total]))
 }

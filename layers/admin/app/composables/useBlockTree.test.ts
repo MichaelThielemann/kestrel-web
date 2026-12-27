@@ -9,7 +9,7 @@ import { boundaryCast } from '#kestrel/cast'
 const schemas = ref<Record<string, SerializedBlock>>({ hero: { name: 'hero', fields: {} } })
 
 describe('useBlockTree aliases', () => {
-  it('hydrates a block\'s alias from the given aliases map on load', () => {
+  it("hydrates a block's alias from the given aliases map on load", () => {
     const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: {} }])
     const aliases = ref<Record<string, string> | undefined>({ a: 'Intro teaser' })
     const tree = useBlockTree(model, schemas, () => 'new-id', undefined, aliases)
@@ -20,7 +20,16 @@ describe('useBlockTree aliases', () => {
     const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: {} }])
     const aliases = ref<Record<string, string> | undefined>(undefined)
     let savedAliases: Record<string, string> | undefined
-    const tree = useBlockTree(model, schemas, () => 'new-id', undefined, aliases, (map) => { savedAliases = map })
+    const tree = useBlockTree(
+      model,
+      schemas,
+      () => 'new-id',
+      undefined,
+      aliases,
+      (map) => {
+        savedAliases = map
+      },
+    )
     tree.setAlias('a', 'Intro teaser')
     await nextTick()
     expect(model.value).toEqual([{ id: 'a', type: 'hero', props: {} }])
@@ -34,9 +43,13 @@ describe('useBlockTree aliases', () => {
       model,
       schemas,
       () => 'new-id',
-      (v) => { written.body = v },
+      (v) => {
+        written.body = v
+      },
       ref(undefined),
-      (map) => { written.aliases = map },
+      (map) => {
+        written.aliases = map
+      },
     )
     tree.setAlias('a', 'Hero teaser')
     expect(written.body).toEqual([{ id: 'a', type: 'hero', props: {} }])
@@ -45,7 +58,10 @@ describe('useBlockTree aliases', () => {
 })
 
 describe('useBlockTree paste and aliases', () => {
-  const nodes = [{ type: 'hero', alias: 'Free', props: {} }, { type: 'hero', alias: 'Taken', props: {} }]
+  const nodes = [
+    { type: 'hero', alias: 'Free', props: {} },
+    { type: 'hero', alias: 'Taken', props: {} },
+  ]
 
   function treeWith(setAliases?: (map: Record<string, string>) => void) {
     let n = 0
@@ -56,7 +72,9 @@ describe('useBlockTree paste and aliases', () => {
 
   it('keeps a pasted alias that is free, stores it in the alias map and reports the taken one', () => {
     let saved: Record<string, string> = {}
-    const tree = treeWith((map) => { saved = map })
+    const tree = treeWith((map) => {
+      saved = map
+    })
 
     const result = tree.paste(null, null, 'a', nodes)
 
@@ -79,7 +97,16 @@ describe('useBlockTree edits and the undo history', () => {
   it('writes no alias map for an edit that leaves the aliases as they are', () => {
     const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: { title: '' } }])
     const writes: { map: Record<string, string>; coalesceAs: string }[] = []
-    const tree = useBlockTree(model, schemas, () => 'new-id', undefined, ref(undefined), (map, coalesceAs) => { writes.push({ map, coalesceAs }) })
+    const tree = useBlockTree(
+      model,
+      schemas,
+      () => 'new-id',
+      undefined,
+      ref(undefined),
+      (map, coalesceAs) => {
+        writes.push({ map, coalesceAs })
+      },
+    )
 
     tree.setProp('a', 'title', 'Hello')
     expect(writes).toEqual([])
@@ -127,11 +154,16 @@ describe('useBlockTree hidden blocks', () => {
     const history = useEditFormHistory({ values, versions: useValueVersions(), onRestore: () => {} })
     const writes: string[] = []
     const model = ref<unknown[]>(boundaryCast<unknown[]>(values.body, 'json'))
-    const tree = useBlockTree(model, schemas, () => 'new-id', (v, coalesceAs) => {
-      writes.push(coalesceAs)
-      history.recordHistory(coalesceAs)
-      values.body = v
-    })
+    const tree = useBlockTree(
+      model,
+      schemas,
+      () => 'new-id',
+      (v, coalesceAs) => {
+        writes.push(coalesceAs)
+        history.recordHistory(coalesceAs)
+        values.body = v
+      },
+    )
 
     tree.setHidden('a', true)
     expect(values.body).toEqual([{ id: 'a', type: 'hero', props: { title: '' }, hidden: true }])
@@ -148,7 +180,14 @@ describe('useBlockTree hidden blocks', () => {
   it('removes the key when a block is shown again and writes nothing for a block that already has the state', () => {
     const model = ref<unknown[]>([{ id: 'a', type: 'hero', props: {}, hidden: true }])
     const written: unknown[][] = []
-    const tree = useBlockTree(model, schemas, () => 'new-id', (v) => { written.push(v) })
+    const tree = useBlockTree(
+      model,
+      schemas,
+      () => 'new-id',
+      (v) => {
+        written.push(v)
+      },
+    )
 
     tree.setHidden('a', true)
     expect(written).toEqual([])
@@ -174,7 +213,16 @@ describe('useBlockTree hidden blocks', () => {
   it('keeps the flags of a body copied in from another language', async () => {
     const model = ref<unknown[]>([])
     const written: unknown[][] = []
-    const tree = useBlockTree(model, schemas, () => 'new-id', (v) => { written.push(v) }, ref({ x: 'Intro' }), () => {})
+    const tree = useBlockTree(
+      model,
+      schemas,
+      () => 'new-id',
+      (v) => {
+        written.push(v)
+      },
+      ref({ x: 'Intro' }),
+      () => {},
+    )
 
     model.value = [{ id: 'x', type: 'hero', props: {}, hidden: true }]
     await nextTick()

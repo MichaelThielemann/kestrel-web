@@ -24,26 +24,34 @@ const props = defineProps<{
   failed?: boolean
   draft: MediaDetailDraft
 }>()
-const emit = defineEmits<{ save: []; discard: []; move: []; delete: []; 'open-viewer': []; 'update:open': [boolean]; 'update:draft': [MediaDetailDraft] }>()
+const emit = defineEmits<{
+  save: []
+  discard: []
+  move: []
+  delete: []
+  'open-viewer': []
+  'update:open': [boolean]
+  'update:draft': [MediaDetailDraft]
+}>()
 const { t } = useT()
 
 const ask = useConfirmQuestion()
 
 async function discardForClose(): Promise<boolean> {
   if (!props.dirty) return true
-  if (!await ask(fileQuestion(t, props.file?.filename ?? '', props.gone))) return false
+  if (!(await ask(fileQuestion(t, props.file?.filename ?? '', props.gone)))) return false
   emit('discard')
   return true
 }
 
 async function onOpenChange(value: boolean) {
-  if (!value && !await discardForClose()) return
+  if (!value && !(await discardForClose())) return
   emit('update:open', value)
 }
 
 async function onOpenViewer() {
   if (!props.wide) {
-    if (!await discardForClose()) return
+    if (!(await discardForClose())) return
     emit('update:open', false)
   }
   emit('open-viewer')
@@ -54,19 +62,65 @@ async function onOpenViewer() {
   <aside v-if="wide" class="media-detail-column" :aria-label="t('mediaDetail.label')">
     <KestrelMediaDetail
       :usage-said="usageSaid"
-      v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone"
-      @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
+      v-if="file"
+      :draft="draft"
+      :file="file"
+      :dirty="dirty"
+      :can-save="canSave"
+      :can-move="canMove"
+      :can-delete="canDelete"
+      :busy="busy"
+      :error="error"
+      :error-tone="errorTone"
+      :diverged="diverged"
+      :gone="gone"
+      @update:draft="emit('update:draft', $event)"
+      @save="emit('save')"
+      @discard="emit('discard')"
+      @move="emit('move')"
+      @delete="emit('delete')"
+      @open-viewer="onOpenViewer"
     />
     <template v-else-if="!failed">
       <div class="media-detail-column__head" />
-      <KestrelUiEmptyState icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
+      <KestrelUiEmptyState
+        icon="info"
+        class="media-detail-column__empty"
+        data-test="media-detail-empty"
+        :title="chosen ?? t('mediaDetail.empty')"
+      />
     </template>
   </aside>
-  <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
+  <KestrelUiDialog
+    v-else
+    :open="open && file !== null"
+    size="md"
+    :title="file?.filename ?? ''"
+    :title-file="file?.filename"
+    :locked="busy"
+    @update:open="onOpenChange"
+  >
     <KestrelMediaDetail
       :usage-said="usageSaid"
-      v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone" hide-name
-      @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
+      v-if="file"
+      :draft="draft"
+      :file="file"
+      :dirty="dirty"
+      :can-save="canSave"
+      :can-move="canMove"
+      :can-delete="canDelete"
+      :busy="busy"
+      :error="error"
+      :error-tone="errorTone"
+      :diverged="diverged"
+      :gone="gone"
+      hide-name
+      @update:draft="emit('update:draft', $event)"
+      @save="emit('save')"
+      @discard="emit('discard')"
+      @move="emit('move')"
+      @delete="emit('delete')"
+      @open-viewer="onOpenViewer"
     />
   </KestrelUiDialog>
 </template>

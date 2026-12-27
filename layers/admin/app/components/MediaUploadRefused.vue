@@ -16,16 +16,31 @@ const more = computed(() => {
   return rest > 0 ? ` ${t('media.pick.uploadRefusedMore', { count: rest })}` : ''
 })
 const sentence = computed(() => {
-  const [before = '', after = ''] = t('media.pick.uploadRefused', { types: props.types, names: NAMES_MARK }).split(NAMES_MARK)
+  const [before = '', after = ''] = t('media.pick.uploadRefused', { types: props.types, names: NAMES_MARK }).split(
+    NAMES_MARK,
+  )
   return { before, after }
 })
 const live = computed(() => (props.inline || props.refusal.quiet ? 'off' : 'auto'))
 </script>
 
 <template>
-  <KestrelUiAlert variant="warning" :live="live" class="media-upload-refused" :class="{ 'media-upload-refused--inline': inline }">
+  <KestrelUiAlert
+    variant="warning"
+    :live="live"
+    class="media-upload-refused"
+    :class="{ 'media-upload-refused--inline': inline }"
+  >
     <span class="media-upload-refused__row">
-      <span class="media-upload-refused__text" data-test="media-upload-refused">{{ sentence.before }}<template v-for="(name, i) in shown" :key="i"><span class="media-upload-refused__name"><bdi>{{ name }}</bdi>{{ i < shown.length - 1 ? ',' : '' }}</span>{{ i < shown.length - 1 ? ' ' : '' }}</template>{{ more }}{{ sentence.after }}</span>
+      <span class="media-upload-refused__text" data-test="media-upload-refused"
+        >{{ sentence.before
+        }}<template v-for="(name, i) in shown" :key="i"
+          ><span class="media-upload-refused__name"
+            ><bdi>{{ name }}</bdi
+            >{{ i < shown.length - 1 ? ',' : '' }}</span
+          >{{ i < shown.length - 1 ? ' ' : '' }}</template
+        >{{ more }}{{ sentence.after }}</span
+      >
       <KestrelUiDismissButton v-if="!inline" data-test="media-upload-refused-dismiss" @dismiss="emit('dismiss')" />
     </span>
   </KestrelUiAlert>
@@ -34,7 +49,16 @@ const live = computed(() => (props.inline || props.refusal.quiet ? 'off' : 'auto
 <style lang="scss" scoped>
 @use '../assets/scss/mixins';
 
-.ui-alert.media-upload-refused--inline { margin-block-end: var(--k-space-8); padding: var(--k-space-6) var(--k-space-10); }
-.media-upload-refused__row { @include mixins.first-line-row(minmax(0, 1fr) auto, '.media-upload-refused__text'); }
-.media-upload-refused__name { display: inline-block; max-inline-size: 100%; overflow-wrap: anywhere; }
+.ui-alert.media-upload-refused--inline {
+  margin-block-end: var(--k-space-8);
+  padding: var(--k-space-6) var(--k-space-10);
+}
+.media-upload-refused__row {
+  @include mixins.first-line-row(minmax(0, 1fr) auto, '.media-upload-refused__text');
+}
+.media-upload-refused__name {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
 </style>

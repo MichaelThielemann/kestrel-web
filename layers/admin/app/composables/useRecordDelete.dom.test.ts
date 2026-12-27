@@ -8,7 +8,13 @@ import type { EditorExpose } from '../utils/editor-expose'
 import { useRecordDelete } from './useRecordDelete'
 
 const { current, person, site, SITE } = vi.hoisted(() => {
-  const SITE: unknown[] = [{ name: 'blog', fields: { status: { localized: true } }, workflow: { field: 'status', draft: 'draft', live: 'published' } }]
+  const SITE: unknown[] = [
+    {
+      name: 'blog',
+      fields: { status: { localized: true } },
+      workflow: { field: 'status', draft: 'draft', live: 'published' },
+    },
+  ]
   const current: { deps: unknown } = { deps: null }
   return { current, person: { stays: false }, site: { collections: SITE }, SITE }
 })
@@ -20,7 +26,9 @@ vi.mock('./useSchema', () => ({
     schema: {
       value: {
         locales: { all: ['de', 'en'] },
-        get collections() { return site.collections },
+        get collections() {
+          return site.collections
+        },
       },
     },
   }),
@@ -31,8 +39,17 @@ describe('useRecordDelete of an entry published in another language', () => {
     const { deps, calls } = fakeDeps([{ status: 'draft' }, { status: 'draft' }])
     current.deps = deps
     const form = useRecordDelete({
-      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => null, recordName: () => 'Beitrag',
-      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+      collection: 'blog',
+      id: 'b1',
+      listPath: () => '/admin/blog',
+      referrers: () => undefined,
+      editor: () => null,
+      recordName: () => 'Beitrag',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => ['en'],
+      navigate: () => Promise.resolve(),
+      bypassGuard: () => {},
     })
 
     const first = form.onDelete()
@@ -47,8 +64,17 @@ describe('useRecordDelete of an entry published in another language', () => {
     const { deps } = fakeDeps([{ status: 'draft' }, { status: 'published' }])
     current.deps = deps
     const form = useRecordDelete({
-      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => null, recordName: () => 'Beitrag',
-      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+      collection: 'blog',
+      id: 'b1',
+      listPath: () => '/admin/blog',
+      referrers: () => undefined,
+      editor: () => null,
+      recordName: () => 'Beitrag',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => ['en'],
+      navigate: () => Promise.resolve(),
+      bypassGuard: () => {},
     })
 
     await form.onDelete()
@@ -61,31 +87,67 @@ describe('useRecordDelete of an entry published in another language', () => {
     current.deps = deps
     const editor = boundaryCast<EditorExpose>(JSON.parse(JSON.stringify({ savedStatus: 'published' })), 'json')
     const form = useRecordDelete({
-      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => editor, recordName: () => 'Beitrag',
-      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+      collection: 'blog',
+      id: 'b1',
+      listPath: () => '/admin/blog',
+      referrers: () => undefined,
+      editor: () => editor,
+      recordName: () => 'Beitrag',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => ['en'],
+      navigate: () => Promise.resolve(),
+      bypassGuard: () => {},
     })
 
     await form.onDelete()
 
-    expect(calls.filter((call) => call.route.path === '/admin/blog/b1').map((call) => call.query)).toEqual([{ locale: 'en' }])
+    expect(calls.filter((call) => call.route.path === '/admin/blog/b1').map((call) => call.query)).toEqual([
+      { locale: 'en' },
+    ])
     expect(form.deleteReport.value).toMatchObject({ offline: 1, shownLive: true })
   })
 })
 
 describe('useRecordDelete of an entry others refer to', () => {
-  const found = (total: number) => ({ referrers: [{ type: 'pages', id: 'p1', fields: ['body'] }], refusals: [{ reason: 'reference', step: 'references.guard:blog', type: 'pages', id: 'p1', consent: 'breakReferences' }], total, hidden: total - 1 })
-  const useDelete = () => useRecordDelete({
-    collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => ({ method: 'GET', path: '/admin/blog/:id/referrers' }), editor: () => null, recordName: () => 'Beitrag',
-    locale: () => 'de', primary: () => 'de', others: () => [], navigate: () => Promise.resolve(), bypassGuard: () => {},
+  const found = (total: number) => ({
+    referrers: [{ type: 'pages', id: 'p1', fields: ['body'] }],
+    refusals: [
+      { reason: 'reference', step: 'references.guard:blog', type: 'pages', id: 'p1', consent: 'breakReferences' },
+    ],
+    total,
+    hidden: total - 1,
   })
+  const useDelete = () =>
+    useRecordDelete({
+      collection: 'blog',
+      id: 'b1',
+      listPath: () => '/admin/blog',
+      referrers: () => ({ method: 'GET', path: '/admin/blog/:id/referrers' }),
+      editor: () => null,
+      recordName: () => 'Beitrag',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => [],
+      navigate: () => Promise.resolve(),
+      bypassGuard: () => {},
+    })
   const answering = (referrers: unknown[], deletes: unknown[]) => {
     const { deps } = fakeDeps()
     const sent: unknown[] = []
-    current.deps = { ...deps, api: (route: { method: string, path: string }, options?: { query?: unknown }) => {
-      if (route.method === 'DELETE') sent.push(options?.query)
-      const next = route.method === 'DELETE' ? deletes.shift() : route.path.endsWith('/referrers') ? referrers.shift() : { items: [], total: 0 }
-      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next)
-    } }
+    current.deps = {
+      ...deps,
+      api: (route: { method: string; path: string }, options?: { query?: unknown }) => {
+        if (route.method === 'DELETE') sent.push(options?.query)
+        const next =
+          route.method === 'DELETE'
+            ? deletes.shift()
+            : route.path.endsWith('/referrers')
+              ? referrers.shift()
+              : { items: [], total: 0 }
+        return next instanceof Error ? Promise.reject(next) : Promise.resolve(next)
+      },
+    }
     return sent
   }
 
@@ -100,7 +162,13 @@ describe('useRecordDelete of an entry others refer to', () => {
   })
 
   it('checks again and says so when more refer to it by now, and then agrees to the new number', async () => {
-    const more = new ApiError(409, 'more', 'CONFLICT', false, undefined, undefined, { reason: 'referenced', consent: 'breakReferences', total: 3, hidden: 2, referrers: [{ type: 'pages', id: 'p1', fields: ['body'] }] })
+    const more = new ApiError(409, 'more', 'CONFLICT', false, undefined, undefined, {
+      reason: 'referenced',
+      consent: 'breakReferences',
+      total: 3,
+      hidden: 2,
+      referrers: [{ type: 'pages', id: 'p1', fields: ['body'] }],
+    })
     const sent = answering([found(2), found(3)], [more, {}])
     const form = useDelete()
     await form.onDelete()
@@ -108,7 +176,10 @@ describe('useRecordDelete of an entry others refer to', () => {
 
     expect(form.deleteOpen.value).toBe(true)
     expect(form.deleteError.value).toBeNull()
-    expect(form.deleteChanged.value).toEqual({ message: 'list.deleteChanged_other:{"n":"3","m":"2"}', fix: 'list.deleteChanged.fix' })
+    expect(form.deleteChanged.value).toEqual({
+      message: 'list.deleteChanged_other:{"n":"3","m":"2"}',
+      fix: 'list.deleteChanged.fix',
+    })
     expect(form.deleteErrorTone.value).toBeNull()
     expect(form.deleteConflicts.value).toEqual([])
 
@@ -121,15 +192,34 @@ describe('useRecordDelete of an entry others refer to', () => {
 describe('useRecordDelete of an entry with a working copy', () => {
   const setup = (answers: unknown[], pending: boolean, translatable = true) => {
     const list = { method: 'GET', path: '/admin/posts/working-copies' }
-    const schema = boundaryCast<AdminSchema>({ locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [{ name: 'posts', translatable, fields: {}, capabilities: { listWorkingCopies: list } }], features: [], capabilities: {} }, 'json')
+    const schema = boundaryCast<AdminSchema>(
+      {
+        locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
+        collections: [{ name: 'posts', translatable, fields: {}, capabilities: { listWorkingCopies: list } }],
+        features: [],
+        capabilities: {},
+      },
+      'json',
+    )
     site.collections = [{ name: 'posts', translatable, fields: {} }]
-    onTestFinished(() => { site.collections = SITE })
+    onTestFinished(() => {
+      site.collections = SITE
+    })
     const { deps, calls } = fakeDeps(answers, capabilityResolver(schema))
     current.deps = deps
     const editor = boundaryCast<EditorExpose>({ workingCopy: { pending } }, 'host')
     const form = useRecordDelete({
-      collection: 'posts', id: 'p1', listPath: () => '/admin/posts', referrers: () => undefined, editor: () => editor, recordName: () => 'Beitrag',
-      locale: () => 'de', primary: () => 'de', others: () => (translatable ? ['en'] : []), navigate: () => Promise.resolve(), bypassGuard: () => {},
+      collection: 'posts',
+      id: 'p1',
+      listPath: () => '/admin/posts',
+      referrers: () => undefined,
+      editor: () => editor,
+      recordName: () => 'Beitrag',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => (translatable ? ['en'] : []),
+      navigate: () => Promise.resolve(),
+      bypassGuard: () => {},
     })
     return { form, calls }
   }
@@ -138,7 +228,10 @@ describe('useRecordDelete of an entry with a working copy', () => {
   it('knows the copies of every language, and which is that of the shown one', async () => {
     const { form, calls } = setup([page('p1'), page('p2')], true)
     await form.onDelete()
-    expect(calls.map((call) => [call.route.path, call.query])).toEqual([['/admin/posts/working-copies', expect.objectContaining({ locale: 'de' })], ['/admin/posts/working-copies', expect.objectContaining({ locale: 'en' })]])
+    expect(calls.map((call) => [call.route.path, call.query])).toEqual([
+      ['/admin/posts/working-copies', expect.objectContaining({ locale: 'de' })],
+      ['/admin/posts/working-copies', expect.objectContaining({ locale: 'en' })],
+    ])
     expect(form.deleteFacts.value).toEqual({ chosen: 1, elsewhere: 0, copies: 1, copiesUnknown: 0, inTab: false })
     expect(form.deleteReport.value?.shownCopy).toBe(true)
   })
@@ -177,12 +270,42 @@ describe('useRecordDelete of a page whose removal failed', () => {
     ['says it is still online when it was published', 'live', 'editorStatus.delivery.deleteFailed'],
     ['claims nothing about visitors when it was not', 'draft', 'editorStatus.delivery.deleteUpdateFailed'],
   ])('%s', async (_case, state, key) => {
-    const { deps, toast } = fakeDeps([{ _events: { status: 'error', pipelines: [{ event: 'page.deleted', pipeline: 'unpublishPage', status: 'error', attempts: 1, dead: true, error: 'boom' }] } }])
+    const { deps, toast } = fakeDeps([
+      {
+        _events: {
+          status: 'error',
+          pipelines: [
+            {
+              event: 'page.deleted',
+              pipeline: 'unpublishPage',
+              status: 'error',
+              attempts: 1,
+              dead: true,
+              error: 'boom',
+            },
+          ],
+        },
+      },
+    ])
     current.deps = deps
-    const editor = boundaryCast<EditorExpose>(JSON.parse(JSON.stringify({ hasDelivery: true, delivery: [{ locale: 'de', state, publishedAt: 1, withheld: null }] })), 'json')
+    const editor = boundaryCast<EditorExpose>(
+      JSON.parse(
+        JSON.stringify({ hasDelivery: true, delivery: [{ locale: 'de', state, publishedAt: 1, withheld: null }] }),
+      ),
+      'json',
+    )
     const form = useRecordDelete({
-      collection: 'pages', id: 'p1', listPath: () => '/admin/pages', referrers: () => undefined, editor: () => editor, recordName: () => 'Seite',
-      locale: () => 'de', primary: () => 'de', others: () => [], navigate: () => Promise.resolve(), bypassGuard: () => {},
+      collection: 'pages',
+      id: 'p1',
+      listPath: () => '/admin/pages',
+      referrers: () => undefined,
+      editor: () => editor,
+      recordName: () => 'Seite',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => [],
+      navigate: () => Promise.resolve(),
+      bypassGuard: () => {},
     })
 
     await form.confirmDelete()
@@ -199,8 +322,17 @@ describe('useRecordDelete of an entry saved elsewhere since it was opened', () =
     const navigate = vi.fn(() => Promise.resolve())
     const editor = boundaryCast<EditorExpose>({ pageUpdatedAt: 7, checkFreshness }, 'host')
     const form = useRecordDelete({
-      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => editor, recordName: () => 'Beitrag',
-      locale: () => 'de', primary: () => 'de', others: () => [], navigate, bypassGuard: () => {},
+      collection: 'blog',
+      id: 'b1',
+      listPath: () => '/admin/blog',
+      referrers: () => undefined,
+      editor: () => editor,
+      recordName: () => 'Beitrag',
+      locale: () => 'de',
+      primary: () => 'de',
+      others: () => [],
+      navigate,
+      bypassGuard: () => {},
     })
     return { form, calls, toast, checkFreshness, navigate }
   }
@@ -214,7 +346,9 @@ describe('useRecordDelete of an entry saved elsewhere since it was opened', () =
   })
 
   it('keeps the entry, says why and lets the editor show what is stored', async () => {
-    const { form, toast, checkFreshness, navigate } = setup(new ApiError(409, 'stale', 'CONFLICT', false, undefined, undefined, { reason: 'stale', updatedAt: 9 }))
+    const { form, toast, checkFreshness, navigate } = setup(
+      new ApiError(409, 'stale', 'CONFLICT', false, undefined, undefined, { reason: 'stale', updatedAt: 9 }),
+    )
     await form.confirmDelete()
     expect(navigate).not.toHaveBeenCalled()
     expect(checkFreshness).toHaveBeenCalledOnce()
@@ -223,18 +357,30 @@ describe('useRecordDelete of an entry saved elsewhere since it was opened', () =
 })
 
 describe('useRecordDelete while leaving the page would drop other input', () => {
-  it.each(['confirmDelete', 'confirmDeleteTranslation'] as const)('%s writes nothing when the person stays', async (action) => {
-    const { deps, calls } = fakeDeps([])
-    current.deps = deps
-    person.stays = true
-    const form = useRecordDelete({
-      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => null, recordName: () => 'Beitrag',
-      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
-    })
+  it.each(['confirmDelete', 'confirmDeleteTranslation'] as const)(
+    '%s writes nothing when the person stays',
+    async (action) => {
+      const { deps, calls } = fakeDeps([])
+      current.deps = deps
+      person.stays = true
+      const form = useRecordDelete({
+        collection: 'blog',
+        id: 'b1',
+        listPath: () => '/admin/blog',
+        referrers: () => undefined,
+        editor: () => null,
+        recordName: () => 'Beitrag',
+        locale: () => 'de',
+        primary: () => 'de',
+        others: () => ['en'],
+        navigate: () => Promise.resolve(),
+        bypassGuard: () => {},
+      })
 
-    await form[action]()
-    person.stays = false
+      await form[action]()
+      person.stays = false
 
-    expect(calls).toEqual([])
-  })
+      expect(calls).toEqual([])
+    },
+  )
 })

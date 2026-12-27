@@ -7,7 +7,11 @@ export interface CopyProbe {
 }
 
 /** The probe of `collection`: every language of the content, or the one read of a collection without languages. */
-export function copyProbe(schema: AdminSchema | null | undefined, collection: string, listed: CopyProbe['listed']): CopyProbe {
+export function copyProbe(
+  schema: AdminSchema | null | undefined,
+  collection: string,
+  listed: CopyProbe['listed'],
+): CopyProbe {
   const translatable = schema?.collections.find((candidate) => candidate.name === collection)?.translatable === true
   return { locales: translatable ? schema.locales.all : [undefined], listed }
 }

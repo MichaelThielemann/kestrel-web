@@ -21,9 +21,10 @@ const Probe = defineComponent({
     const auth = useAuth()
     return { auth }
   },
-  render() { return h('span') },
+  render() {
+    return h('span')
+  },
 })
-
 
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
 mockNuxtImport('reloadNuxtApp', () => reload)
@@ -36,15 +37,17 @@ describe('useAuth login', () => {
     useSchema().clear()
   })
 
-  it('clears the previous session\'s schema before authenticating', async () => {
+  it("clears the previous session's schema before authenticating", async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
     expect(useSchema().schema.value).not.toBeNull()
 
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+      }),
+    )
 
     const wrapper = await mountSuspended(Probe)
     await wrapper.vm.auth.login('ada', 'secret')
@@ -54,13 +57,23 @@ describe('useAuth login', () => {
   })
 
   it('asks to load the page again after the session turns out to belong to another user', async () => {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+      }),
+    )
     let schemaRequests = 0
     let meIdentity = { id: 'u1', claims: { username: 'ada', roles: ['admin'] } }
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => { schemaRequests += 1; return schema } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => {
+          schemaRequests += 1
+          return schema
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/me', { method: 'GET', handler: () => meIdentity }))
 
     const wrapper = await mountSuspended(Probe)
@@ -81,12 +94,30 @@ describe('useAuth login', () => {
 
   it('does not end a session while it cannot ask whose it is', async () => {
     let logouts = 0
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
-    unregisterAll.push(registerEndpoint('/api/me', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'down', code: 'INTERNAL', retryable: false } } }))
-    unregisterAll.push(registerEndpoint('/api/logout', { method: 'POST', handler: () => { logouts += 1; return {} } }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({ token: 't1', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/me', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'down', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/logout', {
+        method: 'POST',
+        handler: () => {
+          logouts += 1
+          return {}
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(Probe)
     await wrapper.vm.auth.login('ada', 'secret')
@@ -94,7 +125,11 @@ describe('useAuth login', () => {
     await wrapper.vm.auth.logout()
 
     expect(logouts).toBe(0)
-    expect(useToast().items.map((toast) => plainText(toast.message)).join()).toContain('did not say who is signed in')
+    expect(
+      useToast()
+        .items.map((toast) => plainText(toast.message))
+        .join(),
+    ).toContain('did not say who is signed in')
     localStorage.clear()
     wrapper.unmount()
   })

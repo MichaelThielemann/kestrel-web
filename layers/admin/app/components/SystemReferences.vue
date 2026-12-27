@@ -52,9 +52,14 @@ async function loadRefs(background?: boolean) {
     refs.value = await askingAs(deps.api, background)<BrokenReference[]>(deps.capabilities.route('brokenReferences'))
     refsError.value = null
     refsPause.value = null
-    void trashedTargets(askingAs(deps.api, background), deps.capabilities, refs.value.map(({ toTarget, toId }) => ({ to: toTarget, id: toId }))).then((found) => { trashed.value = found })
-  }
-  catch (e) {
+    void trashedTargets(
+      askingAs(deps.api, background),
+      deps.capabilities,
+      refs.value.map(({ toTarget, toId }) => ({ to: toTarget, id: toId })),
+    ).then((found) => {
+      trashed.value = found
+    })
+  } catch (e) {
     refsError.value = apiErrorDisplay(t, e, t('refs.loadError'))
     refsPause.value = pauseOf(toApiError(e))
   }
@@ -62,19 +67,25 @@ async function loadRefs(background?: boolean) {
 usePauseRetry(() => refsPause.value, loadRefs)
 const alertId = useId()
 const rebuildRuns = computed(() => refsPause.value !== null && refsPause.value.retryable && !refsPause.value.failed)
-const offersRebuild = computed(() => canRebuildReferences.value && refsPause.value?.reason !== 'reference-index-migration-pending')
+const offersRebuild = computed(
+  () => canRebuildReferences.value && refsPause.value?.reason !== 'reference-index-migration-pending',
+)
 const progress = computed(() => {
   const pause = refsPause.value
   if (pause === null || pause.done === undefined || !pause.total) return null
-  const text = t('refs.progress', { done: formatCount(pause.done, lang.value), total: formatCount(pause.total, lang.value) })
+  const text = t('refs.progress', {
+    done: formatCount(pause.done, lang.value),
+    total: formatCount(pause.total, lang.value),
+  })
   return { value: pausePercent(pause)!, text }
 })
 async function loadLinks() {
   try {
     links.value = (await deps.api<BrokenLink[]>(deps.capabilities.route('brokenLinks'))).filter((l) => l.ok === false)
     linksError.value = null
+  } catch (e) {
+    linksError.value = apiErrorDisplay(t, e, t('references.links.loadError'))
   }
-  catch (e) { linksError.value = apiErrorDisplay(t, e, t('references.links.loadError')) }
 }
 
 const refsPanel = ref<{ focusTitle: () => void } | null>(null)
@@ -86,7 +97,12 @@ await Promise.all([hasReferences.value ? loadRefs() : null, hasLinks.value ? loa
 async function rebuildRefs() {
   const result = await runAction(referencesRebuild, {
     deps,
-    ops: { setBusy: (on) => { refsBusy.value = on }, busy: () => refsBusy.value },
+    ops: {
+      setBusy: (on) => {
+        refsBusy.value = on
+      },
+      busy: () => refsBusy.value,
+    },
     refresh: loadRefs,
   })
   toastUnexpected(deps, result)
@@ -94,7 +110,12 @@ async function rebuildRefs() {
 async function rebuildLinks() {
   const result = await runAction(linksRebuild, {
     deps,
-    ops: { setBusy: (on) => { linksBusy.value = on }, busy: () => linksBusy.value },
+    ops: {
+      setBusy: (on) => {
+        linksBusy.value = on
+      },
+      busy: () => linksBusy.value,
+    },
     refresh: loadLinks,
   })
   toastUnexpected(deps, result)
@@ -102,17 +123,23 @@ async function rebuildLinks() {
 
 const { collections } = useCollections()
 
-const records = computed(() => [...refs.value, ...links.value].map((r) => ({ type: r.fromType, id: r.fromId, fields: [] })))
+const records = computed(() =>
+  [...refs.value, ...links.value].map((r) => ({ type: r.fromType, id: r.fromId, fields: [] })),
+)
 const { displayOf, docOf } = useReferrerLabels(records)
 const { blocks } = useBlocks()
 const blocksByName = computed(() => Object.fromEntries(blocks.value.map((block) => [block.name, block])))
 const collectionOf = (type: string) => collections.value.find((c) => c.name === type)
 
 function fromLink(type: string, id: string, locale: string | null) {
-  return referrerHref({ type, id, fields: [] }, collections.value, locale ? `?locale=${encodeURIComponent(locale)}` : '')
+  return referrerHref(
+    { type, id, fields: [] },
+    collections.value,
+    locale ? `?locale=${encodeURIComponent(locale)}` : '',
+  )
 }
 
-function fieldText(r: { fromType: string, fromId: string, field: string }): string {
+function fieldText(r: { fromType: string; fromId: string; field: string }): string {
   return fieldPathLabel(r.field, {
     fields: collectionOf(r.fromType)?.fields,
     doc: docOf({ type: r.fromType, id: r.fromId, fields: [] }),
@@ -129,24 +156,55 @@ function targetText(target: string, id: string): string {
   const file = target === 'media' && !collectionOf(target)
   const collection = file ? t('media.typeFile') : collectionLabel(collectionOf(target), target, lang.value)
   const held = trashed.value.get(targetKey({ to: target, id }))
-  if (held !== undefined) return t('refs.targetInTrash', { target: t('refs.targetDeleted', { collection, name: 'filename' in held ? held.filename : trashName(held, t('common.untitled'), collectionOf(target)?.fields) }) })
+  if (held !== undefined)
+    return t('refs.targetInTrash', {
+      target: t('refs.targetDeleted', {
+        collection,
+        name: 'filename' in held ? held.filename : trashName(held, t('common.untitled'), collectionOf(target)?.fields),
+      }),
+    })
   if (!isTechnicalId(id)) return t('refs.targetGone', { collection, name: id })
   return file ? t('refs.targetFileGone') : t('refs.targetGoneUnnamed', { collection })
 }
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
-const refsPill = computed(() => (refsPause.value !== null
-  ? { variant: 'warning' as const, text: t(!refsPause.value.retryable ? 'refs.pillUnavailable' : refsPause.value.failed ? 'refs.pillFailed' : 'refs.pillWaiting') }
-  : pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value)))
-const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning', linksLimited.value))
+const refsPill = computed(() =>
+  refsPause.value !== null
+    ? {
+        variant: 'warning' as const,
+        text: t(
+          !refsPause.value.retryable
+            ? 'refs.pillUnavailable'
+            : refsPause.value.failed
+              ? 'refs.pillFailed'
+              : 'refs.pillWaiting',
+        ),
+      }
+    : pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value),
+)
+const linksPill = computed(() =>
+  pillFor(
+    links.value.length,
+    linksError.value,
+    links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning',
+    linksLimited.value,
+  ),
+)
 
-function pillFor(count: number, error: DisplayText | null, tone: 'warning' | 'danger', limited: boolean): { variant: 'success' | 'warning' | 'danger', text: string } {
+function pillFor(
+  count: number,
+  error: DisplayText | null,
+  tone: 'warning' | 'danger',
+  limited: boolean,
+): { variant: 'success' | 'warning' | 'danger'; text: string } {
   if (error !== null) return { variant: 'danger', text: t('refs.pillUnavailable') }
-  return count === 0 ? { variant: 'success', text: limited ? t('refs.pillClean.scoped') : t('refs.pillClean') } : { variant: tone, text: limited ? t('refs.pillBroken.scoped', { n: count }) : t('refs.pillBroken', { n: count }) }
+  return count === 0
+    ? { variant: 'success', text: limited ? t('refs.pillClean.scoped') : t('refs.pillClean') }
+    : { variant: tone, text: limited ? t('refs.pillBroken.scoped', { n: count }) : t('refs.pillBroken', { n: count }) }
 }
 
-function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'danger' } {
+function linkProblem(link: BrokenLink): { text: string; tone: 'warning' | 'danger' } {
   const status = link.status ?? 0
   if (status === 404 || status === 410) return { text: t('references.links.problem.notFound'), tone: 'danger' }
   if (status === 401 || status === 403) return { text: t('references.links.problem.denied'), tone: 'warning' }
@@ -159,21 +217,51 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
 <template>
   <div class="refs">
     <KestrelUiLiveStatus :message="refsRetry.recovered.value || linksRetry.recovered.value" />
-    <KestrelUiPanel v-if="hasReferences" ref="refsPanel" :title="t('refs.title')" :flush="refs.length > 0 && !refsError">
+    <KestrelUiPanel
+      v-if="hasReferences"
+      ref="refsPanel"
+      :title="t('refs.title')"
+      :flush="refs.length > 0 && !refsError"
+    >
       <template #status>
         <KestrelUiBadge :variant="refsPill.variant">{{ refsPill.text }}</KestrelUiBadge>
       </template>
       <template v-if="offersRebuild" #actions>
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" :aria-disabled="rebuildRuns || undefined" :aria-describedby="rebuildRuns ? alertId : undefined" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
+        <KestrelUiButton
+          type="button"
+          size="sm"
+          variant="secondary"
+          icon="rotate-cw"
+          :loading="refsBusy"
+          :aria-disabled="rebuildRuns || undefined"
+          :aria-describedby="rebuildRuns ? alertId : undefined"
+          @click="rebuildRefs"
+          >{{ t('refs.rebuild') }}</KestrelUiButton
+        >
       </template>
       <KestrelPauseAlert :id="alertId" :pause="refsPause" :text="refsError" variant="error" @again="refsRetry.reload">
         <div v-if="progress" class="refs__progress">
           <KestrelUiProgress :value="progress.value" :label="t('refs.progressLabel')" :value-text="progress.text" />
           <span aria-hidden="true">{{ progress.text }}</span>
         </div>
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="refsRetry.reloading.value" @click="refsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="refsRetry.reloading.value"
+            @click="refsRetry.reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelPauseAlert>
-      <KestrelUiEmptyState v-if="!refsError && !refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
+      <KestrelUiEmptyState
+        v-if="!refsError && !refs.length"
+        icon="check"
+        :title="emptyText.refsTitle"
+        :description="emptyText.refsDesc"
+      />
       <KestrelUiTable v-else-if="!refsError" :sticky="false" stack class="refs__table">
         <template #head>
           <th scope="col" class="refs__col-entry">{{ t('refs.colReferrer') }}</th>
@@ -182,7 +270,11 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
         </template>
         <template #body>
           <tr v-for="(r, i) in refs" :key="i">
-            <td><NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{ recordText(r.fromType, r.fromId) }}</NuxtLink></td>
+            <td>
+              <NuxtLink :to="fromLink(r.fromType, r.fromId, r.locale)" class="refs__link">{{
+                recordText(r.fromType, r.fromId)
+              }}</NuxtLink>
+            </td>
             <td>{{ fieldText(r) }}</td>
             <td class="refs__target">{{ targetText(r.toTarget, r.toId) }}</td>
           </tr>
@@ -190,18 +282,46 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
       </KestrelUiTable>
     </KestrelUiPanel>
 
-    <KestrelUiPanel v-if="hasLinks" ref="linksPanel" :title="t('references.links.title')" :flush="links.length > 0 && !linksError">
+    <KestrelUiPanel
+      v-if="hasLinks"
+      ref="linksPanel"
+      :title="t('references.links.title')"
+      :flush="links.length > 0 && !linksError"
+    >
       <template #status>
         <KestrelUiBadge :variant="linksPill.variant">{{ linksPill.text }}</KestrelUiBadge>
       </template>
       <template v-if="canRebuildLinks" #actions>
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
+        <KestrelUiButton
+          type="button"
+          size="sm"
+          variant="secondary"
+          icon="rotate-cw"
+          :loading="linksBusy"
+          @click="rebuildLinks"
+          >{{ t('refs.rebuild') }}</KestrelUiButton
+        >
       </template>
       <KestrelUiAlert v-if="linksError" variant="error">
         <KestrelUiMessageLines :text="linksError" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="linksRetry.reloading.value" @click="linksRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="linksRetry.reloading.value"
+            @click="linksRetry.reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
-      <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="emptyText.linksTitle" :description="emptyText.linksDesc" />
+      <KestrelUiEmptyState
+        v-else-if="!links.length"
+        icon="check"
+        :title="emptyText.linksTitle"
+        :description="emptyText.linksDesc"
+      />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>
           <th scope="col" class="refs__col-entry">{{ t('refs.colReferrer') }}</th>
@@ -210,9 +330,17 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
         </template>
         <template #body>
           <tr v-for="(l, i) in links" :key="i">
-            <td><NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{ recordText(l.fromType, l.fromId) }}</NuxtLink></td>
-            <td class="refs__target"><template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr></template></td>
-            <td><KestrelUiBadge wrap :variant="linkProblem(l).tone">{{ linkProblem(l).text }}</KestrelUiBadge></td>
+            <td>
+              <NuxtLink :to="fromLink(l.fromType, l.fromId, l.locale)" class="refs__link">{{
+                recordText(l.fromType, l.fromId)
+              }}</NuxtLink>
+            </td>
+            <td class="refs__target">
+              <template v-for="(part, n) in urlParts(l.url)" :key="n">{{ part }}<wbr /></template>
+            </td>
+            <td>
+              <KestrelUiBadge wrap :variant="linkProblem(l).tone">{{ linkProblem(l).text }}</KestrelUiBadge>
+            </td>
           </tr>
         </template>
       </KestrelUiTable>

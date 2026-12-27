@@ -11,9 +11,17 @@ const { phone, opened } = vi.hoisted(() => {
 })
 
 vi.mock('#kestrel-admin/composables/useIsPhone', () => ({ useIsPhone: () => phone.phone }))
-mockNuxtImport('navigateTo', () => (to: unknown) => { opened.push(to); return Promise.resolve() })
+mockNuxtImport('navigateTo', () => (to: unknown) => {
+  opened.push(to)
+  return Promise.resolve()
+})
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {} })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: {},
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -26,11 +34,22 @@ beforeEach(() => {
 
 async function mounted(props: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(CollectionListBar, {
-    props: { collection: 'widgets', locale: 'en', hasTree: true, hasTrash: true, trashCount: 3, view: 'tree', search: '', copiesOnly: false, ...props },
+    props: {
+      collection: 'widgets',
+      locale: 'en',
+      hasTree: true,
+      hasTrash: true,
+      trashCount: 3,
+      view: 'tree',
+      search: '',
+      copiesOnly: false,
+      ...props,
+    },
     attachTo: document.body,
   })
   onTestFinished(() => wrapper.unmount())
-  const controls = () => wrapper.findAll('input, a, [role="group"]').map((control) => control.attributes('aria-label') ?? control.text())
+  const controls = () =>
+    wrapper.findAll('input, a, [role="group"]').map((control) => control.attributes('aria-label') ?? control.text())
   return { wrapper, controls }
 }
 

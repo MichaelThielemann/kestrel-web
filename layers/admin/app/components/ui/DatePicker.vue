@@ -8,11 +8,22 @@ import UiTextInput from './TextInput.vue'
 import UiDateSegments from './DateSegments.vue'
 import UiDateMessages from './DateMessages.vue'
 import {
-  DatePickerRoot, DatePickerField, DatePickerTrigger,
+  DatePickerRoot,
+  DatePickerField,
+  DatePickerTrigger,
   DatePickerContent,
-  CalendarRoot, CalendarHeader, CalendarPrev, CalendarHeading, CalendarNext,
-  CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
-  CalendarHeadCell, CalendarCell, CalendarCellTrigger,
+  CalendarRoot,
+  CalendarHeader,
+  CalendarPrev,
+  CalendarHeading,
+  CalendarNext,
+  CalendarGrid,
+  CalendarGridHead,
+  CalendarGridBody,
+  CalendarGridRow,
+  CalendarHeadCell,
+  CalendarCell,
+  CalendarCellTrigger,
 } from 'reka-ui'
 import { getLocalTimeZone, now, parseDate, today, toCalendarDate, type DateValue } from '@internationalized/date'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
@@ -75,7 +86,7 @@ const calendarAnchor = computed(() => {
     },
   }
 })
-const inlineTimeInput = ref<{ showModel: () => void, enter: (typed?: string) => void } | null>(null)
+const inlineTimeInput = ref<{ showModel: () => void; enter: (typed?: string) => void } | null>(null)
 
 function composed(date: DateValue | undefined, time: string | null): string | null {
   return date && time ? dateToIso(isoToDate(`${date.toString()}T${time}`, 'datetime')) : null
@@ -128,7 +139,9 @@ const left = ref(restored !== null)
 const revealed = computed(() => left.value || props.reveal === true)
 const typed = useTypedDate({
   date: () => value.value,
-  take: (date) => { value.value = date },
+  take: (date) => {
+    value.value = date
+  },
   locale: () => displayLocale.value,
   timed: () => withTime.value,
   reveal: () => revealed.value,
@@ -143,15 +156,27 @@ const draft = computed<HeldClock>(() => ({
 }))
 const problem = computed(() => clockProblem(draft.value, withTime.value ? 'datetime' : 'date', displayLocale.value, t))
 const incomplete = computed(() => problem.value !== null)
-watch([incomplete, () => problem.value?.message], ([held, cause]) => {
-  if (cause === undefined) emit('incomplete', held)
-  else emit('incomplete', held, cause)
-}, { immediate: true, flush: 'sync' })
+watch(
+  [incomplete, () => problem.value?.message],
+  ([held, cause]) => {
+    if (cause === undefined) emit('incomplete', held)
+    else emit('incomplete', held, cause)
+  },
+  { immediate: true, flush: 'sync' },
+)
 const inlineTimeId = useId()
-const inlineTimeName = computed(() => (props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time')))
+const inlineTimeName = computed(() =>
+  props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time'),
+)
 const inlineTimeLabelledby = computed(() => (props.labelledby ? `${props.labelledby} ${inlineTimeId}` : undefined))
-const { dateWrong, timeWrong, dateDescribedby, timeDescribedby, lines } = useClockMessages({ typed, clock: () => draft.value, names: () => withTime.value && revealed.value })
-watch(incomplete, (held) => { if (!held) left.value = false })
+const { dateWrong, timeWrong, dateDescribedby, timeDescribedby, lines } = useClockMessages({
+  typed,
+  clock: () => draft.value,
+  names: () => withTime.value && revealed.value,
+})
+watch(incomplete, (held) => {
+  if (!held) left.value = false
+})
 
 function onFocusOut(event: FocusEvent) {
   if (!focusStays(event)) left.value = incomplete.value
@@ -172,7 +197,7 @@ const pickedDay = computed<DateValue | undefined>({
 })
 
 defineExpose({
-  held(): { draft: HeldClock, text: string } | null {
+  held(): { draft: HeldClock; text: string } | null {
     if (!incomplete.value) return null
     return { draft: draft.value, text: heldClockText(draft.value, typed.text.value) }
   },
@@ -202,7 +227,14 @@ function clear() {
 </script>
 
 <template>
-  <UiTextInput v-if="viewOnly" :model-value="shownDate(model, precision, displayLocale)" readonly :aria-label="ariaLabel" :aria-labelledby="labelledby" :aria-describedby="describedby" />
+  <UiTextInput
+    v-if="viewOnly"
+    :model-value="shownDate(model, precision, displayLocale)"
+    readonly
+    :aria-label="ariaLabel"
+    :aria-labelledby="labelledby"
+    :aria-describedby="describedby"
+  />
   <DatePickerRoot
     v-else
     v-model:open="open"
@@ -225,9 +257,29 @@ function clear() {
         @focusin="typed.onFocusin"
         @focusout="typed.onFocusout"
       >
-        <span v-if="readonly && !value" class="ui-datepicker__segments"><span class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span></span>
-        <UiDateSegments v-else :parts="typed.parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" :timed="withTime" @type="typed.type" @refuse="typed.refuse" @time="inlineTimeInput?.enter($event)" />
-        <DatePickerTrigger v-if="!(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
+        <span v-if="readonly && !value" class="ui-datepicker__segments"
+          ><span class="ui-datepicker__segment ui-datepicker__segment--empty"
+            ><span aria-hidden="true">—</span
+            ><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span
+          ></span
+        >
+        <UiDateSegments
+          v-else
+          :parts="typed.parts.value"
+          :locale="displayLocale"
+          :time-zone="zone"
+          :locked="disabled || readonly"
+          :timed="withTime"
+          @type="typed.type"
+          @refuse="typed.refuse"
+          @time="inlineTimeInput?.enter($event)"
+        />
+        <DatePickerTrigger
+          v-if="!(readonly && !value)"
+          class="ui-datepicker__trigger"
+          :aria-label="t('datePicker.openCalendar')"
+          ><UiIcon name="calendar" :size="16"
+        /></DatePickerTrigger>
       </DatePickerField>
       <template v-if="withTime">
         <div class="ui-datepicker__clock">
@@ -250,7 +302,15 @@ function clear() {
             @invalid="inlineTimeInvalid = $event"
           />
         </div>
-        <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
+        <UiButton
+          v-if="!readonly"
+          class="ui-datepicker__now"
+          size="sm"
+          icon="clock"
+          :disabled="disabled"
+          @click="setNowInline"
+          >{{ t('datePicker.now') }}</UiButton
+        >
       </template>
       <UiDateMessages :lines="lines" />
     </div>
@@ -276,14 +336,20 @@ function clear() {
         class="ui-datepicker__calendar"
       >
         <CalendarHeader class="ui-datepicker__header">
-          <CalendarPrev class="ui-datepicker__nav" :aria-label="t('datePicker.previousMonth')"><UiIcon name="chevron-left" :size="14" /></CalendarPrev>
+          <CalendarPrev class="ui-datepicker__nav" :aria-label="t('datePicker.previousMonth')"
+            ><UiIcon name="chevron-left" :size="14"
+          /></CalendarPrev>
           <CalendarHeading class="ui-datepicker__heading" />
-          <CalendarNext class="ui-datepicker__nav" :aria-label="t('datePicker.nextMonth')"><UiIcon name="chevron-right" :size="14" /></CalendarNext>
+          <CalendarNext class="ui-datepicker__nav" :aria-label="t('datePicker.nextMonth')"
+            ><UiIcon name="chevron-right" :size="14"
+          /></CalendarNext>
         </CalendarHeader>
         <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="ui-datepicker__grid">
           <CalendarGridHead>
             <CalendarGridRow class="ui-datepicker__row">
-              <CalendarHeadCell v-for="day in weekDays" :key="day" class="ui-datepicker__weekday">{{ day }}</CalendarHeadCell>
+              <CalendarHeadCell v-for="day in weekDays" :key="day" class="ui-datepicker__weekday">{{
+                day
+              }}</CalendarHeadCell>
             </CalendarGridRow>
           </CalendarGridHead>
           <CalendarGridBody>

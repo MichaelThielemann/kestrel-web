@@ -13,5 +13,6 @@ defineProps<{ kind: 'provides' | 'requires' | 'optional'; names: readonly string
     :dashed="kind === 'optional'"
     wrap
     class="insights-chip"
-  >{{ name }}</KestrelUiBadge>
+    >{{ name }}</KestrelUiBadge
+  >
 </template>

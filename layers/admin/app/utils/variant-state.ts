@@ -22,7 +22,10 @@ export function variantTotal(counts: MediaVariantCounts): number {
 }
 
 /** The variant chip of a tile: its state and counts, `stalled` while the variants have taken too long; `null` without a polled entry or with nothing to show. */
-export function variantChip(entry: { variantCounts: MediaVariantCounts; available?: boolean } | undefined, stalled: boolean) {
+export function variantChip(
+  entry: { variantCounts: MediaVariantCounts; available?: boolean } | undefined,
+  stalled: boolean,
+) {
   if (!entry) return null
   const counts = { done: entry.variantCounts.done, total: variantTotal(entry.variantCounts) }
   if (stalled) return { state: 'pending' as const, stalled: true, ...counts }
@@ -38,7 +41,11 @@ export function storedVariantChip(file: { variantCounts?: MediaVariantCounts }) 
 }
 
 /** The chip of a listed file: from what was polled for it or its delayed mark, else from its list entry. */
-export function fileChip(file: { variantCounts?: MediaVariantCounts }, polled: { variantCounts: MediaVariantCounts; available?: boolean } | undefined, stalled: boolean) {
+export function fileChip(
+  file: { variantCounts?: MediaVariantCounts },
+  polled: { variantCounts: MediaVariantCounts; available?: boolean } | undefined,
+  stalled: boolean,
+) {
   return polled || stalled ? variantChip(polled, stalled) : storedVariantChip(file)
 }
 

@@ -19,19 +19,27 @@ export function useClockMessages({ typed, clock, names }: ClockMessagesSource) {
   const { t } = useT()
   const ids = { date: useId(), note: useId(), time: useId() }
   const missing = computed(() => (names() ? missingHalf(clock()) : null))
-  const date = computed<DisplayText | null>(() => (missing.value === 'date' ? missingProblem('date', t) : typed.said.value))
+  const date = computed<DisplayText | null>(() =>
+    missing.value === 'date' ? missingProblem('date', t) : typed.said.value,
+  )
   const time = computed<DisplayText | null>(() => {
     const { rejected } = clock()
     if (rejected !== null) return timeProblem(rejected, t)
     return missing.value === 'time' ? missingProblem('time', t) : null
   })
-  const lines = computed(() => [
-    { id: ids.date, tone: 'error', text: date.value },
-    { id: ids.note, tone: 'warning', text: typed.note.value },
-    { id: ids.time, tone: 'error', text: time.value },
-  ].filter((line): line is MessageLine => line.text !== null))
+  const lines = computed(() =>
+    [
+      { id: ids.date, tone: 'error', text: date.value },
+      { id: ids.note, tone: 'warning', text: typed.note.value },
+      { id: ids.time, tone: 'error', text: time.value },
+    ].filter((line): line is MessageLine => line.text !== null),
+  )
 
-  const describing = (...of: readonly string[]) => lines.value.filter(({ id }) => of.includes(id)).map(({ id }) => id).join(' ') || undefined
+  const describing = (...of: readonly string[]) =>
+    lines.value
+      .filter(({ id }) => of.includes(id))
+      .map(({ id }) => id)
+      .join(' ') || undefined
   return {
     dateWrong: computed(() => date.value !== null),
     timeWrong: computed(() => time.value !== null),

@@ -10,7 +10,7 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 const props = defineProps<{ run: AbandonTarget | null }>()
 const emit = defineEmits<{
   'update:run': [null]
-  done: [outcome: { id: string, gone: boolean }]
+  done: [outcome: { id: string; gone: boolean }]
 }>()
 
 const { t } = useT()
@@ -41,7 +41,9 @@ async function confirm() {
     deps,
     id: run.id,
     ops: {
-      setBusy: (on) => { busy.value = on },
+      setBusy: (on) => {
+        busy.value = on
+      },
       busy: () => busy.value,
       setError: (message, next) => {
         error.value = message
@@ -69,10 +71,23 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('events.abandonTitle')" :locked="busy" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog
+    :open="open"
+    :title="t('events.abandonTitle')"
+    :locked="busy"
+    @update:open="
+      (v) => {
+        if (!v) close()
+      }
+    "
+  >
     <div class="ui-dialog__stack">
       <template v-if="!gone">
-        <KestrelSystemEventsNamed v-if="run && run.pipeline !== ''" text-key="events.abandonConfirmIn" :names="{ event: run.event, pipeline: run.pipeline }" />
+        <KestrelSystemEventsNamed
+          v-if="run && run.pipeline !== ''"
+          text-key="events.abandonConfirmIn"
+          :names="{ event: run.event, pipeline: run.pipeline }"
+        />
         <KestrelSystemEventsNamed v-else-if="run" text-key="events.abandonConfirm" :names="{ event: run.event }" />
         <p>{{ t('events.abandonEffect', { list: t('events.dead') }) }}</p>
         <p>{{ t('events.abandonStillRuns') }}</p>
@@ -86,7 +101,9 @@ async function confirm() {
       </template>
       <template v-else>
         <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
-        <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{ t('events.abandonRun') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{
+          t('events.abandonRun')
+        }}</KestrelUiButton>
       </template>
     </template>
   </KestrelUiDialog>

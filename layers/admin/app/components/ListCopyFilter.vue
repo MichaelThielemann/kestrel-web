@@ -9,5 +9,15 @@ const capabilities = useCapabilities()
 </script>
 
 <template>
-  <KestrelUiButton v-if="capabilities.hasVerb(props.collection, 'listWorkingCopies')" type="button" variant="ghost" size="sm" icon="filter" :aria-pressed="pressed" data-test="working-copy-filter" @click="pressed = !pressed">{{ t('workingCopy.filter') }}</KestrelUiButton>
+  <KestrelUiButton
+    v-if="capabilities.hasVerb(props.collection, 'listWorkingCopies')"
+    type="button"
+    variant="ghost"
+    size="sm"
+    icon="filter"
+    :aria-pressed="pressed"
+    data-test="working-copy-filter"
+    @click="pressed = !pressed"
+    >{{ t('workingCopy.filter') }}</KestrelUiButton
+  >
 </template>

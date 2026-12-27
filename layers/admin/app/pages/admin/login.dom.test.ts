@@ -27,7 +27,10 @@ mockNuxtImport('useAuth', () => () => ({
 }))
 
 const refusal = (code: string) => ({ status: 401, data: { code } })
-const setup = { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Example:author?secret=JBSWY3DPEHPK3PXP&issuer=Example' }
+const setup = {
+  secret: 'JBSWY3DPEHPK3PXP',
+  uri: 'otpauth://totp/Example:author?secret=JBSWY3DPEHPK3PXP&issuer=Example',
+}
 
 async function settle() {
   for (let i = 0; i < 4; i++) await nextTick()
@@ -38,14 +41,22 @@ async function mountPage() {
 }
 
 async function mountRoutedPage() {
-  return mountSuspended(defineComponent({ render: () => h(RouterView) }), { attachTo: document.body, route: '/admin/login' })
+  return mountSuspended(defineComponent({ render: () => h(RouterView) }), {
+    attachTo: document.body,
+    route: '/admin/login',
+  })
 }
 
 describe('the sign-in page whose session check failed', () => {
-  afterEach(() => { auth.sessionError.value = null })
+  afterEach(() => {
+    auth.sessionError.value = null
+  })
 
   it('shows what failed with its error id in a box, and offers to try again', async () => {
-    auth.sessionError.value = { message: 'The session could not be checked.', technical: [{ text: 'Error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }
+    auth.sessionError.value = {
+      message: 'The session could not be checked.',
+      technical: [{ text: 'Error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
+    }
 
     const wrapper = await mountPage()
 
@@ -69,7 +80,9 @@ describe('the sign-in page after an idle sign-out', () => {
   it('names the minutes of the idle limit above the form, and goes back to the page the editor was on after signing in', async () => {
     auth.login.mockResolvedValue({})
     const wrapper = await mountWith({ redirect: '/admin/pages/new', idle: '15' })
-    expect(wrapper.get('.ui-alert').text()).toBe('You were signed out after 15 minutes without activity. Sign in again to continue.')
+    expect(wrapper.get('.ui-alert').text()).toBe(
+      'You were signed out after 15 minutes without activity. Sign in again to continue.',
+    )
     expect(wrapper.get('.ui-alert--info').attributes('role')).toBe('status')
 
     await wrapper.get('form').trigger('submit')
@@ -80,15 +93,20 @@ describe('the sign-in page after an idle sign-out', () => {
 
   it('reads one minute in the singular', async () => {
     const wrapper = await mountWith({ idle: '1' })
-    expect(wrapper.get('.ui-alert').text()).toBe('You were signed out after 1 minute without activity. Sign in again to continue.')
+    expect(wrapper.get('.ui-alert').text()).toBe(
+      'You were signed out after 1 minute without activity. Sign in again to continue.',
+    )
     wrapper.unmount()
   })
 
-  it.each<Record<string, string>>([{}, { idle: 'soon' }, { idle: '0' }, { idle: '99999' }])('shows no note for the query %j', async (query) => {
-    const wrapper = await mountWith(query)
-    expect(wrapper.find('.ui-alert').exists()).toBe(false)
-    wrapper.unmount()
-  })
+  it.each<Record<string, string>>([{}, { idle: 'soon' }, { idle: '0' }, { idle: '99999' }])(
+    'shows no note for the query %j',
+    async (query) => {
+      const wrapper = await mountWith(query)
+      expect(wrapper.find('.ui-alert').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
 })
 
 describe('the sign-in page focus', () => {
@@ -185,7 +203,9 @@ describe('the sign-in page focus', () => {
 
       await wrapper.vm.$router.push('/elsewhere')
       const reached = vi.fn()
-      const stop = wrapper.vm.$router.afterEach((to, _from, failure) => { if (!failure) reached(to.path) })
+      const stop = wrapper.vm.$router.afterEach((to, _from, failure) => {
+        if (!failure) reached(to.path)
+      })
       await replyToQuestion(true)
 
       await vi.waitFor(() => expect(reached).toHaveBeenCalledWith('/elsewhere'))

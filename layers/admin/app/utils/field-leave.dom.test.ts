@@ -3,7 +3,8 @@ import { leftField, type LeftField } from './field-leave'
 
 let left: (LeftField | null)[] = []
 const by = (id: string) => document.getElementById(id)!
-const move = (from: string, to: string | null) => by(from).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to === null ? null : by(to) }))
+const move = (from: string, to: string | null) =>
+  by(from).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to === null ? null : by(to) }))
 
 beforeEach(() => {
   left = []

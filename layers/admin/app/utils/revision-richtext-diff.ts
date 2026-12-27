@@ -14,7 +14,19 @@ const compact = (text: string): string => text.replace(/\s+/g, '')
 function versionOf(html: string, ops: readonly WordOp[], left: 'added' | 'removed'): Version {
   const body = bodyOf(html)
   const characters = charactersOf(body)
-  return { body, characters, placeInText: inOrder(characters.text, compact(ops.filter(({ kind }) => kind !== left).map(({ text }) => text).join(''))) }
+  return {
+    body,
+    characters,
+    placeInText: inOrder(
+      characters.text,
+      compact(
+        ops
+          .filter(({ kind }) => kind !== left)
+          .map(({ text }) => text)
+          .join(''),
+      ),
+    ),
+  }
 }
 
 function sameCharacters(ops: readonly WordOp[]): [first: number, second: number][] {
@@ -33,14 +45,21 @@ function sameCharacters(ops: readonly WordOp[]): [first: number, second: number]
 function waysBeyond(one: Version, other: Version, pairs: ReadonlyMap<number, number>): string[] {
   const places = new Map(Array.from(other.characters.at, (_, i) => [other.placeInText(i), i]))
   const partner = (at: number): number | undefined => places.get(pairs.get(one.placeInText(at)) ?? -2)
-  return [...lostWays(one.characters, other.characters, partner), ...without(wordlessWays(one.body), wordlessWays(other.body))].map(nameOfWay)
+  return [
+    ...lostWays(one.characters, other.characters, partner),
+    ...without(wordlessWays(one.body), wordlessWays(other.body)),
+  ].map(nameOfWay)
 }
 
 /**
  * The pictures, tables, anchors and formats that only one of two versions of a rich text holds; `ops` compares their
  * plain texts, and formats are compared where the words are the same.
  */
-export function richtextDifference(before: string, after: string, ops: readonly WordOp[]): { gone?: RichtextLoss, come?: RichtextLoss } {
+export function richtextDifference(
+  before: string,
+  after: string,
+  ops: readonly WordOp[],
+): { gone?: RichtextLoss; come?: RichtextLoss } {
   if (typeof DOMParser === 'undefined') return {}
   const [first, second] = [versionOf(before, ops, 'added'), versionOf(after, ops, 'removed')]
   const pairs = sameCharacters(ops)

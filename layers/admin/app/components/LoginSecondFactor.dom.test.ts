@@ -3,7 +3,10 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import LoginSecondFactor from './LoginSecondFactor.vue'
 import LoginSecondFactorSetup from './LoginSecondFactorSetup.vue'
 
-const setup = { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Example:author?secret=JBSWY3DPEHPK3PXP&issuer=Example' }
+const setup = {
+  secret: 'JBSWY3DPEHPK3PXP',
+  uri: 'otpauth://totp/Example:author?secret=JBSWY3DPEHPK3PXP&issuer=Example',
+}
 
 describe('the second-factor code inputs', () => {
   it('send a time-based code typed with blanks or a hyphen as its six digits', async () => {

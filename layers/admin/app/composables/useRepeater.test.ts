@@ -30,14 +30,17 @@ describe('useRepeater with an arbitrary nested repeater field', () => {
   })
 
   it('setCell on a nested repeater field only touches the targeted row', () => {
-    const model = ref<Record<string, unknown>[] | null>([{ heading: 'A', items: [] }, { heading: 'B', items: [] }])
+    const model = ref<Record<string, unknown>[] | null>([
+      { heading: 'A', items: [] },
+      { heading: 'B', items: [] },
+    ])
     const { setCell, rows } = useRepeater(model, ref(sectionFields))
     setCell(0, 'items', [{ name: 'x' }])
     expect(rows.value[0]!.items).toEqual([{ name: 'x' }])
     expect(rows.value[1]!.items).toEqual([])
   })
 
-  it('move reorders rows while keeping each row\'s nested items intact', () => {
+  it("move reorders rows while keeping each row's nested items intact", () => {
     const model = ref<Record<string, unknown>[] | null>([
       { heading: 'A', items: [{ name: 'a1' }] },
       { heading: 'B', items: [{ name: 'b1' }] },
@@ -74,7 +77,10 @@ describe('useRepeater with an arbitrary nested repeater field', () => {
     const model = ref<Record<string, unknown>[] | null>([{ heading: 'A', items: [] }])
     const { insertRow, rows } = useRepeater(model, ref(sectionFields))
     insertRow(0)
-    expect(rows.value).toEqual([{ heading: '', items: [] }, { heading: 'A', items: [] }])
+    expect(rows.value).toEqual([
+      { heading: '', items: [] },
+      { heading: 'A', items: [] },
+    ])
   })
 
   it('honors an explicit default for the nested repeater field over the empty-array fallback', () => {

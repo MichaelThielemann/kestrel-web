@@ -70,11 +70,20 @@ function withoutAlias(from: BlockRow): BlockRow {
 
 /** A copy of `b` and its children with new ids and without aliases: an alias names one block. A hidden block stays hidden. */
 export function cloneBlockTree(b: BlockRow, genId: GenId, onClone?: (oldId: string, newId: string) => void): BlockRow {
-  const copy: BlockRow = { ...boundaryCast<BlockRow>(JSON.parse(JSON.stringify({ ...withoutAlias(b), props: b.props ?? {}, slots: undefined })), 'json'), id: genId() }
+  const copy: BlockRow = {
+    ...boundaryCast<BlockRow>(
+      JSON.parse(JSON.stringify({ ...withoutAlias(b), props: b.props ?? {}, slots: undefined })),
+      'json',
+    ),
+    id: genId(),
+  }
   onClone?.(b.id, copy.id)
   if (b.slots) {
     copy.slots = Object.fromEntries(
-      Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? boundaryCast<BlockRow[]>(arr, 'json').map((c) => cloneBlockTree(c, genId, onClone)) : arr]),
+      Object.entries(b.slots).map(([name, arr]) => [
+        name,
+        Array.isArray(arr) ? boundaryCast<BlockRow[]>(arr, 'json').map((c) => cloneBlockTree(c, genId, onClone)) : arr,
+      ]),
     )
   }
   return copy
@@ -113,7 +122,10 @@ export function findInTree(blocks: BlockRow[], id: string): Found | null {
 function updateBlock(blocks: BlockRow[], id: string, fn: (b: BlockRow) => BlockRow): BlockRow[] {
   let changed = false
   const out = blocks.map((b) => {
-    if (b.id === id) { changed = true; return fn(b) }
+    if (b.id === id) {
+      changed = true
+      return fn(b)
+    }
     if (!b.slots) return b
     const mapped = withMappedSlots(b)
     if (mapped !== b) changed = true
@@ -134,7 +146,11 @@ function updateBlock(blocks: BlockRow[], id: string, fn: (b: BlockRow) => BlockR
   }
 }
 
-function updateContaining(blocks: BlockRow[], id: string, fn: (arr: BlockRow[], index: number) => BlockRow[]): BlockRow[] {
+function updateContaining(
+  blocks: BlockRow[],
+  id: string,
+  fn: (arr: BlockRow[], index: number) => BlockRow[],
+): BlockRow[] {
   const idx = blocks.findIndex((b) => b.id === id)
   if (idx !== -1) return fn(blocks, idx)
   let changed = false
@@ -180,7 +196,10 @@ export function stripAliases(blocks: BlockRow[], known?: WeakMap<BlockRow, Block
     const next = withoutAlias(b)
     if (b.slots) {
       next.slots = Object.fromEntries(
-        Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? stripAliases(boundaryCast<BlockRow[]>(arr, 'json'), known) : arr]),
+        Object.entries(b.slots).map(([name, arr]) => [
+          name,
+          Array.isArray(arr) ? stripAliases(boundaryCast<BlockRow[]>(arr, 'json'), known) : arr,
+        ]),
       )
     }
     known?.set(raw, next)
@@ -221,7 +240,11 @@ export function sameAliasMap(a: Record<string, string> | undefined, b: Record<st
 export type LocaleAliasMaps = Record<string, Record<string, string>>
 
 /** Replaces `locale`'s map in `current`, leaving every other locale's aliases untouched. */
-export function withLocaleAliasMap(current: LocaleAliasMaps | undefined, locale: string, map: Record<string, string>): LocaleAliasMaps {
+export function withLocaleAliasMap(
+  current: LocaleAliasMaps | undefined,
+  locale: string,
+  map: Record<string, string>,
+): LocaleAliasMaps {
   return { ...current, [locale]: map }
 }
 
@@ -268,7 +291,12 @@ export function moveToIndex(blocks: BlockRow[], id: string, toIndex: number): Bl
   })
 }
 
-export function duplicateById(blocks: BlockRow[], id: string, genId: GenId, onClone?: (oldId: string, newId: string) => void): { tree: BlockRow[]; newId: string; droppedAliases: string[] } {
+export function duplicateById(
+  blocks: BlockRow[],
+  id: string,
+  genId: GenId,
+  onClone?: (oldId: string, newId: string) => void,
+): { tree: BlockRow[]; newId: string; droppedAliases: string[] } {
   let newId = ''
   let droppedAliases: string[] = []
   const tree = updateContaining(blocks, id, (arr, i) => {
@@ -379,7 +407,14 @@ export function firstMatchingId(blocks: BlockRow[], ids: Set<string>): string | 
 }
 
 const EXCERPT_LENGTH = 40
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
+const ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+}
 
 const CODE = /<(script|style)(?:\s[^<>]*)?>[^]*?(?:<\/\1\s*>|$)/gi
 const INSIDE_WORDS = /<\/?(?:a|b|code|em|i|mark|s|span|strong|sub|sup|u)(?:\s[^<>]*)?>/gi
@@ -426,7 +461,12 @@ export function blockTypeLabel(block: BlockRow, def: SerializedBlock | undefined
 }
 
 /** How the block tree names a block: its type label, followed by its alias or excerpt when it has one; `full` keeps the excerpt unshortened. */
-export function blockDisplayName(block: BlockRow, def: SerializedBlock | undefined, lang: string, full = false): string {
+export function blockDisplayName(
+  block: BlockRow,
+  def: SerializedBlock | undefined,
+  lang: string,
+  full = false,
+): string {
   const label = blockTypeLabel(block, def, lang)
   const excerpt = blockExcerpt(block, def, full)
   return excerpt ? `${label} – ${excerpt}` : label

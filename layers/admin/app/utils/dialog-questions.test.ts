@@ -12,15 +12,23 @@ describe('what a question before leaving asks', () => {
 
   it('stays styled as a loss everywhere else', () => {
     for (const question of [
-      questions.uploadQuestion(t), questions.fileReplaceQuestion(t), questions.pickerUploadQuestion(t), questions.recoveryCodesQuestion(t),
-      questions.enrollmentCodeQuestion(t), questions.cropQuestion(t), questions.changesQuestion(t),
-    ]) expect(question.harmless).toBeUndefined()
+      questions.uploadQuestion(t),
+      questions.fileReplaceQuestion(t),
+      questions.pickerUploadQuestion(t),
+      questions.recoveryCodesQuestion(t),
+      questions.enrollmentCodeQuestion(t),
+      questions.cropQuestion(t),
+      questions.changesQuestion(t),
+    ])
+      expect(question.harmless).toBeUndefined()
   })
 
   it('says that a running export goes on, and that leaving the page is what is asked', () => {
     const question = questions.exportQuestion(t, { running: true, leaving: true })
 
-    expect(question.text).toBe('The export keeps running after you leave. Its file can no longer be reached here afterwards, and a new export can only start once this one is done.')
+    expect(question.text).toBe(
+      'The export keeps running after you leave. Its file can no longer be reached here afterwards, and a new export can only start once this one is done.',
+    )
     expect(question.confirm).toBe('Leave the page')
   })
 

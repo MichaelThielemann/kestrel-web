@@ -18,19 +18,40 @@ describe('the static delivery plugin', () => {
     document.documentElement.removeAttribute('data-kestrel-delivery')
   })
 
-  it('finds the payload revivers Nuxt\'s client plugin registers on nuxtApp._payloadRevivers', () => {
+  it("finds the payload revivers Nuxt's client plugin registers on nuxtApp._payloadRevivers", () => {
     const revivers = useNuxtApp()._payloadRevivers
-    for (const name of ['NuxtError', 'EmptyRef', 'EmptyShallowRef', 'Ref', 'ShallowRef', 'Reactive', 'ShallowReactive']) {
+    for (const name of [
+      'NuxtError',
+      'EmptyRef',
+      'EmptyShallowRef',
+      'Ref',
+      'ShallowRef',
+      'Reactive',
+      'ShallowReactive',
+    ]) {
       expect(typeof revivers[name]).toBe('function')
     }
   })
 
-  it('reads a page whose payload carries a NuxtError with Nuxt\'s own revivers', () => {
+  it("reads a page whose payload carries a NuxtError with Nuxt's own revivers", () => {
     const nuxtApp = useNuxtApp()
     const buildId = useRuntimeConfig().app.buildId
-    const payload = { data: { 'site:/about': { id: 'p1' } }, state: {}, _errors: { 'media:m1:de': createError({ statusCode: 404, statusMessage: 'Not found' }) }, serverRendered: true, path: '/about' }
-    const text = stringify(payload, { NuxtError: (value: unknown) => isNuxtError(value) && value.toJSON() }).replaceAll('/', '\\u002F')
-    const result = readPageData(exportedPage(text, buildId), '/about', { baseURL: '/', buildId, revivers: nuxtApp._payloadRevivers })
+    const payload = {
+      data: { 'site:/about': { id: 'p1' } },
+      state: {},
+      _errors: { 'media:m1:de': createError({ statusCode: 404, statusMessage: 'Not found' }) },
+      serverRendered: true,
+      path: '/about',
+    }
+    const text = stringify(payload, { NuxtError: (value: unknown) => isNuxtError(value) && value.toJSON() }).replaceAll(
+      '/',
+      '\\u002F',
+    )
+    const result = readPageData(exportedPage(text, buildId), '/about', {
+      baseURL: '/',
+      buildId,
+      revivers: nuxtApp._payloadRevivers,
+    })
     expect(result).toEqual({ ok: true, page: { path: '/about', data: { 'site:/about': { id: 'p1' } } } })
   })
 

@@ -19,7 +19,9 @@ const mode = computed(() => props.reveal ?? (touch.value ? 'always' : 'hover'))
 
 const zone = useInsertZone()
 const root = ref<HTMLElement | null>(null)
-const open = computed(() => mode.value === 'hover' && !props.idle && root.value !== null && zone.open.value === root.value)
+const open = computed(
+  () => mode.value === 'hover' && !props.idle && root.value !== null && zone.open.value === root.value,
+)
 const openable = computed(() => mode.value === 'hover' && !props.idle && !props.still)
 
 function onFocus(event: FocusEvent) {
@@ -30,7 +32,9 @@ function onBlur() {
   if (root.value) zone.blur(root.value)
 }
 
-onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
+onBeforeUnmount(() => {
+  if (root.value) zone.forget(root.value)
+})
 </script>
 
 <template>
@@ -42,7 +46,15 @@ onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
   >
     <div v-if="!idle" class="ui-insert-divider__room">
       <span class="ui-insert-divider__line" aria-hidden="true" />
-      <UiButton variant="bare" class="ui-insert-divider__button" :aria-label="label" :disabled="disabled" @focus="onFocus" @blur="onBlur" @click="emit('insert')">
+      <UiButton
+        variant="bare"
+        class="ui-insert-divider__button"
+        :aria-label="label"
+        :disabled="disabled"
+        @focus="onFocus"
+        @blur="onBlur"
+        @click="emit('insert')"
+      >
         <UiIcon name="plus" :size="16" />
       </UiButton>
     </div>
@@ -100,10 +112,15 @@ onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
         }
       }
 
-      &:disabled { cursor: default; color: var(--k-disabled-text); }
+      &:disabled {
+        cursor: default;
+        color: var(--k-disabled-text);
+      }
     }
 
-    &--always:not(.ui-insert-divider--idle) { height: var(--ui-insert-room); }
+    &--always:not(.ui-insert-divider--idle) {
+      height: var(--ui-insert-room);
+    }
 
     &--hover {
       transition: height var(--k-duration) var(--k-ease);
@@ -139,9 +156,13 @@ onBeforeUnmount(() => { if (root.value) zone.forget(root.value) })
     }
 
     @media (prefers-reduced-motion: reduce) {
-      &--hover { transition-duration: 0s; }
+      &--hover {
+        transition-duration: 0s;
+      }
       &--open .ui-insert-divider__line,
-      &--open .ui-insert-divider__button { transition-delay: 0s; }
+      &--open .ui-insert-divider__button {
+        transition-delay: 0s;
+      }
     }
   }
 }

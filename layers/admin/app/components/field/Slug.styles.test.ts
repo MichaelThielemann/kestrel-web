@@ -23,6 +23,6 @@ describe('KestrelFieldSlug styles', () => {
     const rule = css.split('}').find((part) => part.split('{')[0]?.trim() === `${frame}, ${frame}::after`) ?? ''
     expect(rule).toContain(`border-color: var(${tone})`)
     expect(rule).toContain(`box-shadow: inset 0 0 0 var(--k-line) var(${tone})`)
-    expect(css).toMatch(/:is\(\[aria-invalid="?true"?\], \.is-warning\)\)\s*\{\s*box-shadow: none/)
+    expect(css).toMatch(/:is\(\[aria-invalid=["']?true["']?\], \.is-warning\)\)\s*\{\s*box-shadow: none/)
   })
 })

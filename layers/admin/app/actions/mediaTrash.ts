@@ -10,7 +10,11 @@ import type { UiStepName } from './step-names'
 import type { RefreshPort, WithDeps } from './types'
 
 /** An id the server left alone, with its reason: `not_found`, `not_trashed`, `referenced`; the last with the number of entries that use it. */
-export interface BulkSkip { id: string; reason: string; total?: number }
+export interface BulkSkip {
+  id: string
+  reason: string
+  total?: number
+}
 
 /** An id, or a folder path, whose request failed: the message of the answer and where the request can be found again, for `failureText`. */
 export interface BulkFailure extends FailureTrace {
@@ -25,16 +29,26 @@ export interface BulkFailure extends FailureTrace {
   retryable?: boolean
 }
 
-export interface BulkRename { id: string; from: string; to: string }
+export interface BulkRename {
+  id: string
+  from: string
+  to: string
+}
 
 /** An id that is in its target state, but whose public copy could not be removed (trash) or written (restore); repeating the request finishes the copy. */
-export interface BulkCopyFailure { id: string; message: string }
+export interface BulkCopyFailure {
+  id: string
+  message: string
+}
 
 /** The id a failed empty-trash request is reported under; it names the whole trash, not an item. */
 export const WHOLE_TRASH = ''
 
 /** A folder whose trash request succeeded, with the ids it moved; `moved` is empty for a folder that held nothing to trash, which is then gone. */
-export interface BulkFolder { path: string; moved: string[] }
+export interface BulkFolder {
+  path: string
+  moved: string[]
+}
 
 /** The per-item outcome of a trash, restore, purge or empty run. */
 export interface BulkReport {
@@ -72,7 +86,14 @@ export interface TrashIdsInput extends BulkInput {
   ids: readonly string[]
 }
 
-interface BulkAnswer { ids: string[]; unchanged?: string[]; skipped?: BulkSkip[]; renamed?: BulkRename[]; failed?: (BulkCopyFailure & { reason?: string })[]; copyFailed?: BulkCopyFailure[] }
+interface BulkAnswer {
+  ids: string[]
+  unchanged?: string[]
+  skipped?: BulkSkip[]
+  renamed?: BulkRename[]
+  failed?: (BulkCopyFailure & { reason?: string })[]
+  copyFailed?: BulkCopyFailure[]
+}
 
 /** The failure of an id the server could not move: its store's message, in an answer that otherwise succeeded. */
 export const MOVE_FAILED = 'MOVE_FAILED'
@@ -84,27 +105,52 @@ export const PURGE_NOT_TRIED = 'PURGE_NOT_TRIED'
 /** The code of an id a purge did not delete, where the answer does not say whether it was tried. */
 export const PURGE_INCOMPLETE = 'PURGE_INCOMPLETE'
 
-interface BulkCall { route: ApiRoute; body?: Record<string, unknown>; ids: readonly string[]; folder?: string }
+interface BulkCall {
+  route: ApiRoute
+  body?: Record<string, unknown>
+  ids: readonly string[]
+  folder?: string
+}
 
 export function emptyBulkReport(): BulkReport {
-  return { done: [], unchanged: [], skipped: [], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }
+  return {
+    done: [],
+    unchanged: [],
+    skipped: [],
+    failed: [],
+    renamed: [],
+    copyFailed: [],
+    cancelled: false,
+    unsent: [],
+    folders: [],
+  }
 }
 
 /** What a `BulkFailure` says about the request that threw `e`. */
 export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
   const err = toApiError(e)
   return {
-    message: err.message, status: err.status, code: err.code, reached: err.reached, ...(err.write ? { write: true } : {}), ...(err.retryable ? { retryable: true } : {}),
-    ...(err.requestId ? { requestId: err.requestId } : {}), ...(err.runId ? { runId: err.runId } : {}),
-    ...(err.step ? { step: err.step } : {}), ...(err.details ? { details: err.details } : {}),
+    message: err.message,
+    status: err.status,
+    code: err.code,
+    reached: err.reached,
+    ...(err.write ? { write: true } : {}),
+    ...(err.retryable ? { retryable: true } : {}),
+    ...(err.requestId ? { requestId: err.requestId } : {}),
+    ...(err.runId ? { runId: err.runId } : {}),
+    ...(err.step ? { step: err.step } : {}),
+    ...(err.details ? { details: err.details } : {}),
   }
 }
 
 /** The code of a failed id by the reason the server gives a delete it did not finish. */
-export const PURGE_REASON_CODES: Readonly<Record<string, string>> = { 'delete-failed': PURGE_UNFINISHED, 'not-tried': PURGE_NOT_TRIED }
+export const PURGE_REASON_CODES: Readonly<Record<string, string>> = {
+  'delete-failed': PURGE_UNFINISHED,
+  'not-tried': PURGE_NOT_TRIED,
+}
 
 function purgeCode(reason: string | undefined): string {
-  return reason === undefined ? PURGE_INCOMPLETE : PURGE_REASON_CODES[reason] ?? PURGE_UNFINISHED
+  return reason === undefined ? PURGE_INCOMPLETE : (PURGE_REASON_CODES[reason] ?? PURGE_UNFINISHED)
 }
 
 function notTried(id: string, message: string): BulkFailure {
@@ -120,10 +166,17 @@ function reportRefused(report: BulkReport, ids: readonly string[], e: unknown): 
   }
   notifyMediaStateRun((skipped ?? []).filter((s) => s.reason === 'not_found').map((s) => s.id))
   report.skipped.push(...(skipped ?? []))
-  report.failed.push(...(failed ?? []).map(({ id, message, reason }) => (reason === 'not-tried' ? notTried(id, message) : { id, ...failure })))
+  report.failed.push(
+    ...(failed ?? []).map(({ id, message, reason }) =>
+      reason === 'not-tried' ? notTried(id, message) : { id, ...failure },
+    ),
+  )
 }
 
-function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionContext<I, BulkReport>) => BulkCall[]): ActionStep<I, BulkReport> {
+function bulkStep<I extends BulkInput>(
+  name: UiStepName,
+  calls: (ctx: ActionContext<I, BulkReport>) => BulkCall[],
+): ActionStep<I, BulkReport> {
   return defineUiStep<I, BulkReport>(name, async (ctx) => {
     const { deps, signal, onProgress } = ctx.input
     const report = emptyBulkReport()
@@ -140,14 +193,26 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
       try {
         const answer = await deps.api<BulkAnswer>(call.route, call.body ? { body: call.body } : undefined)
         const unchanged = answer.unchanged ?? []
-        notifyMediaStateRun([...answer.ids, ...(answer.skipped ?? []).filter((s) => s.reason === 'not_found').map((s) => s.id)])
+        notifyMediaStateRun([
+          ...answer.ids,
+          ...(answer.skipped ?? []).filter((s) => s.reason === 'not_found').map((s) => s.id),
+        ])
         report.done.push(...answer.ids)
         report.unchanged.push(...unchanged)
         report.skipped.push(...(answer.skipped ?? []))
         report.renamed.push(...(answer.renamed ?? []))
         report.copyFailed.push(...(answer.copyFailed ?? []))
-        report.failed.push(...(answer.failed ?? []).map(({ id, message, reason }) => ({ id, message, status: 0, code: unfinished === MOVE_FAILED ? MOVE_FAILED : purgeCode(reason), reached: true })))
-        if (call.folder !== undefined) report.folders.push({ path: call.folder, moved: answer.ids.filter((id) => !unchanged.includes(id)) })
+        report.failed.push(
+          ...(answer.failed ?? []).map(({ id, message, reason }) => ({
+            id,
+            message,
+            status: 0,
+            code: unfinished === MOVE_FAILED ? MOVE_FAILED : purgeCode(reason),
+            reached: true,
+          })),
+        )
+        if (call.folder !== undefined)
+          report.folders.push({ path: call.folder, moved: answer.ids.filter((id) => !unchanged.includes(id)) })
       } catch (e) {
         reportRefused(report, call.ids, e)
       }
@@ -169,7 +234,11 @@ export const trashItems = defineAction<TrashItemsInput, BulkReport>({
       const { capabilities } = ctx.input.deps
       return [
         ...inBlocks(ctx.input.fileIds).map((ids) => ({ route: capabilities.route('trashMedia'), body: { ids }, ids })),
-        ...ctx.input.folderPaths.map((path) => ({ route: capabilities.route('trashMediaFolder', { path }), ids: [path], folder: path })),
+        ...ctx.input.folderPaths.map((path) => ({
+          route: capabilities.route('trashMediaFolder', { path }),
+          ids: [path],
+          folder: path,
+        })),
       ]
     }),
     reload<TrashItemsInput>(),
@@ -180,7 +249,13 @@ export const trashItems = defineAction<TrashItemsInput, BulkReport>({
 export const restoreItems = defineAction<TrashIdsInput, BulkReport>({
   name: 'restoreItems',
   steps: [
-    bulkStep<TrashIdsInput>('media.restore', (ctx) => inBlocks(ctx.input.ids).map((ids) => ({ route: ctx.input.deps.capabilities.route('restoreMedia'), body: { ids }, ids }))),
+    bulkStep<TrashIdsInput>('media.restore', (ctx) =>
+      inBlocks(ctx.input.ids).map((ids) => ({
+        route: ctx.input.deps.capabilities.route('restoreMedia'),
+        body: { ids },
+        ids,
+      })),
+    ),
     reload<TrashIdsInput>(),
   ],
 })
@@ -200,7 +275,13 @@ export function purgeBody(ids: readonly string[], agreed: PurgeItemsInput['agree
 export const purgeItems = defineAction<PurgeItemsInput, BulkReport>({
   name: 'purgeItems',
   steps: [
-    bulkStep<PurgeItemsInput>('media.purge', (ctx) => inBlocks(ctx.input.ids).map((ids) => ({ route: ctx.input.deps.capabilities.route('purgeMedia'), body: purgeBody(ids, ctx.input.agreed), ids }))),
+    bulkStep<PurgeItemsInput>('media.purge', (ctx) =>
+      inBlocks(ctx.input.ids).map((ids) => ({
+        route: ctx.input.deps.capabilities.route('purgeMedia'),
+        body: purgeBody(ids, ctx.input.agreed),
+        ids,
+      })),
+    ),
     reload<PurgeItemsInput>(),
   ],
 })
@@ -209,7 +290,9 @@ export const purgeItems = defineAction<PurgeItemsInput, BulkReport>({
 export const emptyTrash = defineAction<BulkInput, BulkReport>({
   name: 'emptyTrash',
   steps: [
-    bulkStep<BulkInput>('media.emptyTrash', (ctx) => [{ route: ctx.input.deps.capabilities.route('emptyMediaTrash'), body: {}, ids: [WHOLE_TRASH] }]),
+    bulkStep<BulkInput>('media.emptyTrash', (ctx) => [
+      { route: ctx.input.deps.capabilities.route('emptyMediaTrash'), body: {}, ids: [WHOLE_TRASH] },
+    ]),
     reload<BulkInput>(),
   ],
 })

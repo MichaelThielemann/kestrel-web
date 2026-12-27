@@ -22,21 +22,33 @@ const properties = computed(() => boundaryCast<Record<string, JsonSchema>>(props
 const requiredKeys = computed(() => new Set(boundaryCast<string[] | undefined>(props.schema.required, 'json') ?? []))
 const items = computed(() => boundaryCast<JsonSchema | undefined>(props.schema.items, 'json'))
 const additionalPropertiesFalse = computed(() => props.schema.additionalProperties === false)
-const alternatives = computed(() => boundaryCast<JsonSchema[] | undefined>(props.schema.oneOf ?? props.schema.anyOf, 'json'))
+const alternatives = computed(() =>
+  boundaryCast<JsonSchema[] | undefined>(props.schema.oneOf ?? props.schema.anyOf, 'json'),
+)
 const hasProperties = computed(() => Object.keys(properties.value).length > 0)
 const isLeaf = computed(() => !hasProperties.value && !items.value && !alternatives.value)
 const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
 </script>
 
 <template>
-  <p v-if="atMaxDepth && (hasProperties || items || alternatives)" class="insights-schema__truncated">{{ t('insights.schema.truncated') }}</p>
+  <p v-if="atMaxDepth && (hasProperties || items || alternatives)" class="insights-schema__truncated">
+    {{ t('insights.schema.truncated') }}
+  </p>
   <ul v-else class="insights-schema">
     <li v-for="(propSchema, name) in properties" :key="name" class="insights-schema__item">
       <KestrelUiCode plain class="insights-schema__name">{{ name }}</KestrelUiCode>
       <span class="insights-schema__type">{{ typeLabel(propSchema) }}</span>
-      <KestrelUiBadge v-if="requiredKeys.has(String(name))" variant="outline" tone="strong" class="insights-badge">{{ t('insights.schemaRequired') }}</KestrelUiBadge>
-      <p v-if="propSchema.description" class="insights-schema__desc"><KestrelInlineCodeText :text="String(propSchema.description)" /></p>
-      <KestrelInsightsSchema v-if="propSchema.properties || propSchema.oneOf || propSchema.anyOf" :schema="propSchema" :depth="depth + 1" />
+      <KestrelUiBadge v-if="requiredKeys.has(String(name))" variant="outline" tone="strong" class="insights-badge">{{
+        t('insights.schemaRequired')
+      }}</KestrelUiBadge>
+      <p v-if="propSchema.description" class="insights-schema__desc">
+        <KestrelInlineCodeText :text="String(propSchema.description)" />
+      </p>
+      <KestrelInsightsSchema
+        v-if="propSchema.properties || propSchema.oneOf || propSchema.anyOf"
+        :schema="propSchema"
+        :depth="depth + 1"
+      />
       <template v-if="propSchema.items">
         <p class="insights-schema__items-label">{{ t('insights.schemaItems') }}</p>
         <KestrelInsightsSchema :schema="propSchema.items as JsonSchema" :depth="depth + 1" />
@@ -53,7 +65,9 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
     <li v-if="isLeaf" class="insights-schema__item">
       <span class="insights-schema__type">{{ typeLabel(schema) }}</span>
     </li>
-    <li v-if="additionalPropertiesFalse" class="insights-schema__note">{{ t('insights.schemaAdditionalPropsFalse') }}</li>
+    <li v-if="additionalPropertiesFalse" class="insights-schema__note">
+      {{ t('insights.schemaAdditionalPropsFalse') }}
+    </li>
   </ul>
 </template>
 

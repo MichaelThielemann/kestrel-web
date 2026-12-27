@@ -49,7 +49,10 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
 }
 
 function ownDeliveryEvents(status: EventRelayStatus['pipelines'][number]['status']): EventRelayStatus {
-  return { status, pipelines: [{ event: 'page.published', pipeline: 'publishPage', status, attempts: 1, dead: false, error: null }] }
+  return {
+    status,
+    pipelines: [{ event: 'page.published', pipeline: 'publishPage', status, attempts: 1, dead: false, error: null }],
+  }
 }
 
 async function runDeliveryToast(events: EventRelayStatus | null, hasDelivery = true) {
@@ -57,8 +60,12 @@ async function runDeliveryToast(events: EventRelayStatus | null, hasDelivery = t
   const ctx: ActionContext<Input, SaveOutcome> = {
     input: { deps, form: fakeForm(hasDelivery) },
     result: { record: null, events, failure: null, failed: false },
-    fail: () => { throw new Error('unexpected fail') },
-    done: () => { throw new Error('unexpected done') },
+    fail: () => {
+      throw new Error('unexpected fail')
+    },
+    done: () => {
+      throw new Error('unexpected done')
+    },
   }
   await deliveryToast<Input>().run(ctx)
   return { toast, t }
@@ -77,7 +84,7 @@ describe('retrySuffix', () => {
 })
 
 describe('deliveryToast', () => {
-  it('shows no toast once the page\'s own delivery is done', async () => {
+  it("shows no toast once the page's own delivery is done", async () => {
     const { toast } = await runDeliveryToast(ownDeliveryEvents('done'))
     expect(toast.error).not.toHaveBeenCalled()
     expect(toast.info).not.toHaveBeenCalled()
@@ -97,7 +104,10 @@ describe('deliveryToast', () => {
 
   it('points a failed delivery at the Delivery tab', async () => {
     const { toast } = await runDeliveryToast(ownDeliveryEvents('error'))
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
+    expect(toast.error).toHaveBeenCalledWith(
+      'editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}',
+      10_000,
+    )
   })
 
   it('says a queued delivery goes live shortly, without naming a place to retry', async () => {
@@ -115,12 +125,21 @@ describe('deliveryToast', () => {
     const { deps, toast } = fakeDeps()
     toast.info.mockReturnValue(41)
     const noted: unknown[] = []
-    const form: EditFormPort = { ...fakeForm(true), noteDeliveryToast: (id) => { noted.push(id) } }
+    const form: EditFormPort = {
+      ...fakeForm(true),
+      noteDeliveryToast: (id) => {
+        noted.push(id)
+      },
+    }
     const ctx: ActionContext<Input, SaveOutcome> = {
       input: { deps, form },
       result: { record: null, events: ownDeliveryEvents('pending'), failure: null, failed: false },
-      fail: () => { throw new Error('unexpected fail') },
-      done: () => { throw new Error('unexpected done') },
+      fail: () => {
+        throw new Error('unexpected fail')
+      },
+      done: () => {
+        throw new Error('unexpected done')
+      },
     }
     await deliveryToast<Input>().run(ctx)
     expect(noted).toEqual([41])
@@ -131,12 +150,21 @@ describe('deliveryRefresh', () => {
   async function tracked(record: SaveOutcome['record']): Promise<Array<[number | null, boolean]>> {
     const { deps } = fakeDeps()
     const calls: Array<[number | null, boolean]> = []
-    const form: EditFormPort = { ...fakeForm(true), trackDelivery: (savedAt, queued) => { calls.push([savedAt, queued]) } }
+    const form: EditFormPort = {
+      ...fakeForm(true),
+      trackDelivery: (savedAt, queued) => {
+        calls.push([savedAt, queued])
+      },
+    }
     const ctx: ActionContext<Input, SaveOutcome> = {
       input: { deps, form },
       result: { record, events: ownDeliveryEvents('queued'), failure: null, failed: false },
-      fail: () => { throw new Error('unexpected fail') },
-      done: () => { throw new Error('unexpected done') },
+      fail: () => {
+        throw new Error('unexpected fail')
+      },
+      done: () => {
+        throw new Error('unexpected done')
+      },
     }
     await deliveryRefresh<Input>().run(ctx)
     return calls
@@ -145,12 +173,27 @@ describe('deliveryRefresh', () => {
   it('says of a save that left the language unpublished that it withdraws', async () => {
     const { deps } = fakeDeps()
     const calls: Array<[number | null, boolean, boolean | undefined]> = []
-    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued, withdrawing) => { calls.push([savedAt, queued, withdrawing]) } }
+    const form: EditFormPort = {
+      ...fakeForm(true),
+      workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }),
+      trackDelivery: (savedAt, queued, withdrawing) => {
+        calls.push([savedAt, queued, withdrawing])
+      },
+    }
     const ctx: ActionContext<Input, SaveOutcome> = {
       input: { deps, form },
-      result: { record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, events: ownDeliveryEvents('queued'), failure: null, failed: false },
-      fail: () => { throw new Error('unexpected fail') },
-      done: () => { throw new Error('unexpected done') },
+      result: {
+        record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' },
+        events: ownDeliveryEvents('queued'),
+        failure: null,
+        failed: false,
+      },
+      fail: () => {
+        throw new Error('unexpected fail')
+      },
+      done: () => {
+        throw new Error('unexpected done')
+      },
     }
 
     await deliveryRefresh<Input>().run(ctx)
@@ -170,12 +213,21 @@ describe('deliveryRefresh', () => {
 describe('followWrite', () => {
   it('follows a queued delivery of a workflow step by the state the written record has, and says which delivery ran already', async () => {
     const calls: Array<[number | null, boolean, boolean | undefined, boolean | undefined]> = []
-    const form: EditFormPort = { ...fakeForm(true), workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), trackDelivery: (savedAt, queued, withdrawing, ran) => { calls.push([savedAt, queued, withdrawing, ran]) } }
+    const form: EditFormPort = {
+      ...fakeForm(true),
+      workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }),
+      trackDelivery: (savedAt, queued, withdrawing, ran) => {
+        calls.push([savedAt, queued, withdrawing, ran])
+      },
+    }
 
     await followWrite(form, { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, ownDeliveryEvents('queued'))
     await followWrite(form, { id: 'p1', createdAt: 1, updatedAt: 43, status: 'published' }, ownDeliveryEvents('done'))
 
-    expect(calls).toEqual([[42, true, true, false], [43, false, false, true]])
+    expect(calls).toEqual([
+      [42, true, true, false],
+      [43, false, false, true],
+    ])
   })
 })
 
@@ -184,10 +236,26 @@ describe('a withdrawal whose delivery the save answer reports as failed', () => 
     const { deps, toast } = fakeDeps()
     deps.capabilities = { ...deps.capabilities, has: () => canRerender }
     const ctx: ActionContext<Input, SaveOutcome> = {
-      input: { deps, form: { ...fakeForm(true), wasOnline: () => online, workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }) } },
-      result: { record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' }, events: ownDeliveryEvents('error'), failure: null, failed: false },
-      fail: () => { throw new Error('unexpected fail') },
-      done: () => { throw new Error('unexpected done') },
+      input: {
+        deps,
+        form: {
+          ...fakeForm(true),
+          wasOnline: () => online,
+          workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }),
+        },
+      },
+      result: {
+        record: { id: 'p1', createdAt: 1, updatedAt: 42, status: 'draft' },
+        events: ownDeliveryEvents('error'),
+        failure: null,
+        failed: false,
+      },
+      fail: () => {
+        throw new Error('unexpected fail')
+      },
+      done: () => {
+        throw new Error('unexpected done')
+      },
     }
     await deliveryToast<Input>().run(ctx)
     return toast
@@ -195,16 +263,25 @@ describe('a withdrawal whose delivery the save answer reports as failed', () => 
 
   it('says the page is still online and where to re-render it', async () => {
     const toast = await toastOfWithdrawal(true)
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.withdrawFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
+    expect(toast.error).toHaveBeenCalledWith(
+      'editorStatus.delivery.withdrawFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}',
+      10_000,
+    )
   })
 
   it('names an administrator instead of the tab to someone who cannot re-render', async () => {
     const toast = await toastOfWithdrawal(false)
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.withdrawFailed editorStatus.delivery.askAdmin', 10_000)
+    expect(toast.error).toHaveBeenCalledWith(
+      'editorStatus.delivery.withdrawFailed editorStatus.delivery.askAdmin',
+      10_000,
+    )
   })
 
   it('says only what failed when no public page existed before the save', async () => {
     const toast = await toastOfWithdrawal(true, false)
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 10_000)
+    expect(toast.error).toHaveBeenCalledWith(
+      'editorStatus.delivery.failed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}',
+      10_000,
+    )
   })
 })

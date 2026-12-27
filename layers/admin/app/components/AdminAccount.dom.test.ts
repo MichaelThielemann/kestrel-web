@@ -13,7 +13,12 @@ const { rawState } = vi.hoisted(() => {
 const state = reactive(rawState)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: state.collections, features: [], capabilities: state.capabilities })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: state.collections,
+    features: [],
+    capabilities: state.capabilities,
+  })),
   error: computed(() => null),
   forbidden: computed(() => false),
   load: () => Promise.resolve('ok' as const),
@@ -115,7 +120,9 @@ describe('the account menu separators', () => {
     state.capabilities = changePassword
     state.collections = [{ ...profile, label: { singular: 'Settings', plural: 'Settings' }, icon: 'settings' }]
     const wrapper = await openMenu()
-    const icons = [...document.body.querySelectorAll('.admin-account__menu .ui-menu__item [data-icon]')].map((icon) => icon.getAttribute('data-icon'))
+    const icons = [...document.body.querySelectorAll('.admin-account__menu .ui-menu__item [data-icon]')].map((icon) =>
+      icon.getAttribute('data-icon'),
+    )
     expect(icons).toContain('lock')
     expect(icons.filter((icon) => icon === 'settings')).toHaveLength(1)
     wrapper.unmount()

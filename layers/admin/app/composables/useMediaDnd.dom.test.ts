@@ -36,14 +36,32 @@ describe('useMediaDnd with a dropped folder whose name leaves nothing', () => {
     const received: string[][] = []
     const Probe = defineComponent({
       setup() {
-        const dnd = useMediaDnd({ currentFolder: () => '', onDrop: (r) => { received.push(r.folders) }, draggedItems: () => [], onMove: () => {} })
+        const dnd = useMediaDnd({
+          currentFolder: () => '',
+          onDrop: (r) => {
+            received.push(r.folders)
+          },
+          draggedItems: () => [],
+          onMove: () => {},
+        })
         return () => h('div', { onDrop: dnd.onDrop })
       },
     })
     const wrapper = await mountSuspended(Probe)
-    const entry = { isFile: false, isDirectory: true, name: '日本', createReader: () => ({ readEntries: (ok: (entries: never[]) => void) => { ok([]) } }) }
+    const entry = {
+      isFile: false,
+      isDirectory: true,
+      name: '日本',
+      createReader: () => ({
+        readEntries: (ok: (entries: never[]) => void) => {
+          ok([])
+        },
+      }),
+    }
     const event = new Event('drop', { bubbles: true, cancelable: true })
-    Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], items: [{ webkitGetAsEntry: () => entry }], files: [] } })
+    Object.defineProperty(event, 'dataTransfer', {
+      value: { types: ['Files'], items: [{ webkitGetAsEntry: () => entry }], files: [] },
+    })
     boundaryCast<HTMLElement>(wrapper.element, 'host').dispatchEvent(event)
     await vi.waitFor(() => expect(received.length).toBe(1))
     wrapper.unmount()

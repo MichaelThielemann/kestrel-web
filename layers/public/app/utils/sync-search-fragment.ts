@@ -16,9 +16,10 @@ export function syncSearchFragment(query: Ref<string>, key: string, debounceMs: 
   function rewrite(next: string): void {
     const { pathname, search } = window.location
     const state: unknown = window.history.state
-    const current = typeof state === 'object' && state !== null && 'current' in state && typeof state.current === 'string'
-      ? { ...state, current: state.current.split('#')[0] + next }
-      : state
+    const current =
+      typeof state === 'object' && state !== null && 'current' in state && typeof state.current === 'string'
+        ? { ...state, current: state.current.split('#')[0] + next }
+        : state
     window.history.replaceState(current, '', `${pathname}${search}${next}`)
   }
 

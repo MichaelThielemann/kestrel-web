@@ -21,27 +21,42 @@ async function setup(server: MediaServer) {
   const refresh = vi.fn(() => Promise.resolve())
   let state!: ReturnType<typeof useMediaViewerState>
   let texts!: ReturnType<typeof useMediaTextSave>
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      const ops = useMediaOps()
-      const base = useActionDeps()
-      const deps = onServer({ ...base, toast: { ...base.toast, success, errorWithAction: error } }, server)
-      texts = useMediaTextSave({ deps, ops: ops.port, refresh })
-      state = useMediaViewerState({ deps, ops: ops.port, refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed' })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        const ops = useMediaOps()
+        const base = useActionDeps()
+        const deps = onServer({ ...base, toast: { ...base.toast, success, errorWithAction: error } }, server)
+        texts = useMediaTextSave({ deps, ops: ops.port, refresh })
+        state = useMediaViewerState({
+          deps,
+          ops: ops.port,
+          refresh,
+          texts,
+          opError: ops.error,
+          opErrorTone: ops.errorTone,
+          saveFailed: () => 'failed',
+        })
+        return () => h('div')
+      },
+    }),
+  )
   state.openViewer(server.item())
   return { state, texts, success, error, refresh, wrapper }
 }
 
-const asked = (texts: ReturnType<typeof useMediaTextSave>) => vi.waitFor(() => {
-  const question = texts.question.value
-  if (question === null) throw new Error('nothing is asked')
-  return question
-})
+const asked = (texts: ReturnType<typeof useMediaTextSave>) =>
+  vi.waitFor(() => {
+    const question = texts.question.value
+    if (question === null) throw new Error('nothing is asked')
+    return question
+  })
 
-const input = (read: ReturnType<MediaServer['item']>, fields: MediaMetaFields, locale = 'de') => ({ locale, fields, base: metaOf(read) })
+const input = (read: ReturnType<MediaServer['item']>, fields: MediaMetaFields, locale = 'de') => ({
+  locale,
+  fields,
+  base: metaOf(read),
+})
 
 describe('saving the texts in the file dialog after somebody else saved the file', () => {
   it('asks only for the text both changed, keeps the other input, and stores the choice', async () => {
@@ -69,25 +84,31 @@ describe('saving the texts in the file dialog after somebody else saved the file
     ['the same text in another language', 'en', { alt: 'Harbour in winter' }],
     ['the name', 'de', { filename: 'hafen.jpg' }],
     ['the folder', 'de', { folder: 'reise' }],
-  ])('stores the text without a question when only %s changed meanwhile, and keeps that change', async (_what, locale, change) => {
-    const server = mediaServer({ de: { alt: 'Hafen' }, en: { alt: 'Harbour' } })
-    const { state, texts } = await setup(server)
-    const meta = input(server.item(), { alt: 'Hafen bei Nacht' })
-    server.elsewhere({ locale, ...change })
+  ])(
+    'stores the text without a question when only %s changed meanwhile, and keeps that change',
+    async (_what, locale, change) => {
+      const server = mediaServer({ de: { alt: 'Hafen' }, en: { alt: 'Harbour' } })
+      const { state, texts } = await setup(server)
+      const meta = input(server.item(), { alt: 'Hafen bei Nacht' })
+      server.elsewhere({ locale, ...change })
 
-    await state.onSaveViewer({ meta })
-    expect(texts.question.value).toBeNull()
-    expect(server.item().alt).toBe('Hafen bei Nacht')
-    expect(server.item(locale)).toMatchObject(change)
-    expect(state.viewerOpen.value).toBe(false)
-  })
+      await state.onSaveViewer({ meta })
+      expect(texts.question.value).toBeNull()
+      expect(server.item().alt).toBe('Hafen bei Nacht')
+      expect(server.item(locale)).toMatchObject(change)
+      expect(state.viewerOpen.value).toBe(false)
+    },
+  )
 
   it('stores the origin of the file first and sends the texts with the version that left', async () => {
     const server = mediaServer({ de: { alt: 'Hafen' } })
     const { state } = await setup(server)
 
     await state.onSaveViewer({ provenance: { origin: 'ai' }, meta: input(server.item(), { alt: 'Hafen bei Nacht' }) })
-    expect(server.writes().map(({ body, expected }) => [Object.keys(body), expected])).toEqual([[['provenance'], 1], [['locale', 'alt'], 2]])
+    expect(server.writes().map(({ body, expected }) => [Object.keys(body), expected])).toEqual([
+      [['provenance'], 1],
+      [['locale', 'alt'], 2],
+    ])
     expect(server.item().alt).toBe('Hafen bei Nacht')
   })
 
@@ -102,7 +123,10 @@ describe('saving the texts in the file dialog after somebody else saved the file
     await saving
     expect(server.item()).toMatchObject({ alt: 'Hafen im Winter', provenance: { origin: 'human' } })
     expect(state.viewerOpen.value).toBe(true)
-    expect(state.viewerError.value).toMatchObject({ message: en['mediaConflict.open'], fix: en['mediaConflict.openFix'] })
+    expect(state.viewerError.value).toMatchObject({
+      message: en['mediaConflict.open'],
+      fix: en['mediaConflict.openFix'],
+    })
     expect(state.viewerErrorTone.value).toBe('warning')
     expect(state.viewerGone.value).toBe(false)
   })
@@ -119,7 +143,10 @@ describe('saving the texts in the file dialog after somebody else saved the file
     const server = mediaServer({ de: { alt: null, title: null } })
     const { state, texts } = await setup(server)
     const origin = { kind: 'ai' as const, tool: 'Tool', model: 'm-1' }
-    const meta = { ...input(server.item(), { alt: 'Hafen bei Nacht', title: 'Hafen' }), origins: { alt: origin, title: origin } }
+    const meta = {
+      ...input(server.item(), { alt: 'Hafen bei Nacht', title: 'Hafen' }),
+      origins: { alt: origin, title: origin },
+    }
     server.elsewhere({ alt: 'Hafen im Winter' })
 
     const saving = state.onSaveViewer({ meta })
@@ -141,7 +168,10 @@ describe('saving the texts in the file dialog after somebody else saved the file
     await saving
     expect(refresh).toHaveBeenCalled()
     expect(state.viewerOpen.value).toBe(true)
-    expect(state.viewerError.value).toMatchObject({ message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] })
+    expect(state.viewerError.value).toMatchObject({
+      message: en['mediaConflict.gone'],
+      fix: en['mediaConflict.goneFix'],
+    })
     expect(state.viewerErrorTone.value).toBe('warning')
     expect(state.viewerGone.value).toBe(true)
 
@@ -169,15 +199,23 @@ describe('saving the texts in the file dialog after somebody else saved the file
     const server = mediaServer({ de: { alt: 'Hafen' } })
     const { state, error, wrapper } = await setup(server)
     server.breakDown()
-    server.onNextWrite(() => { wrapper.unmount() })
+    server.onNextWrite(() => {
+      wrapper.unmount()
+    })
     await state.onSaveViewer({ provenance: { origin: 'ai', tool: 'Bildwerk' } })
     expect(error).toHaveBeenCalledTimes(1)
-    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['reason.serverError']}`)
+    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(
+      `${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['reason.serverError']}`,
+    )
     const writeText = vi.fn(() => Promise.resolve())
     stubClipboard(writeText)
-    onTestFinished(() => { vi.unstubAllGlobals() })
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
     await error.mock.calls[0]?.[1].run()
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.originLabel']}: ${en['media.provenance.ai']}\n${en['mediaViewer.tool']}: Bildwerk`)
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      `${en['mediaViewer.originLabel']}: ${en['media.provenance.ai']}\n${en['mediaViewer.tool']}: Bildwerk`,
+    )
   })
 
   it('shows a failure of the server as an error', async () => {

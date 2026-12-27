@@ -1,8 +1,8 @@
-import { resolveWorkflow } from "../collections-ui/workflow";
-import type { WorkflowUi } from "../collections-ui/workflow";
-import type { CollectionModel } from "./collections";
+import { resolveWorkflow } from '../collections-ui/workflow'
+import type { WorkflowUi } from '../collections-ui/workflow'
+import type { CollectionModel } from './collections'
 
-export type MigrationLiveWhen = Record<string, true | { field: string; equals: string }>;
+export type MigrationLiveWhen = Record<string, true | { field: string; equals: string }>
 
 /**
  * The `liveWhen` of `migrations-default` for a content model: per collection the state field and its live value, the one
@@ -13,8 +13,13 @@ export function migrationLiveWhen(
   collectionsUi: Readonly<Record<string, WorkflowUi>> | undefined,
   workflowLive: Readonly<Record<string, { field: string; live: string }>>,
 ): MigrationLiveWhen {
-  return Object.fromEntries(Object.entries(types).map(([name, model]) => {
-    const state = workflowLive[name] ?? resolveWorkflow(name, model, collectionsUi?.[name]);
-    return [name, state !== undefined && state.field in model.fields ? { field: state.field, equals: state.live } : true];
-  }));
+  return Object.fromEntries(
+    Object.entries(types).map(([name, model]) => {
+      const state = workflowLive[name] ?? resolveWorkflow(name, model, collectionsUi?.[name])
+      return [
+        name,
+        state !== undefined && state.field in model.fields ? { field: state.field, equals: state.live } : true,
+      ]
+    }),
+  )
 }

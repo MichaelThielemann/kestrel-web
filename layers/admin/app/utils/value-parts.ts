@@ -1,5 +1,9 @@
 /** The admin's words for the parts of the SEO area, as its form labels them. */
-export const SEO_LABELS: Readonly<Record<string, string>> = { title: 'seo.metaTitle', description: 'seo.metaDescription', noindex: 'seo.noindexLabel' }
+export const SEO_LABELS: Readonly<Record<string, string>> = {
+  title: 'seo.metaTitle',
+  description: 'seo.metaDescription',
+  noindex: 'seo.noindexLabel',
+}
 
 /** The catalog key of the label of one SEO part; the search of the website adds itself to the noindex control. */
 export function seoLabelKey(part: string, searched: boolean): string | undefined {
@@ -21,9 +25,13 @@ const STRING_PARTS = ['url', 'email', 'tel', 'hash', 'label'] as const
 
 /** The set parts of a link, the entry an internal link leads to first, named through `targetName`. */
 export function linkParts(value: Record<string, unknown>, targetName: (id: string) => string): LinkPart[] {
-  const target: LinkPart[] = value.type === 'internal' && typeof value.id === 'string' ? [{ part: 'target', text: targetName(value.id) }] : []
-  return [...target, ...STRING_PARTS.flatMap((part): LinkPart[] => {
-    const text = value[part]
-    return typeof text === 'string' && text !== '' ? [{ part, text }] : []
-  })]
+  const target: LinkPart[] =
+    value.type === 'internal' && typeof value.id === 'string' ? [{ part: 'target', text: targetName(value.id) }] : []
+  return [
+    ...target,
+    ...STRING_PARTS.flatMap((part): LinkPart[] => {
+      const text = value[part]
+      return typeof text === 'string' && text !== '' ? [{ part, text }] : []
+    }),
+  ]
 }

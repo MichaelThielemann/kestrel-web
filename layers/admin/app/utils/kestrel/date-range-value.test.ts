@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { dateRangeDisplay, dateRangeDuration, dateRangeProblem, dateRangeToText, textToDateRange } from './date-range-value'
+import {
+  dateRangeDisplay,
+  dateRangeDuration,
+  dateRangeProblem,
+  dateRangeToText,
+  textToDateRange,
+} from './date-range-value'
 
 const BERLIN = 'Europe/Berlin'
 const NOV_24_MIDNIGHT_BERLIN = Date.UTC(2026, 10, 23, 23, 0)
@@ -7,12 +13,21 @@ const NOV_28_LAST_MS_BERLIN = Date.UTC(2026, 10, 28, 23, 0) - 1
 
 describe('a date range without time in the site time zone', () => {
   it('stores From as the start and To as the last millisecond of its day', () => {
-    expect(textToDateRange({ from: '2026-11-24', to: '2026-11-28' }, 'date', BERLIN, null)).toEqual({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN })
+    expect(textToDateRange({ from: '2026-11-24', to: '2026-11-28' }, 'date', BERLIN, null)).toEqual({
+      from: NOV_24_MIDNIGHT_BERLIN,
+      to: NOV_28_LAST_MS_BERLIN,
+    })
   })
 
   it('shows the stored ends as their days in the site time zone', () => {
-    expect(dateRangeToText({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'date', BERLIN)).toEqual({ from: '2026-11-24', to: '2026-11-28' })
-    expect(dateRangeToText({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'date', 'Asia/Tokyo')).toEqual({ from: '2026-11-24', to: '2026-11-29' })
+    expect(dateRangeToText({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'date', BERLIN)).toEqual({
+      from: '2026-11-24',
+      to: '2026-11-28',
+    })
+    expect(dateRangeToText({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'date', 'Asia/Tokyo')).toEqual({
+      from: '2026-11-24',
+      to: '2026-11-29',
+    })
   })
 
   it('takes a one-day range from midnight to the end of that day across a clock change', () => {
@@ -37,7 +52,10 @@ describe('a date range with time in the site time zone', () => {
   })
 
   it('stores a cleared end as null and reads a missing value as two open ends', () => {
-    expect(textToDateRange({ from: '2026-11-24T09:30', to: null }, 'datetime', BERLIN, null)).toEqual({ from: Date.UTC(2026, 10, 24, 8, 30), to: null })
+    expect(textToDateRange({ from: '2026-11-24T09:30', to: null }, 'datetime', BERLIN, null)).toEqual({
+      from: Date.UTC(2026, 10, 24, 8, 30),
+      to: null,
+    })
     expect(dateRangeToText(undefined, 'datetime', BERLIN)).toEqual({ from: null, to: null })
     expect(dateRangeToText('not a range', 'datetime', BERLIN)).toEqual({ from: null, to: null })
   })
@@ -65,16 +83,24 @@ describe('dateRangeProblem', () => {
 
 describe('dateRangeDisplay', () => {
   it('writes the range in the given zone and language', () => {
-    expect(dateRangeDisplay({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'de-DE', 'date', BERLIN)).toBe('24.–28.11.2026')
+    expect(dateRangeDisplay({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'de-DE', 'date', BERLIN)).toBe(
+      '24.–28.11.2026',
+    )
     expect(dateRangeDisplay({ from: null, to: null }, 'de-DE', 'date', BERLIN)).toBe('')
   })
 })
 
 describe('a time-of-day range', () => {
   it('stores the typed times as they are, without a date or a zone', () => {
-    expect(textToDateRange({ from: '09:00', to: '17:30' }, 'time', BERLIN, null)).toEqual({ from: '09:00', to: '17:30' })
+    expect(textToDateRange({ from: '09:00', to: '17:30' }, 'time', BERLIN, null)).toEqual({
+      from: '09:00',
+      to: '17:30',
+    })
     expect(textToDateRange({ from: '09:00', to: null }, 'time', 'UTC', null)).toEqual({ from: '09:00', to: null })
-    expect(dateRangeToText({ from: '09:00', to: '17:30' }, 'time', 'Pacific/Auckland')).toEqual({ from: '09:00', to: '17:30' })
+    expect(dateRangeToText({ from: '09:00', to: '17:30' }, 'time', 'Pacific/Auckland')).toEqual({
+      from: '09:00',
+      to: '17:30',
+    })
     expect(dateRangeToText({ from: 1_000, to: null }, 'time', BERLIN)).toEqual({ from: null, to: null })
   })
 
@@ -86,7 +112,9 @@ describe('a time-of-day range', () => {
 describe('dateRangeDuration', () => {
   it('counts the days of a date range, the first and the last included', () => {
     expect(dateRangeDuration({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_28_LAST_MS_BERLIN }, 'de', 'date')).toBe('5 Tage')
-    expect(dateRangeDuration({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_24_MIDNIGHT_BERLIN + 86_400_000 - 1 }, 'en', 'date')).toBe('1 day')
+    expect(
+      dateRangeDuration({ from: NOV_24_MIDNIGHT_BERLIN, to: NOV_24_MIDNIGHT_BERLIN + 86_400_000 - 1 }, 'en', 'date'),
+    ).toBe('1 day')
   })
 
   it('counts a range across the change to summer time as whole days', () => {
@@ -102,7 +130,9 @@ describe('dateRangeDuration', () => {
 
   it('writes days, hours and minutes of a range with times', () => {
     const from = Date.UTC(2026, 10, 24, 8, 30)
-    expect(dateRangeDuration({ from, to: from + ((4 * 24 + 8) * 60 + 30) * 60_000 }, 'de', 'datetime')).toBe('4 Tage 8 Std. 30 Min.')
+    expect(dateRangeDuration({ from, to: from + ((4 * 24 + 8) * 60 + 30) * 60_000 }, 'de', 'datetime')).toBe(
+      '4 Tage 8 Std. 30 Min.',
+    )
   })
 
   it('gives nothing for an open end, a reversed or empty range and an unreadable value', () => {

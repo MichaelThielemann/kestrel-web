@@ -22,7 +22,9 @@ describe('field/Slug reserved segments', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'en', modelValue: 'media' },
     })
-    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'media'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(
+      en['field.slug.reserved'].replace('{slug}', 'media'),
+    )
   })
 
   it('shows no reserved message for an ordinary value', async () => {
@@ -43,12 +45,17 @@ describe('field/Slug reserved segments', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'en', modelValue: 'admin', error: 'already taken' },
     })
-    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(
+      en['field.slug.reserved'].replace('{slug}', 'admin'),
+    )
   })
 })
 
 describe('field/Slug hint', () => {
-  const startPage = boundaryCast<EditorFormContext>({ values: {}, errorReasons: {}, following: {}, fields: ref({}), startPage: ref({ field: 'slug', slug: 'home' }) }, 'json')
+  const startPage = boundaryCast<EditorFormContext>(
+    { values: {}, errorReasons: {}, following: {}, fields: ref({}), startPage: ref({ field: 'slug', slug: 'home' }) },
+    'json',
+  )
 
   it('explains no start page for a collection without one', async () => {
     const wrapper = await mountSuspended(FieldSlug, { props: { field, name: 'slug', locale: 'en', modelValue: null } })
@@ -91,7 +98,12 @@ describe('field/Slug language codes', () => {
   })
 
   async function schemaWithLocales(all: string[]) {
-    const schema: AdminSchema = { locales: { all, primary: all[0] ?? 'de', prefixPrimary: false }, collections: [], features: [], capabilities: {} }
+    const schema: AdminSchema = {
+      locales: { all, primary: all[0] ?? 'de', prefixPrimary: false },
+      collections: [],
+      features: [],
+      capabilities: {},
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
   }
@@ -101,15 +113,25 @@ describe('field/Slug language codes', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en' },
     })
-    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(
+      en['field.slug.locale'].replace('{slug}', 'en'),
+    )
   })
 
   it('replaces the server text of a rejected language-code slug', async () => {
     await schemaWithLocales(['de', 'en'])
     const wrapper = await mountSuspended(FieldSlug, {
-      props: { field, name: 'slug', locale: 'de', modelValue: 'en', error: '"en" is a locale code and cannot start a path' },
+      props: {
+        field,
+        name: 'slug',
+        locale: 'de',
+        modelValue: 'en',
+        error: '"en" is a locale code and cannot start a path',
+      },
     })
-    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(
+      en['field.slug.locale'].replace('{slug}', 'en'),
+    )
   })
 
   it('accepts a slug that only starts with a language code', async () => {
@@ -121,9 +143,27 @@ describe('field/Slug language codes', () => {
   })
 })
 
-function previewing(preview: Partial<PathPreview>, unreachable: string | null = null, covering: { from: string, to: string } | null = null) {
-  const full: PathPreview = { path: '', reachable: true, reason: null, conflict: null, shadows: [], exposesParentSlug: null, ...preview }
-  return { global: { provide: { [pathPreviewKey]: { preview: ref(full), unreachable: computed(() => unreachable), covering: ref(covering) } } } }
+function previewing(
+  preview: Partial<PathPreview>,
+  unreachable: string | null = null,
+  covering: { from: string; to: string } | null = null,
+) {
+  const full: PathPreview = {
+    path: '',
+    reachable: true,
+    reason: null,
+    conflict: null,
+    shadows: [],
+    exposesParentSlug: null,
+    ...preview,
+  }
+  return {
+    global: {
+      provide: {
+        [pathPreviewKey]: { preview: ref(full), unreachable: computed(() => unreachable), covering: ref(covering) },
+      },
+    },
+  }
 }
 
 describe('field/Slug full path preview', () => {
@@ -154,7 +194,12 @@ describe('field/Slug full path preview', () => {
   })
 
   async function schemaWithLocales(all: string[]) {
-    const schema: AdminSchema = { locales: { all, primary: all[0] ?? 'de', prefixPrimary: false }, collections: [], features: [], capabilities: {} }
+    const schema: AdminSchema = {
+      locales: { all, primary: all[0] ?? 'de', prefixPrimary: false },
+      collections: [],
+      features: [],
+      capabilities: {},
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
   }
@@ -162,11 +207,25 @@ describe('field/Slug full path preview', () => {
   async function schemaWithPages(readable: boolean) {
     const schema: AdminSchema = {
       locales: { all: ['de'], primary: 'de', prefixPrimary: false },
-      collections: [{
-        name: 'pages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: false, layoutField: false,
-        blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail', fields: {},
-        capabilities: readable ? { readAny: { method: 'GET', path: '/admin/pages/:id' } } : {},
-      }],
+      collections: [
+        {
+          name: 'pages',
+          mode: 'multi',
+          translatable: true,
+          routed: true,
+          published: true,
+          hasSlug: true,
+          seo: false,
+          status: false,
+          layoutField: false,
+          blocks: { enabled: false },
+          editor: 'fields',
+          nav: true,
+          placement: 'rail',
+          fields: {},
+          capabilities: readable ? { readAny: { method: 'GET', path: '/admin/pages/:id' } } : {},
+        },
+      ],
       features: [],
       capabilities: {},
     }
@@ -178,7 +237,12 @@ describe('field/Slug full path preview', () => {
     await schemaWithPages(false)
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      ...previewing({ path: '/team', reachable: false, reason: 'taken', conflict: { path: '/team', locale: 'de', type: 'pages', id: 'p2', label: 'Our team' } }),
+      ...previewing({
+        path: '/team',
+        reachable: false,
+        reason: 'taken',
+        conflict: { path: '/team', locale: 'de', type: 'pages', id: 'p2', label: 'Our team' },
+      }),
     })
     expect(wrapper.get('.ui-field__error').text()).toBe('This address is taken: /team (DE).Fix: Enter another address.')
   })
@@ -187,9 +251,16 @@ describe('field/Slug full path preview', () => {
     await schemaWithPages(true)
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      ...previewing({ path: '/team', reachable: false, reason: 'taken', conflict: { path: '/team', locale: 'de', type: 'pages', id: 'p2', label: 'Our team' } }),
+      ...previewing({
+        path: '/team',
+        reachable: false,
+        reason: 'taken',
+        conflict: { path: '/team', locale: 'de', type: 'pages', id: 'p2', label: 'Our team' },
+      }),
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe('This address is taken: /team (DE) belongs to "Our team".Fix: Enter another address.')
+    expect(wrapper.get('.ui-field__error').text()).toBe(
+      'This address is taken: /team (DE) belongs to "Our team".Fix: Enter another address.',
+    )
   })
 
   it('warns that the address shows the slug of an unpublished parent', async () => {
@@ -206,9 +277,14 @@ describe('field/Slug full path preview', () => {
   it('names a parent with a rich text title by its words', async () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      ...previewing({ path: '/ueber-uns/team', exposesParentSlug: { type: 'pages', id: 'p1', label: '<h1>About <em>us</em></h1>' } }),
+      ...previewing({
+        path: '/ueber-uns/team',
+        exposesParentSlug: { type: 'pages', id: 'p1', label: '<h1>About <em>us</em></h1>' },
+      }),
     })
-    expect(wrapper.get('.field-slug__notes').text()).toBe('This address includes the part of "About us", which is not published in this language.')
+    expect(wrapper.get('.field-slug__notes').text()).toBe(
+      'This address includes the part of "About us", which is not published in this language.',
+    )
   })
 
   it('names in the admin language why a live page would not be reachable', async () => {
@@ -217,7 +293,9 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
       ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason),
     })
-    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']))
+    expect(wrapper.get('.field-slug__notes').text()).toBe(
+      en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']),
+    )
   })
 
   it('tells a page above that is not stored from one without a slug', async () => {
@@ -226,18 +304,35 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
       ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentMissing' } }, reason),
     })
-    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentMissing']))
+    expect(wrapper.get('.field-slug__notes').text()).toBe(
+      en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentMissing']),
+    )
   })
 
   function parentForm(errors: Record<string, string>, errorReasons: Record<string, string>) {
-    return boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), errors: reactive(errors), errorReasons: reactive(errorReasons), fields: ref({}) }, 'host')
+    return boundaryCast<EditorFormContext>(
+      {
+        values: reactive({}),
+        following: reactive({}),
+        errors: reactive(errors),
+        errorReasons: reactive(errorReasons),
+        fields: ref({}),
+      },
+      'host',
+    )
   }
 
   function withParentError(form: EditorFormContext) {
     const reason = 'refused'
     return mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
-      global: { provide: { ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason).global.provide, [editorFormContextKey]: form } },
+      global: {
+        provide: {
+          ...previewing({ path: '', reachable: false, reason, reasonDetail: { code: 'parentWithoutSlug' } }, reason)
+            .global.provide,
+          [editorFormContextKey]: form,
+        },
+      },
     })
   }
 
@@ -250,13 +345,17 @@ describe('field/Slug full path preview', () => {
 
   it('keeps the note about the page above while the parent field shows only the general sentence', async () => {
     const wrapper = await withParentError(parentForm({ parent: en['field.parent.reason.unknown'] }, {}))
-    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']))
+    expect(wrapper.get('.field-slug__notes').text()).toBe(
+      en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.parentWithoutSlug']),
+    )
   })
 
   it('keeps leaving the problem to the parent field when the admin language changes', async () => {
     const lang = useAdminLang()
     lang.value = 'de'
-    const wrapper = await withParentError(parentForm({ parent: de['field.slug.reason.parentMissing'] }, { parent: 'parentMissing' }))
+    const wrapper = await withParentError(
+      parentForm({ parent: de['field.slug.reason.parentMissing'] }, { parent: 'parentMissing' }),
+    )
     expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
     lang.value = 'en'
     await nextTick()
@@ -268,10 +367,15 @@ describe('field/Slug full path preview', () => {
     const reason = 'refused'
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en/foo' },
-      ...previewing({ path: '/en/foo', reachable: false, reason, reasonDetail: { code: 'locale', segment: 'en' } }, reason),
+      ...previewing(
+        { path: '/en/foo', reachable: false, reason, reasonDetail: { code: 'locale', segment: 'en' } },
+        reason,
+      ),
     })
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
-    expect(wrapper.get('.field-slug__notes').text()).toBe(en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.locale'].replace('{slug}', 'en')))
+    expect(wrapper.get('.field-slug__notes').text()).toBe(
+      en['field.slug.unreachable'].replace('{reason}', en['field.slug.reason.locale'].replace('{slug}', 'en')),
+    )
   })
 
   it('shows only the field hint for a language-code slug the server also names', async () => {
@@ -281,7 +385,9 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en' },
       ...previewing({ path: '/en', reachable: false, reason }, reason),
     })
-    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(
+      en['field.slug.locale'].replace('{slug}', 'en'),
+    )
     expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
   })
 
@@ -291,7 +397,9 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'admin' },
       ...previewing({ path: '/admin', reachable: false, reason }, reason),
     })
-    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(
+      en['field.slug.reserved'].replace('{slug}', 'admin'),
+    )
     expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
   })
 })
@@ -300,7 +408,14 @@ describe('field/Slug following its source field', () => {
   const sourced = boundaryCast<FieldDef>({ type: 'slug', label: 'Address', options: { from: 'title' } }, 'json')
 
   function editing(following: boolean): EditorFormContext {
-    return boundaryCast<EditorFormContext>({ values: reactive({ title: 'Startseite' }), following: reactive({ slug: following }), fields: ref({ title: { type: 'text', required: true, unique: false, label: 'Titel' } }) }, 'host')
+    return boundaryCast<EditorFormContext>(
+      {
+        values: reactive({ title: 'Startseite' }),
+        following: reactive({ slug: following }),
+        fields: ref({ title: { type: 'text', required: true, unique: false, label: 'Titel' } }),
+      },
+      'host',
+    )
   }
 
   function mountRendered(following: boolean) {
@@ -350,8 +465,15 @@ describe('field/Slug following its source field', () => {
 })
 
 describe('field/Slug language of the edited content', () => {
-  const sourced = (localized: boolean | undefined) => boundaryCast<FieldDef>({ type: 'slug', label: 'Address', ...(localized === undefined ? {} : { localized }) }, 'json')
-  const editing = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), fields: ref({}) }, 'host')
+  const sourced = (localized: boolean | undefined) =>
+    boundaryCast<FieldDef>(
+      { type: 'slug', label: 'Address', ...(localized === undefined ? {} : { localized }) },
+      'json',
+    )
+  const editing = boundaryCast<EditorFormContext>(
+    { values: reactive({}), following: reactive({}), fields: ref({}) },
+    'host',
+  )
 
   function mountRendered(localized: boolean | undefined) {
     return mountSuspended(FieldRenderer, {
@@ -402,7 +524,16 @@ describe('field/Slug length', () => {
   const message = en['validation.addressTooLong'].replace('{max}', '255')
 
   function sends(written: boolean, viewOnly = false) {
-    const form = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), fields: ref({}), writtenKeys: ref(written ? ['slug'] : []), canWrite: ref(!viewOnly) }, 'host')
+    const form = boundaryCast<EditorFormContext>(
+      {
+        values: reactive({}),
+        following: reactive({}),
+        fields: ref({}),
+        writtenKeys: ref(written ? ['slug'] : []),
+        canWrite: ref(!viewOnly),
+      },
+      'host',
+    )
     return { global: { provide: { [editorFormContextKey]: form } } }
   }
 
@@ -413,7 +544,9 @@ describe('field/Slug length', () => {
     })
 
     expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(message)
-    expect(wrapper.get('.ui-field__error .fix-line').text()).toBe(`${en['fix.label']}: ${en['validation.addressTooLong.fix']}`)
+    expect(wrapper.get('.ui-field__error .fix-line').text()).toBe(
+      `${en['fix.label']}: ${en['validation.addressTooLong.fix']}`,
+    )
     expect(wrapper.get('input').element.value).toBe(tooLong)
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     const described = wrapper.get('input').attributes('aria-describedby') ?? ''
@@ -437,8 +570,12 @@ describe('field/Slug length', () => {
     })
 
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
-    expect(wrapper.get('.ui-field__warning .ui-message-lines__message').text()).toBe(en['validation.addressTooLong.stored'].replace('{max}', '255'))
-    expect(wrapper.get('.ui-field__warning .fix-line').text()).toBe(`${en['fix.label']}: ${en['validation.addressTooLong.fix']}`)
+    expect(wrapper.get('.ui-field__warning .ui-message-lines__message').text()).toBe(
+      en['validation.addressTooLong.stored'].replace('{max}', '255'),
+    )
+    expect(wrapper.get('.ui-field__warning .fix-line').text()).toBe(
+      `${en['fix.label']}: ${en['validation.addressTooLong.fix']}`,
+    )
     expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
     const described = wrapper.get('input').attributes('aria-describedby') ?? ''
     expect(described.split(' ')).toContain(wrapper.get('.ui-field__warning').attributes('id'))
@@ -485,13 +622,14 @@ describe('field/Slug length', () => {
     expect(wrapper.find('.ui-field__counter').exists()).toBe(false)
   })
 
-  it.each([
-    ['reserved', 'media', 'field.slug.reserved.fix'],
-  ] as const)('gives the step for a %s address apart from its sentence', async (_name, slug, key) => {
-    const wrapper = await mountSuspended(FieldSlug, {
-      props: { field, name: 'slug', locale: 'en', modelValue: slug },
-    })
+  it.each([['reserved', 'media', 'field.slug.reserved.fix']] as const)(
+    'gives the step for a %s address apart from its sentence',
+    async (_name, slug, key) => {
+      const wrapper = await mountSuspended(FieldSlug, {
+        props: { field, name: 'slug', locale: 'en', modelValue: slug },
+      })
 
-    expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en[key]}`)
-  })
+      expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en[key]}`)
+    },
+  )
 })

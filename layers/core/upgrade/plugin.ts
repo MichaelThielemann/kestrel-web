@@ -1,24 +1,32 @@
-import type { BootCheck } from "@michaelthielemann/kestrel";
-import type { HostProblem, LoadedProject, UpgradePlugin } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { layerHostProblems } from "../server/utils/host-checks";
-import { projectBlobAreas } from "./blobAreas";
-import { blockBodyFindings } from "./blockBodyData";
-import { fieldBoundFindings } from "./fieldBoundData";
-import { linkDataFindings } from "./linkData";
-import { mediaTypeFindings } from "./mediaTypeData";
-import { missingReferenceFindings } from "./missingReferenceData";
-import { requiredGapFindings } from "./requiredData";
-import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedCollectionsUi, loadSharedContentModel, prepareLayerProject } from "./load";
-import { layerLocateModelFields, layerLocateSteps } from "./locators";
-import { layerMediaWiring } from "./mediaWiring";
-import { withLayerMigrationIds } from "./layerMigrationIds";
-import { layerOpsFacts } from "./ops";
-import { layerRules } from "./rules";
-import { layerIdempotentPipelines, layerSwitchEdits } from "./switchEdits";
+import type { BootCheck } from '@michaelthielemann/kestrel'
+import type { HostProblem, LoadedProject, UpgradePlugin } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { layerHostProblems } from '../server/utils/host-checks'
+import { projectBlobAreas } from './blobAreas'
+import { blockBodyFindings } from './blockBodyData'
+import { fieldBoundFindings } from './fieldBoundData'
+import { linkDataFindings } from './linkData'
+import { mediaTypeFindings } from './mediaTypeData'
+import { missingReferenceFindings } from './missingReferenceData'
+import { requiredGapFindings } from './requiredData'
+import {
+  detectLayerProject,
+  layerProjectData,
+  loadDataModel,
+  loadLayerProject,
+  loadSharedCollectionsUi,
+  loadSharedContentModel,
+  prepareLayerProject,
+} from './load'
+import { layerLocateModelFields, layerLocateSteps } from './locators'
+import { layerMediaWiring } from './mediaWiring'
+import { withLayerMigrationIds } from './layerMigrationIds'
+import { layerOpsFacts } from './ops'
+import { layerRules } from './rules'
+import { layerIdempotentPipelines, layerSwitchEdits } from './switchEdits'
 
 /** The checks the layer's server runs at boot beyond `boot()`, for a project loaded by `loadLayerProject()` and its boot check. */
 export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): HostProblem[] {
-  const data = layerProjectData(project);
+  const data = layerProjectData(project)
   return layerHostProblems({
     configModules: project.input.config.modules,
     modules: project.input.modules,
@@ -37,7 +45,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
     ...(data?.siteModel === undefined ? {} : { siteModel: data.siteModel }),
     ...(data?.siteData === undefined ? {} : { siteData: data.siteData }),
     ...(bootCheck.manifest === undefined ? {} : { manifest: bootCheck.manifest }),
-  });
+  })
 }
 
 /**
@@ -58,20 +66,20 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  */
 export function createLayerPlugin(): UpgradePlugin {
   return {
-    kind: "kestrel-web",
+    kind: 'kestrel-web',
     detect: detectLayerProject,
     async load(root, scratch, cache) {
-      await prepareLayerProject(root, scratch, cache);
-      return loadLayerProject(scratch);
+      await prepareLayerProject(root, scratch, cache)
+      return loadLayerProject(scratch)
     },
-    sandbox: { "@michaelthielemann/kestrel-renderer-nuxt": (config) => config },
+    sandbox: { '@michaelthielemann/kestrel-renderer-nuxt': (config) => config },
     rules: layerRules,
     locateSteps: layerLocateSteps,
     locateModelFields: layerLocateModelFields,
     dataModel: loadDataModel,
     async dataFindings(db, root) {
-      const model = await loadSharedContentModel(root);
-      const collectionsUi = await loadSharedCollectionsUi(root);
+      const model = await loadSharedContentModel(root)
+      const collectionsUi = await loadSharedCollectionsUi(root)
       return [
         ...(await linkDataFindings(db, model)),
         ...(await blockBodyFindings(db, root, model, collectionsUi)),
@@ -79,12 +87,15 @@ export function createLayerPlugin(): UpgradePlugin {
         ...(await mediaTypeFindings(db, root, model, collectionsUi)),
         ...(await missingReferenceFindings(db, root, model, collectionsUi)),
         ...(await requiredGapFindings(db, root, model, collectionsUi)),
-      ];
+      ]
     },
     switchEdits: layerSwitchEdits,
     idempotentPipelines: layerIdempotentPipelines,
     mediaWiring: layerMediaWiring,
     hostChecks: layerHostChecks,
-    ops: async (root) => ({ ...(await withLayerMigrationIds(layerOpsFacts(root), root)), ...(await projectBlobAreas(root)) }),
-  };
+    ops: async (root) => ({
+      ...(await withLayerMigrationIds(layerOpsFacts(root), root)),
+      ...(await projectBlobAreas(root)),
+    }),
+  }
 }

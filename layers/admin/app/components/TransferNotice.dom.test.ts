@@ -30,11 +30,13 @@ const polls: number[] = []
 beforeEach(() => {
   polls.length = 0
   const real = globalThis.setTimeout
-  vi.spyOn(globalThis, 'setTimeout').mockImplementation(boundaryCast<typeof setTimeout>((handler: () => void, delay?: number) => {
-    if (delay !== 10_000) return real(handler, delay)
-    polls.push(delay)
-    return 0
-  }, 'host'))
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(
+    boundaryCast<typeof setTimeout>((handler: () => void, delay?: number) => {
+      if (delay !== 10_000) return real(handler, delay)
+      polls.push(delay)
+      return 0
+    }, 'host'),
+  )
 })
 
 afterEach(() => {
@@ -50,15 +52,21 @@ describe('TransferNotice', () => {
     localStorage.setItem(`${TRANSFER_IMPORT_KEY}:u1`, 'job-1')
     localStorage.setItem(`${TRANSFER_PHASE_KEY}:u1`, 'importing')
     const gate: { open: () => void } = { open: () => undefined }
-    const answered = new Promise<void>((resolve) => { gate.open = resolve })
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', {
-      method: 'GET',
-      handler: async () => {
-        await answered
-        return { items: [], total: 0 }
-      },
-    }))
+    const answered = new Promise<void>((resolve) => {
+      gate.open = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/running', {
+        method: 'GET',
+        handler: async () => {
+          await answered
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)
@@ -69,9 +77,24 @@ describe('TransferNotice', () => {
   })
 
   it('says that a checked import waits and an export runs, with the kind and the phase alone', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs', 'readRunningTransferExports']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', { method: 'GET', handler: () => ({ items: [running('checked')], total: 1 }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/running', { method: 'GET', handler: () => ({ items: [running('packing', 'export')], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['readRunningTransferJobs', 'readRunningTransferExports']),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/running', {
+        method: 'GET',
+        handler: () => ({ items: [running('checked')], total: 1 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/running', {
+        method: 'GET',
+        handler: () => ({ items: [running('packing', 'export')], total: 1 }),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)
@@ -83,8 +106,18 @@ describe('TransferNotice', () => {
   })
 
   it('counts several jobs in one line instead of listing them', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', { method: 'GET', handler: () => ({ items: ['staged', 'checking', 'importing', 'relinking', 'uploaded'].map((phase) => running(phase)), total: 5 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/running', {
+        method: 'GET',
+        handler: () => ({
+          items: ['staged', 'checking', 'importing', 'relinking', 'uploaded'].map((phase) => running(phase)),
+          total: 5,
+        }),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)
@@ -96,8 +129,15 @@ describe('TransferNotice', () => {
 
   it('stays hidden after the editor dismisses it until the jobs change', async () => {
     const listed = { phase: 'checking' }
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', { method: 'GET', handler: () => ({ items: [running(listed.phase)], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/running', {
+        method: 'GET',
+        handler: () => ({ items: [running(listed.phase)], total: 1 }),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)
@@ -112,8 +152,18 @@ describe('TransferNotice', () => {
 
   it('asks again as soon as the page changes', async () => {
     let asked = 0
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/running', { method: 'GET', handler: () => { asked++; return { items: [], total: 0 } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['readRunningTransferJobs']) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/running', {
+        method: 'GET',
+        handler: () => {
+          asked++
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(TransferNotice)

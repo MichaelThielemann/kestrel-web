@@ -23,7 +23,7 @@ export interface SiteSearchHit {
   title: SearchSegment[]
   excerpt: SearchSegment[]
   /** The language of the title and of the excerpt where it is another than the one searched, for their `lang` attribute. */
-  lang: { title?: string, excerpt?: string }
+  lang: { title?: string; excerpt?: string }
   score: number
 }
 
@@ -36,7 +36,7 @@ export interface SiteSearchEntry {
   description: string
   headings: string[]
   text: string
-  lang?: { title?: string, text?: string }
+  lang?: { title?: string; text?: string }
 }
 
 /** What a search index file holds. */
@@ -98,7 +98,7 @@ const INFIX_WORDS = 50
 const INFIX_WEIGHT = 0.4
 
 const TOKEN = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu
-const GERMAN: Readonly<Record<string, string>> = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue' }
+const GERMAN: Readonly<Record<string, string>> = { ä: 'ae', ö: 'oe', ü: 'ue' }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -117,7 +117,15 @@ function toCollection(value: unknown): SiteSearchCollection | null {
 function toEntry(value: unknown, collections: readonly SiteSearchCollection[]): SiteSearchEntry | null {
   if (!isRecord(value)) return null
   const { url, title, description = '', headings, text } = value
-  if (typeof url !== 'string' || !isSitePath(url) || typeof title !== 'string' || typeof description !== 'string' || typeof text !== 'string' || !Array.isArray(headings)) return null
+  if (
+    typeof url !== 'string' ||
+    !isSitePath(url) ||
+    typeof title !== 'string' ||
+    typeof description !== 'string' ||
+    typeof text !== 'string' ||
+    !Array.isArray(headings)
+  )
+    return null
   return {
     url,
     title,
@@ -131,8 +139,13 @@ function toEntry(value: unknown, collections: readonly SiteSearchCollection[]): 
 /** What a parsed search index file holds, or `null` when it is not a version 1 file. */
 export function parseSiteSearchFile(value: unknown): SiteSearchFile | null {
   if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.entries)) return null
-  const collections = (Array.isArray(value.collections) ? value.collections : []).map(toCollection).filter((collection) => collection !== null)
-  return { collections, entries: value.entries.map((entry) => toEntry(entry, collections)).filter((entry) => entry !== null) }
+  const collections = (Array.isArray(value.collections) ? value.collections : [])
+    .map(toCollection)
+    .filter((collection) => collection !== null)
+  return {
+    collections,
+    entries: value.entries.map((entry) => toEntry(entry, collections)).filter((entry) => entry !== null),
+  }
 }
 
 /** The form a word is compared in: lower case, `ß` as `ss`, for German `ä`, `ö`, `ü` written out, other accents dropped. */
@@ -149,7 +162,12 @@ function words(text: string): string[] {
 const INDEX_CHUNK = 10
 
 /** Builds the in-memory index over `entries` with the given `MiniSearch` class, a few entries at a time so the page stays responsive. */
-export async function createSiteSearchIndex(Engine: typeof MiniSearch, entries: readonly SiteSearchEntry[], locale: string, normalize: SiteSearchNormalize): Promise<SiteSearchIndex> {
+export async function createSiteSearchIndex(
+  Engine: typeof MiniSearch,
+  entries: readonly SiteSearchEntry[],
+  locale: string,
+  normalize: SiteSearchNormalize,
+): Promise<SiteSearchIndex> {
   const vocabulary = new Set<string>()
   const engine = new Engine<SiteSearchDocument>({
     fields: ['title', 'headings', 'description', 'text'],
@@ -161,7 +179,16 @@ export async function createSiteSearchIndex(Engine: typeof MiniSearch, entries: 
       return term
     },
   })
-  await engine.addAllAsync(entries.map((entry, id) => ({ id, title: entry.title, headings: entry.headings.join(' '), description: entry.description, text: entry.text })), { chunkSize: INDEX_CHUNK })
+  await engine.addAllAsync(
+    entries.map((entry, id) => ({
+      id,
+      title: entry.title,
+      headings: entry.headings.join(' '),
+      description: entry.description,
+      text: entry.text,
+    })),
+    { chunkSize: INDEX_CHUNK },
+  )
   return { engine, entries, vocabulary, locale, normalize }
 }
 
@@ -179,13 +206,18 @@ export function entriesWith({ engine, entries }: SiteSearchIndex, term: string):
   return engine.search(term, AS_IS).flatMap(({ id }) => entries[Number(id)] ?? [])
 }
 
-const isNamed = (result: SearchResult): boolean => Object.values(result.match).some((fields) => fields.includes('title') || fields.includes('description'))
+const isNamed = (result: SearchResult): boolean =>
+  Object.values(result.match).some((fields) => fields.includes('title') || fields.includes('description'))
 
 function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMatching): Map<number, WordMatch> {
   const prefix = matching.prefix && word.length >= PREFIX_FROM
   const asIs = { ...AS_IS, boost: { ...matching.boost } }
   const found = new Map<number, WordMatch>()
-  for (const result of index.engine.search(word, { ...asIs, prefix, fuzzy: word.length >= FUZZY_FROM ? matching.fuzzy : false })) {
+  for (const result of index.engine.search(word, {
+    ...asIs,
+    prefix,
+    fuzzy: word.length >= FUZZY_FROM ? matching.fuzzy : false,
+  })) {
     const start = result.terms.some((term) => term === word || (prefix && term.startsWith(word)))
     found.set(Number(result.id), { score: result.score, start, terms: [...result.terms], named: isNamed(result) })
   }
@@ -200,7 +232,11 @@ function matchWord(index: SiteSearchIndex, word: string, matching: SiteSearchMat
     for (const result of index.engine.search(term, asIs)) {
       const id = Number(result.id)
       const known = inside.get(id)
-      inside.set(id, { score: Math.max(known?.score ?? 0, result.score), terms: [...(known?.terms ?? []), term], named: known?.named === true || isNamed(result) })
+      inside.set(id, {
+        score: Math.max(known?.score ?? 0, result.score),
+        terms: [...(known?.terms ?? []), term],
+        named: known?.named === true || isNamed(result),
+      })
     }
   }
   for (const [id, extra] of inside) {
@@ -227,8 +263,19 @@ function comparePlace(a: SiteSearchEntry, b: SiteSearchEntry): number {
  * among pages that lack a word, one such word is enough for that, and the score decides. `among` leaves entries out by
  * their place in the index, as if it did not hold them.
  */
-export function runSiteSearch(index: SiteSearchIndex, query: string, matching: SiteSearchMatching, among: (position: number) => boolean = () => true): SiteSearchMatch[] {
-  const queried = [...new Set(words(query).map((token) => index.normalize(token, index.locale)).filter((word) => word !== ''))]
+export function runSiteSearch(
+  index: SiteSearchIndex,
+  query: string,
+  matching: SiteSearchMatching,
+  among: (position: number) => boolean = () => true,
+): SiteSearchMatch[] {
+  const queried = [
+    ...new Set(
+      words(query)
+        .map((token) => index.normalize(token, index.locale))
+        .filter((word) => word !== ''),
+    ),
+  ]
   const perWord = queried.map((word) => matchWord(index, word, matching))
   const ids = new Set(perWord.flatMap((matches) => [...matches.keys()]).filter(among))
   const all = [...ids].map((id) => {
@@ -246,7 +293,8 @@ export function runSiteSearch(index: SiteSearchIndex, query: string, matching: S
   })
   const complete = all.filter((match) => match.missing === 0)
   const partly = complete.length === 0
-  const rank = (match: { loose: number, missing: number }): number => (partly ? Number(match.loose === queried.length - match.missing) : match.loose)
+  const rank = (match: { loose: number; missing: number }): number =>
+    partly ? Number(match.loose === queried.length - match.missing) : match.loose
   return (partly ? all : complete)
     .sort((a, b) => rank(a) - rank(b) || b.score - a.score || comparePlace(a.entry, b.entry) || a.position - b.position)
     .map(({ loose: _loose, ...match }) => match)
@@ -284,7 +332,9 @@ function densest(spans: readonly Span[], length: number): Span {
   let best = spans[0]!
   let most = 0
   for (const span of spans) {
-    const terms = new Set(spans.filter((other) => other.start >= span.start && other.end <= span.start + length).map((other) => other.term)).size
+    const terms = new Set(
+      spans.filter((other) => other.start >= span.start && other.end <= span.start + length).map((other) => other.term),
+    ).size
     if (terms > most) [best, most] = [span, terms]
   }
   return best
@@ -337,7 +387,16 @@ const MARKUP = /(<(?:"[^"]*"?|'[^']*'?|[^'">])*>?|&[^\s;&]{1,31};)/
 
 /** The rich text `html` with the words among `terms` in `<mark>`. It is as safe as `html` was: only text outside of tags is touched. */
 export function markHtml(index: SiteSearchIndex, html: string, terms: ReadonlySet<string>): string {
-  return html.split(MARKUP).map((part, position) => (position % 2 === 1 ? part : markTerms(index, part, terms).map(({ text, match }) => (match ? `<mark>${text}</mark>` : text)).join(''))).join('')
+  return html
+    .split(MARKUP)
+    .map((part, position) =>
+      position % 2 === 1
+        ? part
+        : markTerms(index, part, terms)
+            .map(({ text, match }) => (match ? `<mark>${text}</mark>` : text))
+            .join(''),
+    )
+    .join('')
 }
 
 /** A match as the segments a page renders: the title and an excerpt of about `excerptLength` characters. */

@@ -22,7 +22,7 @@ const capabilities = useCapabilities()
 
 const single = computed(() => capabilities.has('mediaReferrers'))
 const available = computed(() => single.value || capabilities.has('mediaReferrersMany'))
-const use = ref<{ refs: ReferenceTo[], total: number, hidden: number } | null>(null)
+const use = ref<{ refs: ReferenceTo[]; total: number; hidden: number } | null>(null)
 const refs = computed(() => use.value?.refs ?? null)
 const failure = ref<DisplayText | null>(null)
 const pause = ref<ServerPause | null>(null)
@@ -58,13 +58,20 @@ async function load(id: string, quiet = false, background?: boolean): Promise<vo
   }
 }
 
-usePauseRetry(() => pause.value, (background) => (props.fileId ? load(props.fileId, true, background) : undefined))
+usePauseRetry(
+  () => pause.value,
+  (background) => (props.fileId ? load(props.fileId, true, background) : undefined),
+)
 
-watch(() => [props.open, props.fileId] as const, ([open, id]) => {
-  pause.value = null
-  if (open && id && available.value) void load(id)
-  else request++
-}, { immediate: true })
+watch(
+  () => [props.open, props.fileId] as const,
+  ([open, id]) => {
+    pause.value = null
+    if (open && id && available.value) void load(id)
+    else request++
+  },
+  { immediate: true },
+)
 
 const pages = computed(() => use.value?.total ?? 0)
 function retry(): void {
@@ -77,13 +84,31 @@ const heading = computed(() => {
 </script>
 
 <template>
-  <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failure) || undefined">
+  <section
+    v-if="available"
+    class="media-usage"
+    data-test="media-usage-section"
+    :aria-busy="(!refs && !failure) || undefined"
+  >
     <h3 class="media-usage__title" :data-test="refs && !failure ? 'media-usage-count' : undefined">{{ heading }}</h3>
     <p v-if="saidAbove && pause" class="media-usage__above">{{ pauseShort(t, pause) }}</p>
-    <KestrelPauseAlert v-else files :pause="pause" :text="failure" data-test="media-usage-section-failed" @again="retry">
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></template>
+    <KestrelPauseAlert
+      v-else
+      files
+      :pause="pause"
+      :text="failure"
+      data-test="media-usage-section-failed"
+      @again="retry"
+    >
+      <template #actions
+        ><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{
+          t('media.usage.retry')
+        }}</KestrelUiButton></template
+      >
     </KestrelPauseAlert>
-    <KestrelUiLoadingText v-if="!failure && !refs && !(saidAbove && pause)">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
+    <KestrelUiLoadingText v-if="!failure && !refs && !(saidAbove && pause)">{{
+      t('media.usage.loading')
+    }}</KestrelUiLoadingText>
     <KestrelReferrerList v-else-if="refs?.length && !failure" :refs="refs" variant="rows" />
     <p v-if="use?.hidden && !failure" class="media-usage__above">{{ usesBeside(t, lang, use) }}</p>
   </section>

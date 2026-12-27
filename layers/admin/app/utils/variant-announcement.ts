@@ -10,7 +10,10 @@ const NAMES_SHOWN = 3
 
 function nameList(names: readonly string[], t: Translate): string {
   if (names.length <= NAMES_SHOWN) return names.join(', ')
-  return t('media.upload.namesAndMore', { names: names.slice(0, NAMES_SHOWN).join(', '), n: names.length - NAMES_SHOWN })
+  return t('media.upload.namesAndMore', {
+    names: names.slice(0, NAMES_SHOWN).join(', '),
+    n: names.length - NAMES_SHOWN,
+  })
 }
 
 /** One sentence for the files whose variants are ready and one for those with failed variants, each naming up to three files. */

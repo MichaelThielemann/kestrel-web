@@ -26,7 +26,9 @@ export interface FieldNote extends RowNote {
 }
 
 /** The notes per repeater scope (the field key) and row index, read by the repeater that renders the rows. */
-export const rowNotesKey = Symbol('kestrel.rowNotes') as InjectionKey<Readonly<Ref<Record<string, Record<number, readonly RowNote[]>>>>>
+export const rowNotesKey = Symbol('kestrel.rowNotes') as InjectionKey<
+  Readonly<Ref<Record<string, Record<number, readonly RowNote[]>>>>
+>
 
 /** The notes a field of the current repeater row shows under its input, by field key; the row provides them. */
 export const fieldNoteKey = Symbol('kestrel.fieldNote') as InjectionKey<(fieldKey: string) => FieldNotes>

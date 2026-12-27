@@ -9,11 +9,24 @@ const { t } = useT()
 </script>
 
 <template>
-  <UiFieldset :id="id" class="field-unsupported" :label="name" :hint="hint" :error="error" :warning="gap" :required="!!field.required">
+  <UiFieldset
+    :id="id"
+    class="field-unsupported"
+    :label="name"
+    :hint="hint"
+    :error="error"
+    :warning="gap"
+    :required="!!field.required"
+  >
     <template #default="f">
       <div
-        class="field-unsupported__note" :class="f.class" role="group" tabindex="0" :aria-label="`${name}: ${t('field.unsupported', { type: field.type })}`"
-        :aria-invalid="f['aria-invalid']" :aria-describedby="f['aria-describedby']"
+        class="field-unsupported__note"
+        :class="f.class"
+        role="group"
+        tabindex="0"
+        :aria-label="`${name}: ${t('field.unsupported', { type: field.type })}`"
+        :aria-invalid="f['aria-invalid']"
+        :aria-describedby="f['aria-describedby']"
       >
         {{ t('field.unsupported', { type: field.type }) }}
       </div>

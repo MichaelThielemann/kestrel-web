@@ -65,7 +65,9 @@ export function useTransferExport(areaOf: (area: string) => string) {
     stopPolling()
     if (disposed || job.value === null) return
     const current = job.value.id
-    timer = setTimeout(() => { void tick(current) }, POLL_MS)
+    timer = setTimeout(() => {
+      void tick(current)
+    }, POLL_MS)
   }
 
   async function tick(current: string) {
@@ -73,7 +75,9 @@ export function useTransferExport(areaOf: (area: string) => string) {
     if (asked?.id !== current) return
     let answer: TransferExportJob
     try {
-      answer = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), { background: true })
+      answer = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), {
+        background: true,
+      })
     } catch (e) {
       if (job.value === asked) error.value = apiErrorDisplay(t, e, t('transfer.error.load'))
       return
@@ -97,7 +101,9 @@ export function useTransferExport(areaOf: (area: string) => string) {
     busy.value = true
     error.value = null
     try {
-      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), { body: exportBody(choice) })
+      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), {
+        body: exportBody(choice),
+      })
       poll()
     } catch (e) {
       fail(e, t('transfer.error.exportStart'), outcomeWords(t, 'exportStart'))
@@ -111,7 +117,9 @@ export function useTransferExport(areaOf: (area: string) => string) {
     busy.value = true
     stopPolling()
     try {
-      job.value = await deps.api<TransferExportJob>(deps.capabilities.route('cancelTransferExport', { id: job.value.id }))
+      job.value = await deps.api<TransferExportJob>(
+        deps.capabilities.route('cancelTransferExport', { id: job.value.id }),
+      )
     } catch (e) {
       fail(e, t('transfer.error.cancel'), outcomeWords(t, 'exportCancel'))
     } finally {
@@ -128,10 +136,18 @@ export function useTransferExport(areaOf: (area: string) => string) {
     try {
       const parts: Blob[] = []
       for (let part = 0; part < current.parts; part += 1) {
-        parts.push(await deps.api<Blob>(deps.capabilities.route('downloadTransferExport', { id: current.id }), { query: { part }, responseType: 'blob' }))
+        parts.push(
+          await deps.api<Blob>(deps.capabilities.route('downloadTransferExport', { id: current.id }), {
+            query: { part },
+            responseType: 'blob',
+          }),
+        )
         downloaded.value = part + 1
       }
-      saveBlob(new Blob(parts, { type: 'application/zip' }), `kestrel-export-${new Date().toISOString().slice(0, 10)}.zip`)
+      saveBlob(
+        new Blob(parts, { type: 'application/zip' }),
+        `kestrel-export-${new Date().toISOString().slice(0, 10)}.zip`,
+      )
       saved.value = true
     } catch (e) {
       fail(e, t('transfer.error.download'), null)
@@ -142,7 +158,10 @@ export function useTransferExport(areaOf: (area: string) => string) {
 
   async function askOmittable(choice: ExportChoice, round: number) {
     try {
-      const answer = await deps.api<TransferExportDescription>(deps.capabilities.route('describeTransferExport'), { body: exportBody({ ...choice, omitHiddenBlocks: false }), background: true })
+      const answer = await deps.api<TransferExportDescription>(deps.capabilities.route('describeTransferExport'), {
+        body: exportBody({ ...choice, omitHiddenBlocks: false }),
+        background: true,
+      })
       if (round === described) omittable.value = answer.omittableBlockFields
     } catch {
       if (round === described) omittable.value = {}
@@ -192,5 +211,20 @@ export function useTransferExport(areaOf: (area: string) => string) {
     described += 1
   })
 
-  return { job, busy, downloaded, saved, error, foreign, omittable, start, cancel, download, reset, describe, settled, saveBlob }
+  return {
+    job,
+    busy,
+    downloaded,
+    saved,
+    error,
+    foreign,
+    omittable,
+    start,
+    cancel,
+    download,
+    reset,
+    describe,
+    settled,
+    saveBlob,
+  }
 }

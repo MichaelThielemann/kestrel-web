@@ -4,7 +4,10 @@ import { useBulkJobs } from '#kestrel-admin/composables/useBulkJobs'
 
 const GAP_MS = 5000
 
-interface Seen { settled: number, underWay: boolean }
+interface Seen {
+  settled: number
+  underWay: boolean
+}
 
 const written = shallowRef<{ collections: readonly string[] }>({ collections: [] })
 
@@ -32,14 +35,23 @@ export function useJobReload(opts: {
   let mounted = true
 
   function snapshot(): Map<string, Seen> {
-    return new Map(jobs.value.filter((job) => job.collection === opts.collection()).map((job) => [job.id, { settled: job.done + job.failed, underWay: isUnderWay(job) }]))
+    return new Map(
+      jobs.value
+        .filter((job) => job.collection === opts.collection())
+        .map((job) => [job.id, { settled: job.done + job.failed, underWay: isUnderWay(job) }]),
+    )
   }
 
   function plan(): void {
     if (timer !== null) clearTimeout(timer)
     timer = null
     if (!mounted || due === null || busy || opts.holding()) return
-    timer = setTimeout(() => { void run() }, due === 'end' ? 0 : Math.max(0, last + GAP_MS - Date.now()))
+    timer = setTimeout(
+      () => {
+        void run()
+      },
+      due === 'end' ? 0 : Math.max(0, last + GAP_MS - Date.now()),
+    )
   }
 
   async function run(): Promise<void> {
@@ -54,7 +66,7 @@ export function useJobReload(opts: {
     } finally {
       busy = false
       last = Date.now()
-      if (!used) due = ended ? 'end' : due ?? 'progress'
+      if (!used) due = ended ? 'end' : (due ?? 'progress')
       plan()
     }
   }

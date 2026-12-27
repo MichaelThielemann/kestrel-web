@@ -24,11 +24,21 @@ mockNuxtImport('useSchema', () => () => ({
 let seq = 0
 function item(over: Partial<UploadItem> = {}): UploadItem {
   seq++
-  return { id: `u${seq}`, file: new File(['x'], `file-${seq}.pdf`), filename: `file-${seq}.pdf`, folder: '', status: 'queued', progress: 0, ...over }
+  return {
+    id: `u${seq}`,
+    file: new File(['x'], `file-${seq}.pdf`),
+    filename: `file-${seq}.pdf`,
+    folder: '',
+    status: 'queued',
+    progress: 0,
+    ...over,
+  }
 }
 
 function mount(items: UploadItem[], announcement?: string) {
-  return mountSuspended(MediaUploadPanel, { props: { items, summary: summarizeUploads(items), canRetry: isRetryable, announcement } })
+  return mountSuspended(MediaUploadPanel, {
+    props: { items, summary: summarizeUploads(items), canRetry: isRetryable, announcement },
+  })
 }
 
 function button(wrapper: Awaited<ReturnType<typeof mount>>, label: string) {
@@ -37,7 +47,12 @@ function button(wrapper: Awaited<ReturnType<typeof mount>>, label: string) {
 
 describe('MediaUploadPanel', () => {
   it('is a labelled region with a polite summary of done, total and failed files', async () => {
-    const wrapper = await mount([item({ status: 'done', progress: 100 }), item({ status: 'failed', message: 'boom' }), item({ status: 'uploading', progress: 30, totalKnown: true }), item()])
+    const wrapper = await mount([
+      item({ status: 'done', progress: 100 }),
+      item({ status: 'failed', message: 'boom' }),
+      item({ status: 'uploading', progress: 30, totalKnown: true }),
+      item(),
+    ])
 
     expect(wrapper.get('section').attributes('aria-label')).toBe(en['media.upload.panelLabel'])
     const live = wrapper.get('[aria-live="polite"]')
@@ -46,7 +61,10 @@ describe('MediaUploadPanel', () => {
   })
 
   it('shows the overall progress across the run', async () => {
-    const wrapper = await mount([item({ status: 'done', progress: 100 }), item({ status: 'uploading', progress: 50, totalKnown: true })])
+    const wrapper = await mount([
+      item({ status: 'done', progress: 100 }),
+      item({ status: 'uploading', progress: 50, totalKnown: true }),
+    ])
 
     const overall = wrapper.get(`[role="progressbar"][aria-label="${en['media.upload.overall']}"]`)
     expect(overall.attributes('aria-valuenow')).toBe('75')
@@ -118,12 +136,17 @@ describe('MediaUploadPanel', () => {
   })
 
   it('shows a file skipped for its size as a muted row and calls the run done when every sent file was uploaded', async () => {
-    const wrapper = await mount([item({ status: 'done', progress: 100 }), item({ status: 'skipped', code: 'TOO_LARGE', message: 'Too large (60.0 MB, limit 20.0 MB)' })])
+    const wrapper = await mount([
+      item({ status: 'done', progress: 100 }),
+      item({ status: 'skipped', code: 'TOO_LARGE', message: 'Too large (60.0 MB, limit 20.0 MB)' }),
+    ])
 
     const live = wrapper.get('[aria-live="polite"]')
     expect(live.text()).toContain('1\u00a0uploaded')
     expect(live.text()).toContain('1\u00a0skipped')
-    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual(['1\u00a0uploaded\u00a0· 1\u00a0skipped'])
+    expect(wrapper.findAll('.media-upload-panel__count > span').map((part) => part.text())).toEqual([
+      '1\u00a0uploaded\u00a0· 1\u00a0skipped',
+    ])
     expect(wrapper.get('.media-upload-panel__summary').find('svg[data-icon="circle-check"]').exists()).toBe(true)
     const skipped = wrapper.findAll('.ui-progress-row')[1]
     expect(skipped?.classes()).toContain('ui-progress-row--muted')
@@ -212,7 +235,10 @@ describe('MediaUploadPanel', () => {
 
   it('colours the overall bar by how the finished run went', async () => {
     const clean = await mount([item({ status: 'done', progress: 100 })])
-    const withFailure = await mount([item({ status: 'done', progress: 100 }), item({ status: 'failed', code: 'NETWORK', message: 'No connection' })])
+    const withFailure = await mount([
+      item({ status: 'done', progress: 100 }),
+      item({ status: 'failed', code: 'NETWORK', message: 'No connection' }),
+    ])
     const overall = `[role="progressbar"][aria-label="${en['media.upload.overall']}"]`
 
     expect(clean.get(overall).classes()).toContain('ui-progress--success')
@@ -250,33 +276,80 @@ describe('MediaUploadPanel variant phase', () => {
     schema.features = []
   })
 
-  const counts = (done: number, pending: number, failed = 0): MediaVariantCounts => ({ done, pending, error: 0, failed })
+  const counts = (done: number, pending: number, failed = 0): MediaVariantCounts => ({
+    done,
+    pending,
+    error: 0,
+    failed,
+  })
 
   function media(id: string, variantCounts: MediaVariantCounts, contentType = 'image/jpeg'): MediaItem {
     return {
-      id, filename: `${id}.jpg`, folder: '', contentType, size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id,
+      filename: `${id}.jpg`,
+      folder: '',
+      contentType,
+      size: 1,
+      path: `/media/${id}/${id}.jpg`,
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts,
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
   }
 
   function upload(result: MediaItem): UploadItem {
     seq++
-    return { id: `u${seq}`, file: new File(['x'], result.filename, { type: result.contentType }), filename: result.filename, folder: '', status: 'done', progress: 100, result }
+    return {
+      id: `u${seq}`,
+      file: new File(['x'], result.filename, { type: result.contentType }),
+      filename: result.filename,
+      folder: '',
+      status: 'done',
+      progress: 100,
+      result,
+    }
   }
 
-  function mountRun(items: UploadItem[], variantResults: Map<string, VariantWatchEntry> = new Map(), stalledIds: Set<string> = new Set()) {
-    return mountSuspended(MediaUploadPanel, { props: { items, summary: summarizeUploads(items), canRetry: isRetryable, variantResults, stalledIds } })
+  function mountRun(
+    items: UploadItem[],
+    variantResults: Map<string, VariantWatchEntry> = new Map(),
+    stalledIds: Set<string> = new Set(),
+  ) {
+    return mountSuspended(MediaUploadPanel, {
+      props: { items, summary: summarizeUploads(items), canRetry: isRetryable, variantResults, stalledIds },
+    })
   }
 
-  const entry = (variantCounts: MediaVariantCounts): VariantWatchEntry => ({ variants: [], variantCounts, available: true })
-  const rowStatus = (wrapper: Awaited<ReturnType<typeof mountRun>>, index: number) => wrapper.findAll('.ui-progress-row__status')[index]
+  const entry = (variantCounts: MediaVariantCounts): VariantWatchEntry => ({
+    variants: [],
+    variantCounts,
+    available: true,
+  })
+  const rowStatus = (wrapper: Awaited<ReturnType<typeof mountRun>>, index: number) =>
+    wrapper.findAll('.ui-progress-row__status')[index]
 
   it('shows each image row generating its variants with the beating bird mark, the count and a labelled bar, and the header counting files', async () => {
     schema.features = ['images']
     const first = upload(media('a', counts(0, 8)))
     const second = upload(media('b', counts(0, 8)))
-    const wrapper = await mountRun([first, second], new Map([['a', entry(counts(8, 0))], ['b', entry(counts(3, 5))]]))
+    const wrapper = await mountRun(
+      [first, second],
+      new Map([
+        ['a', entry(counts(8, 0))],
+        ['b', entry(counts(3, 5))],
+      ]),
+    )
 
     const pending = rowStatus(wrapper, 1)
     expect(pending?.text()).toBe('Generating variants (3 of 8)')
@@ -331,7 +404,9 @@ describe('MediaUploadPanel variant phase', () => {
 
     await wrapper.setProps({ variantResults: new Map([['a', entry(counts(1, 3))]]) })
     expect(rowStatus(wrapper, 0)?.text()).toBe('Generating variants (1 of 4)')
-    expect(wrapper.findAll('.ui-progress-row')[0]?.get('[role="progressbar"]').classes()).toContain('ui-progress--indeterminate')
+    expect(wrapper.findAll('.ui-progress-row')[0]?.get('[role="progressbar"]').classes()).toContain(
+      'ui-progress--indeterminate',
+    )
 
     await wrapper.setProps({ variantResults: new Map([['a', entry(counts(4, 0))]]) })
 
@@ -340,7 +415,9 @@ describe('MediaUploadPanel variant phase', () => {
     const rowBar = wrapper.findAll('.ui-progress-row')[0]?.get('[role="progressbar"]')
     expect(rowBar?.attributes('aria-valuenow')).toBe('100')
     expect(rowBar?.classes()).toContain('ui-progress--success')
-    expect(wrapper.get(`[role="progressbar"][aria-label="${en['media.upload.overall']}"]`).classes()).toContain('ui-progress--success')
+    expect(wrapper.get(`[role="progressbar"][aria-label="${en['media.upload.overall']}"]`).classes()).toContain(
+      'ui-progress--success',
+    )
     const head = wrapper.get('.media-upload-panel__summary')
     expect(head.find('svg[data-icon="circle-check"]').exists()).toBe(true)
     expect(head.text()).toBe('Done: 1 of 1')
@@ -353,13 +430,19 @@ describe('MediaUploadPanel variant phase', () => {
 
     expect(rowStatus(wrapper, 1)?.text()).toBe('2 of 8 variants failed')
     expect(rowStatus(wrapper, 1)?.find('svg[data-icon="triangle-alert"]').exists()).toBe(true)
-    expect(wrapper.findAll('.ui-progress-row')[1]?.get('.ui-progress-row__message').text()).toBe(en['media.tile.variantsFailedAsk'])
+    expect(wrapper.findAll('.ui-progress-row')[1]?.get('.ui-progress-row__message').text()).toBe(
+      en['media.tile.variantsFailedAsk'],
+    )
     const head = wrapper.get('.media-upload-panel__summary')
     expect(head.find('.media-upload-panel__status--warning svg[data-icon="triangle-alert"]').exists()).toBe(true)
     expect(head.get('.media-upload-panel__detail').text()).toBe('Variants failed for 1 of 2 files')
     expect(wrapper.get('[aria-live="polite"]').text()).toContain('Variants failed for 1 of 2 files')
-    expect(wrapper.findAll('.ui-progress-row')[1]?.get('[role="progressbar"]').classes()).toContain('ui-progress--warning')
-    expect(wrapper.get(`[role="progressbar"][aria-label="${en['media.upload.overall']}"]`).classes()).toContain('ui-progress--warning')
+    expect(wrapper.findAll('.ui-progress-row')[1]?.get('[role="progressbar"]').classes()).toContain(
+      'ui-progress--warning',
+    )
+    expect(wrapper.get(`[role="progressbar"][aria-label="${en['media.upload.overall']}"]`).classes()).toContain(
+      'ui-progress--warning',
+    )
   })
 
   it('shows delayed variants with the stall text', async () => {
@@ -383,12 +466,21 @@ describe('MediaUploadPanel variant phase', () => {
 
   it('shows "Generating variants…" without counts while the server answers an image upload', async () => {
     schema.features = ['images']
-    const sending: UploadItem = { id: 'p1', file: new File(['x'], 'p.jpg', { type: 'image/jpeg' }), filename: 'p.jpg', folder: '', status: 'processing', progress: 100 }
+    const sending: UploadItem = {
+      id: 'p1',
+      file: new File(['x'], 'p.jpg', { type: 'image/jpeg' }),
+      filename: 'p.jpg',
+      folder: '',
+      status: 'processing',
+      progress: 100,
+    }
     const wrapper = await mountRun([sending])
 
     expect(rowStatus(wrapper, 0)?.text()).toBe(en['media.upload.processing'])
     expect(rowStatus(wrapper, 0)?.find('.ui-mark--busy').exists()).toBe(true)
-    expect(wrapper.findAll('.ui-progress-row')[0]?.get('[role="progressbar"]').classes()).toContain('ui-progress--indeterminate')
+    expect(wrapper.findAll('.ui-progress-row')[0]?.get('[role="progressbar"]').classes()).toContain(
+      'ui-progress--indeterminate',
+    )
     expect(wrapper.get('.media-upload-panel__summary').text()).toContain('0 of 1 uploaded')
   })
 })

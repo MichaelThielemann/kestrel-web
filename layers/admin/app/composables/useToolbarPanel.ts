@@ -1,5 +1,3 @@
-
-
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 /** @deprecated Nothing in the admin calls it. The function is deleted in the next major release. */
@@ -10,7 +8,10 @@ export function useToolbarPanel<T extends string>() {
   let trigger: HTMLElement | null = null
 
   function toggle(which: T, e: MouseEvent) {
-    if (open.value === which) { open.value = null; return }
+    if (open.value === which) {
+      open.value = null
+      return
+    }
     trigger = e.currentTarget instanceof HTMLElement ? e.currentTarget : null
     open.value = which
   }

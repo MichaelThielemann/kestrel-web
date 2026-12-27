@@ -2,7 +2,8 @@ import type { BusyRetry } from './busy-retry'
 import type { DisplayText } from './display-text'
 
 /** `skipped` marks a file the client refused before sending it, such as one over the upload limit; `postponed` one the server had no room for, which is sent again by itself. */
-export type QueueStatus = 'queued' | 'uploading' | 'processing' | 'postponed' | 'done' | 'failed' | 'cancelled' | 'skipped'
+export type QueueStatus =
+  'queued' | 'uploading' | 'processing' | 'postponed' | 'done' | 'failed' | 'cancelled' | 'skipped'
 
 /** The fields of an upload the queue reads and writes. */
 export interface QueueEntry {
@@ -223,7 +224,19 @@ export interface UploadSummary {
 }
 
 export function summarizeUploads(items: readonly QueueEntry[]): UploadSummary {
-  const summary: UploadSummary = { total: 0, queued: 0, active: 0, done: 0, failed: 0, cancelled: 0, skipped: 0, settled: 0, bytesTotal: 0, bytesSent: 0, finished: false }
+  const summary: UploadSummary = {
+    total: 0,
+    queued: 0,
+    active: 0,
+    done: 0,
+    failed: 0,
+    cancelled: 0,
+    skipped: 0,
+    settled: 0,
+    bytesTotal: 0,
+    bytesSent: 0,
+    finished: false,
+  }
   for (const item of items) {
     if (item.status === 'skipped') {
       summary.skipped++

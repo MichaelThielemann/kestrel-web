@@ -32,7 +32,12 @@ export interface LoadCurve {
 }
 
 /** The curves of a range and the stretches without a measurement they share; `series` is null before the first sample. */
-export function useLoadCurves(load: () => InsightsLoad | null, range: () => LoadRange, now: () => number | null, startedAt: () => number | null) {
+export function useLoadCurves(
+  load: () => InsightsLoad | null,
+  range: () => LoadRange,
+  now: () => number | null,
+  startedAt: () => number | null,
+) {
   const { t } = useT()
   const { lang, formatDate, formatDateMinute, formatTime } = useAdminFormat()
 
@@ -51,11 +56,39 @@ export function useLoadCurves(load: () => InsightsLoad | null, range: () => Load
     const memory = (value: number) => formatMemory(value, lang.value)
     return [
       limitBytes === null
-        ? { key: 'memory', value: (sample) => sample.rssBytes, format: memory, least: peakRssBytes * 1.25, share: false }
-        : { key: 'memory', value: (sample) => sample.rssBytes, format: memory, least: limitBytes, bound: limitBytes * LOAD_BOUNDS.memoryShare, limit: limitBytes, share: false },
+        ? {
+            key: 'memory',
+            value: (sample) => sample.rssBytes,
+            format: memory,
+            least: peakRssBytes * 1.25,
+            share: false,
+          }
+        : {
+            key: 'memory',
+            value: (sample) => sample.rssBytes,
+            format: memory,
+            least: limitBytes,
+            bound: limitBytes * LOAD_BOUNDS.memoryShare,
+            limit: limitBytes,
+            share: false,
+          },
       { key: 'cpu', value: (sample) => sample.cpuShare, format: share, least: 1, share: true },
-      { key: 'loop', value: (sample) => sample.loopShare, format: share, least: 1, bound: LOAD_BOUNDS.loopShare, share: true },
-      { key: 'held', value: (sample) => sample.groupShare, format: share, least: 1, bound: LOAD_BOUNDS.groupShare, share: true },
+      {
+        key: 'loop',
+        value: (sample) => sample.loopShare,
+        format: share,
+        least: 1,
+        bound: LOAD_BOUNDS.loopShare,
+        share: true,
+      },
+      {
+        key: 'held',
+        value: (sample) => sample.groupShare,
+        format: share,
+        least: 1,
+        bound: LOAD_BOUNDS.groupShare,
+        share: true,
+      },
     ]
   }
 
@@ -69,9 +102,18 @@ export function useLoadCurves(load: () => InsightsLoad | null, range: () => Load
       const averaged = share && mergedMs !== null
       const highest = Math.max(...points.map(({ sample }) => value(sample)))
       const top = Math.max(least, highest)
-      const highestText = t(averaged ? 'insights.load.highestAverage' : 'insights.load.highest', { value: format(highest) })
+      const highestText = t(averaged ? 'insights.load.highestAverage' : 'insights.load.highest', {
+        value: format(highest),
+      })
       const over = key === 'cpu' ? null : minutesOver(read, range(), key)
-      const summary = [t(averaged ? 'insights.load.summaryAverage' : 'insights.load.summary', { from: formatAt(from), to: formatAt(to), last: format(value(last.sample)), highest: format(highest) })]
+      const summary = [
+        t(averaged ? 'insights.load.summaryAverage' : 'insights.load.summary', {
+          from: formatAt(from),
+          to: formatAt(to),
+          last: format(value(last.sample)),
+          highest: format(highest),
+        }),
+      ]
       if (bound !== undefined) summary.push(t('insights.load.summaryBound', { bound: format(bound) }))
       if (limit !== undefined) summary.push(t('insights.load.summaryLimit', { limit: format(limit) }))
       if (gaps.length > 0) summary.push(t('insights.load.summaryGaps', { time: missingText.value }))

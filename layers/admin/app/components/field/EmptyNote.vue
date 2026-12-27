@@ -15,7 +15,11 @@ const props = defineProps<{
 const emit = defineEmits<{ unset: [] }>()
 const { t } = useT()
 const root = useTemplateRef<HTMLElement>('root')
-const LINES = { source: 'translationSource.websiteSource', unpublished: 'translationSource.websiteUnpublished', nothing: 'translationSource.websiteNothing' } as const
+const LINES = {
+  source: 'translationSource.websiteSource',
+  unpublished: 'translationSource.websiteUnpublished',
+  nothing: 'translationSource.websiteNothing',
+} as const
 
 async function unset() {
   const cell = root.value?.closest('[data-field-key]')
@@ -29,7 +33,9 @@ async function unset() {
 
 <template>
   <div ref="root" class="field-empty-note">
-    <KestrelUiNoteLine :id="id" tone="info" size="sm" toned>{{ t(LINES[shows], { locale: locale.toUpperCase() }) }}</KestrelUiNoteLine>
+    <KestrelUiNoteLine :id="id" tone="info" size="sm" toned>{{
+      t(LINES[shows], { locale: locale.toUpperCase() })
+    }}</KestrelUiNoteLine>
     <KestrelUiButton
       v-if="shows === 'nothing' && canUnset"
       size="sm"
@@ -38,7 +44,8 @@ async function unset() {
       :disabled="locked"
       :aria-label="t('translationSource.showSourceNamed', { locale: locale.toUpperCase(), field: name })"
       @click="unset"
-    >{{ t('translationSource.showSource', { locale: locale.toUpperCase() }) }}</KestrelUiButton>
+      >{{ t('translationSource.showSource', { locale: locale.toUpperCase() }) }}</KestrelUiButton
+    >
   </div>
 </template>
 

@@ -7,7 +7,9 @@ const props = withDefaults(
   { size: 'md', tone: 'default' },
 )
 
-const clamped = computed(() => (props.value === undefined ? undefined : Math.min(100, Math.max(0, Math.round(props.value)))))
+const clamped = computed(() =>
+  props.value === undefined ? undefined : Math.min(100, Math.max(0, Math.round(props.value))),
+)
 </script>
 
 <template>

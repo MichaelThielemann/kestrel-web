@@ -67,18 +67,33 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     const open = [...unfinished.value.filter((run) => run.drop !== drop), ...(after === undefined ? [] : [after])]
     const stays = (run: Run, key: string): boolean => (movedBy.get(key) ?? 0) <= run.drop
     unfinished.value = open
-      .map((run) => ({ ...run, failed: run.failed.filter((item) => stays(run, item.id)), left: run.left.filter((key) => stays(run, key)) }))
+      .map((run) => ({
+        ...run,
+        failed: run.failed.filter((item) => stays(run, item.id)),
+        left: run.left.filter((key) => stays(run, key)),
+      }))
       .filter((run) => run.failed.length + run.left.length > 0)
       .sort((a, b) => a.drop - b.drop)
   }
 
   const verbOf = ({ moved, dest }: Run): BulkVerb =>
-    moved.every(({ item }) => item.type === 'file') ? { kind: 'move', folder: dest } : { kind: 'step', label: t('media.move.into', { folder: dest === '' ? t('media.topLevel') : dest }) }
+    moved.every(({ item }) => item.type === 'file')
+      ? { kind: 'move', folder: dest }
+      : { kind: 'step', label: t('media.move.into', { folder: dest === '' ? t('media.topLevel') : dest }) }
 
   function jobOf({ dest, done, failed, left }: Run): BulkJob {
     return {
-      id: '', action: 'move', collection: 'media', body: { folder: dest }, query: {},
-      total: done + failed.length + left.length, done, failed: failed.length, open: left.length, retryable: failed.filter(goesAgain).length, state: left.length > 0 ? 'stopped' : 'finished',
+      id: '',
+      action: 'move',
+      collection: 'media',
+      body: { folder: dest },
+      query: {},
+      total: done + failed.length + left.length,
+      done,
+      failed: failed.length,
+      open: left.length,
+      retryable: failed.filter(goesAgain).length,
+      state: left.length > 0 ? 'stopped' : 'finished',
     }
   }
 
@@ -88,11 +103,19 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     toastUnexpected(deps, result)
     const report = result.ok ? result.result : undefined
     if (report === undefined) return []
-    const failed = [...before.failed.filter((item) => !keys.includes(item.id)), ...report.results.filter((item) => !item.ok)]
+    const failed = [
+      ...before.failed.filter((item) => !keys.includes(item.id)),
+      ...report.results.filter((item) => !item.ok),
+    ]
     const after = { ...before, done: before.done + report.succeeded, failed, left: report.left ?? [] }
-    if (failed.length === 0 && unfinished.value.some(({ drop }) => drop === before.drop)) deps.toast.success(doneText(t, verbOf(after), after.done))
+    if (failed.length === 0 && unfinished.value.some(({ drop }) => drop === before.drop))
+      deps.toast.success(doneText(t, verbOf(after), after.done))
     const moved = report.results.filter((item) => item.ok).map((item) => item.id)
-    settle(before, failed.length === 0 || (after.done === 0 && failed.every(isAccountRefusal)) ? undefined : after, moved)
+    settle(
+      before,
+      failed.length === 0 || (after.done === 0 && failed.every(isAccountRefusal)) ? undefined : after,
+      moved,
+    )
     return moved
   }
 
@@ -101,7 +124,11 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     if (now === undefined) return null
     const job = jobOf(now)
     const verb = verbOf(now)
-    const named = ({ item, name }: MovedItem, gone = false): WaitingRow => ({ id: opItemKey(item), name, ...(item.type === 'folder' ? { icon: 'folder' } : links && !gone ? { to: fileInLibrary(item.id) } : {}) })
+    const named = ({ item, name }: MovedItem, gone = false): WaitingRow => ({
+      id: opItemKey(item),
+      name,
+      ...(item.type === 'folder' ? { icon: 'folder' } : links && !gone ? { to: fileInLibrary(item.id) } : {}),
+    })
     const retry = retryLabel(t, job)
     return {
       title: jobTitle(t, job, verb),
@@ -109,7 +136,10 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
       rows: now.moved.flatMap((moved) => {
         const item = now.failed.find((entry) => entry.id === opItemKey(moved.item))
         if (item === undefined) return []
-        const failure = entryFailure(item, moved.item.type === 'file' ? fileReason(t, item, verb) : folderReason(t, item))
+        const failure = entryFailure(
+          item,
+          moved.item.type === 'file' ? fileReason(t, item, verb) : folderReason(t, item),
+        )
         return [{ ...failure, ...(stopsRun(item) ? { again: true } : {}), ...named(moved, failure.gone) }]
       }),
       left: now.moved.filter(({ item }) => now.left.includes(opItemKey(item))).map((moved) => named(moved)),
@@ -119,7 +149,11 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
   })
 
   return {
-    move: (moved, dest) => send({ drop: ++drops, moved, dest, done: 0, failed: [], left: [] }, moved.map(({ item }) => opItemKey(item))),
+    move: (moved, dest) =>
+      send(
+        { drop: ++drops, moved, dest, done: 0, failed: [], left: [] },
+        moved.map(({ item }) => opItemKey(item)),
+      ),
     async retry() {
       const run = unfinished.value[0]
       return run === undefined ? [] : send(run, [...run.failed.filter(goesAgain).map((item) => item.id), ...run.left])

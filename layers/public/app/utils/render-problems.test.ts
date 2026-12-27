@@ -1,6 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportHeadError, reportLargeList, reportRequestProblem, reportTextProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader, watchHeadHooks } from './render-problems'
+import {
+  blockPosition,
+  forwardRenderProblems,
+  renderProblems,
+  renderProblemsHeaderValue,
+  reportBlockError,
+  reportHeadError,
+  reportLargeList,
+  reportRequestProblem,
+  reportTextProblem,
+  reportUnknownBlocks,
+  requestFailure,
+  setRenderProblemsHeader,
+  watchHeadHooks,
+} from './render-problems'
 
 describe('render problems of a server render', () => {
   it('logs one line with the type, the place and the page path for a block that threw, with the error itself', () => {
@@ -10,21 +24,46 @@ describe('render problems of a server render', () => {
     reportBlockError(app, { type: 'hero', id: 'b1', position: '2.left.1' }, '/kontakt', error, log)
 
     expect(log).toHaveBeenCalledTimes(1)
-    expect(log.mock.calls[0]?.[0]).toBe('kestrel: block "hero" (position 2.left.1, id b1) on /kontakt failed to render, the page leaves the block out: props.items is undefined')
+    expect(log.mock.calls[0]?.[0]).toBe(
+      'kestrel: block "hero" (position 2.left.1, id b1) on /kontakt failed to render, the page leaves the block out: props.items is undefined',
+    )
     expect(log.mock.calls[0]?.[1]).toBe(error)
-    expect(renderProblems(app)).toEqual([{ kind: 'error', type: 'hero', id: 'b1', position: '2.left.1', path: '/kontakt', message: 'props.items is undefined', code: 'Error' }])
+    expect(renderProblems(app)).toEqual([
+      {
+        kind: 'error',
+        type: 'hero',
+        id: 'b1',
+        position: '2.left.1',
+        path: '/kontakt',
+        message: 'props.items is undefined',
+        code: 'Error',
+      },
+    ])
   })
 
   it('says that a data source did not answer, for a block that failed on one', () => {
     const app = {}
-    reportBlockError(app, { type: 'news', position: '1' }, '/', Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }), vi.fn())
+    reportBlockError(
+      app,
+      { type: 'news', position: '1' },
+      '/',
+      Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+      vi.fn(),
+    )
     expect(renderProblems(app)).toMatchObject([{ kind: 'error', type: 'news', cause: 'source' }])
   })
 
   it('logs one line with the type, the place and the page path for every node whose type has no component', () => {
     const app = {}
     const log = vi.fn()
-    reportUnknownBlocks(app, [{ type: 'hero' }, { type: 'banner' }, { type: 'toString' }], { hero: {} }, '/en/about', '3.right', log)
+    reportUnknownBlocks(
+      app,
+      [{ type: 'hero' }, { type: 'banner' }, { type: 'toString' }],
+      { hero: {} },
+      '/en/about',
+      '3.right',
+      log,
+    )
 
     expect(log.mock.calls.map((call) => String(call[0]))).toEqual([
       'kestrel: block type "banner" (position 3.right.2) on /en/about has no component in app/blocks/, the page leaves the block out',
@@ -65,15 +104,40 @@ describe('the problems of a render that somebody asked for', () => {
 })
 
 describe('a text in HTML that the server does not read to its end', () => {
-  const REFUSAL = { reason: 'markup-too-deep', message: 'has more than 512 elements inside each other', fix: 'paste the text without its formatting' }
+  const REFUSAL = {
+    reason: 'markup-too-deep',
+    message: 'has more than 512 elements inside each other',
+    fix: 'paste the text without its formatting',
+  }
 
   it('is logged with the page, the block, the field, the cause and the fix, and counts toward the header', () => {
     const app = {}
     const log = vi.fn()
-    reportTextProblem(app, { block: { type: 'prose', id: 'b1', position: '2' }, field: '/body' }, '/about', REFUSAL, log)
+    reportTextProblem(
+      app,
+      { block: { type: 'prose', id: 'b1', position: '2' }, field: '/body' },
+      '/about',
+      REFUSAL,
+      log,
+    )
 
-    expect(log.mock.calls).toEqual([['kestrel: the text at "/body" of block "prose" (position 2, id b1) on /about has more than 512 elements inside each other, so the page leaves it out (markup-too-deep; fix: paste the text without its formatting; `kestrel upgrade data` lists every stored text like it as data/deep-html)']])
-    expect(renderProblems(app)).toEqual([{ kind: 'text', type: 'prose', id: 'b1', position: '2', field: '/body', code: 'markup-too-deep', path: '/about', message: String(log.mock.calls[0]?.[0]).split(' on /about ')[1] }])
+    expect(log.mock.calls).toEqual([
+      [
+        'kestrel: the text at "/body" of block "prose" (position 2, id b1) on /about has more than 512 elements inside each other, so the page leaves it out (markup-too-deep; fix: paste the text without its formatting; `kestrel upgrade data` lists every stored text like it as data/deep-html)',
+      ],
+    ])
+    expect(renderProblems(app)).toEqual([
+      {
+        kind: 'text',
+        type: 'prose',
+        id: 'b1',
+        position: '2',
+        field: '/body',
+        code: 'markup-too-deep',
+        path: '/about',
+        message: String(log.mock.calls[0]?.[0]).split(' on /about ')[1],
+      },
+    ])
     expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
   })
 
@@ -85,7 +149,10 @@ describe('a text in HTML that the server does not read to its end', () => {
 
     expect(log.mock.calls[0]?.[0]).toContain('kestrel: the text at "/intro" outside the blocks on /about has more than')
     expect(log.mock.calls[1]?.[0]).toContain('kestrel: a text of block "team" (position 1) on /about has more than')
-    expect(renderProblems(app)).toMatchObject([{ kind: 'text', type: '', field: '/intro' }, { kind: 'text', type: 'team' }])
+    expect(renderProblems(app)).toMatchObject([
+      { kind: 'text', type: '', field: '/intro' },
+      { kind: 'text', type: 'team' },
+    ])
   })
 })
 
@@ -104,17 +171,29 @@ describe('a request that failed during a server render', () => {
     reportRequestProblem(app, 'media "m1"', '/kontakt', 'fetch failed', error, log)
 
     expect(log).toHaveBeenCalledTimes(1)
-    expect(log.mock.calls[0]?.[0]).toBe('kestrel: media "m1" on /kontakt could not be loaded, the page renders without it: fetch failed')
+    expect(log.mock.calls[0]?.[0]).toBe(
+      'kestrel: media "m1" on /kontakt could not be loaded, the page renders without it: fetch failed',
+    )
     expect(log.mock.calls[0]?.[1]).toBe(error)
-    expect(renderProblems(app)).toEqual([{ kind: 'request', type: 'media "m1"', path: '/kontakt', message: 'fetch failed', code: 'Error' }])
+    expect(renderProblems(app)).toEqual([
+      { kind: 'request', type: 'media "m1"', path: '/kontakt', message: 'fetch failed', code: 'Error' },
+    ])
     expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
   })
 })
 
 describe('what a failed read says about itself', () => {
   it('is the message of the answer, or its status when it has none', () => {
-    expect(requestFailure({ status: 500, data: { error: 'storage is full', code: 'INTERNAL' } })).toBe('storage is full')
-    expect(requestFailure({ status: 500, response: { status: 500, headers: new Headers() }, data: { statusCode: 500, statusMessage: 'Server Error', error: true } })).toBe('answered 500')
+    expect(requestFailure({ status: 500, data: { error: 'storage is full', code: 'INTERNAL' } })).toBe(
+      'storage is full',
+    )
+    expect(
+      requestFailure({
+        status: 500,
+        response: { status: 500, headers: new Headers() },
+        data: { statusCode: 500, statusMessage: 'Server Error', error: true },
+      }),
+    ).toBe('answered 500')
     expect(requestFailure(new Error('fetch failed'))).toBe('fetch failed')
   })
 })
@@ -138,14 +217,19 @@ describe('a hook of the head that fails', () => {
     const report = vi.fn()
     const log = vi.fn()
     const error = new TypeError('feed is undefined')
-    const hooks = { callHook: vi.fn((_name: string, _context: unknown): Promise<void> | undefined => Promise.reject(error)) }
+    const hooks = {
+      callHook: vi.fn((_name: string, _context: unknown): Promise<void> | undefined => Promise.reject(error)),
+    }
     const { callHook } = hooks
     forwardRenderProblems(app, report)
     watchHeadHooks(hooks, (name, thrown) => reportHeadError(app, name, '/kontakt', thrown, log))
     await expect(hooks.callHook('tags:resolve', { tags: [] })).rejects.toBe(error)
 
     expect(callHook).toHaveBeenCalledExactlyOnceWith('tags:resolve', { tags: [] })
-    expect(log).toHaveBeenCalledExactlyOnceWith('kestrel: the hook "tags:resolve" of the head on /kontakt failed: feed is undefined', error)
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      'kestrel: the hook "tags:resolve" of the head on /kontakt failed: feed is undefined',
+      error,
+    )
     expect(report).toHaveBeenCalledExactlyOnceWith({ kind: 'page', part: 'head', type: '', code: 'TypeError' })
     expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
   })
@@ -167,7 +251,11 @@ describe('a list that puts many entries into the page', () => {
     expect(log).not.toHaveBeenCalled()
     reportLargeList(app, 'team', 240, '/team', log)
     reportLargeList(app, 'team', 240, '/team', log)
-    expect(log.mock.calls).toEqual([['kestrel: the HTML of /team carries all 240 entries of "team", which makes the page slow to load, because useCollectionData("team") has no limit there (fix: set a limit, such as limit: 20, and offer the rest with showMore())']])
+    expect(log.mock.calls).toEqual([
+      [
+        'kestrel: the HTML of /team carries all 240 entries of "team", which makes the page slow to load, because useCollectionData("team") has no limit there (fix: set a limit, such as limit: 20, and offer the rest with showMore())',
+      ],
+    ])
     reportLargeList({}, 'team', 240, '/team', log)
     expect(log).toHaveBeenCalledTimes(2)
     expect(renderProblems(app)).toEqual([])

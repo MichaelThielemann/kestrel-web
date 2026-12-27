@@ -13,6 +13,8 @@ function compiled(): string {
 
 describe('KestrelUiSwitch styles', () => {
   it('stays as wide as its text and its track, also in a column that stretches its children', () => {
-    expect(/\.ui-switch \{([^}]*)\}/.exec(compiled())?.[1]).toMatch(/inline-size: fit-content;\s+max-inline-size: 100%;/)
+    expect(/\.ui-switch \{([^}]*)\}/.exec(compiled())?.[1]).toMatch(
+      /inline-size: fit-content;\s+max-inline-size: 100%;/,
+    )
   })
 })

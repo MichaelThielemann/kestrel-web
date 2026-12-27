@@ -23,6 +23,7 @@ function ownBlockText(blocks: unknown, id: string): string {
  */
 export function panelChanged(before: Values, after: Values, blocksField: string, panel: string): boolean {
   if (panel) return ownBlockText(before[blocksField], panel) !== ownBlockText(after[blocksField], panel)
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .some((key) => key !== blocksField && text(before[key]) !== text(after[key]))
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].some(
+    (key) => key !== blocksField && text(before[key]) !== text(after[key]),
+  )
 }

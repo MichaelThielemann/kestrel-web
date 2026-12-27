@@ -4,13 +4,22 @@ import { useEditFormHistory } from './useEditFormHistory'
 import { useValueVersions } from './useValueVersions'
 import { boundaryCast } from '#kestrel/cast'
 
-interface Row { id: string; props: { text: string } }
+interface Row {
+  id: string
+  props: { text: string }
+}
 const rows = (values: Record<string, unknown>): Row[] => boundaryCast<Row[]>(values.body, 'json')
 
 function setup() {
   const values = reactive<Record<string, unknown>>({ title: 'a' })
   let restored = 0
-  const history = useEditFormHistory({ values, versions: useValueVersions(), onRestore: () => { restored++ } })
+  const history = useEditFormHistory({
+    values,
+    versions: useValueVersions(),
+    onRestore: () => {
+      restored++
+    },
+  })
   return { values, history, restoredCount: () => restored }
 }
 
@@ -75,7 +84,9 @@ describe('useEditFormHistory', () => {
 
   it('starts a new history entry once 600 ms have passed since the last change to the field', () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const { values, history } = setup()
     history.recordHistory('title')
     values.title = 'b'
@@ -115,7 +126,9 @@ describe('useEditFormHistory', () => {
 
   it('keeps the full undo depth for small edits of a large page', () => {
     const rich = '<p>Lorem ipsum dolor sit amet.</p>'.repeat(60)
-    const values = reactive<Record<string, unknown>>({ body: Array.from({ length: 200 }, (_, i) => ({ id: `b${i}`, props: { text: rich } })) })
+    const values = reactive<Record<string, unknown>>({
+      body: Array.from({ length: 200 }, (_, i) => ({ id: `b${i}`, props: { text: rich } })),
+    })
     const versions = useValueVersions()
     const history = useEditFormHistory({ values, versions, onRestore: () => {} })
 
@@ -126,7 +139,10 @@ describe('useEditFormHistory', () => {
     }
 
     let undos = 0
-    while (history.canUndo.value) { history.undo(); undos++ }
+    while (history.canUndo.value) {
+      history.undo()
+      undos++
+    }
     expect(undos).toBe(100)
     expect(rows(values)[49]?.props.text).toBe(`${rich}49`)
     expect(rows(values)[50]?.props.text).toBe(rich)
@@ -144,7 +160,10 @@ describe('useEditFormHistory', () => {
     }
 
     let undos = 0
-    while (history.canUndo.value) { history.undo(); undos++ }
+    while (history.canUndo.value) {
+      history.undo()
+      undos++
+    }
     expect(undos).toBeGreaterThan(0)
     expect(undos).toBeLessThan(10)
     expect(values.text).toBe(String((19 - undos) % 10).repeat(1_500_000))

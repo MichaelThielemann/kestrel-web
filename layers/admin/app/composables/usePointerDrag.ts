@@ -51,7 +51,10 @@ export function usePointerDrag(target: Ref<HTMLElement | null>, handlers: Pointe
     if (handlers.disabled?.() || event.button > 0) return
     if (pointers.size === 0) {
       const rect = (handlers.measure?.() ?? target.value)?.getBoundingClientRect()
-      box = rect && rect.width > 0 && rect.height > 0 ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : { left: 0, top: 0, width: 1, height: 1 }
+      box =
+        rect && rect.width > 0 && rect.height > 0
+          ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+          : { left: 0, top: 0, width: 1, height: 1 }
       const point = relative(event)
       handlers.start?.(point, event)
       origin = point
@@ -72,11 +75,20 @@ export function usePointerDrag(target: Ref<HTMLElement | null>, handlers: Pointe
     const points = pair()
     if (points) {
       const next = distance(points)
-      if (spread > 0 && next > 0) handlers.pinch?.(next / spread, { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }, event)
+      if (spread > 0 && next > 0)
+        handlers.pinch?.(
+          next / spread,
+          { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
+          event,
+        )
       spread = next
       return
     }
-    if (!moved && Math.hypot((point.x - origin.x) * box.width, (point.y - origin.y) * box.height) < (handlers.threshold ?? 0)) return
+    if (
+      !moved &&
+      Math.hypot((point.x - origin.x) * box.width, (point.y - origin.y) * box.height) < (handlers.threshold ?? 0)
+    )
+      return
     moved = true
     const delta = { x: point.x - last.x, y: point.y - last.y }
     last = point

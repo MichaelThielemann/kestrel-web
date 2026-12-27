@@ -7,8 +7,27 @@ import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
-import { isAccountRefusal, itemReason, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
-import { compactText, fixOf, joinTexts, messageOf, partsOf, stackTexts, technicalOf, type DisplayText, type TechnicalPart } from '../utils/display-text'
+import {
+  isAccountRefusal,
+  itemReason,
+  opsBusy,
+  toastFailure,
+  toastFailureText,
+  toastPartialFailure,
+  toastSuccess,
+  type ItemNames,
+} from './steps/notify'
+import {
+  compactText,
+  fixOf,
+  joinTexts,
+  messageOf,
+  partsOf,
+  stackTexts,
+  technicalOf,
+  type DisplayText,
+  type TechnicalPart,
+} from '../utils/display-text'
 import { listRefresh } from './steps/route'
 import { errorIdPart, isAnsweredRefusal, type FailureTrace, outcomeWords } from '../utils/api-failure'
 import { isStaleConflict, isVersionUnknown, versionUnknown, withExpectedUpdatedAt } from '../utils/save-conflict'
@@ -78,7 +97,10 @@ export interface BulkDeleteInput extends WithDeps {
 const NAMES_SHOWN = 3
 
 function namesOf(t: Translate, items: readonly EachItemResult<unknown>[], names: ItemNames | undefined): string {
-  const quoted = items.slice(0, NAMES_SHOWN).map((item) => t('list.outcomeName', { name: names?.(item.id) ?? t('common.untitled') })).join(', ')
+  const quoted = items
+    .slice(0, NAMES_SHOWN)
+    .map((item) => t('list.outcomeName', { name: names?.(item.id) ?? t('common.untitled') }))
+    .join(', ')
   return items.length > NAMES_SHOWN ? t('list.outcomeMore', { names: quoted, n: items.length - NAMES_SHOWN }) : quoted
 }
 
@@ -90,8 +112,11 @@ function singleOutcome(t: Translate, id: string, input: BulkStatusInput): string
 
 function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: BulkStatusInput): DisplayText {
   const counts = { done: report.succeeded, failed: report.failed }
-  const head = input.action === undefined ? t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', counts) : t('list.stepOutcome', { ...counts, action: input.action })
-  const groups = new Map<string, { cause: string, fix: string | undefined, items: EachItemResult<unknown>[] }>()
+  const head =
+    input.action === undefined
+      ? t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', counts)
+      : t('list.stepOutcome', { ...counts, action: input.action })
+  const groups = new Map<string, { cause: string; fix: string | undefined; items: EachItemResult<unknown>[] }>()
   const server = new Map<string, TechnicalPart>()
   const reasonsSaid: DisplayText[] = []
   for (const item of report.results) {
@@ -109,13 +134,21 @@ function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: Bul
   const single = report.results.length === 1 ? report.results[0] : undefined
   const texts = [...groups.values()].map(({ cause, fix, items }, i) => {
     const named = () => t('list.outcomeGroup', { names: namesOf(t, items, input.names), reason: cause })
-    const message = single ? `${singleOutcome(t, single.id, input)} ${cause}` : i === 0 ? t('list.statusOutcome', { head, reasons: named() }) : named()
+    const message = single
+      ? `${singleOutcome(t, single.id, input)} ${cause}`
+      : i === 0
+        ? t('list.statusOutcome', { head, reasons: named() })
+        : named()
     return fix === undefined ? message : { message, fix }
   })
   const together = joinTexts(reasonsSaid)
   const unworded = typeof together === 'string' ? undefined : together.unworded
   const { technical: _technical, ...parts } = partsOf(stackTexts(texts))
-  return compactText({ ...parts, ...(server.size ? { technical: [...server.values()] } : {}), ...(unworded ? { unworded } : {}) })
+  return compactText({
+    ...parts,
+    ...(server.size ? { technical: [...server.values()] } : {}),
+    ...(unworded ? { unworded } : {}),
+  })
 }
 
 const OPEN_TOAST_MS = 10_000
@@ -134,14 +167,22 @@ function toastStatusOutcome() {
     const failed = report.results.filter((item) => !item.ok)
     const stale = failed.filter((item) => isStaleConflict(item))
     const { open } = ctx.input
-    if (stale.length === 1 && stale[0] && open && deps.toast.warningWithAction && failed.every((item) => isAnsweredRefusal(item))) {
+    if (
+      stale.length === 1 &&
+      stale[0] &&
+      open &&
+      deps.toast.warningWithAction &&
+      failed.every((item) => isAnsweredRefusal(item))
+    ) {
       const { id } = stale[0]
       deps.toast.warningWithAction(text, { label: deps.t('list.openEntry'), run: () => open(id) }, OPEN_TOAST_MS)
       return
     }
     const explained = failed.filter((item) => !isAccountRefusal(item))
     if (report.succeeded === 0 && explained.length === 0) return
-    const trace = explained.find((item) => !isAnsweredRefusal(item) && !isVersionUnknown(item)) ?? explained.find((item) => isAnsweredRefusal(item))
+    const trace =
+      explained.find((item) => !isAnsweredRefusal(item) && !isVersionUnknown(item)) ??
+      explained.find((item) => isAnsweredRefusal(item))
     if (trace?.reached === false) toastFailureText(deps, unreachedOutcome(deps.t, text, trace), trace)
     else if (trace) toastFailure(deps, text, trace)
     else (deps.toast.warning ?? deps.toast.error)(text)
@@ -154,7 +195,11 @@ function toastStatusDone() {
     if (report.succeeded === 0 || report.failed > 0 || ctx.input.inline) return
     const { t, toast } = ctx.input.deps
     const { action, live } = ctx.input
-    toast.success(action === undefined ? t(live ? 'list.publishDone' : 'list.unpublishDone', { n: report.succeeded }) : t('list.stepDone', { action, n: report.succeeded }))
+    toast.success(
+      action === undefined
+        ? t(live ? 'list.publishDone' : 'list.unpublishDone', { n: report.succeeded })
+        : t('list.stepDone', { action, n: report.succeeded }),
+    )
   })
 }
 
@@ -171,9 +216,19 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
         const { transition, locale, comment } = ctx.input
         const expected = ctx.input.updatedAtOf(id)
         const outcome = outcomeWords(ctx.input.deps.t, 'listStatus')
-        if (transition?.run) return { route: routeFrom(transition.run, { id }), outcome, query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) }, ...(comment ? { body: { comment } } : {}) }
+        if (transition?.run)
+          return {
+            route: routeFrom(transition.run, { id }),
+            outcome,
+            query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) },
+            ...(comment ? { body: { comment } } : {}),
+          }
         const query = withExpectedUpdatedAt(undefined, expected)
-        const call = { route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'update', { id }), outcome, body: statusBody(ctx.input) }
+        const call = {
+          route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'update', { id }),
+          outcome,
+          body: statusBody(ctx.input),
+        }
         return query === undefined ? call : { ...call, query }
       },
       policy: 'continue',
@@ -188,7 +243,9 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
   always: [opsBusy<BulkStatusInput, EachReport<unknown>>(false)],
 })
 
-const unlessInline = (step: ActionStep<BulkDeleteInput, EachReport<unknown>>): ActionStep<BulkDeleteInput, EachReport<unknown>> => ({
+const unlessInline = (
+  step: ActionStep<BulkDeleteInput, EachReport<unknown>>,
+): ActionStep<BulkDeleteInput, EachReport<unknown>> => ({
   ...step,
   run: (ctx) => (ctx.input.inline === true ? undefined : step.run(ctx)),
 })
@@ -213,7 +270,11 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
       defer: (ctx, item, pending) => {
         if (item.code !== 'CONFLICT') return false
         const referrers = referrersOf(item.details)
-        return referrers.length > 0 && referrers.every((r) => r.type === ctx.input.collection && ctx.input.ids.includes(r.id)) && referrers.some((r) => pending.includes(r.id))
+        return (
+          referrers.length > 0 &&
+          referrers.every((r) => r.type === ctx.input.collection && ctx.input.ids.includes(r.id)) &&
+          referrers.some((r) => pending.includes(r.id))
+        )
       },
       onItemError: (ctx, item) => {
         if (isReferenced(item)) ctx.input.onConflict?.(item.id, referrersOf(item.details), item.details)
@@ -225,7 +286,17 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
     unlessInline(guardAnySucceeded<BulkDeleteInput>(deleteLead)),
     unlessInline(toastPartialFailure<BulkDeleteInput>(deleteLead, isReferenced)),
     listRefresh<BulkDeleteInput, EachReport<unknown>>(),
-    unlessInline(toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (ctx.result !== undefined && ctx.result.failed > 0 ? null : { key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.movedToTrash' : 'toast.deleted' }))),
+    unlessInline(
+      toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) =>
+        ctx.result !== undefined && ctx.result.failed > 0
+          ? null
+          : {
+              key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash')
+                ? 'toast.movedToTrash'
+                : 'toast.deleted',
+            },
+      ),
+    ),
   ],
   always: [opsBusy<BulkDeleteInput, EachReport<unknown>>(false)],
 })

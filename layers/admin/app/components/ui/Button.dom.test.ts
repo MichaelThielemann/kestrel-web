@@ -36,7 +36,10 @@ describe('KestrelUiButton', () => {
   })
 
   it('renders a link when to is set', async () => {
-    const wrapper = await mountSuspended(Button, { props: { variant: 'bare', to: '/admin/media' }, slots: { default: () => 'Media' } })
+    const wrapper = await mountSuspended(Button, {
+      props: { variant: 'bare', to: '/admin/media' },
+      slots: { default: () => 'Media' },
+    })
 
     expect(wrapper.html()).toMatch(/^<a\b/)
     expect(wrapper.findAll('button')).toHaveLength(0)
@@ -52,7 +55,11 @@ describe('KestrelUiButton', () => {
   })
 
   it('focuses the link branch', async () => {
-    const wrapper = await mountSuspended(Button, { props: { variant: 'bare', to: '/admin/media' }, slots: { default: () => 'Media' }, attachTo: document.body })
+    const wrapper = await mountSuspended(Button, {
+      props: { variant: 'bare', to: '/admin/media' },
+      slots: { default: () => 'Media' },
+      attachTo: document.body,
+    })
 
     focusable(wrapper.vm).focus()
 
@@ -62,7 +69,11 @@ describe('KestrelUiButton', () => {
   describe('aria-disabled', () => {
     it('looks disabled, stays focusable and swallows a click while the attribute is set', async () => {
       const onClick = vi.fn()
-      const wrapper = await mountSuspended(Button, { attrs: { 'aria-disabled': true, onClick }, slots: { default: () => 'Add' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        attrs: { 'aria-disabled': true, onClick },
+        slots: { default: () => 'Add' },
+        attachTo: document.body,
+      })
       const button = wrapper.get('button')
       expect(button.classes()).toContain('ui-button--disabled')
       expect(button.attributes('disabled')).toBeUndefined()
@@ -75,7 +86,11 @@ describe('KestrelUiButton', () => {
 
     it('behaves as an ordinary button without the attribute', async () => {
       const onClick = vi.fn()
-      const wrapper = await mountSuspended(Button, { attrs: { onClick }, slots: { default: () => 'Add' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        attrs: { onClick },
+        slots: { default: () => 'Add' },
+        attachTo: document.body,
+      })
       expect(wrapper.get('button').classes()).not.toContain('ui-button--disabled')
       await wrapper.get('button').trigger('click')
       expect(onClick).toHaveBeenCalledTimes(1)
@@ -91,7 +106,11 @@ describe('KestrelUiButton', () => {
     }
 
     it('keeps the focus on the button while it loads and after', async () => {
-      const wrapper = await mountSuspended(Button, { props: { loading: false }, slots: { default: () => 'Save' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        props: { loading: false },
+        slots: { default: () => 'Save' },
+        attachTo: document.body,
+      })
       const button = wrapper.get('button').element
       button.focus()
       await wrapper.setProps({ loading: true })
@@ -112,7 +131,12 @@ describe('KestrelUiButton', () => {
     it('swallows a click, so Enter and Space, which produce one, reach no listener', async () => {
       const onClick = vi.fn()
       const parent = vi.fn()
-      const wrapper = await mountSuspended(Button, { props: { loading: true }, attrs: { onClick }, slots: { default: () => 'Save' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        props: { loading: true },
+        attrs: { onClick },
+        slots: { default: () => 'Save' },
+        attachTo: document.body,
+      })
       document.body.addEventListener('click', parent)
       const event = click(wrapper.get('button').element)
       document.body.removeEventListener('click', parent)
@@ -124,7 +148,12 @@ describe('KestrelUiButton', () => {
 
     it.each(['onClickOnce', 'onClickCapture'])('does not run a %s listener while it loads', async (name) => {
       const handler = vi.fn()
-      const wrapper = await mountSuspended(Button, { props: { loading: true }, attrs: { [name]: handler }, slots: { default: () => 'Save' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        props: { loading: true },
+        attrs: { [name]: handler },
+        slots: { default: () => 'Save' },
+        attachTo: document.body,
+      })
       click(wrapper.get('button').element)
       expect(handler).not.toHaveBeenCalled()
       wrapper.unmount()
@@ -133,7 +162,12 @@ describe('KestrelUiButton', () => {
     it('runs every click listener again once loading ends', async () => {
       const first = vi.fn()
       const second = vi.fn()
-      const wrapper = await mountSuspended(Button, { props: { loading: true }, attrs: { onClick: [first, second] }, slots: { default: () => 'Save' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        props: { loading: true },
+        attrs: { onClick: [first, second] },
+        slots: { default: () => 'Save' },
+        attachTo: document.body,
+      })
       await wrapper.setProps({ loading: false })
       click(wrapper.get('button').element)
       expect(first).toHaveBeenCalledTimes(1)
@@ -145,7 +179,8 @@ describe('KestrelUiButton', () => {
       const onSubmit = vi.fn((event: Event) => event.preventDefault())
       const Host = defineComponent({
         props: { loading: Boolean },
-        setup: (props) => () => h('form', { onSubmit }, [h(Button, { type: 'submit', loading: props.loading }, () => 'Save')]),
+        setup: (props) => () =>
+          h('form', { onSubmit }, [h(Button, { type: 'submit', loading: props.loading }, () => 'Save')]),
       })
       const wrapper = await mountSuspended(Host, { props: { loading: true }, attachTo: document.body })
       click(wrapper.get('button').element)
@@ -157,7 +192,10 @@ describe('KestrelUiButton', () => {
     })
 
     it('stays natively disabled when it is disabled as well', async () => {
-      const wrapper = await mountSuspended(Button, { props: { loading: true, disabled: true }, slots: { default: () => 'Save' } })
+      const wrapper = await mountSuspended(Button, {
+        props: { loading: true, disabled: true },
+        slots: { default: () => 'Save' },
+      })
       expect(wrapper.get('button').attributes('disabled')).toBeDefined()
       expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
     })
@@ -181,7 +219,10 @@ describe('KestrelUiButton', () => {
   })
 
   it('shows the kit spinner instead of the icon while loading, and is busy', async () => {
-    const wrapper = await mountSuspended(Button, { props: { loading: true, icon: 'x' }, slots: { default: () => 'Save' } })
+    const wrapper = await mountSuspended(Button, {
+      props: { loading: true, icon: 'x' },
+      slots: { default: () => 'Save' },
+    })
 
     const button = wrapper.get('button')
     expect(button.attributes('aria-busy')).toBe('true')
@@ -190,23 +231,41 @@ describe('KestrelUiButton', () => {
   })
 
   describe('disabled state', () => {
-    const variants = ['primary', 'secondary', 'ghost', 'danger', 'danger-primary', 'danger-ghost', 'icon', 'bare'] as const
+    const variants = [
+      'primary',
+      'secondary',
+      'ghost',
+      'danger',
+      'danger-primary',
+      'danger-ghost',
+      'icon',
+      'bare',
+    ] as const
 
     it.each(variants)('marks a disabled %s button with the disabled class', async (variant) => {
-      const wrapper = await mountSuspended(Button, { props: { variant, disabled: true }, slots: { default: () => 'Go' } })
+      const wrapper = await mountSuspended(Button, {
+        props: { variant, disabled: true },
+        slots: { default: () => 'Go' },
+      })
 
       expect(wrapper.get('button').classes()).toContain('ui-button--disabled')
       expect(wrapper.get('button').attributes('disabled')).toBeDefined()
     })
 
-    it.each(variants)('marks a disabled %s link with the disabled class, aria-disabled and tabindex -1', async (variant) => {
-      const wrapper = await mountSuspended(Button, { props: { variant, to: '/admin/media', disabled: true }, slots: { default: () => 'Go' } })
+    it.each(variants)(
+      'marks a disabled %s link with the disabled class, aria-disabled and tabindex -1',
+      async (variant) => {
+        const wrapper = await mountSuspended(Button, {
+          props: { variant, to: '/admin/media', disabled: true },
+          slots: { default: () => 'Go' },
+        })
 
-      const link = wrapper.get('a')
-      expect(link.classes()).toContain('ui-button--disabled')
-      expect(link.attributes('aria-disabled')).toBe('true')
-      expect(link.attributes('tabindex')).toBe('-1')
-    })
+        const link = wrapper.get('a')
+        expect(link.classes()).toContain('ui-button--disabled')
+        expect(link.attributes('aria-disabled')).toBe('true')
+        expect(link.attributes('tabindex')).toBe('-1')
+      },
+    )
 
     function click(el: Element): MouseEvent {
       const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
@@ -215,7 +274,11 @@ describe('KestrelUiButton', () => {
     }
 
     it('renders a disabled link without a destination and swallows the click', async () => {
-      const wrapper = await mountSuspended(Button, { props: { to: '/admin/media', disabled: true }, slots: { default: () => 'Go' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        props: { to: '/admin/media', disabled: true },
+        slots: { default: () => 'Go' },
+        attachTo: document.body,
+      })
       const link = wrapper.get('a')
 
       expect(link.attributes('href')).toBeUndefined()
@@ -224,21 +287,34 @@ describe('KestrelUiButton', () => {
 
     it('does not run the click handler of the caller on a disabled link', async () => {
       const onClick = vi.fn()
-      const wrapper = await mountSuspended(Button, { props: { to: '/admin/media', disabled: true }, attrs: { onClick }, slots: { default: () => 'Go' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Button, {
+        props: { to: '/admin/media', disabled: true },
+        attrs: { onClick },
+        slots: { default: () => 'Go' },
+        attachTo: document.body,
+      })
       const link = wrapper.get('a')
 
       expect(click(link.element).defaultPrevented).toBe(true)
       expect(onClick).not.toHaveBeenCalled()
     })
 
-    it.each(['onClickOnce', 'onClickPassive', 'onClickCaptureOnce', 'onClickCapture'])('does not run a %s listener of the caller on a disabled link', async (name) => {
-      const handler = vi.fn()
-      const wrapper = await mountSuspended(Button, { props: { to: '/admin/media', disabled: true }, attrs: { [name]: handler }, slots: { default: () => 'Go' }, attachTo: document.body })
+    it.each(['onClickOnce', 'onClickPassive', 'onClickCaptureOnce', 'onClickCapture'])(
+      'does not run a %s listener of the caller on a disabled link',
+      async (name) => {
+        const handler = vi.fn()
+        const wrapper = await mountSuspended(Button, {
+          props: { to: '/admin/media', disabled: true },
+          attrs: { [name]: handler },
+          slots: { default: () => 'Go' },
+          attachTo: document.body,
+        })
 
-      click(wrapper.get('a').element)
+        click(wrapper.get('a').element)
 
-      expect(handler).not.toHaveBeenCalled()
-    })
+        expect(handler).not.toHaveBeenCalled()
+      },
+    )
 
     it('keeps tabindex -1, aria-disabled and the link role of a disabled link whatever the caller passes', async () => {
       const wrapper = await mountSuspended(Button, {
@@ -270,16 +346,28 @@ describe('KestrelUiButton', () => {
 
     it('runs the click handler of the caller on an enabled link and an enabled button', async () => {
       const onClick = vi.fn()
-      const link = await mountSuspended(Button, { props: { to: '/admin/media' }, attrs: { onClick }, slots: { default: () => 'Go' }, attachTo: document.body })
+      const link = await mountSuspended(Button, {
+        props: { to: '/admin/media' },
+        attrs: { onClick },
+        slots: { default: () => 'Go' },
+        attachTo: document.body,
+      })
       click(link.get('a').element)
-      const button = await mountSuspended(Button, { attrs: { onClick }, slots: { default: () => 'Go' }, attachTo: document.body })
+      const button = await mountSuspended(Button, {
+        attrs: { onClick },
+        slots: { default: () => 'Go' },
+        attachTo: document.body,
+      })
       click(button.get('button').element)
 
       expect(onClick).toHaveBeenCalledTimes(2)
     })
 
     it('does not mark a loading button that is also disabled as disabled-styled', async () => {
-      const wrapper = await mountSuspended(Button, { props: { loading: true, disabled: true }, slots: { default: () => 'Go' } })
+      const wrapper = await mountSuspended(Button, {
+        props: { loading: true, disabled: true },
+        slots: { default: () => 'Go' },
+      })
 
       expect(wrapper.get('button').classes()).not.toContain('ui-button--disabled')
       expect(wrapper.get('button').attributes('aria-busy')).toBe('true')
@@ -314,7 +402,11 @@ describe('KestrelUiButton', () => {
 
   describe('aria-busy given by the caller', () => {
     it('is kept without blocking the button', async () => {
-      const wrapper = await mountSuspended(Button, { props: { variant: 'bare' }, attrs: { 'aria-busy': true }, slots: { default: () => 'Saving' } })
+      const wrapper = await mountSuspended(Button, {
+        props: { variant: 'bare' },
+        attrs: { 'aria-busy': true },
+        slots: { default: () => 'Saving' },
+      })
 
       expect(wrapper.get('button').attributes('aria-busy')).toBe('true')
       expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()

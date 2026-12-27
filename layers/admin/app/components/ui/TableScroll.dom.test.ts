@@ -46,7 +46,11 @@ describe('KestrelUiTableScroll', () => {
 
     const region = wrapper.get('.ui-table-scroll__region')
     expect(region.attributes('data-scrolls')).toBeDefined()
-    expect([region.attributes('role'), region.attributes('tabindex'), region.attributes('aria-label')]).toEqual(['region', '0', 'Seiten'])
+    expect([region.attributes('role'), region.attributes('tabindex'), region.attributes('aria-label')]).toEqual([
+      'region',
+      '0',
+      'Seiten',
+    ])
     expect(wrapper.find('.ui-table-scroll__hint').exists()).toBe(scrollWidth > clientWidth)
     wrapper.unmount()
   })
@@ -84,7 +88,10 @@ describe('KestrelUiTableScroll', () => {
   ])('with fade %s and scrolled by %i says that more rows follow below: %s', async (fade, scrolled, expected) => {
     widths(400, 400)
     heights(900, 300)
-    const wrapper = await mountSuspended(TableScroll, { props: { label: 'Seiten', fade }, slots: { default: () => 'table' } })
+    const wrapper = await mountSuspended(TableScroll, {
+      props: { label: 'Seiten', fade },
+      slots: { default: () => 'table' },
+    })
     const region = wrapper.get('.ui-table-scroll__region')
 
     region.element.scrollTop = scrolled

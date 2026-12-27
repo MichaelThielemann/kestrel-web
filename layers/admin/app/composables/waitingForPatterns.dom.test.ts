@@ -16,18 +16,31 @@ vi.mock('#kestrel-admin/composables/usePatternEngine', () => ({
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => ({
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [{
-      name: 'events', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false,
-      status: false, layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
-      fields: { title: { type: 'text', required: false, unique: false, localized: false } },
-      capabilities: {
-        readAny: { method: 'GET', path: '/admin/events/:id' },
-        update: { method: 'PATCH', path: '/events/:id' },
-        trash: { method: 'GET', path: '/admin/events-trash' },
-        restoreFromTrash: { method: 'POST', path: '/events-trash/:entry/restore' },
-        restoreRevision: { method: 'POST', path: '/events/:id/revisions/:revisionId/restore' },
+    collections: [
+      {
+        name: 'events',
+        mode: 'multi',
+        translatable: false,
+        routed: false,
+        published: false,
+        hasSlug: false,
+        seo: false,
+        status: false,
+        layoutField: false,
+        blocks: { enabled: false },
+        editor: 'fields',
+        nav: true,
+        placement: 'rail',
+        fields: { title: { type: 'text', required: false, unique: false, localized: false } },
+        capabilities: {
+          readAny: { method: 'GET', path: '/admin/events/:id' },
+          update: { method: 'PATCH', path: '/events/:id' },
+          trash: { method: 'GET', path: '/admin/events-trash' },
+          restoreFromTrash: { method: 'POST', path: '/events-trash/:entry/restore' },
+          restoreRevision: { method: 'POST', path: '/events/:id/revisions/:revisionId/restore' },
+        },
       },
-    }],
+    ],
     features: [],
     capabilities: {},
   })),
@@ -44,7 +57,9 @@ afterEach(() => {
 
 function held() {
   let release = () => {}
-  engine.loading = new Promise((resolve) => { release = resolve })
+  engine.loading = new Promise((resolve) => {
+    release = resolve
+  })
   return () => {
     engine.loading = null
     release()
@@ -53,24 +68,28 @@ function held() {
 
 function writes(path: string, method: 'POST' | 'PATCH') {
   const seen = { count: 0 }
-  unregisterAll.push(registerEndpoint(path, {
-    method,
-    handler: () => {
-      seen.count++
-      return { id: 'e1', title: 'Fair', createdAt: 0, updatedAt: 2 }
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint(path, {
+      method,
+      handler: () => {
+        seen.count++
+        return { id: 'e1', title: 'Fair', createdAt: 0, updatedAt: 2 }
+      },
+    }),
+  )
   return seen
 }
 
 async function mounted<T>(make: () => T): Promise<T> {
   let api: T | undefined
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      api = make()
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        api = make()
+        return () => h('div')
+      },
+    }),
+  )
   unregisterAll.push(() => wrapper.unmount())
   await flushPromises()
   if (api === undefined) throw new Error('did not mount')
@@ -79,7 +98,12 @@ async function mounted<T>(make: () => T): Promise<T> {
 
 describe('a write that waits for the pattern engine', () => {
   it('saves once when save is asked twice', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/events/e1', { method: 'GET', handler: () => ({ id: 'e1', title: 'Fair', createdAt: 0, updatedAt: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/e1', {
+        method: 'GET',
+        handler: () => ({ id: 'e1', title: 'Fair', createdAt: 0, updatedAt: 1 }),
+      }),
+    )
     const saved = writes('/api/events/e1', 'PATCH')
     const form = await mounted(() => useEditForm({ collection: 'events', id: 'e1' }))
     await form.ready
@@ -96,7 +120,26 @@ describe('a write that waits for the pattern engine', () => {
   })
 
   it('holds the trash busy and restores once', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/events-trash', { method: 'GET', handler: () => ({ items: [{ id: 't1', kind: 'document', documentId: 'e1', locale: null, translations: [], fields: { title: 'Fair' }, deletedAt: 1 }], total: 1, recordsActor: false }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events-trash', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            {
+              id: 't1',
+              kind: 'document',
+              documentId: 'e1',
+              locale: null,
+              translations: [],
+              fields: { title: 'Fair' },
+              deletedAt: 1,
+            },
+          ],
+          total: 1,
+          recordsActor: false,
+        }),
+      }),
+    )
     const restored = writes('/api/events-trash/t1/restore', 'POST')
     const trash = await mounted(() => useCollectionTrash(ref('events')))
     await vi.waitFor(() => expect(trash.items.value).toHaveLength(1))
@@ -112,11 +155,30 @@ describe('a write that waits for the pattern engine', () => {
 
   it('holds the history busy and restores a revision once', async () => {
     const restored = writes('/api/events/e1/revisions/r1/restore', 'POST')
-    const history = await mounted(() => usePageHistory({
-      collection: 'events', id: 'e1', locale: ref('en'), fieldLabels: ref({}), blocksField: () => '',
-      onRestored: () => {}, expectedUpdatedAt: () => 1, online: () => false, onStale: () => {},
-      saved: () => ({ savedValues: {}, fieldKeys: [], emptyValues: {}, blocksField: '', workflow: undefined, startPage: undefined, sharedFields: [], redirects: false, delivery: false }),
-    }))
+    const history = await mounted(() =>
+      usePageHistory({
+        collection: 'events',
+        id: 'e1',
+        locale: ref('en'),
+        fieldLabels: ref({}),
+        blocksField: () => '',
+        onRestored: () => {},
+        expectedUpdatedAt: () => 1,
+        online: () => false,
+        onStale: () => {},
+        saved: () => ({
+          savedValues: {},
+          fieldKeys: [],
+          emptyValues: {},
+          blocksField: '',
+          workflow: undefined,
+          startPage: undefined,
+          sharedFields: [],
+          redirects: false,
+          delivery: false,
+        }),
+      }),
+    )
     const release = held()
     const first = history.restore('r1')
     const second = history.restore('r1')

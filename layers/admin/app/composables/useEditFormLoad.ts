@@ -57,10 +57,41 @@ export interface UseEditFormLoadOptions {
 
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const {
-    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields, fieldLayout, mode, translatable,
-    blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
-    blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, refreshState, loadTranslationContext, loadDelivery, overlay, taken, replaced, prepare,
+    deps,
+    schema,
+    collection,
+    id,
+    locale,
+    primaryLocale,
+    values,
+    versions,
+    savedVersions,
+    storedNulls,
+    fields,
+    fieldLayout,
+    mode,
+    translatable,
+    blocksEnabled,
+    workflow,
+    editorType,
+    editorOwned,
+    stored,
+    baseline,
+    blocksField,
+    slugKeys,
+    derived,
+    following,
+    blockErrors,
+    rowErrors,
+    resetHistory,
+    setTranslations,
+    refreshState,
+    loadTranslationContext,
+    loadDelivery,
+    overlay,
+    taken,
+    replaced,
+    prepare,
   } = opts
   const { api, capabilities } = deps
 
@@ -71,7 +102,13 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const loadedUpdatedAt = ref<number | null>(null)
   const baselineGeneration = ref(0)
 
-  const readValues = (source: Record<string, unknown> | null) => storedValues(source, { fields: fields.value, locale: locale.value, primaryLocale: primaryLocale.value, statusField: workflow.value?.field })
+  const readValues = (source: Record<string, unknown> | null) =>
+    storedValues(source, {
+      fields: fields.value,
+      locale: locale.value,
+      primaryLocale: primaryLocale.value,
+      statusField: workflow.value?.field,
+    })
 
   const storedAddresses = shallowRef<Record<string, unknown>>({})
 
@@ -101,7 +138,11 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
 
     for (const target of Object.keys(derived.value)) following[target] = source?.[target] == null
     baseline.value = snapshotValues(next)
-    savedVersions.value = Object.fromEntries(Object.keys(merged).filter((k) => merged[k] === next[k]).map((k) => [k, versions.of(k) ?? -1]))
+    savedVersions.value = Object.fromEntries(
+      Object.keys(merged)
+        .filter((k) => merged[k] === next[k])
+        .map((k) => [k, versions.of(k) ?? -1]),
+    )
 
     resetHistory()
     blockErrors.value = new Map()
@@ -125,7 +166,8 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     return overlay === undefined ? row : await overlay(row, background)
   }
 
-  const versionOf = (row: Record<string, unknown> | null): number | null => (typeof row?.updatedAt === 'number' ? row.updatedAt : null)
+  const versionOf = (row: Record<string, unknown> | null): number | null =>
+    typeof row?.updatedAt === 'number' ? row.updatedAt : null
   const storedRecord = (row: Document): StoredRecord => ({ row, values: formValuesOf(row), updatedAt: versionOf(row) })
 
   async function readStored(background = false): Promise<StoredRecord | null> {
@@ -143,7 +185,9 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   async function readPage(): Promise<StoredRecord | null> {
     if (id === 'new' || mode.value !== 'multi') return null
     try {
-      const row = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), { query: { locale: locale.value } })
+      const row = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), {
+        query: { locale: locale.value },
+      })
       return storedRecord(row)
     } catch (e) {
       if (apiErrorCode(e) === 'NOT_FOUND') return null
@@ -152,7 +196,11 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   }
 
   function takeRow(row: Document | null, keep: Record<string, unknown>) {
-    const nulls = new Map(Object.keys(keep).filter((k) => valuesEqual(keep[k], values[k])).map((k) => [k, storedNulls.holds(k)]))
+    const nulls = new Map(
+      Object.keys(keep)
+        .filter((k) => valuesEqual(keep[k], values[k]))
+        .map((k) => [k, storedNulls.holds(k)]),
+    )
     rebaseline(row)
     for (const [k, value] of Object.entries(keep)) {
       values[k] = value
@@ -194,5 +242,18 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload, init, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
+  return {
+    storedAddresses,
+    fieldKeys,
+    formValuesOf,
+    rebaseline,
+    reload,
+    init,
+    readStored,
+    readPage,
+    rebaseOnto,
+    takeRow,
+    loadedUpdatedAt,
+    baselineGeneration,
+  }
 }

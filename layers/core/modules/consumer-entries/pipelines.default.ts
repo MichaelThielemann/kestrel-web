@@ -1,3 +1,3 @@
-import { preset } from "~~/kestrel.config";
+import { preset } from '~~/kestrel.config'
 
-export const pipelines = preset.pipelines;
+export const pipelines = preset.pipelines

@@ -12,11 +12,15 @@ const items = [
 ]
 
 async function mountList(props: Record<string, unknown> = {}) {
-  return mountSuspended(SortList, { props: { items, label: 'Team', removable: true, ...props }, attachTo: document.body })
+  return mountSuspended(SortList, {
+    props: { items, label: 'Team', removable: true, ...props },
+    attachTo: document.body,
+  })
 }
 
 const live = (wrapper: Awaited<ReturnType<typeof mountList>>) => wrapper.get('[role="status"]').text()
-const rowLabels = (wrapper: Awaited<ReturnType<typeof mountList>>) => wrapper.findAll('.ui-sort-row__label').map((n) => n.text())
+const rowLabels = (wrapper: Awaited<ReturnType<typeof mountList>>) =>
+  wrapper.findAll('.ui-sort-row__label').map((n) => n.text())
 
 describe('KestrelUiSortList', () => {
   it('ends a drag when the entries change under it and moves none', async () => {
@@ -38,7 +42,9 @@ describe('KestrelUiSortList', () => {
     await wrapper.setProps({ items: [...items, { key: 'd', label: 'Dora' }] })
     expect(rowLabels(wrapper)).toEqual(['Anna', 'Ben', 'Clara', 'Dora'])
     expect(grip().attributes('aria-pressed')).toBe('false')
-    await vi.waitFor(() => expect(live(wrapper)).toBe(interpolate(en['sortList.cancelled'], { label: 'Anna', pos: 1, total: 4 })))
+    await vi.waitFor(() =>
+      expect(live(wrapper)).toBe(interpolate(en['sortList.cancelled'], { label: 'Anna', pos: 1, total: 4 })),
+    )
     await grip().trigger('keydown', { key: ' ' })
     await grip().trigger('keydown', { key: ' ' })
     expect(wrapper.emitted('move')).toBeUndefined()
@@ -60,7 +66,9 @@ describe('KestrelUiSortList', () => {
     expect(wrapper.get('ul').attributes('aria-label')).toBe('Team')
     expect(rowLabels(wrapper)).toEqual(['Anna', 'Ben', 'Clara'])
     const first = wrapper.findAll('li')[0]!
-    expect(first.get('[data-sort="grip"]').attributes('aria-label')).toBe(interpolate(en['sortList.grip'], { label: 'Anna' }))
+    expect(first.get('[data-sort="grip"]').attributes('aria-label')).toBe(
+      interpolate(en['sortList.grip'], { label: 'Anna' }),
+    )
     expect(first.get('[data-sort="up"]').attributes('aria-disabled')).toBe('true')
     expect(first.get('[data-sort="down"]').attributes('aria-disabled')).toBeUndefined()
     expect(wrapper.findAll('li')[2]!.get('[data-sort="down"]').attributes('aria-disabled')).toBe('true')
@@ -148,7 +156,15 @@ describe('KestrelUiSortList', () => {
     const Host = defineComponent({
       setup() {
         const list = ref([...items])
-        return () => h(SortList, { items: list.value, label: 'Team', removable: true, onRemove: (key: string) => { list.value = list.value.filter((item) => item.key !== key) } })
+        return () =>
+          h(SortList, {
+            items: list.value,
+            label: 'Team',
+            removable: true,
+            onRemove: (key: string) => {
+              list.value = list.value.filter((item) => item.key !== key)
+            },
+          })
       },
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
@@ -163,10 +179,18 @@ describe('KestrelUiSortList', () => {
     const Host = defineComponent({
       setup() {
         const list = ref([items[0]!])
-        return () => h('div', [
-          h(SortList, { items: list.value, label: 'Team', removable: true, onRemove: () => { list.value = [] } }),
-          h('button', { type: 'button', class: 'after' }, 'Add'),
-        ])
+        return () =>
+          h('div', [
+            h(SortList, {
+              items: list.value,
+              label: 'Team',
+              removable: true,
+              onRemove: () => {
+                list.value = []
+              },
+            }),
+            h('button', { type: 'button', class: 'after' }, 'Add'),
+          ])
       },
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })

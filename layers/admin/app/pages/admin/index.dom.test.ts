@@ -42,7 +42,12 @@ describe('admin dashboard for a role without users.manage', () => {
 
   beforeEach(async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => authorSchema }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 3 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [], total: 3 }),
+      }),
+    )
     await useSchema().load()
   })
 
@@ -80,9 +85,24 @@ describe('admin dashboard for a role without users.manage', () => {
       name: 'blog_posts',
       capabilities: { listAll: { method: 'GET', path: '/admin/blog_posts' } },
     }
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...authorSchema, collections: [events, blogPosts] }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 1 }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/blog_posts', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => ({ ...authorSchema, collections: [events, blogPosts] }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [], total: 1 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/blog_posts', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [], total: 1 }),
+      }),
+    )
     await useSchema().load()
     const lang = useAdminLang()
     lang.value = 'en'
@@ -160,8 +180,20 @@ describe('admin dashboard empty state', () => {
 
 describe('admin dashboard replication hint', () => {
   const unregisterAll: (() => void)[] = []
-  const withReplication: AdminSchema = { ...authorSchema, capabilities: { replicationStatus: { method: 'GET', path: '/admin/replication/status' } } }
-  const status = { generation: '3', lineage: 1, shippedFrames: 42, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null }
+  const withReplication: AdminSchema = {
+    ...authorSchema,
+    capabilities: { replicationStatus: { method: 'GET', path: '/admin/replication/status' } },
+  }
+  const status = {
+    generation: '3',
+    lineage: 1,
+    shippedFrames: 42,
+    lastSyncAt: null,
+    lastSnapshotAt: null,
+    lastCheckpointAt: null,
+    walBytes: 0,
+    pendingRestore: null,
+  }
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
@@ -171,7 +203,12 @@ describe('admin dashboard replication hint', () => {
 
   async function mountWith(schema: AdminSchema, body: unknown) {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [], total: 3 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: (): ListPage<unknown> => ({ items: [], total: 3 }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => body }))
     await useSchema().load()
     return mountSuspended(DashboardPage)
@@ -214,9 +251,21 @@ describe('admin dashboard notice for pending content migrations', () => {
   })
 
   async function dashboard(pending: number, granted = true) {
-    const schema: AdminSchema = { ...authorSchema, collections: [], capabilities: granted ? { listMigrations: { method: 'GET', path: '/admin/migrations' } } : {} }
+    const schema: AdminSchema = {
+      ...authorSchema,
+      collections: [],
+      capabilities: granted ? { listMigrations: { method: 'GET', path: '/admin/migrations' } } : {},
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/migrations', { method: 'GET', handler: () => ({ applied: [], pending: Array.from({ length: pending }, (_, i) => ({ collection: 'pages', version: i + 1 })) }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/migrations', {
+        method: 'GET',
+        handler: () => ({
+          applied: [],
+          pending: Array.from({ length: pending }, (_, i) => ({ collection: 'pages', version: i + 1 })),
+        }),
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountSuspended(DashboardPage)
     await flushPromises()

@@ -2,12 +2,15 @@ import type { CatalogKey } from './define'
 
 export const de: Record<CatalogKey, string> = {
   'account.change.title': 'Anderes Konto angemeldet',
-  'account.change.intro': 'In diesem Browser ist jetzt „{name}“ angemeldet. Von dieser Seite wird nichts mehr gespeichert.',
-  'account.change.kept': 'Lokale Sicherung für „{name}“ behalten: {what}. Sie wird nach der Anmeldung als „{name}“ wieder angeboten.',
+  'account.change.intro':
+    'In diesem Browser ist jetzt „{name}“ angemeldet. Von dieser Seite wird nichts mehr gespeichert.',
+  'account.change.kept':
+    'Lokale Sicherung für „{name}“ behalten: {what}. Sie wird nach der Anmeldung als „{name}“ wieder angeboten.',
   'account.change.lostHeading': 'Geht beim Neuladen verloren, vorher kopieren:',
   'account.change.lostPlain': 'Geht beim Neuladen verloren:',
   'account.change.uploadHeading': 'Bricht beim Neuladen ab, danach erneut hochladen:',
-  'account.change.olderDraft': '{what}: Es gibt schon eine lokale Sicherung vom {date}. Neu laden verwirft den neuen Text. Ersetzen löscht die ältere Sicherung.',
+  'account.change.olderDraft':
+    '{what}: Es gibt schon eine lokale Sicherung vom {date}. Neu laden verwirft den neuen Text. Ersetzen löscht die ältere Sicherung.',
   'account.change.replaceDraft': 'Ältere Sicherung ersetzen',
   'account.change.unsaved': 'Ungespeicherte Eingaben auf dieser Seite',
   'account.change.text': 'Ungespeicherter Text: {what}',
@@ -21,8 +24,10 @@ export const de: Record<CatalogKey, string> = {
   'account.change.reload': 'Neu laden',
   'account.write.changed': 'In diesem Browser ist ein anderes Konto angemeldet. Nichts wurde gespeichert.',
   'account.write.changedPartial': 'In diesem Browser ist ein anderes Konto angemeldet.',
-  'account.write.refused': 'Der Server hat die Anfrage zweimal wegen eines anderen Kontos abgelehnt, bestätigt aber dieses Konto. Nichts wurde gespeichert.',
-  'account.write.refusedPartial': 'Der Server hat die Anfrage zweimal wegen eines anderen Kontos abgelehnt, bestätigt aber dieses Konto.',
+  'account.write.refused':
+    'Der Server hat die Anfrage zweimal wegen eines anderen Kontos abgelehnt, bestätigt aber dieses Konto. Nichts wurde gespeichert.',
+  'account.write.refusedPartial':
+    'Der Server hat die Anfrage zweimal wegen eines anderen Kontos abgelehnt, bestätigt aber dieses Konto.',
   'account.write.refusedFix': 'Prüfen, ob der Proxy den Header x-kestrel-account unverändert weitergibt.',
   'account.write.refusedFixAsk': 'Ein Administrator kann das beheben.',
   'account.write.kept': 'Die lokale Sicherung bleibt erhalten.',
@@ -98,10 +103,12 @@ export const de: Record<CatalogKey, string> = {
   'inbox.loadError': 'Die Benachrichtigungen konnten nicht geladen werden.',
   'inbox.loadMore': 'Mehr anzeigen',
   'inbox.empty': 'Keine Benachrichtigungen',
-  'inbox.emptyHint': 'Änderungen an Ihrem Konto, das Ergebnis Ihrer Importe und Exporte, Aufträge, die nicht alles erledigt haben, und geplante Schritte, die nicht ausgeführt wurden, erscheinen hier.',
+  'inbox.emptyHint':
+    'Änderungen an Ihrem Konto, das Ergebnis Ihrer Importe und Exporte, Aufträge, die nicht alles erledigt haben, und geplante Schritte, die nicht ausgeführt wurden, erscheinen hier.',
   'inbox.actionFailed': 'Die Änderung konnte nicht gespeichert werden. Die Liste wurde neu geladen.',
   'inbox.removeAllTitle': 'Alle Benachrichtigungen löschen?',
-  'inbox.removeAllText': 'Alle Ihre Benachrichtigungen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
+  'inbox.removeAllText':
+    'Alle Ihre Benachrichtigungen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
   'inbox.removeAllConfirm': 'Alle löschen',
   'inbox.detail.failedEntries': 'Einträge mit Fehlern: {failed}',
   'inbox.detail.failedFiles': 'Dateien mit Fehlern: {failed}',
@@ -114,9 +121,12 @@ export const de: Record<CatalogKey, string> = {
   'inbox.missedWhen': ', geplant für {when}. Online hat sich nichts geändert.',
   'inbox.missedWhenGone': ', geplant für {when}.',
   'inbox.type.unknown': 'Sie haben eine neue Benachrichtigung.',
-  'inbox.type.account.passwordSet': 'Ihr Passwort wurde von jemand anderem geändert. Wenn das nicht von Ihnen veranlasst war, einen Administrator informieren.',
-  'inbox.type.account.updated': 'Ihr Konto wurde von jemand anderem geändert. Wenn das nicht von Ihnen veranlasst war, einen Administrator informieren.',
-  'inbox.type.account.secondFactorReset': 'Ihr zweiter Faktor wurde zurückgesetzt. Wenn das nicht von Ihnen veranlasst war, einen Administrator informieren.',
+  'inbox.type.account.passwordSet':
+    'Ihr Passwort wurde von jemand anderem geändert. Wenn das nicht von Ihnen veranlasst war, einen Administrator informieren.',
+  'inbox.type.account.updated':
+    'Ihr Konto wurde von jemand anderem geändert. Wenn das nicht von Ihnen veranlasst war, einen Administrator informieren.',
+  'inbox.type.account.secondFactorReset':
+    'Ihr zweiter Faktor wurde zurückgesetzt. Wenn das nicht von Ihnen veranlasst war, einen Administrator informieren.',
   'inbox.type.transfer.finished': 'Ihr Import oder Export ist abgeschlossen.',
   'inbox.type.transfer.finished.import': 'Ihr Import ist abgeschlossen.',
   'inbox.type.transfer.finished.export': 'Ihr Export ist fertig.',
@@ -175,7 +185,8 @@ export const de: Record<CatalogKey, string> = {
   'ask.input.text': 'Was Sie eingegeben haben, wird nicht gespeichert.',
   'ask.input.confirm': 'Eingaben verwerfen',
   'ask.duplicate.title': 'Ohne die ungespeicherten Änderungen duplizieren?',
-  'ask.duplicate.text': 'Die Kopie entsteht aus dem zuletzt gespeicherten Stand. Ihre ungespeicherten Änderungen gehen verloren.',
+  'ask.duplicate.text':
+    'Die Kopie entsteht aus dem zuletzt gespeicherten Stand. Ihre ungespeicherten Änderungen gehen verloren.',
   'ask.duplicate.confirm': 'Verwerfen und duplizieren',
   'ask.copy.title': 'Änderungen durch den Inhalt aus {locale} ersetzen?',
   'ask.copy.text': 'Ihre ungespeicherten Änderungen gehen verloren.',
@@ -200,8 +211,10 @@ export const de: Record<CatalogKey, string> = {
   'ask.removal.more_one': '1 davon ist hier nicht genannt.',
   'ask.removal.more_other': '{n} davon sind hier nicht genannt.',
   'ask.removal.field': '„{field}“',
-  'ask.removal.unread_one': 'Das Feld {fields} ist zu groß oder zu tief verschachtelt, um darin alle Angaben zu erkennen, für die es kein Feld mehr gibt.',
-  'ask.removal.unread_other': 'Die Felder {fields} sind zu groß oder zu tief verschachtelt, um darin alle Angaben zu erkennen, für die es kein Feld mehr gibt.',
+  'ask.removal.unread_one':
+    'Das Feld {fields} ist zu groß oder zu tief verschachtelt, um darin alle Angaben zu erkennen, für die es kein Feld mehr gibt.',
+  'ask.removal.unread_other':
+    'Die Felder {fields} sind zu groß oder zu tief verschachtelt, um darin alle Angaben zu erkennen, für die es kein Feld mehr gibt.',
   'ask.removal.unreadLost': 'In {fields} kann auch entfallen, was hier nicht genannt ist.',
   'ask.removal.unreadFix': 'Den Inhalt auf mehrere Einträge verteilen oder weniger tief verschachteln.',
   'ask.removal.again': 'Gespeichert ist etwas anderes, als die vorige Frage genannt hat.',
@@ -227,7 +240,8 @@ export const de: Record<CatalogKey, string> = {
   'ask.file.goneText': 'Die Datei wurde gelöscht. Die Eingaben gehen verloren.',
   'ask.upload.title': 'Hochladen abbrechen und Seite verlassen?',
   'ask.upload.text': 'Noch nicht hochgeladene Dateien fehlen danach in der Mediathek und müssen neu ausgewählt werden.',
-  'ask.upload.writeText': 'Der Eintrag wird gespeichert. Noch nicht hochgeladene Dateien gehen verloren und müssen neu ausgewählt werden.',
+  'ask.upload.writeText':
+    'Der Eintrag wird gespeichert. Noch nicht hochgeladene Dateien gehen verloren und müssen neu ausgewählt werden.',
   'ask.upload.confirm': 'Seite verlassen',
   'ask.upload.keep': 'Weiter hochladen',
   'ask.replace.title': 'Ersetzen abbrechen und Seite verlassen?',
@@ -242,12 +256,15 @@ export const de: Record<CatalogKey, string> = {
   'ask.codes.confirm': 'Ohne Codes verlassen',
   'ask.codes.keep': 'Hier bleiben',
   'ask.enrollmentCode.title': 'Ohne Code schließen?',
-  'ask.enrollmentCode.text': 'Er ist noch nicht kopiert und wird nicht noch einmal angezeigt. Er bleibt gültig, bis ein neuer Code ausgestellt wird.',
+  'ask.enrollmentCode.text':
+    'Er ist noch nicht kopiert und wird nicht noch einmal angezeigt. Er bleibt gültig, bis ein neuer Code ausgestellt wird.',
   'ask.enrollmentCode.confirm': 'Ohne Code schließen',
   'ask.enrollmentCode.keep': 'Zurück zum Code',
   'ask.export.title': 'Export verlassen?',
-  'ask.export.text': 'Die Datei ist noch nicht heruntergeladen. Nach dem Verlassen ist sie hier nicht mehr erreichbar, und der Export muss neu gestartet werden.',
-  'ask.export.runningText': 'Der Export läuft nach dem Verlassen weiter. Die Datei ist danach hier nicht mehr erreichbar, und ein neuer Export lässt sich erst starten, wenn dieser fertig ist.',
+  'ask.export.text':
+    'Die Datei ist noch nicht heruntergeladen. Nach dem Verlassen ist sie hier nicht mehr erreichbar, und der Export muss neu gestartet werden.',
+  'ask.export.runningText':
+    'Der Export läuft nach dem Verlassen weiter. Die Datei ist danach hier nicht mehr erreichbar, und ein neuer Export lässt sich erst starten, wenn dieser fertig ist.',
   'ask.export.confirm': 'Export verlassen',
   'editor.fixPageFields': 'Die markierten Felder sind ungültig.',
   'editor.fixPageFields.fix': 'Die markierten Felder korrigieren.',
@@ -261,26 +278,36 @@ export const de: Record<CatalogKey, string> = {
   'editor.translationDeleteFailed': 'Die Übersetzung konnte nicht gelöscht werden.',
   'editor.viewOnly': 'Nur Ansicht. Mit Ihrer Rolle können Sie diesen Inhalt ansehen, aber nicht ändern.',
   'editor.viewOnlyLead': 'Nur Ansicht.',
-  'editor.viewOnlyPartial': 'Nur Ansicht. Sie sehen diesen Inhalt wie Besucher, Teile davon können hier fehlen. Zum Bearbeiten fehlt das Recht, den vollständigen Inhalt zu sehen.',
+  'editor.viewOnlyPartial':
+    'Nur Ansicht. Sie sehen diesen Inhalt wie Besucher, Teile davon können hier fehlen. Zum Bearbeiten fehlt das Recht, den vollständigen Inhalt zu sehen.',
   'editor.noChangesToSave': 'Keine Änderungen zu speichern',
   'editor.draftTitle': 'Lokale Sicherung gefunden',
-  'editor.draftBody': 'In diesem Browser liegt eine lokale Sicherung vom {date} mit Änderungen, die nicht gespeichert wurden.',
-  'editor.draftStale': 'Der gespeicherte Stand wurde seitdem geändert. Wiederherstellen und anschließendes Speichern überschreibt diese Änderung.',
-  'editor.draftUndoHint': 'Wiederherstellen lässt sich mit „Rückgängig“ zurücknehmen, Verwerfen löscht die Sicherung endgültig.',
+  'editor.draftBody':
+    'In diesem Browser liegt eine lokale Sicherung vom {date} mit Änderungen, die nicht gespeichert wurden.',
+  'editor.draftStale':
+    'Der gespeicherte Stand wurde seitdem geändert. Wiederherstellen und anschließendes Speichern überschreibt diese Änderung.',
+  'editor.draftUndoHint':
+    'Wiederherstellen lässt sich mit „Rückgängig“ zurücknehmen, Verwerfen löscht die Sicherung endgültig.',
   'editor.draftRestore': 'Wiederherstellen',
   'editor.draftDiscard': 'Verwerfen',
   'editor.conflictTitle': 'Inzwischen geändert',
-  'editor.conflictBody': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Diese Felder wurden dort ebenfalls geändert. Je Feld wählen, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
-  'editor.conflictStatusPublishedBody': 'Dieser Eintrag wurde inzwischen veröffentlicht – Speichern stellt Ihre Änderungen sofort live.',
-  'editor.conflictStatusUnpublishedBody': 'Dieser Eintrag wurde inzwischen zurückgezogen und ist nicht mehr live – Speichern lässt ihn offline, außer Sie veröffentlichen ihn wieder.',
-  'editor.conflictStatusChangedBody': 'Der Status dieses Eintrags wurde inzwischen geändert. Wählen, welcher Status nach dem Speichern gilt.',
-  'editor.conflictPublishUnseenBody': 'Seit Sie diesen Eintrag geöffnet haben, wurde er an anderer Stelle gespeichert. Wenn Sie ihn jetzt veröffentlichen, gehen diese Änderungen mit live, auch wenn Sie sie nicht gesehen haben:',
+  'editor.conflictBody':
+    'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Diese Felder wurden dort ebenfalls geändert. Je Feld wählen, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
+  'editor.conflictStatusPublishedBody':
+    'Dieser Eintrag wurde inzwischen veröffentlicht – Speichern stellt Ihre Änderungen sofort live.',
+  'editor.conflictStatusUnpublishedBody':
+    'Dieser Eintrag wurde inzwischen zurückgezogen und ist nicht mehr live – Speichern lässt ihn offline, außer Sie veröffentlichen ihn wieder.',
+  'editor.conflictStatusChangedBody':
+    'Der Status dieses Eintrags wurde inzwischen geändert. Wählen, welcher Status nach dem Speichern gilt.',
+  'editor.conflictPublishUnseenBody':
+    'Seit Sie diesen Eintrag geöffnet haben, wurde er an anderer Stelle gespeichert. Wenn Sie ihn jetzt veröffentlichen, gehen diese Änderungen mit live, auch wenn Sie sie nicht gesehen haben:',
   'editor.conflictUnseenBlocks': 'geändert',
   'editor.conflictStatusStored': 'Inzwischen gespeichert',
   'editor.conflictStatusLoaded': 'Beim Öffnen',
   'editor.conflictStatusChoose': 'Status nach dem Speichern',
   'editor.conflictStatusStaysLive': 'Bleibt live – Ihre Änderungen gehen sofort live.',
-  'editor.conflictStatusGoesLive': 'Geht live – mit Ihren Änderungen und denen, die an anderer Stelle gespeichert wurden.',
+  'editor.conflictStatusGoesLive':
+    'Geht live – mit Ihren Änderungen und denen, die an anderer Stelle gespeichert wurden.',
   'editor.conflictStatusGoesOffline': 'Nimmt den Eintrag offline.',
   'editor.conflictStatusStaysOffline': 'Bleibt offline – Ihre Änderungen werden nur gespeichert.',
   'editor.conflictStoredValue': 'Gespeicherte Fassung',
@@ -291,13 +318,18 @@ export const de: Record<CatalogKey, string> = {
   'editor.conflictApply': 'Übernehmen und speichern',
   'editor.conflictKeepEditing': 'Weiter bearbeiten',
   'editor.conflictBlocksTitle': 'Blöcke inzwischen geändert',
-  'editor.conflictBlocksBody': 'Die Blöcke dieses Eintrags wurden inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Die beiden Fassungen lassen sich nicht Block für Block zusammenführen: In beiden Fassungen wurden Blöcke an derselben Stelle verschoben oder eingefügt, oder Blöcke lassen sich nicht unterscheiden. Es wurde nichts gespeichert.',
+  'editor.conflictBlocksBody':
+    'Die Blöcke dieses Eintrags wurden inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Die beiden Fassungen lassen sich nicht Block für Block zusammenführen: In beiden Fassungen wurden Blöcke an derselben Stelle verschoben oder eingefügt, oder Blöcke lassen sich nicht unterscheiden. Es wurde nichts gespeichert.',
   'editor.conflictAffected': 'Hier und in der gespeicherten Fassung geändert: {fields}.',
-  'editor.conflictBlocksChoice': '„Gespeicherte Fassung laden“ zeigt die gespeicherte Fassung im Formular; Ihre Fassung bleibt als lokale Sicherung in diesem Browser erhalten und lässt sich über den Hinweis „Lokale Sicherung gefunden“ über dem Formular wiederherstellen. „Ihre Fassung speichern“ ersetzt die gespeicherte Fassung.',
+  'editor.conflictBlocksChoice':
+    '„Gespeicherte Fassung laden“ zeigt die gespeicherte Fassung im Formular; Ihre Fassung bleibt als lokale Sicherung in diesem Browser erhalten und lässt sich über den Hinweis „Lokale Sicherung gefunden“ über dem Formular wiederherstellen. „Ihre Fassung speichern“ ersetzt die gespeicherte Fassung.',
   'editor.conflictChooseHint': 'Für jedes Feld eine Fassung wählen.',
-  'editor.conflictChooseHintBlocks': 'Für jedes Feld und jeden Block eine Fassung wählen; ein Block wird als Ganzes übernommen.',
-  'editor.conflictBodyBlocks': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Die hier aufgeführten Felder und Blöcke wurden in beiden Fassungen geändert. Alle übrigen Änderungen werden zusammengeführt.',
-  'editor.conflictKeptBody': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Alle Änderungen werden zusammengeführt. Die hier aufgeführten Blöcke wurden in einer Fassung gelöscht und in der anderen bearbeitet; sie bleiben erhalten und sind nach dem Speichern in der Block-Struktur markiert. Nicht mehr gebrauchte Blöcke löschen.',
+  'editor.conflictChooseHintBlocks':
+    'Für jedes Feld und jeden Block eine Fassung wählen; ein Block wird als Ganzes übernommen.',
+  'editor.conflictBodyBlocks':
+    'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Die hier aufgeführten Felder und Blöcke wurden in beiden Fassungen geändert. Alle übrigen Änderungen werden zusammengeführt.',
+  'editor.conflictKeptBody':
+    'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Alle Änderungen werden zusammengeführt. Die hier aufgeführten Blöcke wurden in einer Fassung gelöscht und in der anderen bearbeitet; sie bleiben erhalten und sind nach dem Speichern in der Block-Struktur markiert. Nicht mehr gebrauchte Blöcke löschen.',
   'editor.conflictKeptHeading': 'Erhaltene Blöcke',
   'editor.conflictBlockLabel': '{block} (Position {position})',
   'editor.conflictBlockHidden': 'ausgeblendet',
@@ -305,23 +337,32 @@ export const de: Record<CatalogKey, string> = {
   'editor.conflictBlockAlias': 'Alias',
   'editor.conflictBlockSame': 'Gleicher Inhalt',
   'editor.conflictBlockKeptMarker': 'Bleibt',
-  'editor.conflictBlockKeptMine': 'In der gespeicherten Fassung gelöscht und von Ihnen bearbeitet oder verschoben; Ihre Fassung bleibt.',
-  'editor.conflictBlockKeptStored': 'Von Ihnen gelöscht und in der gespeicherten Fassung bearbeitet oder verschoben; diese Fassung bleibt.',
+  'editor.conflictBlockKeptMine':
+    'In der gespeicherten Fassung gelöscht und von Ihnen bearbeitet oder verschoben; Ihre Fassung bleibt.',
+  'editor.conflictBlockKeptStored':
+    'Von Ihnen gelöscht und in der gespeicherten Fassung bearbeitet oder verschoben; diese Fassung bleibt.',
   'editor.conflictBlockLabelNested': '{block} (Position {position} in {parent})',
-  'editor.conflictKeptExplain': 'In einer Fassung gelöscht und in der anderen bearbeitet; sie bleiben erhalten und sind nach dem Speichern in der Block-Struktur markiert. Nicht mehr gebrauchte Blöcke löschen.',
-  'editor.conflictBodyMixed': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Eine Fassung für die Felder und Blöcke wählen, die in beiden Fassungen geändert wurden. Erhaltene Blöcke sind unten aufgeführt. Alle übrigen Änderungen werden zusammengeführt.',
-  'editor.conflictBlockKeptHintEdited': 'Beim letzten Speichern nach einem Konflikt erhalten: in einer Fassung gelöscht und in der anderen bearbeitet oder verschoben. Die Markierung verschwindet beim nächsten Speichern.',
-  'editor.conflictBlockKeptHintContainer': 'Beim letzten Speichern nach einem Konflikt erhalten: in einer Fassung gelöscht; bleibt, weil darin ein Block liegt, der in der anderen bearbeitet, verschoben oder eingefügt wurde. Die Markierung verschwindet beim nächsten Speichern.',
+  'editor.conflictKeptExplain':
+    'In einer Fassung gelöscht und in der anderen bearbeitet; sie bleiben erhalten und sind nach dem Speichern in der Block-Struktur markiert. Nicht mehr gebrauchte Blöcke löschen.',
+  'editor.conflictBodyMixed':
+    'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Eine Fassung für die Felder und Blöcke wählen, die in beiden Fassungen geändert wurden. Erhaltene Blöcke sind unten aufgeführt. Alle übrigen Änderungen werden zusammengeführt.',
+  'editor.conflictBlockKeptHintEdited':
+    'Beim letzten Speichern nach einem Konflikt erhalten: in einer Fassung gelöscht und in der anderen bearbeitet oder verschoben. Die Markierung verschwindet beim nächsten Speichern.',
+  'editor.conflictBlockKeptHintContainer':
+    'Beim letzten Speichern nach einem Konflikt erhalten: in einer Fassung gelöscht; bleibt, weil darin ein Block liegt, der in der anderen bearbeitet, verschoben oder eingefügt wurde. Die Markierung verschwindet beim nächsten Speichern.',
   'editor.conflictBlockType': 'Typ',
   'editor.conflictBlockVisibility': 'Sichtbarkeit',
   'editor.conflictChooseHeading': 'In beiden Fassungen geändert',
-  'editor.conflictBlockKeptContainerStored': 'Von Ihnen gelöscht; bleibt, weil darin ein Block liegt, der in der gespeicherten Fassung bearbeitet, verschoben oder eingefügt wurde.',
-  'editor.conflictBlockKeptContainerMine': 'In der gespeicherten Fassung gelöscht; bleibt, weil darin ein Block liegt, den Sie bearbeitet, verschoben oder eingefügt haben.',
+  'editor.conflictBlockKeptContainerStored':
+    'Von Ihnen gelöscht; bleibt, weil darin ein Block liegt, der in der gespeicherten Fassung bearbeitet, verschoben oder eingefügt wurde.',
+  'editor.conflictBlockKeptContainerMine':
+    'In der gespeicherten Fassung gelöscht; bleibt, weil darin ein Block liegt, den Sie bearbeitet, verschoben oder eingefügt haben.',
   'editor.conflictBlockRemovedMine': 'Wie in der gespeicherten Fassung gelöscht: {blocks}.',
   'editor.conflictBlockRemovedStored': 'Wie in Ihrer Fassung gelöscht: {blocks}.',
   'editor.conflictBlockQuoted': '„{block}“',
   'editor.conflictBlockRemovedHistory': 'Frühere Versionen enthalten sie weiterhin.',
-  'editor.conflictBlockRemovedNoHistory': 'Dieser Typ hat keine Versionen; gelöschte Blöcke lassen sich nicht wiederherstellen.',
+  'editor.conflictBlockRemovedNoHistory':
+    'Dieser Typ hat keine Versionen; gelöschte Blöcke lassen sich nicht wiederherstellen.',
   'editor.conflictOpenCount': 'Noch {n} offen.',
   'editor.conflictOpenCount_one': 'Noch {n} offen.',
   'editor.conflictBlockTypes': '{stored} oder {mine}',
@@ -333,17 +374,23 @@ export const de: Record<CatalogKey, string> = {
   'editor.conflictDiffersRows': '{n} von {total} Zeilen unterscheiden sich',
   'editor.conflictDiffersParts': '{parts}',
   'editor.conflictSaveMine': 'Ihre Fassung speichern',
-  'editor.conflictSaveMineConfirm': 'Ihre Fassung ersetzt die gespeicherte Fassung von: {fields}. Was dort inzwischen gespeichert wurde, wird überschrieben.',
-  'editor.conflictSaveMineRevisions': 'Die ersetzte Fassung bleibt unter „Versionen“ und lässt sich von dort wiederherstellen.',
-  'editor.conflictSaveMineNoRevisions': 'Dieser Inhaltstyp hat keine Versionen: Die ersetzte Fassung lässt sich danach nicht wiederherstellen.',
+  'editor.conflictSaveMineConfirm':
+    'Ihre Fassung ersetzt die gespeicherte Fassung von: {fields}. Was dort inzwischen gespeichert wurde, wird überschrieben.',
+  'editor.conflictSaveMineRevisions':
+    'Die ersetzte Fassung bleibt unter „Versionen“ und lässt sich von dort wiederherstellen.',
+  'editor.conflictSaveMineNoRevisions':
+    'Dieser Inhaltstyp hat keine Versionen: Die ersetzte Fassung lässt sich danach nicht wiederherstellen.',
   'editor.conflictBack': 'Zurück',
-  'editor.conflictGoneBodyNoCreate': 'Dieser Eintrag wurde gelöscht, während Sie ihn bearbeitet haben. Ihre Fassung steht noch im Formular; neu anlegen können Sie den Eintrag mit Ihren Rechten nicht.',
+  'editor.conflictGoneBodyNoCreate':
+    'Dieser Eintrag wurde gelöscht, während Sie ihn bearbeitet haben. Ihre Fassung steht noch im Formular; neu anlegen können Sie den Eintrag mit Ihren Rechten nicht.',
   'editor.conflictLoadStored': 'Gespeicherte Fassung laden',
   'editor.conflictBlocks': 'Blöcke',
   'editor.conflictGoneTitle': 'Eintrag gelöscht',
-  'editor.conflictGoneBody': 'Dieser Eintrag wurde gelöscht, während Sie ihn bearbeitet haben. Ihre Fassung steht noch im Formular; Sie können den Eintrag daraus neu anlegen.',
+  'editor.conflictGoneBody':
+    'Dieser Eintrag wurde gelöscht, während Sie ihn bearbeitet haben. Ihre Fassung steht noch im Formular; Sie können den Eintrag daraus neu anlegen.',
   'editor.conflictRecreate': 'Neu anlegen',
-  'editor.conflictGone': 'Nicht gespeichert: Dieser Eintrag wurde inzwischen gelöscht. Ihre Fassung steht noch im Formular.',
+  'editor.conflictGone':
+    'Nicht gespeichert: Dieser Eintrag wurde inzwischen gelöscht. Ihre Fassung steht noch im Formular.',
   'editor.conflictOverlap': 'Nicht gespeichert: Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert.',
   'editor.publishFailedLead': 'Nicht veröffentlicht – der Eintrag ist weiterhin nicht live.',
   'editor.unpublishFailedLead': 'Nicht zurückgezogen – der Eintrag ist weiterhin live.',
@@ -368,17 +415,22 @@ export const de: Record<CatalogKey, string> = {
   'editor.conflictRow': 'Zeile {n}',
   'editor.conflictItemMissing': '(nicht vorhanden)',
   'editor.storedChangeTitle': 'Inzwischen geändert',
-  'editor.storedChangeReloaded': 'Dieser Eintrag wurde inzwischen gespeichert ({when}). Das Formular zeigt jetzt die gespeicherte Fassung.',
-  'editor.storedChangeKept': 'Dieser Eintrag wurde inzwischen gespeichert ({when}). Ihre ungespeicherten Änderungen beruhen auf einer älteren Fassung. Beim Speichern werden Änderungen an verschiedenen Feldern zusammengeführt; bei Änderungen am selben Feld oder am selben Block ist die Fassung zu wählen.',
-  'editor.storedChangeOlder': 'Dieser Eintrag wurde inzwischen gespeichert ({when}). Das Formular zeigt noch die Fassung, die Sie geöffnet haben.',
+  'editor.storedChangeReloaded':
+    'Dieser Eintrag wurde inzwischen gespeichert ({when}). Das Formular zeigt jetzt die gespeicherte Fassung.',
+  'editor.storedChangeKept':
+    'Dieser Eintrag wurde inzwischen gespeichert ({when}). Ihre ungespeicherten Änderungen beruhen auf einer älteren Fassung. Beim Speichern werden Änderungen an verschiedenen Feldern zusammengeführt; bei Änderungen am selben Feld oder am selben Block ist die Fassung zu wählen.',
+  'editor.storedChangeOlder':
+    'Dieser Eintrag wurde inzwischen gespeichert ({when}). Das Formular zeigt noch die Fassung, die Sie geöffnet haben.',
   'editor.storedChangeWhenBy': '{date}, von {author}',
   'editor.storedChangeReload': 'Gespeicherte Fassung laden',
   'editor.storedChangeFailed': 'Die gespeicherte Fassung konnte nicht geladen werden. Das Formular ist unverändert.',
   'editor.storedChangeFailed.fix': '„Gespeicherte Fassung laden“ erneut wählen.',
   'editor.deleteStale.fix': 'Die gespeicherte Fassung ansehen und danach erneut löschen.',
   'editor.translationDeleteStale': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert.',
-  'editor.translationDeleteStale.fix': 'Den Hinweis über dem Formular prüfen, bei ungespeicherten Änderungen dort zuerst die gespeicherte Fassung laden, dann die Übersetzung erneut löschen.',
-  'editor.translationDeleteBelow': 'Darunter sind in {locales} noch Einträge veröffentlicht, die sonst ihre Adresse verlieren würden.',
+  'editor.translationDeleteStale.fix':
+    'Den Hinweis über dem Formular prüfen, bei ungespeicherten Änderungen dort zuerst die gespeicherte Fassung laden, dann die Übersetzung erneut löschen.',
+  'editor.translationDeleteBelow':
+    'Darunter sind in {locales} noch Einträge veröffentlicht, die sonst ihre Adresse verlieren würden.',
   'editor.translationDeleteBelow.fix': 'Diese Einträge zuerst zurückziehen.',
   'editor.moreActions': 'Mehr Aktionen',
   'editor.moreShort': 'Mehr',
@@ -393,7 +445,8 @@ export const de: Record<CatalogKey, string> = {
   'editor.unsupportedType': 'Dieser Inhaltstyp wird nicht unterstützt.',
   'toast.saved': 'Gespeichert',
   'toast.recreated': 'Neu angelegt',
-  'toast.savedMerged': 'Gespeichert. Änderungen, die inzwischen an anderer Stelle gespeichert wurden, sind erhalten geblieben.',
+  'toast.savedMerged':
+    'Gespeichert. Änderungen, die inzwischen an anderer Stelle gespeichert wurden, sind erhalten geblieben.',
   'toast.savedWithout_one': 'Gespeichert ohne „{name}“: Der Upload läuft noch.',
   'toast.savedWithout_other': 'Gespeichert ohne „{name}“: Die Uploads laufen noch.',
   'toast.savedWithout.fix': 'Nach dem Upload erneut speichern.',
@@ -410,9 +463,11 @@ export const de: Record<CatalogKey, string> = {
   'toast.translationDeleted': 'Übersetzung gelöscht',
   'toast.translationCopied': 'Inhalt aus {locale} übernommen',
   'toast.duplicated': 'Dupliziert',
-  'toast.duplicatedWithout': 'Dupliziert. Diese Felder bleiben leer, weil ihr Wert nur einmal vorkommen darf: {fields}.',
+  'toast.duplicatedWithout':
+    'Dupliziert. Diese Felder bleiben leer, weil ihr Wert nur einmal vorkommen darf: {fields}.',
   'toast.duplicatedPartial': 'Dupliziert. Felder, die dieses Konto nicht sieht, sind in der Kopie leer.',
-  'toast.duplicatedPartialWithout': 'Dupliziert. In der Kopie sind Felder leer, die dieses Konto nicht sieht, und Felder, deren Wert nur einmal vorkommen darf: {fields}.',
+  'toast.duplicatedPartialWithout':
+    'Dupliziert. In der Kopie sind Felder leer, die dieses Konto nicht sieht, und Felder, deren Wert nur einmal vorkommen darf: {fields}.',
   'editor.duplicate': 'Duplizieren',
   'duplicate.suffix': '(Kopie)',
   'duplicate.running': 'Eintrag wird dupliziert',
@@ -442,7 +497,8 @@ export const de: Record<CatalogKey, string> = {
   'error.referenced_other': '{n} andere Einträge verweisen noch darauf.',
   'error.status.401': 'Sie sind nicht angemeldet.',
   'error.status.403': 'Dafür fehlt Ihnen die Berechtigung.',
-  'error.versionHidden': 'Dieses Konto sieht nicht, wann zuletzt gespeichert wurde. Ohne diese Angabe gingen Änderungen anderer unbemerkt verloren.',
+  'error.versionHidden':
+    'Dieses Konto sieht nicht, wann zuletzt gespeichert wurde. Ohne diese Angabe gingen Änderungen anderer unbemerkt verloren.',
   'error.versionHidden.fix': 'Von einem Administrator das Feld „Geändert“ für die eigene Rolle freigeben lassen.',
   'error.versionHidden.fixManager': 'Das Feld „Geändert“ (updatedAt) in der Rolle freigeben.',
   'error.status.404': 'Es wurde nicht gefunden.',
@@ -457,33 +513,41 @@ export const de: Record<CatalogKey, string> = {
   'session.idle.countdown': 'Abmeldung in',
   'session.idle.extend': 'Angemeldet bleiben',
   'session.idle.signOut': 'Abmelden',
-  'session.idle.discardConfirm': 'Ungespeicherte Änderungen verwerfen und abmelden? Danach sind die Änderungen verloren.',
+  'session.idle.discardConfirm':
+    'Ungespeicherte Änderungen verwerfen und abmelden? Danach sind die Änderungen verloren.',
   'session.idle.expiredTitle': 'Anmeldung abgelaufen',
-  'session.idle.expiredText': 'Sie wurden nach {minutes} Minuten ohne Aktivität abgemeldet. Ihre ungespeicherten Änderungen sind noch auf dieser Seite. In einem neuen Tab anmelden und danach hier speichern.',
+  'session.idle.expiredText':
+    'Sie wurden nach {minutes} Minuten ohne Aktivität abgemeldet. Ihre ungespeicherten Änderungen sind noch auf dieser Seite. In einem neuen Tab anmelden und danach hier speichern.',
   'session.idle.endedNotice': 'Ungespeicherte Änderungen sind noch auf dieser Seite.',
   'session.idle.endedFix': 'In einem anderen Tab neu anmelden, dann ungespeicherte Änderungen speichern.',
   'session.idle.discardSignOut': 'Verwerfen und abmelden',
   'session.idle.back': 'Zurück',
   'session.idle.extendFailed': 'Die Anmeldung konnte nicht verlängert werden.',
   'session.idle.extendFailed.fix': 'Erneut versuchen.',
-  'login.idleSignedOut_one': 'Sie wurden nach {minutes} Minute ohne Aktivität abgemeldet. Zum Weitermachen erneut anmelden.',
-  'login.idleSignedOut_other': 'Sie wurden nach {minutes} Minuten ohne Aktivität abgemeldet. Zum Weitermachen erneut anmelden.',
+  'login.idleSignedOut_one':
+    'Sie wurden nach {minutes} Minute ohne Aktivität abgemeldet. Zum Weitermachen erneut anmelden.',
+  'login.idleSignedOut_other':
+    'Sie wurden nach {minutes} Minuten ohne Aktivität abgemeldet. Zum Weitermachen erneut anmelden.',
   'error.id': 'Fehler-ID {id}',
   'error.idSegment': 'Fehler‑ID {id}',
   'error.unreached': 'Der Server hat nicht geantwortet.',
   'error.unreached.fix': 'Die Internetverbindung prüfen und es noch einmal versuchen.',
   'error.unreached.saveFix': 'Die Internetverbindung prüfen und noch einmal speichern.',
-  'error.unreachedWrite.fix': 'Die Internetverbindung prüfen und nachsehen, ob die Änderung da ist. Fehlt sie, erneut versuchen.',
+  'error.unreachedWrite.fix':
+    'Die Internetverbindung prüfen und nachsehen, ob die Änderung da ist. Fehlt sie, erneut versuchen.',
   'error.outcomeUnknown': 'Ob die Änderung gespeichert wurde, ist unbekannt.',
   'error.unavailable': 'Der Server ist gerade nicht erreichbar.',
   'error.unavailable.fix': 'In einigen Minuten erneut versuchen. Bleibt der Fehler, einen Administrator informieren.',
-  'error.unavailable.saveFix': 'In einigen Minuten noch einmal speichern. Bleibt der Fehler, einen Administrator informieren.',
-  'error.unavailableWrite.fix': 'In einigen Minuten nachsehen, ob die Änderung da ist. Fehlt sie, erneut versuchen. Bleibt der Fehler, einen Administrator informieren.',
+  'error.unavailable.saveFix':
+    'In einigen Minuten noch einmal speichern. Bleibt der Fehler, einen Administrator informieren.',
+  'error.unavailableWrite.fix':
+    'In einigen Minuten nachsehen, ob die Änderung da ist. Fehlt sie, erneut versuchen. Bleibt der Fehler, einen Administrator informieren.',
   'error.refusedInFront': 'Die Anfrage wurde vor dem Server abgewiesen.',
   'error.refusedInFront.fix': 'Erneut versuchen. Bleibt der Fehler, einen Administrator informieren.',
   'error.refusedInFront.saveFix': 'Noch einmal speichern. Bleibt der Fehler, einen Administrator informieren.',
   'outcome.signOut': 'Ob Sie abgemeldet wurden, ist unbekannt.',
-  'outcome.signOut.fix': 'Den Adminbereich öffnen. Erscheint er ohne Anmeldung, dort abmelden. Auf einem fremden Gerät zusätzlich das Browserfenster schließen.',
+  'outcome.signOut.fix':
+    'Den Adminbereich öffnen. Erscheint er ohne Anmeldung, dort abmelden. Auf einem fremden Gerät zusätzlich das Browserfenster schließen.',
   'outcome.sessionEnd': 'Ob die Sitzung beendet wurde, ist unbekannt.',
   'outcome.sessionEnd.fix': 'In der Liste der Sitzungen nachsehen. Steht sie noch dort, erneut beenden.',
   'outcome.passwordChange': 'Ob Ihr Passwort geändert wurde, ist unbekannt.',
@@ -511,7 +575,8 @@ export const de: Record<CatalogKey, string> = {
   'outcome.snapshot': 'Ob der Snapshot erstellt wurde, ist unbekannt.',
   'outcome.snapshot.fix': 'Bei den Wiederherstellungspunkten nachsehen. Fehlt der Snapshot, erneut erstellen.',
   'outcome.backupRestore': 'Ob die Wiederherstellung vorbereitet wurde, ist unbekannt.',
-  'outcome.backupRestore.fix': 'Unter Replikation nachsehen. Fehlt dort „Wiederherstellung vorbereitet“, erneut wiederherstellen.',
+  'outcome.backupRestore.fix':
+    'Unter Replikation nachsehen. Fehlt dort „Wiederherstellung vorbereitet“, erneut wiederherstellen.',
   'outcome.migrations': 'Ob die Migrationen angewendet wurden, ist unbekannt.',
   'outcome.migrations.fix': 'In der Liste der Migrationen nachsehen. Noch ausstehende erneut anwenden.',
   'outcome.refsRebuild': 'Ob die Verweise neu geprüft wurden, ist unbekannt.',
@@ -535,11 +600,13 @@ export const de: Record<CatalogKey, string> = {
   'outcome.eventsRetryAll': 'Ob die fehlgeschlagenen Läufe erneut versucht werden, ist unbekannt.',
   'outcome.eventsRetryAll.fix': 'In den Listen der Läufe nachsehen. Noch als fehlgeschlagen geführte erneut versuchen.',
   'outcome.eventRetry': 'Ob der Lauf erneut versucht wird, ist unbekannt.',
-  'outcome.eventRetry.fix': 'In den Listen der Läufe nachsehen. Steht er noch als fehlgeschlagen dort, erneut versuchen.',
+  'outcome.eventRetry.fix':
+    'In den Listen der Läufe nachsehen. Steht er noch als fehlgeschlagen dort, erneut versuchen.',
   'outcome.eventAbandon': 'Ob der Lauf aufgegeben wurde, ist unbekannt.',
   'outcome.eventAbandon.fix': 'In den Listen der Läufe nachsehen. Steht er noch dort, erneut aufgeben.',
   'outcome.jobStart': 'Ob der Auftrag gestartet wurde, ist unbekannt.',
-  'outcome.jobStart.fix': 'Die Internetverbindung prüfen und erneut versuchen. Ein schon gestarteter Auftrag startet dabei nicht doppelt.',
+  'outcome.jobStart.fix':
+    'Die Internetverbindung prüfen und erneut versuchen. Ein schon gestarteter Auftrag startet dabei nicht doppelt.',
   'outcome.jobCancel': 'Ob der Auftrag abgebrochen wurde, ist unbekannt.',
   'outcome.jobCancel.fix': 'Den Stand des Auftrags prüfen. Läuft er noch, erneut abbrechen.',
   'outcome.jobRetry': 'Ob der Auftrag erneut gestartet wurde, ist unbekannt.',
@@ -565,11 +632,13 @@ export const de: Record<CatalogKey, string> = {
   'outcome.translationCurrent': 'Ob die Übersetzung als aktuell markiert wurde, ist unbekannt.',
   'outcome.translationCurrent.fix': 'Die Internetverbindung prüfen und erneut markieren.',
   'outcome.revisionRestore': 'Ob die Version wiederhergestellt wurde, ist unbekannt.',
-  'outcome.revisionRestore.fix': 'In den Versionen nachsehen. Fehlt dort die wiederhergestellte Version, erneut wiederherstellen.',
+  'outcome.revisionRestore.fix':
+    'In den Versionen nachsehen. Fehlt dort die wiederhergestellte Version, erneut wiederherstellen.',
   'outcome.revisionLabel': 'Ob der Name der Version gespeichert wurde, ist unbekannt.',
   'outcome.revisionLabel.fix': 'Die Internetverbindung prüfen und den Namen erneut speichern.',
   'outcome.entryRestore': 'Ob der Eintrag wiederhergestellt wurde, ist unbekannt.',
-  'outcome.entryRestore.fix': 'In der Liste und im Papierkorb nachsehen. Liegt er noch im Papierkorb, erneut wiederherstellen.',
+  'outcome.entryRestore.fix':
+    'In der Liste und im Papierkorb nachsehen. Liegt er noch im Papierkorb, erneut wiederherstellen.',
   'outcome.folderRename': 'Ob der Ordner umbenannt wurde, ist unbekannt.',
   'outcome.folderRename.fix': 'In der Mediathek nachsehen. Steht noch der alte Name da, erneut umbenennen.',
   'outcome.fileRename': 'Ob die Datei umbenannt wurde, ist unbekannt.',
@@ -595,7 +664,8 @@ export const de: Record<CatalogKey, string> = {
   'outcome.userDelete': 'Ob der Benutzer gelöscht wurde, ist unbekannt.',
   'outcome.userDelete.fix': 'In der Benutzerliste nachsehen. Steht der Benutzer noch dort, erneut löschen.',
   'outcome.entryCreate': 'Ob der Eintrag angelegt wurde, ist unbekannt.',
-  'outcome.entryCreate.fix': 'Vor dem erneuten Speichern in der Liste nachsehen. Fehlt der Eintrag, noch einmal speichern.',
+  'outcome.entryCreate.fix':
+    'Vor dem erneuten Speichern in der Liste nachsehen. Fehlt der Eintrag, noch einmal speichern.',
   'outcome.entryDelete': 'Ob „{id}“ gelöscht wurde, ist unbekannt.',
   'outcome.entryDelete.fix': 'In der Liste nachsehen. Steht der Eintrag noch dort, erneut löschen.',
   'outcome.unnamedEntryDelete': 'Ob der Eintrag gelöscht wurde, ist unbekannt.',
@@ -673,7 +743,8 @@ export const de: Record<CatalogKey, string> = {
   'reason.delivery.render-unavailable.fix': 'Später neu rendern.',
   'reason.delivery.render-threw': 'Der Renderer ist mit einem Fehler abgebrochen.',
   'reason.delivery.render-threw.adminFix': 'Den Fehler aus dem Server-Protokoll im Renderer beheben, dann neu rendern.',
-  'reason.delivery.formats-disagree': 'Die Formate der Seite sind sich nicht einig, ob ihre Adresse zurückgehalten wird.',
+  'reason.delivery.formats-disagree':
+    'Die Formate der Seite sind sich nicht einig, ob ihre Adresse zurückgehalten wird.',
   'reason.delivery.formats-disagree.adminFix': 'Den Renderer so ändern, dass alle Formate dieselbe Antwort geben.',
   'reason.delivery.asset-reserved': 'Eine Datei des Renderers liegt unter einem reservierten Pfad.',
   'reason.delivery.asset-reserved.adminFix': 'Im Renderer der Datei einen anderen Pfad geben.',
@@ -683,12 +754,15 @@ export const de: Record<CatalogKey, string> = {
   'reason.delivery.reserved.fix': 'Der Seite eine andere Adresse geben.',
   'reason.delivery.no-path': 'Der Eintrag hat in dieser Sprache keine Adresse.',
   'reason.delivery.no-path.fix': 'Eine Adresse für die Sprache eintragen.',
-  'reason.delivery.value-too-large': 'Der Inhalt ist zu groß, um darin Angaben zu erkennen, für die es kein Feld mehr gibt. Der Eintrag wird nicht ausgeliefert.',
+  'reason.delivery.value-too-large':
+    'Der Inhalt ist zu groß, um darin Angaben zu erkennen, für die es kein Feld mehr gibt. Der Eintrag wird nicht ausgeliefert.',
   'reason.delivery.value-too-large.fix': 'Den Inhalt auf mehrere Einträge verteilen.',
-  'reason.delivery.paths-replaced': 'Die Seitenadressen werden neu erfasst. Das Rendern wartet und läuft von selbst weiter.',
+  'reason.delivery.paths-replaced':
+    'Die Seitenadressen werden neu erfasst. Das Rendern wartet und läuft von selbst weiter.',
   'reason.media.metadata-format': 'Die Metadaten dieses Dateityps lassen sich nicht entfernen.',
   'reason.media.metadata-format.fix': 'Das Bild als JPEG oder PNG speichern und dieses hochladen.',
-  'reason.media.metadata-unreadable': 'Die Datei lässt sich nicht bis zum Ende lesen, ihre Metadaten lassen sich daher nicht entfernen.',
+  'reason.media.metadata-unreadable':
+    'Die Datei lässt sich nicht bis zum Ende lesen, ihre Metadaten lassen sich daher nicht entfernen.',
   'reason.media.metadata-unreadable.fix': 'Das Bild neu exportieren und dieses hochladen.',
   'reason.media.too-many-pixels': 'Das Bild hat mehr Pixel als erlaubt.',
   'reason.media.too-many-pixels.fix': 'Das Bild verkleinern.',
@@ -704,9 +778,11 @@ export const de: Record<CatalogKey, string> = {
   'reason.media.stale.fix': 'Neu laden und wiederholen.',
   'reason.media.missing': 'Zur Datei fehlt das Original im Dateispeicher.',
   'reason.media.missing.fix': 'Die Datei ersetzen.',
-  'reason.media.unreadable': 'Das gespeicherte Original lässt sich nicht lesen oder behält wegen seines Typs seine Metadaten.',
+  'reason.media.unreadable':
+    'Das gespeicherte Original lässt sich nicht lesen oder behält wegen seines Typs seine Metadaten.',
   'reason.media.unreadable.fix': 'Die Datei durch eine neue ersetzen.',
-  'reason.media.copy-write': 'Die Metadaten des Originals sind entfernt, die öffentliche Kopie konnte aber nicht geschrieben werden.',
+  'reason.media.copy-write':
+    'Die Metadaten des Originals sind entfernt, die öffentliche Kopie konnte aber nicht geschrieben werden.',
   'reason.media.copy-write.fix': 'Das Entfernen erneut ausführen.',
   'reason.media.exists': 'Die Kennung oder der Ordner ist schon vergeben.',
   'reason.media.exists.fix': 'Einen anderen Namen wählen.',
@@ -734,7 +810,8 @@ export const de: Record<CatalogKey, string> = {
   'reason.transfer.file-missing': 'Eine vorbereitete Mediendatei fehlt im Dateispeicher.',
   'reason.transfer.file-missing.fix': 'Den Import neu starten.',
   'reason.transfer.creator': 'Das darf nur, wer den Auftrag angelegt hat.',
-  'reason.transfer.stop': 'Die Prüfung fand Einträge, bei denen ein Import, der beim ersten Fehler anhält, nicht beginnt.',
+  'reason.transfer.stop':
+    'Die Prüfung fand Einträge, bei denen ein Import, der beim ersten Fehler anhält, nicht beginnt.',
   'reason.transfer.stop.fix': 'Die Einträge in Ordnung bringen oder eine andere Konfliktregel wählen.',
   'reason.transfer.none-failed': 'Es gibt nichts zu wiederholen.',
   'reason.transfer.none-failed.fix': 'Die Seite neu laden.',
@@ -753,14 +830,21 @@ export const de: Record<CatalogKey, string> = {
   'transfer.refused.plan': 'Der gespeicherte Export nennt nicht mehr, was er lesen soll.',
   'transfer.refused.plan.area': 'Der gespeicherte Export nennt nicht mehr, was er aus dem Bereich „{area}“ lesen soll.',
   'transfer.refused.plan.fix': 'Den Export neu starten.',
-  'transfer.refused.kept-changing': 'Der Export wurde abgebrochen, weil sich die Einträge während des Lesens immer wieder geändert haben. Es wurde keine Datei erstellt.',
-  'transfer.refused.kept-changing.area': 'Der Export wurde abgebrochen, weil sich die Einträge in „{area}“ während des Lesens immer wieder geändert haben. Es wurde keine Datei erstellt.',
+  'transfer.refused.kept-changing':
+    'Der Export wurde abgebrochen, weil sich die Einträge während des Lesens immer wieder geändert haben. Es wurde keine Datei erstellt.',
+  'transfer.refused.kept-changing.area':
+    'Der Export wurde abgebrochen, weil sich die Einträge in „{area}“ während des Lesens immer wieder geändert haben. Es wurde keine Datei erstellt.',
   'transfer.refused.kept-changing.fix': 'Den Export erneut starten, wenn weniger gespeichert und gelöscht wird.',
-  'transfer.refused.media-file-missing': 'Der Export wurde abgebrochen, weil Mediendateien im Dateispeicher fehlen. Es wurde keine Datei erstellt.',
-  'transfer.refused.media-file-missing.area': 'Der Export wurde abgebrochen, weil im Bereich „{area}“ Dateien im Dateispeicher fehlen. Es wurde keine Datei erstellt.',
-  'transfer.refused.media-file-missing.fix': 'Bei jedem aufgeführten Eintrag die Datei ersetzen oder den Eintrag löschen und den Export erneut starten.',
-  'transfer.refused.not-a-reference': 'Der Export wurde abgebrochen, weil ein Verweisfeld einen Wert enthält, der kein Verweis ist.',
-  'transfer.refused.not-a-reference.area': 'Der Export wurde abgebrochen, weil ein Verweisfeld im Bereich „{area}“ einen Wert enthält, der kein Verweis ist.',
+  'transfer.refused.media-file-missing':
+    'Der Export wurde abgebrochen, weil Mediendateien im Dateispeicher fehlen. Es wurde keine Datei erstellt.',
+  'transfer.refused.media-file-missing.area':
+    'Der Export wurde abgebrochen, weil im Bereich „{area}“ Dateien im Dateispeicher fehlen. Es wurde keine Datei erstellt.',
+  'transfer.refused.media-file-missing.fix':
+    'Bei jedem aufgeführten Eintrag die Datei ersetzen oder den Eintrag löschen und den Export erneut starten.',
+  'transfer.refused.not-a-reference':
+    'Der Export wurde abgebrochen, weil ein Verweisfeld einen Wert enthält, der kein Verweis ist.',
+  'transfer.refused.not-a-reference.area':
+    'Der Export wurde abgebrochen, weil ein Verweisfeld im Bereich „{area}“ einen Wert enthält, der kein Verweis ist.',
   'transfer.refused.not-a-reference.fix': 'Das Ziel des Felds neu wählen, speichern und den Export neu starten.',
   'transfer.refused.attempts': 'Die Arbeit wurde mehrmals begonnen, ohne fertig zu werden.',
   'transfer.refused.attempts.area': 'Das Lesen des Bereichs „{area}“ wurde mehrmals begonnen, ohne fertig zu werden.',
@@ -768,12 +852,15 @@ export const de: Record<CatalogKey, string> = {
   'transfer.refused.attempts.adminFix': 'Den Export neu starten. Bleibt es dabei, das Server-Protokoll prüfen.',
   'transfer.reason.not-a-reference': 'Ein Verweisfeld enthält einen Wert, der kein Verweis ist.',
   'transfer.reason.changed-since-check': 'Er wurde nach der Prüfung geändert und deshalb nicht überschrieben.',
-  'transfer.reason.version-not-noted': 'Die Prüfung hat seinen Stand nicht festgehalten, deshalb wurde er nicht überschrieben.',
-  'transfer.reason.target-not-imported': 'Er wurde ohne einen Verweis geschrieben, weil dessen Ziel nicht importiert wurde.',
+  'transfer.reason.version-not-noted':
+    'Die Prüfung hat seinen Stand nicht festgehalten, deshalb wurde er nicht überschrieben.',
+  'transfer.reason.target-not-imported':
+    'Er wurde ohne einen Verweis geschrieben, weil dessen Ziel nicht importiert wurde.',
   'transfer.reason.incomplete': 'Ein Pflichtfeld für veröffentlichte Inhalte ist leer.',
   'transfer.reason.state-not-kept': 'Der Status aus der Datei wurde nicht übernommen.',
   'transfer.reason.text-kept': 'Auf dieser Website stehen schon andere Texte, sie blieben erhalten.',
-  'transfer.reason.framing-kept': 'Auf dieser Website stehen schon ein anderer Fokus oder andere Ausschnitte, sie blieben erhalten.',
+  'transfer.reason.framing-kept':
+    'Auf dieser Website stehen schon ein anderer Fokus oder andere Ausschnitte, sie blieben erhalten.',
   'reason.serverMessage': 'Meldung des Servers',
   'reason.serverMessageCopy': 'Meldung kopieren',
   'reason.serverMessageCopied': 'Meldung kopiert',
@@ -782,58 +869,85 @@ export const de: Record<CatalogKey, string> = {
   'reason.server.body-budget': 'Der Server war mit anderen Anfragen ausgelastet.',
   'reason.server.body-budget.fix': 'In einigen Sekunden erneut versuchen.',
   'reason.databaseCheck': 'Bei angehaltenem Server die Datenbank mit PRAGMA integrity_check prüfen.',
-  'reason.authn.exists': 'Ein Konto mit dieser ID oder diesem Namen ist bereits vorhanden. Es wurde kein Konto angelegt.',
+  'reason.authn.exists':
+    'Ein Konto mit dieser ID oder diesem Namen ist bereits vorhanden. Es wurde kein Konto angelegt.',
   'reason.authn.exists.fix': 'Anderen Benutzernamen wählen.',
   'reason.authn.username': 'Ein anderes Konto trägt diesen Benutzernamen.',
   'reason.authn.username.fix': 'Anderen Benutzernamen wählen.',
   'reason.authn.account-beyond-rights': 'Dieses Konto hat Rechte, die dem eigenen Konto fehlen.',
-  'reason.authn.account-beyond-rights.fix': 'Die Änderung von einem Konto mit allen Rechten dieses Kontos ausführen lassen.',
+  'reason.authn.account-beyond-rights.fix':
+    'Die Änderung von einem Konto mit allen Rechten dieses Kontos ausführen lassen.',
   'reason.authn.role-beyond-rights': 'Eine gewählte Rolle gibt Rechte, die dem eigenen Konto fehlen.',
   'reason.authn.role-beyond-rights.counted_one': 'Die Rolle „{roles}“ gibt Rechte, die dem eigenen Konto fehlen.',
   'reason.authn.role-beyond-rights.counted_other': 'Die Rollen {roles} geben Rechte, die dem eigenen Konto fehlen.',
-  'reason.authn.role-beyond-rights.fix': 'Die Rollenauswahl anpassen oder von einem Konto mit den nötigen Rechten vergeben lassen.',
+  'reason.authn.role-beyond-rights.fix':
+    'Die Rollenauswahl anpassen oder von einem Konto mit den nötigen Rechten vergeben lassen.',
   'reason.authn.roles-fixed': 'Die Rollen des neuen Kontos sind fest vorgegeben, eine Auswahl wird nicht angenommen.',
-  'reason.authn.roles-fixed.adminFix': 'In der Pipeline „createUser“ den Schritt „authn.createUser“ statt „authn.createUserWithRoles“ verwenden.',
+  'reason.authn.roles-fixed.adminFix':
+    'In der Pipeline „createUser“ den Schritt „authn.createUser“ statt „authn.createUserWithRoles“ verwenden.',
   'reason.authn.unknown': 'Die Kontoänderung wurde abgelehnt. Die Ursache ist unbekannt.',
-  'reason.authz.unreadable-field': 'Die Liste sortiert, sucht oder filtert nach einem Feld, das Sie nicht lesen dürfen.',
+  'reason.authz.unreadable-field':
+    'Die Liste sortiert, sucht oder filtert nach einem Feld, das Sie nicht lesen dürfen.',
   'reason.authz.unreadable-field.fix': 'Sortierung, Suche und Filter zurücksetzen.',
-  'reason.authz.value-too-deep': 'Ein Feld des Eintrags enthält mehr als 512 ineinander liegende Ebenen. Welche Felder Sie ändern dürfen, lässt sich nicht prüfen.',
-  'reason.authz.value-too-deep.named': 'Das Feld „{field}“ enthält mehr als 512 ineinander liegende Ebenen. Welche Felder Sie ändern dürfen, lässt sich nicht prüfen.',
+  'reason.authz.value-too-deep':
+    'Ein Feld des Eintrags enthält mehr als 512 ineinander liegende Ebenen. Welche Felder Sie ändern dürfen, lässt sich nicht prüfen.',
+  'reason.authz.value-too-deep.named':
+    'Das Feld „{field}“ enthält mehr als 512 ineinander liegende Ebenen. Welche Felder Sie ändern dürfen, lässt sich nicht prüfen.',
   'reason.authz.value-too-deep.fix': 'Das Feld mit weniger Ebenen neu speichern.',
   'reason.authz.unknown': 'Der Zugriff wurde abgelehnt. Die Ursache ist unbekannt.',
-  'reason.content.undeclared': 'Beim Speichern würden Angaben gelöscht, für die es kein Feld mehr gibt. Es wurde nichts gespeichert.',
-  'reason.content.undeclared.counted_one': 'Beim Speichern würde 1 Angabe gelöscht, für die es kein Feld mehr gibt. Es wurde nichts gespeichert.',
-  'reason.content.undeclared.counted_other': 'Beim Speichern würden {n} Angaben gelöscht, für die es kein Feld mehr gibt. Es wurde nichts gespeichert.',
+  'reason.content.undeclared':
+    'Beim Speichern würden Angaben gelöscht, für die es kein Feld mehr gibt. Es wurde nichts gespeichert.',
+  'reason.content.undeclared.counted_one':
+    'Beim Speichern würde 1 Angabe gelöscht, für die es kein Feld mehr gibt. Es wurde nichts gespeichert.',
+  'reason.content.undeclared.counted_other':
+    'Beim Speichern würden {n} Angaben gelöscht, für die es kein Feld mehr gibt. Es wurde nichts gespeichert.',
   'reason.content.undeclared.unhidden_one': '1 ausgeblendeter Block wäre danach für Besucher sichtbar.',
   'reason.content.undeclared.unhidden_other': '{n} ausgeblendete Blöcke wären danach für Besucher sichtbar.',
-  'reason.content.undeclared.fix': 'Den Eintrag öffnen und dort speichern; vor dem Löschen dieser Angaben wird gefragt.',
-  'reason.bulk.undeclared-consent': 'Angaben, für die es kein Feld mehr gibt, lassen sich nur beim Speichern eines einzelnen Eintrags löschen. Es wurde nichts gestartet.',
+  'reason.content.undeclared.fix':
+    'Den Eintrag öffnen und dort speichern; vor dem Löschen dieser Angaben wird gefragt.',
+  'reason.bulk.undeclared-consent':
+    'Angaben, für die es kein Feld mehr gibt, lassen sich nur beim Speichern eines einzelnen Eintrags löschen. Es wurde nichts gestartet.',
   'reason.bulk.undeclared-consent.fix': 'Die Aktion erneut starten und die genannten Einträge einzeln speichern.',
-  'reason.bulk.reference-consent': 'Eine Aktion für mehrere Einträge kann nicht mit einer Zahl für alle zustimmen, dass Verweise defekt werden. Es wurde nichts gestartet.',
+  'reason.bulk.reference-consent':
+    'Eine Aktion für mehrere Einträge kann nicht mit einer Zahl für alle zustimmen, dass Verweise defekt werden. Es wurde nichts gestartet.',
   'reason.bulk.reference-consent.fix': 'Die Seite neu laden und die Aktion erneut starten.',
-  'reason.bulk.omit-consent': 'Eine Aktion für mehrere Einträge kann nicht zustimmen, dass Teile wegfallen. Es wurde nichts gestartet.',
+  'reason.bulk.omit-consent':
+    'Eine Aktion für mehrere Einträge kann nicht zustimmen, dass Teile wegfallen. Es wurde nichts gestartet.',
   'reason.bulk.omit-consent.fix': 'Die Aktion erneut starten und die genannten Einträge einzeln wiederherstellen.',
-  'transfer.reason.undeclared-in-file': 'Der Eintrag in der Datei hat Angaben, für die es kein Feld gibt; er wurde nicht importiert.',
+  'transfer.reason.undeclared-in-file':
+    'Der Eintrag in der Datei hat Angaben, für die es kein Feld gibt; er wurde nicht importiert.',
   'transfer.entry.undeclaredInFile_one': 'Für 1 Angabe in der Datei gibt es kein Feld.',
   'transfer.entry.undeclaredInFile_other': 'Für {n} Angaben in der Datei gibt es kein Feld.',
   'transfer.entry.undeclaredLeavingOut_one': '1 Angabe, für die es kein Feld gibt, wird weggelassen.',
   'transfer.entry.undeclaredLeavingOut_other': '{n} Angaben, für die es kein Feld gibt, werden weggelassen.',
   'transfer.entry.undeclaredLeftOut_one': '1 Angabe, für die es kein Feld gibt, wurde weggelassen.',
   'transfer.entry.undeclaredLeftOut_other': '{n} Angaben, für die es kein Feld gibt, wurden weggelassen.',
-  'transfer.checked.removeUndeclaredInFile': 'Auch Einträge mit Angaben importieren, für die es kein Feld gibt; diese Angaben werden weggelassen',
-  'transfer.checked.removeUndeclaredBoth': 'Auch Einträge mit Angaben importieren, für die es kein Feld gibt; diese Angaben werden weggelassen und beim Ersetzen gelöscht',
-  'transfer.confirm.undeclaredInFileSkipped_one': '1 Eintrag der Datei hat Angaben, für die es kein Feld gibt; er wird nicht importiert.',
-  'transfer.confirm.undeclaredInFileSkipped_other': '{n} Einträge der Datei haben Angaben, für die es kein Feld gibt; sie werden nicht importiert.',
-  'transfer.confirm.undeclaredInFileRemoved_one': '1 Eintrag der Datei hat Angaben, für die es kein Feld gibt; er wird ohne diese Angaben importiert.',
-  'transfer.confirm.undeclaredInFileRemoved_other': '{n} Einträge der Datei haben Angaben, für die es kein Feld gibt; sie werden ohne diese Angaben importiert.',
+  'transfer.checked.removeUndeclaredInFile':
+    'Auch Einträge mit Angaben importieren, für die es kein Feld gibt; diese Angaben werden weggelassen',
+  'transfer.checked.removeUndeclaredBoth':
+    'Auch Einträge mit Angaben importieren, für die es kein Feld gibt; diese Angaben werden weggelassen und beim Ersetzen gelöscht',
+  'transfer.confirm.undeclaredInFileSkipped_one':
+    '1 Eintrag der Datei hat Angaben, für die es kein Feld gibt; er wird nicht importiert.',
+  'transfer.confirm.undeclaredInFileSkipped_other':
+    '{n} Einträge der Datei haben Angaben, für die es kein Feld gibt; sie werden nicht importiert.',
+  'transfer.confirm.undeclaredInFileRemoved_one':
+    '1 Eintrag der Datei hat Angaben, für die es kein Feld gibt; er wird ohne diese Angaben importiert.',
+  'transfer.confirm.undeclaredInFileRemoved_other':
+    '{n} Einträge der Datei haben Angaben, für die es kein Feld gibt; sie werden ohne diese Angaben importiert.',
   'transfer.confirm.undeclaredLeftOut_one': 'Weggelassen wird 1 Teil.',
   'transfer.confirm.undeclaredLeftOut_other': 'Weggelassen werden {n} Teile.',
-  'transfer.reason.undeclared-content': 'Der gespeicherte Eintrag hat Angaben, für die es kein Feld mehr gibt und die beim Ersetzen gelöscht würden; er wurde nicht ersetzt.',
-  'transfer.checked.removeUndeclared': 'Auch Einträge mit Angaben ersetzen, für die es kein Feld mehr gibt; diese Angaben werden gelöscht',
-  'transfer.confirm.undeclaredSkipped_one': '1 Eintrag hat Angaben, für die es kein Feld mehr gibt; er bleibt unverändert.',
-  'transfer.confirm.undeclaredSkipped_other': '{n} Einträge haben Angaben, für die es kein Feld mehr gibt; sie bleiben unverändert.',
-  'transfer.confirm.undeclaredRemoved_one': '1 Eintrag hat Angaben, für die es kein Feld mehr gibt; beim Ersetzen werden sie gelöscht.',
-  'transfer.confirm.undeclaredRemoved_other': '{n} Einträge haben Angaben, für die es kein Feld mehr gibt; beim Ersetzen werden sie gelöscht.',
+  'transfer.reason.undeclared-content':
+    'Der gespeicherte Eintrag hat Angaben, für die es kein Feld mehr gibt und die beim Ersetzen gelöscht würden; er wurde nicht ersetzt.',
+  'transfer.checked.removeUndeclared':
+    'Auch Einträge mit Angaben ersetzen, für die es kein Feld mehr gibt; diese Angaben werden gelöscht',
+  'transfer.confirm.undeclaredSkipped_one':
+    '1 Eintrag hat Angaben, für die es kein Feld mehr gibt; er bleibt unverändert.',
+  'transfer.confirm.undeclaredSkipped_other':
+    '{n} Einträge haben Angaben, für die es kein Feld mehr gibt; sie bleiben unverändert.',
+  'transfer.confirm.undeclaredRemoved_one':
+    '1 Eintrag hat Angaben, für die es kein Feld mehr gibt; beim Ersetzen werden sie gelöscht.',
+  'transfer.confirm.undeclaredRemoved_other':
+    '{n} Einträge haben Angaben, für die es kein Feld mehr gibt; beim Ersetzen werden sie gelöscht.',
   'transfer.confirm.undeclaredParts_one': 'Gelöscht wird 1 Teil.',
   'transfer.confirm.undeclaredParts_other': 'Gelöscht werden {n} Teile.',
   'transfer.confirm.undeclaredUnhidden_one': '1 ausgeblendeter Block ist danach für Besucher sichtbar.',
@@ -841,24 +955,38 @@ export const de: Record<CatalogKey, string> = {
   'reason.content.incomplete': 'Ein Pflichtfeld wäre in einem veröffentlichten Eintrag leer.',
   'reason.content.incomplete.fix': 'Die leeren Pflichtfelder ausfüllen.',
   'reason.content.exists': 'Ein Eintrag mit dieser ID ist bereits gespeichert.',
-  'reason.content.stale': 'Der Eintrag wurde seit dem Laden geändert. Nichts wurde gespeichert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
+  'reason.content.stale':
+    'Der Eintrag wurde seit dem Laden geändert. Nichts wurde gespeichert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'reason.content.unique': 'Ein anderer Eintrag hat denselben Wert in einem Feld, das eindeutig sein muss.',
-  'reason.content.unique.named': 'Ein anderer Eintrag hat im Feld „{field}“ denselben Wert. Das Feld muss eindeutig sein.',
+  'reason.content.unique.named':
+    'Ein anderer Eintrag hat im Feld „{field}“ denselben Wert. Das Feld muss eindeutig sein.',
   'reason.content.unique.fix': 'Anderen Wert eintragen.',
-  'reason.content.path': 'Der öffentliche Pfad des Eintrags ist vergeben oder reserviert. Der Eintrag bleibt im Papierkorb.',
-  'reason.content.conflict': 'Das Wiederherstellen wurde ohne genaueren Grund abgelehnt. Der Eintrag bleibt im Papierkorb.',
-  'reason.content.confirm': 'Der Eintrag wäre nach dem Wiederherstellen wieder öffentlich. Er bleibt im Papierkorb, bis das bestätigt ist.',
+  'reason.content.path':
+    'Der öffentliche Pfad des Eintrags ist vergeben oder reserviert. Der Eintrag bleibt im Papierkorb.',
+  'reason.content.conflict':
+    'Das Wiederherstellen wurde ohne genaueren Grund abgelehnt. Der Eintrag bleibt im Papierkorb.',
+  'reason.content.confirm':
+    'Der Eintrag wäre nach dem Wiederherstellen wieder öffentlich. Er bleibt im Papierkorb, bis das bestätigt ist.',
   'reason.content.lastTranslation': 'Es ist die einzige vorhandene Sprachfassung des Eintrags. Sie bleibt erhalten.',
   'reason.content.lastTranslation.fix': 'Zuerst eine weitere Sprache ausfüllen.',
-  'reason.content.language-removed': 'Die Website hat die Sprache dieser Übersetzung nicht mehr. Die Übersetzung bleibt im Papierkorb.',
-  'reason.content.language-removed.fix': 'Einen Administrator die Sprache wieder einrichten lassen, dann die Übersetzung wiederherstellen.',
-  'reason.content.language-removed.adminFix': 'Die Sprache in der Konfiguration wieder einrichten, dann die Übersetzung wiederherstellen.',
-  'reason.content.no-field': 'Der Eintrag enthält Inhalt in einem Feld, das es auf der Website nicht mehr gibt. Er bleibt im Papierkorb.',
-  'reason.content.no-field.fix': 'Den Eintrag im Papierkorb einzeln wiederherstellen und bestätigen, dass dieser Inhalt wegfällt.',
-  'reason.content.value-mismatch': 'Der Eintrag enthält einen Wert, den sein Feld nicht mehr annimmt. Er bleibt im Papierkorb.',
-  'reason.content.value-mismatch.fix': 'Den Eintrag im Papierkorb einzeln wiederherstellen und bestätigen, dass dieser Wert wegfällt.',
-  'reason.content.value-taken': 'Der Eintrag enthält einen Wert, den es nur einmal geben darf und den inzwischen ein anderer Eintrag hat. Er bleibt im Papierkorb.',
-  'reason.content.value-taken.fix': 'Den Eintrag im Papierkorb einzeln wiederherstellen und bestätigen, dass dieser Wert wegfällt.',
+  'reason.content.language-removed':
+    'Die Website hat die Sprache dieser Übersetzung nicht mehr. Die Übersetzung bleibt im Papierkorb.',
+  'reason.content.language-removed.fix':
+    'Einen Administrator die Sprache wieder einrichten lassen, dann die Übersetzung wiederherstellen.',
+  'reason.content.language-removed.adminFix':
+    'Die Sprache in der Konfiguration wieder einrichten, dann die Übersetzung wiederherstellen.',
+  'reason.content.no-field':
+    'Der Eintrag enthält Inhalt in einem Feld, das es auf der Website nicht mehr gibt. Er bleibt im Papierkorb.',
+  'reason.content.no-field.fix':
+    'Den Eintrag im Papierkorb einzeln wiederherstellen und bestätigen, dass dieser Inhalt wegfällt.',
+  'reason.content.value-mismatch':
+    'Der Eintrag enthält einen Wert, den sein Feld nicht mehr annimmt. Er bleibt im Papierkorb.',
+  'reason.content.value-mismatch.fix':
+    'Den Eintrag im Papierkorb einzeln wiederherstellen und bestätigen, dass dieser Wert wegfällt.',
+  'reason.content.value-taken':
+    'Der Eintrag enthält einen Wert, den es nur einmal geben darf und den inzwischen ein anderer Eintrag hat. Er bleibt im Papierkorb.',
+  'reason.content.value-taken.fix':
+    'Den Eintrag im Papierkorb einzeln wiederherstellen und bestätigen, dass dieser Wert wegfällt.',
   'reason.content.invalid-filter-value': 'Ein Filterwert passt nicht zum Feld.',
   'reason.content.invalid-filter-value.named': 'Ein Filterwert passt nicht zum Feld „{field}“.',
   'reason.content.invalid-filter-value.fix': 'Filterwert berichtigen.',
@@ -868,27 +996,36 @@ export const de: Record<CatalogKey, string> = {
   'reason.content.conflicting-filter-operators': 'Auf einem Feld liegen zwei Filterarten zugleich.',
   'reason.content.conflicting-filter-operators.named': 'Auf dem Feld „{field}“ liegen zwei Filterarten zugleich.',
   'reason.content.conflicting-filter-operators.fix': 'Einen der beiden Filter entfernen.',
-  'reason.content.value-too-deep': 'Ein Feld enthält mehr als 512 ineinander liegende Ebenen. Es wurde nicht gespeichert.',
-  'reason.content.value-too-deep.named': 'Das Feld „{field}“ enthält mehr als 512 ineinander liegende Ebenen. Es wurde nicht gespeichert.',
+  'reason.content.value-too-deep':
+    'Ein Feld enthält mehr als 512 ineinander liegende Ebenen. Es wurde nicht gespeichert.',
+  'reason.content.value-too-deep.named':
+    'Das Feld „{field}“ enthält mehr als 512 ineinander liegende Ebenen. Es wurde nicht gespeichert.',
   'reason.content.value-too-deep.fix': 'Die inneren Ebenen des Felds auflösen.',
-  'reason.content.value-too-large': 'Ein Feld ist zu groß, um darin Angaben zu erkennen, für die es kein Feld mehr gibt. Der Eintrag wird nicht ausgeliefert.',
-  'reason.content.value-too-large.named': 'Das Feld „{field}“ ist zu groß, um darin Angaben zu erkennen, für die es kein Feld mehr gibt. Der Eintrag wird nicht ausgeliefert.',
+  'reason.content.value-too-large':
+    'Ein Feld ist zu groß, um darin Angaben zu erkennen, für die es kein Feld mehr gibt. Der Eintrag wird nicht ausgeliefert.',
+  'reason.content.value-too-large.named':
+    'Das Feld „{field}“ ist zu groß, um darin Angaben zu erkennen, für die es kein Feld mehr gibt. Der Eintrag wird nicht ausgeliefert.',
   'reason.content.value-too-large.fix': 'Den Inhalt auf mehrere Einträge verteilen.',
   'reason.content.unknown': 'Der Vorgang am Eintrag wurde abgelehnt. Die Ursache ist unbekannt.',
-  'reason.kept.kept-field': 'Die Änderung betrifft ein Feld, das dieses Konto nicht ändern darf. Nichts wurde geändert.',
+  'reason.kept.kept-field':
+    'Die Änderung betrifft ein Feld, das dieses Konto nicht ändern darf. Nichts wurde geändert.',
   'reason.kept.kept-field.fix': 'Von einem Konto ausführen lassen, das alle Felder ändern darf.',
   'reason.kept.kept-required': 'Ein Pflichtfeld ist leer, das dieses Konto nicht sieht. Nichts wurde geändert.',
   'reason.kept.kept-required.fix': 'Das Feld von einem Konto ausfüllen lassen, das alle Felder sieht.',
-  'reason.kept.kept-invalid': 'Ein Feld, das dieses Konto nicht ändern darf, enthält einen ungültigen Wert. Nichts wurde geändert.',
+  'reason.kept.kept-invalid':
+    'Ein Feld, das dieses Konto nicht ändern darf, enthält einen ungültigen Wert. Nichts wurde geändert.',
   'reason.kept.kept-invalid.fix': 'Das Feld von einem Konto berichtigen lassen, das alle Felder ändern darf.',
-  'reason.kept.kept-undeclared': 'In einem Feld, das dieses Konto nicht ändern darf, würden Angaben gelöscht, für die es kein Feld mehr gibt. Nichts wurde geändert.',
+  'reason.kept.kept-undeclared':
+    'In einem Feld, das dieses Konto nicht ändern darf, würden Angaben gelöscht, für die es kein Feld mehr gibt. Nichts wurde geändert.',
   'reason.kept.kept-undeclared.fix': 'Von einem Konto ausführen lassen, das alle Felder ändern darf.',
   'reason.storage.storage-access-denied': 'Der Speicher verweigert dem Server den Zugriff.',
-  'reason.storage.storage-access-denied.adminFix': 'Dem Serverkonto oder Zugangsschlüssel Lesen, Schreiben, Auflisten und Löschen erlauben.',
+  'reason.storage.storage-access-denied.adminFix':
+    'Dem Serverkonto oder Zugangsschlüssel Lesen, Schreiben, Auflisten und Löschen erlauben.',
   'reason.storage.storage-credentials-rejected': 'Der Speicher lehnt die Zugangsdaten des Servers ab.',
   'reason.storage.storage-credentials-rejected.adminFix': 'Gültigen Zugangsschlüssel eintragen, Serveruhr prüfen.',
   'reason.storage.storage-credentials-expired': 'Die Zugangsdaten des Speichers sind abgelaufen.',
-  'reason.storage.storage-credentials-expired.adminFix': 'Neuen Zugangsschlüssel eintragen, Serveruhr und Schlüsselwechsel prüfen.',
+  'reason.storage.storage-credentials-expired.adminFix':
+    'Neuen Zugangsschlüssel eintragen, Serveruhr und Schlüsselwechsel prüfen.',
   'reason.storage.storage-full': 'Im Speicher ist kein Platz mehr.',
   'reason.storage.storage-full.adminFix': 'Speicherplatz freigeben oder Kontingent erhöhen.',
   'reason.storage.storage-read-only': 'Der Speicher ist nur lesbar.',
@@ -896,14 +1033,17 @@ export const de: Record<CatalogKey, string> = {
   'reason.storage.storage-unreachable': 'Der Speicher ist nicht erreichbar.',
   'reason.storage.storage-unreachable.adminFix': 'Endpunkt und Netzwerk prüfen.',
   'reason.storage.storage-missing': 'Der Speicherort (Bucket oder Ordner) ist nicht vorhanden.',
-  'reason.storage.storage-missing.adminFix': 'Bucket oder Ordner anlegen oder die Einstellung berichtigen, die ihn nennt.',
+  'reason.storage.storage-missing.adminFix':
+    'Bucket oder Ordner anlegen oder die Einstellung berichtigen, die ihn nennt.',
   'reason.storage.storage-misconfigured': 'Region, Endpunkt oder TLS-Einstellung des Speichers ist falsch.',
   'reason.storage.storage-misconfigured.adminFix': 'Region, Endpunkt und TLS-Einstellung berichtigen.',
   'reason.storage.storage-unsupported': 'Der Speicher unterstützt diese Operation nicht.',
-  'reason.storage.storage-unsupported.adminFix': 'Speicher verwenden, der die im Server-Protokoll genannte Operation unterstützt.',
+  'reason.storage.storage-unsupported.adminFix':
+    'Speicher verwenden, der die im Server-Protokoll genannte Operation unterstützt.',
   'reason.storage.storage-busy': 'Der Speicher ist ausgelastet.',
   'reason.storage.storage-busy.fix': 'Nach einigen Sekunden erneut ausführen.',
-  'reason.storage.storage-io-failed': 'Lesen oder Schreiben im Speicher ist gescheitert; die gespeicherten Daten können unversehrt sein.',
+  'reason.storage.storage-io-failed':
+    'Lesen oder Schreiben im Speicher ist gescheitert; die gespeicherten Daten können unversehrt sein.',
   'reason.storage.storage-io-failed.adminFix': 'Datenträger prüfen.',
   'reason.storage.storage-damaged': 'Der Speicher ist beschädigt; ein Teil der gespeicherten Daten kann unlesbar sein.',
   'reason.storage.storage-damaged.adminFix': 'Datenträger prüfen.',
@@ -919,24 +1059,31 @@ export const de: Record<CatalogKey, string> = {
   'reason.markup.markup-too-deep.fix': 'Den Text ohne Formatierung neu einfügen.',
   'reason.markup.frames-too-complex': 'Der Text enthält mehr iframe-Elemente und Textstücke darin als erlaubt.',
   'reason.markup.frames-too-complex.fix': 'Den Text neu einfügen.',
-  'reason.markup.formatting-too-complex': 'Formatierung, zum Beispiel Fett oder ein Link, liegt um mehr Absätze als erlaubt.',
-  'reason.markup.formatting-too-complex.fix': 'Die Formatierung um die Absätze entfernen und in jedem Absatz einzeln setzen.',
+  'reason.markup.formatting-too-complex':
+    'Formatierung, zum Beispiel Fett oder ein Link, liegt um mehr Absätze als erlaubt.',
+  'reason.markup.formatting-too-complex.fix':
+    'Die Formatierung um die Absätze entfernen und in jedem Absatz einzeln setzen.',
   'reason.svg.markup-too-deep': 'In der Zeichnung sind mehr Elemente ineinander verschachtelt als erlaubt.',
   'reason.svg.markup-too-deep.fix': 'Gruppierungen auflösen oder die Zeichnung neu exportieren.',
   'reason.svg.style-too-complex': 'Ein Stil der Datei enthält mehr Regeln und Angaben als erlaubt.',
   'reason.svg.style-too-complex.fix': 'Die Zeichnung vereinfachen oder mit Attributen statt Stilen exportieren.',
-  'reason.svg.copied-styles-too-large': 'Die Stile der Datei überschreiten die erlaubte Größe, sobald sie auf die Elemente übertragen sind.',
+  'reason.svg.copied-styles-too-large':
+    'Die Stile der Datei überschreiten die erlaubte Größe, sobald sie auf die Elemente übertragen sind.',
   'reason.svg.copied-styles-too-large.fix': 'Die Zeichnung mit Attributen statt Stilen exportieren.',
-  'reason.revisions.stale': 'Arbeitskopie oder Eintrag wurde seit dem Laden geändert. Nichts wurde gespeichert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
+  'reason.revisions.stale':
+    'Arbeitskopie oder Eintrag wurde seit dem Laden geändert. Nichts wurde gespeichert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'reason.revisions.tooLarge': 'Die Arbeitskopie ist größer als erlaubt. Sie wurde nicht gespeichert.',
   'reason.revisions.tooLarge.fix': 'Inhalt des Eintrags verkleinern.',
   'reason.revisions.tooLarge.adminFix': 'maxSnapshotBytes erhöhen.',
   'reason.revisions.sameActor': 'Wer in die Arbeitskopie gespeichert hat, darf sie nicht selbst übernehmen.',
   'reason.revisions.sameActor.fix': 'Von einer anderen Person übernehmen lassen.',
-  'reason.revisions.workingCopy': 'Die Version ist online; ihr Inhalt ändert sich nur durch Übernehmen einer Arbeitskopie.',
+  'reason.revisions.workingCopy':
+    'Die Version ist online; ihr Inhalt ändert sich nur durch Übernehmen einer Arbeitskopie.',
   'reason.revisions.workingCopy.fix': 'In die Arbeitskopie speichern und sie übernehmen.',
-  'reason.revisions.value-too-deep': 'Ein Feld der Arbeitskopie enthält mehr als 512 ineinander liegende Ebenen. Sie wurde nicht gespeichert.',
-  'reason.revisions.value-too-deep.named': 'Das Feld „{field}“ der Arbeitskopie enthält mehr als 512 ineinander liegende Ebenen. Sie wurde nicht gespeichert.',
+  'reason.revisions.value-too-deep':
+    'Ein Feld der Arbeitskopie enthält mehr als 512 ineinander liegende Ebenen. Sie wurde nicht gespeichert.',
+  'reason.revisions.value-too-deep.named':
+    'Das Feld „{field}“ der Arbeitskopie enthält mehr als 512 ineinander liegende Ebenen. Sie wurde nicht gespeichert.',
   'reason.revisions.value-too-deep.fix': 'Die inneren Ebenen des Felds auflösen.',
   'reason.revisions.unknown': 'Der Versionsvorgang wurde abgelehnt. Die Ursache ist unbekannt.',
   'reason.site.taken': 'Ein anderer Eintrag hat diesen Pfad.',
@@ -947,7 +1094,8 @@ export const de: Record<CatalogKey, string> = {
   'reason.site.reserved.fix': 'Andere Adresse eintragen.',
   'reason.site.locale': 'Der Pfad beginnt mit einem Sprachkürzel.',
   'reason.site.locale.fix': 'Andere Adresse eintragen.',
-  'reason.site.claimed-concurrently': 'Ein gleichzeitiges Speichern hat einen Pfad dieser Änderung belegt. Nichts wurde gespeichert.',
+  'reason.site.claimed-concurrently':
+    'Ein gleichzeitiges Speichern hat einen Pfad dieser Änderung belegt. Nichts wurde gespeichert.',
   'reason.site.claimed-concurrently.fix': 'Erneut speichern.',
   'reason.site.ownParent': 'Die Seite ist als ihre eigene übergeordnete Seite angegeben.',
   'reason.site.ownParent.fix': 'Andere übergeordnete Seite wählen.',
@@ -966,21 +1114,29 @@ export const de: Record<CatalogKey, string> = {
   'reason.site.tooDeep.adminFix': 'maxDepth erhöhen.',
   'reason.site.parentWithoutSlug': 'Eine übergeordnete Seite hat in dieser Sprache keine Adresse.',
   'reason.site.parentWithoutSlug.fix': 'Dort zuerst eine Adresse eintragen.',
-  'reason.site.publishedBelowLosePath': 'Veröffentlichte Unterseiten verlören ihren Pfad. Nichts wurde geändert; sie bleiben online.',
+  'reason.site.publishedBelowLosePath':
+    'Veröffentlichte Unterseiten verlören ihren Pfad. Nichts wurde geändert; sie bleiben online.',
   'reason.site.publishedBelowLosePath.fix': 'Adresse in dieser Sprache eintragen.',
-  'reason.site.value-too-deep': 'Ein Feld des gespeicherten Eintrags enthält mehr als 512 ineinander liegende Ebenen. Der Eintrag lässt sich nicht lesen.',
-  'reason.site.value-too-deep.named': 'Das Feld „{field}“ des gespeicherten Eintrags enthält mehr als 512 ineinander liegende Ebenen. Der Eintrag lässt sich nicht lesen.',
-  'field.path.reason.cascadeTooLarge': 'Diese Änderung würde {cost} Pfade verschieben (Einträge × Sprachen), erlaubt sind {maxCascade}.',
+  'reason.site.value-too-deep':
+    'Ein Feld des gespeicherten Eintrags enthält mehr als 512 ineinander liegende Ebenen. Der Eintrag lässt sich nicht lesen.',
+  'reason.site.value-too-deep.named':
+    'Das Feld „{field}“ des gespeicherten Eintrags enthält mehr als 512 ineinander liegende Ebenen. Der Eintrag lässt sich nicht lesen.',
+  'field.path.reason.cascadeTooLarge':
+    'Diese Änderung würde {cost} Pfade verschieben (Einträge × Sprachen), erlaubt sind {maxCascade}.',
   'reason.site.cascadeTooLarge': 'Das Speichern würde mehr Pfade verschieben als erlaubt. Nichts wurde gespeichert.',
   'reason.site.cascadeTooLarge.adminFix': 'maxCascade erhöhen.',
   'reason.site.ownSlugMissing': 'Der Eintrag hat in der zu veröffentlichenden Sprache keine Adresse.',
   'reason.site.ownSlugMissing.fix': 'Die Adresse eintragen.',
   'languageRefusal.ownSlugMissing': 'In {locales} fehlt die Adresse.',
   'languageRefusal.ownSlugMissing.fix': 'Die Adresse in {locales} eintragen.',
-  'reason.site.translationIncomplete': 'Eine Sprache ist unter der gemeinsamen Adresse online und braucht ihre übersetzten Texte.',
-  'reason.site.translationIncomplete.fix': 'Die Texte behalten oder ausfüllen. Mit gemeinsamer Adresse und gemeinsamem Status kann der Eintrag ohne sie nicht online sein.',
-  'languageRefusal.translationIncomplete': '{locales} ist unter der gemeinsamen Adresse online und braucht seine übersetzten Texte.',
-  'languageRefusal.translationIncomplete.fix': 'Die Texte behalten oder ausfüllen. Mit gemeinsamer Adresse und gemeinsamem Status kann der Eintrag ohne sie nicht online sein.',
+  'reason.site.translationIncomplete':
+    'Eine Sprache ist unter der gemeinsamen Adresse online und braucht ihre übersetzten Texte.',
+  'reason.site.translationIncomplete.fix':
+    'Die Texte behalten oder ausfüllen. Mit gemeinsamer Adresse und gemeinsamem Status kann der Eintrag ohne sie nicht online sein.',
+  'languageRefusal.translationIncomplete':
+    '{locales} ist unter der gemeinsamen Adresse online und braucht seine übersetzten Texte.',
+  'languageRefusal.translationIncomplete.fix':
+    'Die Texte behalten oder ausfüllen. Mit gemeinsamer Adresse und gemeinsamem Status kann der Eintrag ohne sie nicht online sein.',
   'reason.site.translationFieldsEmpty': 'Einer Sprache, die online ginge, fehlen übersetzte Texte.',
   'reason.site.translationFieldsEmpty.fix': 'Die leeren Felder dieser Sprache ausfüllen.',
   'languageRefusal.translationFieldsEmpty': 'In {locales} sind übersetzte Felder leer.',
@@ -1007,7 +1163,8 @@ export const de: Record<CatalogKey, string> = {
   'reason.site.unknown': 'Die Änderung an Seitenpfaden wurde abgelehnt. Die Ursache ist unbekannt.',
   'reason.bulk.selection-kind': 'Der Server kennt diese Art der Auswahl nicht. Es wurde nichts gestartet.',
   'reason.bulk.selection-kind.fix': 'Die Seite neu laden, erneut auswählen und die Aktion erneut starten.',
-  'reason.bulk.selection-mixed': 'Die Anfrage nennt einen Auftrag und zusätzlich einzelne Einträge, daher ist unklar, was gemeint ist. Es wurde nichts gestartet.',
+  'reason.bulk.selection-mixed':
+    'Die Anfrage nennt einen Auftrag und zusätzlich einzelne Einträge, daher ist unklar, was gemeint ist. Es wurde nichts gestartet.',
   'reason.bulk.selection-mixed.fix': 'Die Seite neu laden und die Aktion erneut starten.',
   'reason.bulk.no-entries': 'Es ist nichts ausgewählt.',
   'reason.bulk.no-entries.fix': 'Zuerst etwas auswählen.',
@@ -1015,19 +1172,25 @@ export const de: Record<CatalogKey, string> = {
   'reason.bulk.too-many-entries.fix': 'Weniger auswählen und den Rest in einem weiteren Auftrag bearbeiten.',
   'reason.bulk.duplicate-entry': 'In der Auswahl kommt etwas doppelt vor. Es wurde nichts gestartet.',
   'reason.bulk.duplicate-entry.fix': 'Die Seite neu laden, erneut auswählen und die Aktion erneut starten.',
-  'reason.bulk.version-missing': 'Zu einem Teil der Auswahl fehlt der Stand, an dem der Server zwischenzeitliche Änderungen erkennt. Es wurde nichts gestartet.',
+  'reason.bulk.version-missing':
+    'Zu einem Teil der Auswahl fehlt der Stand, an dem der Server zwischenzeitliche Änderungen erkennt. Es wurde nichts gestartet.',
   'reason.bulk.version-missing.fix': 'Die Seite neu laden, erneut auswählen und die Aktion erneut starten.',
   'reason.bulk.folder-missing': 'Es ist kein Zielordner gewählt.',
   'reason.bulk.folder-missing.fix': 'Einen Zielordner wählen.',
-  'reason.bulk.translation-not-taken': 'Unter den ausgewählten Einträgen ist eine Übersetzung, und die Aktion stellt keine Übersetzungen wieder her. Es wurde nichts gestartet.',
+  'reason.bulk.translation-not-taken':
+    'Unter den ausgewählten Einträgen ist eine Übersetzung, und die Aktion stellt keine Übersetzungen wieder her. Es wurde nichts gestartet.',
   'reason.bulk.translation-not-taken.fix': 'Die Übersetzung abwählen und die Aktion erneut starten.',
-  'reason.bulk.job-gone': 'Der Auftrag, dessen Löschungen rückgängig gemacht werden sollen, ist nicht mehr vorhanden. Es wurde nichts gestartet.',
+  'reason.bulk.job-gone':
+    'Der Auftrag, dessen Löschungen rückgängig gemacht werden sollen, ist nicht mehr vorhanden. Es wurde nichts gestartet.',
   'reason.bulk.job-gone.fix': 'Die Einträge im Papierkorb auswählen und wiederherstellen.',
-  'reason.bulk.job-not-reversible': 'Der Auftrag hat in dieser Sammlung keine Einträge gelöscht, daher gibt es nichts rückgängig zu machen. Es wurde nichts gestartet.',
+  'reason.bulk.job-not-reversible':
+    'Der Auftrag hat in dieser Sammlung keine Einträge gelöscht, daher gibt es nichts rückgängig zu machen. Es wurde nichts gestartet.',
   'reason.bulk.job-not-reversible.fix': 'Die Einträge im Papierkorb auswählen und wiederherstellen.',
-  'reason.bulk.body-fixed': 'Die Anfrage nennt für ein Feld einen anderen Wert als den, den die Aktion setzt. Es wurde nichts gestartet.',
+  'reason.bulk.body-fixed':
+    'Die Anfrage nennt für ein Feld einen anderen Wert als den, den die Aktion setzt. Es wurde nichts gestartet.',
   'reason.bulk.body-fixed.fix': 'Die Seite neu laden, erneut auswählen und die Aktion erneut starten.',
-  'reason.bulk.comment-not-taken': 'Der Statuswechsel dieser Aktion nimmt keinen Kommentar an, es wurde aber einer gesendet. Es wurde nichts gestartet.',
+  'reason.bulk.comment-not-taken':
+    'Der Statuswechsel dieser Aktion nimmt keinen Kommentar an, es wurde aber einer gesendet. Es wurde nichts gestartet.',
   'reason.bulk.comment-not-taken.fix': 'Die Aktion ohne Kommentar erneut starten.',
   'reason.bulk.request-key-used': 'Die Anfrage trägt die Kennung eines anderen Auftrags. Es wurde nichts gestartet.',
   'reason.bulk.request-key-used.fix': 'Die Seite neu laden, erneut auswählen und die Aktion erneut starten.',
@@ -1039,57 +1202,90 @@ export const de: Record<CatalogKey, string> = {
   'reason.bulk.under-way.fix': 'Warten, bis er fertig ist, oder ihn abbrechen.',
   'reason.bulk.nothing-to-retry': 'Der Auftrag hat nichts, was sich wiederholen lässt.',
   'reason.bulk.nothing-to-retry.fix': 'Erneut auswählen und die Aktion erneut starten.',
-  'reason.bulk.removed-meanwhile': 'Der Auftrag wurde gelöscht, während der Server ihn anlegte. Es wurde nichts gestartet.',
+  'reason.bulk.removed-meanwhile':
+    'Der Auftrag wurde gelöscht, während der Server ihn anlegte. Es wurde nichts gestartet.',
   'reason.bulk.removed-meanwhile.fix': 'Die Aktion erneut starten.',
   'reason.bulk.local-start': 'Der Server ist lokal auf einer Kopie der Daten gestartet, dort ruhen Aufträge.',
   'reason.bulk.local-start.adminFix': 'Den Server ohne `KESTREL_LOCAL_START` starten.',
-  'reason.bulkEntry.run-lost': 'Die Bearbeitung wurde mehrmals unterbrochen, zum Beispiel durch einen Neustart des Servers.',
+  'reason.bulkEntry.run-lost':
+    'Die Bearbeitung wurde mehrmals unterbrochen, zum Beispiel durch einen Neustart des Servers.',
   'reason.bulkEntry.run-lost.fix': 'Erneut versuchen.',
-  'reason.bulkEntry.run-lost.adminFix': 'Erneut versuchen. Scheitert es wieder, im Server-Protokoll nach einem Neustart suchen.',
-  'reason.bulkEntry.written-before-lost-outcome': 'Die Änderung ist gespeichert, danach wurde die Bearbeitung unterbrochen. Die öffentliche Seite kann veraltet sein, und der Eintrag im Audit-Log kann fehlen.',
-  'reason.bulkEntry.written-before-lost-outcome.fix': 'Einen noch vorhandenen Eintrag öffnen und erneut speichern. Nach einem Löschen einen Administrator alle Seiten neu rendern lassen.',
-  'reason.bulkEntry.written-before-lost-outcome.adminFix': 'Einen noch vorhandenen Eintrag erneut speichern. Nach einem Löschen „Alle Seiten und Sammlungen neu rendern“ ausführen.',
-  'reason.bulkEntry.version-missing': 'Der Auftrag enthält den Stand nicht, in dem ausgewählt wurde. Es wurde nichts geändert.',
+  'reason.bulkEntry.run-lost.adminFix':
+    'Erneut versuchen. Scheitert es wieder, im Server-Protokoll nach einem Neustart suchen.',
+  'reason.bulkEntry.written-before-lost-outcome':
+    'Die Änderung ist gespeichert, danach wurde die Bearbeitung unterbrochen. Die öffentliche Seite kann veraltet sein, und der Eintrag im Audit-Log kann fehlen.',
+  'reason.bulkEntry.written-before-lost-outcome.fix':
+    'Einen noch vorhandenen Eintrag öffnen und erneut speichern. Nach einem Löschen einen Administrator alle Seiten neu rendern lassen.',
+  'reason.bulkEntry.written-before-lost-outcome.adminFix':
+    'Einen noch vorhandenen Eintrag erneut speichern. Nach einem Löschen „Alle Seiten und Sammlungen neu rendern“ ausführen.',
+  'reason.bulkEntry.version-missing':
+    'Der Auftrag enthält den Stand nicht, in dem ausgewählt wurde. Es wurde nichts geändert.',
   'reason.bulkEntry.version-missing.fix': 'Erneut auswählen und die Aktion erneut starten.',
-  'reason.bulkEntry.document-gone': 'Den Eintrag, zu dem die Übersetzung gehört, gibt es nicht. Die Übersetzung bleibt im Papierkorb.',
+  'reason.bulkEntry.document-gone':
+    'Den Eintrag, zu dem die Übersetzung gehört, gibt es nicht. Die Übersetzung bleibt im Papierkorb.',
   'reason.bulkEntry.document-gone.fix': 'Zuerst den Eintrag wiederherstellen, dann die Übersetzung.',
-  'reason.bulkEntry.translation-exists': 'Der Eintrag hat inzwischen neue Inhalte in dieser Sprache, die beim Wiederherstellen überschrieben würden. Die Übersetzung bleibt im Papierkorb.',
-  'reason.bulkEntry.translation-exists.fix': 'Die Übersetzung im Papierkorb lassen oder die neuen Inhalte in dieser Sprache löschen und die Übersetzung dann wiederherstellen.',
+  'reason.bulkEntry.translation-exists':
+    'Der Eintrag hat inzwischen neue Inhalte in dieser Sprache, die beim Wiederherstellen überschrieben würden. Die Übersetzung bleibt im Papierkorb.',
+  'reason.bulkEntry.translation-exists.fix':
+    'Die Übersetzung im Papierkorb lassen oder die neuen Inhalte in dieser Sprache löschen und die Übersetzung dann wiederherstellen.',
   'reason.bulkEntry.translations-failed': 'Der Eintrag ist wiederhergestellt, aber nicht alle seine Übersetzungen.',
-  'reason.bulkEntry.translations-failed.fix': 'Den Eintrag erneut versuchen oder die Übersetzungen im Papierkorb einzeln wiederherstellen.',
-  'reason.bulkStop.account-blocked': 'Ihr Konto war deaktiviert, deshalb hielt der Auftrag an. Der Rest ist unverändert.',
+  'reason.bulkEntry.translations-failed.fix':
+    'Den Eintrag erneut versuchen oder die Übersetzungen im Papierkorb einzeln wiederherstellen.',
+  'reason.bulkStop.account-blocked':
+    'Ihr Konto war deaktiviert, deshalb hielt der Auftrag an. Der Rest ist unverändert.',
   'reason.bulkStop.account-blocked.fix': 'Den Auftrag fortsetzen.',
-  'reason.bulkStop.right-withdrawn': 'Ihr Konto hat das Recht zu dieser Aktion verloren, deshalb hielt der Auftrag an. Der Rest ist unverändert.',
+  'reason.bulkStop.right-withdrawn':
+    'Ihr Konto hat das Recht zu dieser Aktion verloren, deshalb hielt der Auftrag an. Der Rest ist unverändert.',
   'reason.bulkStop.right-withdrawn.fix': 'Einen Administrator um das Recht bitten und den Auftrag fortsetzen.',
-  'reason.bulkStop.action-gone': 'Die Website bietet diese Aktion nicht mehr an, deshalb hielt der Auftrag an. Der Rest ist unverändert.',
+  'reason.bulkStop.action-gone':
+    'Die Website bietet diese Aktion nicht mehr an, deshalb hielt der Auftrag an. Der Rest ist unverändert.',
   'reason.bulkStop.action-gone.fix': 'Den Rest erneut auswählen und die Aktion erneut starten.',
-  'reason.listSelection.too-many-hits': '„Alle auswählen“ ist nicht möglich: Die Liste hat {hits} Einträge, ein Auftrag bearbeitet höchstens {most}.',
-  'reason.listSelection.too-many-hits.fix': 'Die Liste mit der Suche eingrenzen oder in Teilen von höchstens {most} Einträgen bearbeiten.',
-  'reason.listSelection.too-many-hits.adminFix': 'Die Liste mit der Suche eingrenzen, in Teilen von höchstens {most} Einträgen bearbeiten oder `maxEntries` von `bulk-default` erhöhen.',
+  'reason.listSelection.too-many-hits':
+    '„Alle auswählen“ ist nicht möglich: Die Liste hat {hits} Einträge, ein Auftrag bearbeitet höchstens {most}.',
+  'reason.listSelection.too-many-hits.fix':
+    'Die Liste mit der Suche eingrenzen oder in Teilen von höchstens {most} Einträgen bearbeiten.',
+  'reason.listSelection.too-many-hits.adminFix':
+    'Die Liste mit der Suche eingrenzen, in Teilen von höchstens {most} Einträgen bearbeiten oder `maxEntries` von `bulk-default` erhöhen.',
   'reason.listSelection.too-many-chosen': 'Ein Auftrag bearbeitet höchstens {most} Einträge. Ausgewählt sind {n}.',
   'reason.listSelection.too-many-chosen.fix': 'Mindestens {over} abwählen und in einem weiteren Auftrag bearbeiten.',
-  'reason.listSelection.too-many-here': 'Für {actions} sind höchstens {most} Einträge auf einmal möglich, weil die Aktion in diesem Tab läuft. Ausgewählt sind {n}.',
+  'reason.listSelection.too-many-here':
+    'Für {actions} sind höchstens {most} Einträge auf einmal möglich, weil die Aktion in diesem Tab läuft. Ausgewählt sind {n}.',
   'reason.listSelection.too-many-here.fix': 'Weniger Einträge auswählen.',
-  'reason.listSelection.too-many-here.adminFix': 'Weniger Einträge auswählen. Als Auftrag läuft die Aktion mit dem Feature `bulk`. Ist es eingeschaltet, nennt die Warnung `preset/bulk-not-derivable` im Server-Protokoll den Grund.',
-  'reason.listSelection.hits-changed': 'Die Liste hat sich beim Auswählen geändert. {n} von {total} Einträgen wurden ausgewählt.',
+  'reason.listSelection.too-many-here.adminFix':
+    'Weniger Einträge auswählen. Als Auftrag läuft die Aktion mit dem Feature `bulk`. Ist es eingeschaltet, nennt die Warnung `preset/bulk-not-derivable` im Server-Protokoll den Grund.',
+  'reason.listSelection.hits-changed':
+    'Die Liste hat sich beim Auswählen geändert. {n} von {total} Einträgen wurden ausgewählt.',
   'reason.listSelection.hits-changed.fix': '„{button}“ erneut wählen.',
-  'reason.listSelection.read-failed': 'Die übrigen Treffer konnten nicht geladen werden. Ausgewählt bleibt der bisherige Eintrag.',
-  'reason.listSelection.read-failedPlural': 'Die übrigen Treffer konnten nicht geladen werden. Ausgewählt bleiben die bisherigen {n} Einträge.',
-  'reason.mediaSelection.too-many-hits': '„Alle auswählen“ ist nicht möglich: Die Liste hat {hits} Dateien, ein Auftrag bearbeitet höchstens {most}.',
-  'reason.mediaSelection.too-many-hits.fix': 'Die Liste mit der Suche oder einem Filter eingrenzen, den ganzen Ordner auswählen oder in Teilen von höchstens {most} Dateien arbeiten.',
-  'reason.mediaSelection.too-many-hits.adminFix': 'Die Liste mit der Suche oder einem Filter eingrenzen, den ganzen Ordner auswählen, in Teilen von höchstens {most} Dateien arbeiten oder `maxEntries` von `bulk-default` erhöhen.',
-  'reason.mediaSelection.too-many-sifted': '„Alle auswählen“ ist nicht möglich: Ohne den Filter nach Verwendung hat die Liste {hits} Dateien, ein Auftrag bearbeitet höchstens {most}.',
-  'reason.mediaSelection.too-many-sifted.fix': 'Die Liste mit der Suche oder nach Dateityp eingrenzen oder in Teilen von höchstens {most} Dateien arbeiten.',
-  'reason.mediaSelection.too-many-sifted.adminFix': 'Die Liste mit der Suche oder nach Dateityp eingrenzen, in Teilen von höchstens {most} Dateien arbeiten oder `maxEntries` von `bulk-default` erhöhen.',
+  'reason.listSelection.read-failed':
+    'Die übrigen Treffer konnten nicht geladen werden. Ausgewählt bleibt der bisherige Eintrag.',
+  'reason.listSelection.read-failedPlural':
+    'Die übrigen Treffer konnten nicht geladen werden. Ausgewählt bleiben die bisherigen {n} Einträge.',
+  'reason.mediaSelection.too-many-hits':
+    '„Alle auswählen“ ist nicht möglich: Die Liste hat {hits} Dateien, ein Auftrag bearbeitet höchstens {most}.',
+  'reason.mediaSelection.too-many-hits.fix':
+    'Die Liste mit der Suche oder einem Filter eingrenzen, den ganzen Ordner auswählen oder in Teilen von höchstens {most} Dateien arbeiten.',
+  'reason.mediaSelection.too-many-hits.adminFix':
+    'Die Liste mit der Suche oder einem Filter eingrenzen, den ganzen Ordner auswählen, in Teilen von höchstens {most} Dateien arbeiten oder `maxEntries` von `bulk-default` erhöhen.',
+  'reason.mediaSelection.too-many-sifted':
+    '„Alle auswählen“ ist nicht möglich: Ohne den Filter nach Verwendung hat die Liste {hits} Dateien, ein Auftrag bearbeitet höchstens {most}.',
+  'reason.mediaSelection.too-many-sifted.fix':
+    'Die Liste mit der Suche oder nach Dateityp eingrenzen oder in Teilen von höchstens {most} Dateien arbeiten.',
+  'reason.mediaSelection.too-many-sifted.adminFix':
+    'Die Liste mit der Suche oder nach Dateityp eingrenzen, in Teilen von höchstens {most} Dateien arbeiten oder `maxEntries` von `bulk-default` erhöhen.',
   'reason.mediaSelection.too-many-chosen': 'Ein Auftrag bearbeitet höchstens {most} Dateien. Ausgewählt sind {n}.',
   'reason.mediaSelection.too-many-chosen.fix': 'Mindestens {over} abwählen und in einem weiteren Auftrag bearbeiten.',
-  'reason.mediaSelection.too-many-here': 'Für {actions} sind höchstens {most} Dateien auf einmal möglich, weil die Aktion in diesem Tab läuft. Ausgewählt sind {n}.',
+  'reason.mediaSelection.too-many-here':
+    'Für {actions} sind höchstens {most} Dateien auf einmal möglich, weil die Aktion in diesem Tab läuft. Ausgewählt sind {n}.',
   'reason.mediaSelection.too-many-here.fix': 'Weniger Dateien auswählen oder den ganzen Ordner.',
-  'reason.mediaSelection.too-many-here.adminFix': 'Weniger Dateien auswählen oder den ganzen Ordner. Als Auftrag läuft die Aktion mit dem Feature `bulk`. Ist es eingeschaltet, nennt die Warnung `preset/bulk-not-derivable` im Server-Protokoll den Grund.',
-  'reason.mediaSelection.hits-changed': 'Die Liste hat sich beim Auswählen geändert. {n} von {total} Dateien wurden ausgewählt.',
-  'reason.mediaSelection.hits-moved': 'Die Liste hat sich beim Auswählen geändert. {n} Dateien wurden ausgewählt, einzelne können fehlen.',
+  'reason.mediaSelection.too-many-here.adminFix':
+    'Weniger Dateien auswählen oder den ganzen Ordner. Als Auftrag läuft die Aktion mit dem Feature `bulk`. Ist es eingeschaltet, nennt die Warnung `preset/bulk-not-derivable` im Server-Protokoll den Grund.',
+  'reason.mediaSelection.hits-changed':
+    'Die Liste hat sich beim Auswählen geändert. {n} von {total} Dateien wurden ausgewählt.',
+  'reason.mediaSelection.hits-moved':
+    'Die Liste hat sich beim Auswählen geändert. {n} Dateien wurden ausgewählt, einzelne können fehlen.',
   'reason.mediaSelection.hits-changed.fix': '„{button}“ erneut wählen.',
-  'reason.mediaSelection.read-failed': 'Die übrigen Dateien konnten nicht geladen werden. Die Auswahl bleibt, wie sie war.',
+  'reason.mediaSelection.read-failed':
+    'Die übrigen Dateien konnten nicht geladen werden. Die Auswahl bleibt, wie sie war.',
   'bulkJob.action': 'Sammelaktion',
   'bulkJob.files.move': 'Dateien verschieben',
   'bulkJob.files.moveTo': 'Dateien nach „{folder}“ verschieben',
@@ -1116,7 +1312,8 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.files.purgedBefore': 'Die Datei war schon endgültig gelöscht. Es ist nichts mehr zu tun.',
   'bulkJob.files.used': 'Die Datei wird noch verwendet und wurde nicht gelöscht.',
   'bulkJob.files.used.fix': 'Zuerst die Datei dort entfernen oder ersetzen, wo sie verwendet wird.',
-  'bulkJob.files.written': 'Die Änderung ist gespeichert, ein Schritt danach ist aber fehlgeschlagen. Öffentliche Seiten können veraltet sein.',
+  'bulkJob.files.written':
+    'Die Änderung ist gespeichert, ein Schritt danach ist aber fehlgeschlagen. Öffentliche Seiten können veraltet sein.',
   'bulkJob.files.written.fix': 'Einen Administrator alle Seiten neu rendern lassen.',
   'bulkJob.files.written.adminFix': '„Alle Seiten und Sammlungen neu rendern“ ausführen.',
   'bulkJob.files.deleted': 'Gelöschte Datei',
@@ -1124,7 +1321,8 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.trashedFrom_one': '1 Eintrag aus „{collection}“ in den Papierkorb verschoben',
   'bulkJob.trashedFrom_other': '{n} Einträge aus „{collection}“ in den Papierkorb verschoben',
   'bulkJob.trashedFromPartly_one': '1 Eintrag aus „{collection}“ in den Papierkorb verschoben, {failed} mit Fehlern',
-  'bulkJob.trashedFromPartly_other': '{n} Einträge aus „{collection}“ in den Papierkorb verschoben, {failed} mit Fehlern',
+  'bulkJob.trashedFromPartly_other':
+    '{n} Einträge aus „{collection}“ in den Papierkorb verschoben, {failed} mit Fehlern',
   'bulkJob.restoredTo_one': '1 Eintrag in „{collection}“ wiederhergestellt',
   'bulkJob.restoredTo_other': '{n} Einträge in „{collection}“ wiederhergestellt',
   'bulkJob.restoredToPartly_one': '1 Eintrag in „{collection}“ wiederhergestellt, {failed} mit Fehlern',
@@ -1135,7 +1333,8 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.partlyFailed': '{done} erledigt, {failed} mit Fehlern, {open} nicht ausgeführt',
   'bulkJob.startFailed': 'Der Auftrag konnte nicht gestartet werden.',
   'bulkJob.serverError': 'Auf dem Server ist ein Fehler aufgetreten.',
-  'bulkJob.serverError.fix': 'Es in einigen Minuten noch einmal versuchen. Bleibt der Fehler, einen Administrator informieren.',
+  'bulkJob.serverError.fix':
+    'Es in einigen Minuten noch einmal versuchen. Bleibt der Fehler, einen Administrator informieren.',
   'bulkJob.serverError.adminFix': 'Die Ursache im Server-Protokoll nachsehen und es dann noch einmal versuchen.',
   'bulkJob.retryLater': 'Was fehlgeschlagen ist, lässt sich erneut versuchen, sobald der Auftrag beendet ist.',
   'bulkJob.cancelFailed': 'Der Auftrag wurde nicht abgebrochen.',
@@ -1150,17 +1349,22 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.away_one': 'Fortschritt gerade nicht abrufbar. Der Auftrag läuft auf dem Server weiter.',
   'bulkJob.away_other': 'Fortschritt gerade nicht abrufbar. Die Aufträge laufen auf dem Server weiter.',
   'bulkJob.away.fix': 'Die Internetverbindung prüfen. Die Anzeige aktualisiert sich, sobald der Server antwortet.',
-  'bulkJob.failing_one': 'Fortschritt gerade nicht abrufbar, der Server antwortet mit einem Fehler. Der Auftrag bleibt erhalten.',
-  'bulkJob.failing_other': 'Fortschritt gerade nicht abrufbar, der Server antwortet mit einem Fehler. Die Aufträge bleiben erhalten.',
-  'bulkJob.failing.fix': 'Einige Minuten warten, die Anzeige aktualisiert sich von selbst. Bleibt der Fehler, einen Administrator informieren.',
-  'bulkJob.failing.adminFix': 'Die Ursache im Server-Protokoll nachsehen. Die Anzeige aktualisiert sich, sobald der Server wieder richtig antwortet.',
+  'bulkJob.failing_one':
+    'Fortschritt gerade nicht abrufbar, der Server antwortet mit einem Fehler. Der Auftrag bleibt erhalten.',
+  'bulkJob.failing_other':
+    'Fortschritt gerade nicht abrufbar, der Server antwortet mit einem Fehler. Die Aufträge bleiben erhalten.',
+  'bulkJob.failing.fix':
+    'Einige Minuten warten, die Anzeige aktualisiert sich von selbst. Bleibt der Fehler, einen Administrator informieren.',
+  'bulkJob.failing.adminFix':
+    'Die Ursache im Server-Protokoll nachsehen. Die Anzeige aktualisiert sich, sobald der Server wieder richtig antwortet.',
   'bulkJob.signedOut_one': 'Anmeldung abgelaufen. Der Auftrag läuft auf dem Server weiter.',
   'bulkJob.signedOut_other': 'Anmeldung abgelaufen. Die Aufträge laufen auf dem Server weiter.',
   'bulkJob.signedOut.fix': 'In einem neuen Tab anmelden und hierher zurückkehren.',
   'bulkJob.failedCount': '{n} mit Fehlern',
   'bulkJob.showResult': 'Ergebnis ansehen',
   'bulkJob.leftInTrash': 'Sprachen oder Dateien der wiederhergestellten Einträge liegen noch im Papierkorb.',
-  'bulkJob.trashUnchecked': 'Ob Sprachen oder Dateien der wiederhergestellten Einträge noch im Papierkorb liegen, wurde nicht vollständig geprüft.',
+  'bulkJob.trashUnchecked':
+    'Ob Sprachen oder Dateien der wiederhergestellten Einträge noch im Papierkorb liegen, wurde nicht vollständig geprüft.',
   'bulkJob.showAll': 'Aufträge ansehen',
   'bulkJob.runRest': 'Rest ausführen',
   'bulkJob.continue': 'Fortsetzen',
@@ -1168,15 +1372,23 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.undo': 'Rückgängig',
   'bulkJob.undoDelete': 'Löschen rückgängig machen',
   'bulkJob.undo.live': 'Was veröffentlicht war, ist danach sofort wieder öffentlich.',
-  'bulkJob.undo.unknown': 'Was veröffentlicht war, ist danach nur dann wieder öffentlich, wenn Sie es veröffentlichen dürfen. Sonst kommt es als Entwurf zurück.',
+  'bulkJob.undo.unknown':
+    'Was veröffentlicht war, ist danach nur dann wieder öffentlich, wenn Sie es veröffentlichen dürfen. Sonst kommt es als Entwurf zurück.',
   'bulkJob.undo.draft': 'Was veröffentlicht war, kommt als Entwurf zurück, weil Sie es nicht veröffentlichen dürfen.',
-  'bulkJob.undo.liveOf_one': '1 der {n} Einträge war veröffentlicht. Er kommt mit seinem alten Status zurück und ist deshalb direkt nach der Wiederherstellung wieder öffentlich.',
-  'bulkJob.undo.liveOf_other': '{live} der {n} Einträge waren veröffentlicht. Sie kommen mit ihrem alten Status zurück und sind deshalb direkt nach der Wiederherstellung wieder öffentlich.',
-  'bulkJob.undo.unknownOf_one': '1 der {n} Einträge war veröffentlicht. Er kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
-  'bulkJob.undo.unknownOf_other': '{live} der {n} Einträge waren veröffentlicht. Jeder davon kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
-  'bulkJob.undo.draftOf_one': '1 der {n} Einträge war veröffentlicht. Sie dürfen ihn nicht veröffentlichen, deshalb kommt er als Entwurf zurück und ist nicht mehr öffentlich.',
-  'bulkJob.undo.draftOf_other': '{live} der {n} Einträge waren veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommen sie als Entwürfe zurück und sind nicht mehr öffentlich.',
-  'bulkJob.removeHelp': 'Nur dieses Ergebnis wird gelöscht, an den Inhalten ändert sich nichts. Was davon offen ist, steht danach nirgends mehr.',
+  'bulkJob.undo.liveOf_one':
+    '1 der {n} Einträge war veröffentlicht. Er kommt mit seinem alten Status zurück und ist deshalb direkt nach der Wiederherstellung wieder öffentlich.',
+  'bulkJob.undo.liveOf_other':
+    '{live} der {n} Einträge waren veröffentlicht. Sie kommen mit ihrem alten Status zurück und sind deshalb direkt nach der Wiederherstellung wieder öffentlich.',
+  'bulkJob.undo.unknownOf_one':
+    '1 der {n} Einträge war veröffentlicht. Er kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
+  'bulkJob.undo.unknownOf_other':
+    '{live} der {n} Einträge waren veröffentlicht. Jeder davon kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
+  'bulkJob.undo.draftOf_one':
+    '1 der {n} Einträge war veröffentlicht. Sie dürfen ihn nicht veröffentlichen, deshalb kommt er als Entwurf zurück und ist nicht mehr öffentlich.',
+  'bulkJob.undo.draftOf_other':
+    '{live} der {n} Einträge waren veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommen sie als Entwürfe zurück und sind nicht mehr öffentlich.',
+  'bulkJob.removeHelp':
+    'Nur dieses Ergebnis wird gelöscht, an den Inhalten ändert sich nichts. Was davon offen ist, steht danach nirgends mehr.',
   'bulkJob.title.running': '{action} läuft',
   'bulkJob.title.cancelling': '{action} wird abgebrochen',
   'bulkJob.title.rests': '{action} ruht',
@@ -1194,19 +1406,23 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.resultLoading': 'Das Ergebnis wird geladen …',
   'bulkJob.resultFailed': 'Das Ergebnis konnte nicht geladen werden.',
   'bulkJob.resultReload': 'Ergebnis neu laden',
-  'bulkJob.gone': 'Dieses Ergebnis ist nicht mehr da: Es wurde geschlossen oder nach Ablauf der Frist gelöscht. An den Inhalten ändert das nichts.',
+  'bulkJob.gone':
+    'Dieses Ergebnis ist nicht mehr da: Es wurde geschlossen oder nach Ablauf der Frist gelöscht. An den Inhalten ändert das nichts.',
   'reason.workflow.blocked': 'Eine Bedingung des Statuswechsels ist nicht erfüllt. Der Status bleibt unverändert.',
   'reason.workflow.comment': 'Der Statuswechsel verlangt einen Kommentar.',
   'reason.workflow.comment.fix': 'Kommentar eintragen.',
-  'reason.workflow.comment-not-taken': 'Dieser Statuswechsel nimmt keinen Kommentar an, es wurde aber einer gesendet. Der Status bleibt unverändert.',
+  'reason.workflow.comment-not-taken':
+    'Dieser Statuswechsel nimmt keinen Kommentar an, es wurde aber einer gesendet. Der Status bleibt unverändert.',
   'reason.workflow.comment-not-taken.fix': 'Den Status ohne Kommentar wechseln.',
-  'reason.workflow.stale': 'Der Eintrag wurde seit dem Laden geändert. Der Status bleibt unverändert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
+  'reason.workflow.stale':
+    'Der Eintrag wurde seit dem Laden geändert. Der Status bleibt unverändert. Beim Neuladen gehen ungespeicherte Eingaben verloren.',
   'reason.workflow.state': 'Vom jetzigen Status des Eintrags aus ist dieser Statuswechsel nicht möglich.',
   'reason.workflow.live': 'Die Sprachfassung ist online und wurde nicht gelöscht.',
   'reason.workflow.live.fix': 'Die Sprachfassung zuerst offline nehmen.',
   'reason.workflow.locked': 'In diesem Status ist der Inhalt gesperrt. Nichts wurde gespeichert.',
   'reason.workflow.locked.fix': 'Zuerst den Status wechseln.',
-  'reason.workflow.transition-required': 'Der Status ändert sich nur über die Statusaktionen, nicht durch Speichern. Nichts wurde gespeichert.',
+  'reason.workflow.transition-required':
+    'Der Status ändert sich nur über die Statusaktionen, nicht durch Speichern. Nichts wurde gespeichert.',
   'reason.workflow.no-workflow': 'Die Sammlung hat keinen Freigabeablauf.',
   'reason.workflow.unknown-locale': 'Die Sprache gehört nicht zum Inhaltsmodell.',
   'reason.workflow.unknown': 'Der Statuswechsel wurde abgelehnt. Die Ursache ist unbekannt.',
@@ -1222,7 +1438,8 @@ export const de: Record<CatalogKey, string> = {
   'validation.requiredLive': 'Für die Veröffentlichung erforderlich.',
   'validation.minLength': 'Muss mindestens {min} Zeichen lang sein.',
   'validation.addressTooLong': 'Die Adresse ist länger als {max} Zeichen.',
-  'validation.addressTooLong.stored': 'Die gespeicherte Adresse ist länger als {max} Zeichen. Speichern bleibt möglich.',
+  'validation.addressTooLong.stored':
+    'Die gespeicherte Adresse ist länger als {max} Zeichen. Speichern bleibt möglich.',
   'validation.addressTooLong.fix': 'Adresse kürzen.',
   'validation.maxLength': 'Darf höchstens {max} Zeichen lang sein.',
   'validation.number': 'Muss eine Zahl sein.',
@@ -1265,21 +1482,26 @@ export const de: Record<CatalogKey, string> = {
   'validation.rule.noEmptyContent.fix': 'Text eingeben.',
   'validation.rule.noEmptyContent.fixOrEmpty': 'Text eingeben oder das Feld leeren.',
   'validation.rule.email': 'Das ist keine gültige E-Mail-Adresse.',
-  'validation.rule.email.fix': 'Genau eine Adresse ohne Leerzeichen und Umlaute eingeben, zum Beispiel name@example.org.',
-  'validation.rule.email.fixOrEmpty': 'Genau eine Adresse ohne Leerzeichen und Umlaute eingeben, zum Beispiel name@example.org, oder das Feld leeren.',
+  'validation.rule.email.fix':
+    'Genau eine Adresse ohne Leerzeichen und Umlaute eingeben, zum Beispiel name@example.org.',
+  'validation.rule.email.fixOrEmpty':
+    'Genau eine Adresse ohne Leerzeichen und Umlaute eingeben, zum Beispiel name@example.org, oder das Feld leeren.',
   'validation.rule.url': 'Das ist keine vollständige Webadresse.',
   'validation.rule.url.fix': 'Eine Webadresse eingeben, die mit http:// oder https:// beginnt, ohne Leerzeichen.',
-  'validation.rule.url.fixOrEmpty': 'Eine Webadresse eingeben, die mit http:// oder https:// beginnt, ohne Leerzeichen, oder das Feld leeren.',
+  'validation.rule.url.fixOrEmpty':
+    'Eine Webadresse eingeben, die mit http:// oder https:// beginnt, ohne Leerzeichen, oder das Feld leeren.',
   'validation.rule.pattern': 'Dieser Text hat nicht die erlaubte Form. Erlaubt: {allows}',
   'validation.rule.patternRefused': 'Dieser Text hat nicht die erlaubte Form.',
   'validation.rule.pattern.fix': 'Den Text in die erlaubte Form bringen.',
   'validation.rule.patternRefused.fix': 'Den Text so ändern, wie es im Hinweis am Feld steht.',
-  'validation.rule.patternRefused.fixOrEmpty': 'Den Text so ändern, wie es im Hinweis am Feld steht, oder das Feld leeren.',
+  'validation.rule.patternRefused.fixOrEmpty':
+    'Den Text so ändern, wie es im Hinweis am Feld steht, oder das Feld leeren.',
   'validation.rule.pattern.fixOrEmpty': 'Den Text in die erlaubte Form bringen oder das Feld leeren.',
   'field.rule.email_hint': 'Eine E-Mail-Adresse ohne Leerzeichen und Umlaute.',
   'field.rule.url_hint': 'Eine Webadresse, die mit http:// oder https:// beginnt.',
   'validation.linkAddress': 'Diese Adresse ist nicht erlaubt.',
-  'validation.linkAddress.fix': 'Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
+  'validation.linkAddress.fix':
+    'Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
   'validation.invalidDateTime': 'Ungültiges Datum oder ungültige Uhrzeit.',
   'validation.invalidTime': 'Uhrzeit als HH:MM eingeben, zum Beispiel 09:30.',
   'validation.invalidTimeZone': 'Zeitzone aus der Liste wählen.',
@@ -1295,7 +1517,8 @@ export const de: Record<CatalogKey, string> = {
   'validation.unexpected': 'Unerwarteter Wert.',
   'validation.unique': 'Dieser Wert ist schon vergeben.',
   'validation.kept': 'Dieses Konto darf das Feld nicht ändern.',
-  'validation.kept.fix': 'Die Änderung zurücknehmen oder von einem Konto ausführen lassen, das alle Felder ändern darf.',
+  'validation.kept.fix':
+    'Die Änderung zurücknehmen oder von einem Konto ausführen lassen, das alle Felder ändern darf.',
   'validation.refused': 'Der Server nimmt diesen Wert nicht an.',
   'validation.rowRefused': 'Der Server nimmt diese Zeile nicht an.',
   'validation.greaterThan': 'Muss größer als {min} sein.',
@@ -1343,7 +1566,8 @@ export const de: Record<CatalogKey, string> = {
   'list.bulkUnpublish': 'Zurückziehen',
   'list.publishTitle': '„{name}“ veröffentlichen?',
   'list.publishTitlePlural': '{n} Einträge veröffentlichen?',
-  'list.publishIntro': 'Die gespeicherte Fassung geht live, mit allen bisher gespeicherten Änderungen – auch mit Änderungen anderer, die Sie vielleicht nicht gesehen haben.',
+  'list.publishIntro':
+    'Die gespeicherte Fassung geht live, mit allen bisher gespeicherten Änderungen – auch mit Änderungen anderer, die Sie vielleicht nicht gesehen haben.',
   'list.publishLocale': 'Sprache: {locale}',
   'list.publishChangedLead': 'Einträge mit letzter Änderung:',
   'list.publishChangedLeadPart': 'Einträge mit letzter Änderung ({shown} von {total}):',
@@ -1367,7 +1591,8 @@ export const de: Record<CatalogKey, string> = {
   'list.stepNone': 'Kein ausgewählter Eintrag kann diesen Schritt ausführen.',
   'list.stepAlready_one': '{n} ist bereits „{state}“ und bleibt unverändert.',
   'list.stepAlready_other': '{n} sind bereits „{state}“ und bleiben unverändert.',
-  'list.stepElsewhere_single': 'Der Eintrag ist „{state}“ und bleibt unverändert: „{action}“ ist nur aus {from} möglich.',
+  'list.stepElsewhere_single':
+    'Der Eintrag ist „{state}“ und bleibt unverändert: „{action}“ ist nur aus {from} möglich.',
   'list.stepElsewhere_one': '{n} ist „{state}“ und bleibt unverändert: „{action}“ ist nur aus {from} möglich.',
   'list.stepElsewhere_other': '{n} sind „{state}“ und bleiben unverändert: „{action}“ ist nur aus {from} möglich.',
   'list.stateQuoted': '„{state}“',
@@ -1398,7 +1623,8 @@ export const de: Record<CatalogKey, string> = {
   'list.copies.publish_one': '{n} hat eine Arbeitskopie; sie geht nicht live.',
   'list.copies.publish_other': '{n} haben eine Arbeitskopie; sie geht nicht live.',
   'list.copies.trash_single': 'Der Eintrag hat eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.',
-  'list.copies.trashTranslation': 'Die Übersetzung {locale} hat eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.',
+  'list.copies.trashTranslation':
+    'Die Übersetzung {locale} hat eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.',
   'list.copies.trash_one': '{n} hat eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.',
   'list.copies.trash_other': '{n} haben eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.',
   'list.copyGoesLive': 'Eine Arbeitskopie geht live, wenn Sie den Eintrag öffnen und „{button}“ wählen.',
@@ -1406,9 +1632,12 @@ export const de: Record<CatalogKey, string> = {
   'list.copiesLostTranslation': 'Die Arbeitskopie der Übersetzung {locale} wird mit gelöscht.',
   'list.copiesLost_one': 'Die Arbeitskopie von {n} Eintrag wird mit gelöscht.',
   'list.copiesLost_other': 'Die Arbeitskopien von {n} Einträgen werden mit gelöscht.',
-  'list.copiesLostUnknown_single': 'Die Arbeitskopien konnten nicht gelesen werden. Es ist nicht bekannt, ob eine mit gelöscht wird.',
-  'list.copiesLostUnknown_one': 'Die Arbeitskopien konnten nicht alle gelesen werden. Bei {n} Eintrag ist nicht bekannt, ob eine mit gelöscht wird.',
-  'list.copiesLostUnknown_other': 'Die Arbeitskopien konnten nicht alle gelesen werden. Bei {n} Einträgen ist nicht bekannt, ob eine mit gelöscht wird.',
+  'list.copiesLostUnknown_single':
+    'Die Arbeitskopien konnten nicht gelesen werden. Es ist nicht bekannt, ob eine mit gelöscht wird.',
+  'list.copiesLostUnknown_one':
+    'Die Arbeitskopien konnten nicht alle gelesen werden. Bei {n} Eintrag ist nicht bekannt, ob eine mit gelöscht wird.',
+  'list.copiesLostUnknown_other':
+    'Die Arbeitskopien konnten nicht alle gelesen werden. Bei {n} Einträgen ist nicht bekannt, ob eine mit gelöscht wird.',
   'list.copiesUnknown_single': 'Es ist nicht bekannt, ob der Eintrag eine Arbeitskopie hat.',
   'list.copiesUnknown_one': 'Bei {n} Eintrag ist nicht bekannt, ob er eine Arbeitskopie hat.',
   'list.copiesUnknown_other': 'Bei {n} Einträgen ist nicht bekannt, ob sie eine Arbeitskopie haben.',
@@ -1431,7 +1660,8 @@ export const de: Record<CatalogKey, string> = {
   'list.leftOut_other': '{n} Einträge bleiben unverändert, weil ihr Stand in der Liste unbekannt ist.',
   'list.leftOut.fix_one': 'Den Eintrag öffnen und dort „{action}“ wählen.',
   'list.leftOut.fix_other': 'Die Einträge öffnen und dort „{action}“ wählen.',
-  'list.notPossible': 'Einträge, bei denen „{action}“ nicht möglich ist, bleiben unverändert und werden danach aufgelistet.',
+  'list.notPossible':
+    'Einträge, bei denen „{action}“ nicht möglich ist, bleiben unverändert und werden danach aufgelistet.',
   'list.runsInTab': 'Die Aktion läuft in diesem Tab; den Tab bis zum Ergebnis offen lassen.',
   'list.notPublic_one': '{n} Eintrag war nicht öffentlich und wird „{state}“.',
   'list.notPublic_other': '{n} Einträge waren nicht öffentlich und werden „{state}“.',
@@ -1480,9 +1710,12 @@ export const de: Record<CatalogKey, string> = {
   'list.entryFailed': 'Ein unerwarteter Fehler ist aufgetreten.',
   'list.entryUnanswered': 'Der Server hat nicht geantwortet. Ob der Eintrag geändert wurde, ist unbekannt.',
   'list.entryUnanswered.fix': 'In der Liste nachsehen, ob die Änderung da ist. Fehlt sie, erneut versuchen.',
-  'list.entryWritten': 'Die Änderung ist gespeichert, ein Schritt danach ist aber fehlgeschlagen. Die öffentliche Seite kann veraltet sein.',
-  'list.entryWritten.fix': 'Einen noch vorhandenen Eintrag öffnen und erneut speichern. Nach einem Löschen einen Administrator alle Seiten neu rendern lassen.',
-  'list.entryWritten.adminFix': 'Einen noch vorhandenen Eintrag erneut speichern. Nach einem Löschen „Alle Seiten und Sammlungen neu rendern“ ausführen.',
+  'list.entryWritten':
+    'Die Änderung ist gespeichert, ein Schritt danach ist aber fehlgeschlagen. Die öffentliche Seite kann veraltet sein.',
+  'list.entryWritten.fix':
+    'Einen noch vorhandenen Eintrag öffnen und erneut speichern. Nach einem Löschen einen Administrator alle Seiten neu rendern lassen.',
+  'list.entryWritten.adminFix':
+    'Einen noch vorhandenen Eintrag erneut speichern. Nach einem Löschen „Alle Seiten und Sammlungen neu rendern“ ausführen.',
   'list.forbidden.fix': 'Einen Administrator um das Recht bitten.',
   'list.referenced.fix_one': 'Zuerst die Links in diesem Eintrag entfernen.',
   'list.referenced.fix_other': 'Zuerst die Links in diesen Einträgen entfernen.',
@@ -1511,7 +1744,8 @@ export const de: Record<CatalogKey, string> = {
   'list.deleteRefused': 'Andere Einträge verweisen darauf.',
   'list.deleteRefused.fix': 'Die Verweise entfernen.',
   'list.deleteRefusedMounted': 'Unter der Seite ist eine Sammlung eingebunden.',
-  'list.deleteRefusedMounted.fix': 'Die Sammlung in den Einstellungen unter eine andere Seite oder auf die oberste Ebene verschieben.',
+  'list.deleteRefusedMounted.fix':
+    'Die Sammlung in den Einstellungen unter eine andere Seite oder auf die oberste Ebene verschieben.',
   'list.deleteRefusedMountedAlso': 'Darunter ist eine Sammlung eingebunden.',
   'list.close': 'Schließen',
   'list.deleteBlockedTitle': 'Nichts kann gelöscht werden',
@@ -1526,15 +1760,18 @@ export const de: Record<CatalogKey, string> = {
   'list.deleteReasonChild.fix': 'Die Unterseiten verschieben oder löschen.',
   'list.deleteReasonMount': 'Unter dieser Seite eingebunden: {names}.',
   'list.deleteReasonMount.fix': 'Die Einbindung dort unter „Eingebundene Sammlungen“ ändern.',
-  'list.deleteReasonCascade': 'Das Löschen betrifft {cost} Adressen (Einträge × Sprachen), in einem Schritt sind {limit} erlaubt.',
-  'list.deleteReasonCascade.fix': 'Zuerst einen Teil der Seiten darunter löschen oder unter eine andere Seite verschieben.',
+  'list.deleteReasonCascade':
+    'Das Löschen betrifft {cost} Adressen (Einträge × Sprachen), in einem Schritt sind {limit} erlaubt.',
+  'list.deleteReasonCascade.fix':
+    'Zuerst einen Teil der Seiten darunter löschen oder unter eine andere Seite verschieben.',
   'list.deleteReasonOther': 'Eine Regel dieser Website verhindert das Löschen.',
   'list.deleteReasonOther.fix': 'Die Administration nach der Regel fragen.',
   'list.deleteUsed_one': '{n} Eintrag verweist auf „{name}“.',
   'list.deleteUsed_other': '{n} Einträge verweisen auf „{name}“.',
   'list.deleteUsedUnnamed_one': '{n} Eintrag verweist auf das, was gelöscht wird.',
   'list.deleteUsedUnnamed_other': '{n} Einträge verweisen auf das, was gelöscht wird.',
-  'list.deleteUsedEffect': 'Nach dem Löschen werden Links darauf zu einfachem Text, Bilder und Auswahlfelder bleiben dort leer. Die Stellen stehen dann unter „Defekte Verweise“.',
+  'list.deleteUsedEffect':
+    'Nach dem Löschen werden Links darauf zu einfachem Text, Bilder und Auswahlfelder bleiben dort leer. Die Stellen stehen dann unter „Defekte Verweise“.',
   'list.deleteUsedRestore': 'Wiederherstellen macht sie wieder heil.',
   'list.deleteUsedHidden_one': 'und {n} weiterer ohne Leserecht',
   'list.deleteUsedHidden_other': 'und {n} weitere ohne Leserecht',
@@ -1549,33 +1786,46 @@ export const de: Record<CatalogKey, string> = {
   'list.deleteUsedByPlaceOnly_other': '{n} Einträge verweisen als Unterseiten oder Einbindung darauf.',
   'list.deleteUsedUnread': 'Das Leserecht dafür fehlt.',
   'list.trashUntilPlural': 'Endgültig gelöscht wird am {date}, auch was dann noch verwendet wird.',
-  'list.deleteAddressesUnread.pages': 'Ob die Startseite gelöscht wird oder Weiterleitungen danach auf eine Fehlerseite führen, konnte nicht geprüft werden, weil die Adressen nicht lesbar waren.',
-  'list.deleteAddressesUnread.redirects': 'Ob Weiterleitungen danach auf eine Fehlerseite führen, konnte nicht geprüft werden, weil sie nicht lesbar waren.',
+  'list.deleteAddressesUnread.pages':
+    'Ob die Startseite gelöscht wird oder Weiterleitungen danach auf eine Fehlerseite führen, konnte nicht geprüft werden, weil die Adressen nicht lesbar waren.',
+  'list.deleteAddressesUnread.redirects':
+    'Ob Weiterleitungen danach auf eine Fehlerseite führen, konnte nicht geprüft werden, weil sie nicht lesbar waren.',
   'list.deleteLosing.fix': 'Vorher einen anderen Platz wählen, wenn sie erreichbar bleiben sollen.',
   'list.deleteHome': 'Die Startseite wird gelöscht. Danach zeigt die Adresse „/“ eine Fehlerseite.',
   'list.deleteRedirects_one': '{n} Weiterleitung führt danach auf eine Fehlerseite: {from}.',
   'list.deleteRedirects_other': '{n} Weiterleitungen führen danach auf eine Fehlerseite: {from}.',
   'list.deleteChanged_one': 'Nicht gelöscht, weil inzwischen {n} Eintrag statt {m} darauf verweist.',
   'list.deleteChanged_other': 'Nicht gelöscht, weil inzwischen {n} statt {m} Einträge darauf verweisen.',
-  'list.deleteChangedAddresses_one': 'Nicht gelöscht, weil inzwischen {n} Eintrag statt {m} seine Adresse verlieren würde.',
-  'list.deleteChangedAddresses_other': 'Nicht gelöscht, weil inzwischen {n} statt {m} Einträge ihre Adresse verlieren würden.',
+  'list.deleteChangedAddresses_one':
+    'Nicht gelöscht, weil inzwischen {n} Eintrag statt {m} seine Adresse verlieren würde.',
+  'list.deleteChangedAddresses_other':
+    'Nicht gelöscht, weil inzwischen {n} statt {m} Einträge ihre Adresse verlieren würden.',
   'list.deleteChanged.fix': 'Liste prüfen und erneut löschen.',
   'error.losing_one': '{n} Eintrag würde seine Adresse verlieren.',
   'error.losing_other': '{n} Einträge würden ihre Adresse verlieren.',
   'list.trashUntil': 'Endgültig gelöscht wird am {date}, auch wenn es dann noch verwendet wird.',
-  'list.deleteRefsUndecided_one': '{n} Eintrag verlinkt auf das, was Sie löschen. Ob es gelöscht werden kann, entscheidet sich beim Löschen; gelingt es, sind seine Links darauf defekt.',
-  'list.deleteRefsUndecided_other': '{n} Einträge verlinken auf das, was Sie löschen. Ob es gelöscht werden kann, entscheidet sich beim Löschen; gelingt es, sind ihre Links darauf defekt.',
+  'list.deleteRefsUndecided_one':
+    '{n} Eintrag verlinkt auf das, was Sie löschen. Ob es gelöscht werden kann, entscheidet sich beim Löschen; gelingt es, sind seine Links darauf defekt.',
+  'list.deleteRefsUndecided_other':
+    '{n} Einträge verlinken auf das, was Sie löschen. Ob es gelöscht werden kann, entscheidet sich beim Löschen; gelingt es, sind ihre Links darauf defekt.',
   'list.deleteShowEntries': 'Einträge anzeigen',
   'list.deleteAllBlocked': 'Das gilt für alle Sprachen dieses Eintrags.',
   'list.deleteBlockedAll': 'Die Gründe stehen bei den {n} Einträgen.',
-  'list.deleteReferrersWarnOne': 'Einer der {total} ausgewählten Einträge kann nicht gelöscht werden und bleibt erhalten.',
-  'list.deleteReferrersWarn': '{n} der {total} ausgewählten Einträge können nicht gelöscht werden und bleiben erhalten.',
-  'list.deleteRefsUnverified': 'Verweise konnten nicht geprüft werden. Möglicherweise lehnt der Server das Löschen ab, oder Links auf den Eintrag sind danach defekt.',
-  'list.deleteRefsUnverifiedAll': 'Verweise konnten nicht geprüft werden. Möglicherweise lehnt der Server das Löschen in allen Sprachen ab, oder Links auf den Eintrag sind danach defekt.',
-  'list.deleteRefsUnverified_one': 'Bei {n} Eintrag konnten die Verweise nicht geprüft werden. Möglicherweise lehnt der Server das Löschen ab, oder Links darauf sind danach defekt.',
-  'list.deleteRefsUnverified_other': 'Bei {n} Einträgen konnten die Verweise nicht geprüft werden. Möglicherweise lehnt der Server das Löschen ab, oder Links darauf sind danach defekt.',
+  'list.deleteReferrersWarnOne':
+    'Einer der {total} ausgewählten Einträge kann nicht gelöscht werden und bleibt erhalten.',
+  'list.deleteReferrersWarn':
+    '{n} der {total} ausgewählten Einträge können nicht gelöscht werden und bleiben erhalten.',
+  'list.deleteRefsUnverified':
+    'Verweise konnten nicht geprüft werden. Möglicherweise lehnt der Server das Löschen ab, oder Links auf den Eintrag sind danach defekt.',
+  'list.deleteRefsUnverifiedAll':
+    'Verweise konnten nicht geprüft werden. Möglicherweise lehnt der Server das Löschen in allen Sprachen ab, oder Links auf den Eintrag sind danach defekt.',
+  'list.deleteRefsUnverified_one':
+    'Bei {n} Eintrag konnten die Verweise nicht geprüft werden. Möglicherweise lehnt der Server das Löschen ab, oder Links darauf sind danach defekt.',
+  'list.deleteRefsUnverified_other':
+    'Bei {n} Einträgen konnten die Verweise nicht geprüft werden. Möglicherweise lehnt der Server das Löschen ab, oder Links darauf sind danach defekt.',
   'list.deleteRefsUnverified.fix': 'Abbrechen und das Löschen erneut aufrufen.',
-  'list.deleteTranslationIntro': '{locale} ist eine von {n} Sprachen dieses Eintrags. Sie können nur diese Übersetzung löschen oder den Eintrag in allen Sprachen löschen. Das lässt sich nicht rückgängig machen.',
+  'list.deleteTranslationIntro':
+    '{locale} ist eine von {n} Sprachen dieses Eintrags. Sie können nur diese Übersetzung löschen oder den Eintrag in allen Sprachen löschen. Das lässt sich nicht rückgängig machen.',
   'translationRefusal.title': '„{name}“',
   'translationRefusal.and': '{names} und {last}',
   'translationRefusal.andOneMore': '{names} und eine weitere Seite',
@@ -1589,18 +1839,22 @@ export const de: Record<CatalogKey, string> = {
   'translationRefusal.belowMany': '{n} Seiten darunter würden in {locale} ihre Adresse verlieren.',
   'translationRefusal.belowMany.fix': 'Diese Seiten zuerst zurückziehen.',
   'translationRefusal.lastTranslation': '{locale} ist die einzige vorhandene Sprache dieses Eintrags.',
-  'translationRefusal.lastTranslation.fix': 'Zuerst eine weitere Sprache ausfüllen oder den ganzen Eintrag mit allen Sprachen löschen.',
+  'translationRefusal.lastTranslation.fix':
+    'Zuerst eine weitere Sprache ausfüllen oder den ganzen Eintrag mit allen Sprachen löschen.',
   'translationRefusal.live': '{locale} ist live.',
   'translationRefusal.live.fix': 'Diese Sprache zuerst zurückziehen, dann löschen.',
   'translationRefusal.ownSlugMissing': '{locale} bliebe veröffentlicht, hätte aber keine Adresse mehr.',
   'translationRefusal.ownSlugMissing.fix': 'Dieser Sprache zuerst eine Adresse geben oder sie zurückziehen.',
-  'translationRefusal.translationIncomplete': '{locale} bliebe veröffentlicht, ohne {removed} fehlten aber Pflichtangaben.',
-  'translationRefusal.translationIncomplete.fix': 'Die Pflichtfelder in {locale} ausfüllen oder die Sprache zurückziehen.',
+  'translationRefusal.translationIncomplete':
+    '{locale} bliebe veröffentlicht, ohne {removed} fehlten aber Pflichtangaben.',
+  'translationRefusal.translationIncomplete.fix':
+    'Die Pflichtfelder in {locale} ausfüllen oder die Sprache zurückziehen.',
   'translationRefusal.ownParent': 'Als übergeordnete Seite ist dieser Eintrag selbst gewählt.',
   'translationRefusal.ownParent.fix': 'Zuerst eine andere Seite wählen.',
   'translationRefusal.parentMissing': 'Die übergeordnete Seite dieses Eintrags gibt es nicht mehr.',
   'translationRefusal.parentMissing.fix': 'Zuerst eine andere Seite wählen.',
-  'translationRefusal.homeHasNoChildren': 'Die übergeordnete Seite ist die Startseite, und unter ihr dürfen keine Seiten liegen.',
+  'translationRefusal.homeHasNoChildren':
+    'Die übergeordnete Seite ist die Startseite, und unter ihr dürfen keine Seiten liegen.',
   'translationRefusal.homeHasNoChildren.fix': 'Zuerst eine andere Seite wählen.',
   'translationRefusal.homeHasNoParent': 'Dieser Eintrag ist die Startseite und darf keine übergeordnete Seite haben.',
   'translationRefusal.homeHasNoParent.fix': 'Zuerst die übergeordnete Seite entfernen.',
@@ -1608,32 +1862,40 @@ export const de: Record<CatalogKey, string> = {
   'translationRefusal.cycle.fix': 'Zuerst eine andere Seite wählen.',
   'translationRefusal.tooDeep': 'Dieser Eintrag liegt zu tief im Seitenbaum.',
   'translationRefusal.tooDeep.fix': 'Zuerst eine höhere übergeordnete Seite wählen.',
-  'translationRefusal.taken': 'Ohne {removed} bekäme dieser Eintrag oder eine Seite darunter eine Adresse, die schon vergeben ist.',
+  'translationRefusal.taken':
+    'Ohne {removed} bekäme dieser Eintrag oder eine Seite darunter eine Adresse, die schon vergeben ist.',
   'translationRefusal.taken.fix': 'Zuerst die Adresse ändern.',
-  'translationRefusal.reserved': 'Ohne {removed} bekäme dieser Eintrag oder eine Seite darunter eine reservierte Adresse.',
+  'translationRefusal.reserved':
+    'Ohne {removed} bekäme dieser Eintrag oder eine Seite darunter eine reservierte Adresse.',
   'translationRefusal.reserved.fix': 'Zuerst die Adresse ändern.',
-  'translationRefusal.locale': 'Ohne {removed} bekäme dieser Eintrag oder eine Seite darunter eine Adresse, die mit einem Sprachkürzel beginnt.',
+  'translationRefusal.locale':
+    'Ohne {removed} bekäme dieser Eintrag oder eine Seite darunter eine Adresse, die mit einem Sprachkürzel beginnt.',
   'translationRefusal.locale.fix': 'Zuerst die Adresse ändern.',
   'translationRefusal.other': '{locale} lässt sich derzeit nicht einzeln löschen.',
-  'list.translationRefusedIntro': '{locale} ist eine von {n} Sprachen dieses Eintrags. Diese Übersetzung lässt sich derzeit nicht einzeln löschen.',
+  'list.translationRefusedIntro':
+    '{locale} ist eine von {n} Sprachen dieses Eintrags. Diese Übersetzung lässt sich derzeit nicht einzeln löschen.',
   'translationRefusal.publishedInAll': 'Der Eintrag ist in allen Sprachen veröffentlicht.',
   'translationRefusal.publishedInAll.fix': 'Den Eintrag zuerst zurückziehen.',
-  'list.trashWholeNote': 'Wenn Sie den ganzen Eintrag löschen, kommt er mit allen Sprachen und Versionen in den Papierkorb. Dort können Sie ihn wiederherstellen, bis er endgültig gelöscht wird.',
+  'list.trashWholeNote':
+    'Wenn Sie den ganzen Eintrag löschen, kommt er mit allen Sprachen und Versionen in den Papierkorb. Dort können Sie ihn wiederherstellen, bis er endgültig gelöscht wird.',
   'list.deleteWholeIrreversible': 'Das Löschen in allen Sprachen lässt sich nicht rückgängig machen.',
   'field.parent.reason.removeParent': 'Die übergeordnete Seite entfernen.',
   'field.parent.reason.chooseHigher': 'Eine höhere Seite wählen.',
   'trash.tree.homeHasNoChildren': '{parent} ist jetzt die Startseite, darunter dürfen keine Seiten liegen.',
-  'trash.tree.homeHasNoChildrenUnnamed': 'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen.',
+  'trash.tree.homeHasNoChildrenUnnamed':
+    'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen.',
   'trash.tree.homeHasNoChildren.fix': 'Der übergeordneten Seite zuerst eine andere Adresse geben.',
   'trash.tree.homeHasNoParent': 'Nicht wiederherstellbar: Die Startseite darf unter keiner anderen Seite liegen.',
   'trash.tree.changeParent': 'Zuerst {parent} weiter nach oben verschieben.',
   'trash.tree.namedParent': '„{title}“',
-  'trash.tree.oneLevel': 'Solange nur eine Ebene erlaubt ist, lässt sich diese Seite nicht unter einer anderen wiederherstellen.',
+  'trash.tree.oneLevel':
+    'Solange nur eine Ebene erlaubt ist, lässt sich diese Seite nicht unter einer anderen wiederherstellen.',
   'trash.tree.parent': 'die übergeordnete Seite',
   'list.deleteTranslationOnly': 'Nur die Übersetzung {locale} löschen',
   'list.deleteAllLocales': 'Eintrag in allen Sprachen löschen ({locales})',
   'list.deleteLastTranslationNote': 'Dies ist die einzige Übersetzung; sie zu löschen löscht den Eintrag.',
-  'list.deleteOnlyPresentNote': '{locale} ist die einzige vorhandene Sprache; begonnen: {locales}. {locale} lässt sich nicht allein löschen. Gelöscht wird dann der Eintrag samt den begonnenen Sprachen.',
+  'list.deleteOnlyPresentNote':
+    '{locale} ist die einzige vorhandene Sprache; begonnen: {locales}. {locale} lässt sich nicht allein löschen. Gelöscht wird dann der Eintrag samt den begonnenen Sprachen.',
 
   'preview.ariaLabel': 'Live-Vorschau',
   'preview.show': 'Vorschau anzeigen',
@@ -1668,26 +1930,40 @@ export const de: Record<CatalogKey, string> = {
   'field.slug.spacesRemoved': 'Leerzeichen entfernt.',
   'field.slug.taken.fix': 'Andere Adresse eintragen.',
   'field.slug.taken': 'Diese Adresse ist vergeben: {path} ({locale}) gehört zu „{label}“.',
-  'field.slug.shadows': '{path} zeigt „{label}“ in der Ausweichsprache; sobald diese Seite veröffentlicht ist, ersetzt sie sie dort.',
-  'field.slug.exposesParent': 'Diese Adresse enthält den Adressteil von „{label}“; diese Seite ist in dieser Sprache nicht veröffentlicht.',
+  'field.slug.shadows':
+    '{path} zeigt „{label}“ in der Ausweichsprache; sobald diese Seite veröffentlicht ist, ersetzt sie sie dort.',
+  'field.slug.exposesParent':
+    'Diese Adresse enthält den Adressteil von „{label}“; diese Seite ist in dieser Sprache nicht veröffentlicht.',
   'field.slug.unreachable': 'Besucher erreichen diese Adresse nicht: {reason}',
-  'field.slug.redirected': 'Die Weiterleitungsregel „{from}“ nach „{to}“ leitet diese Adresse um. Änderungen an dieser Seite erscheinen unter {path} nicht.',
+  'field.slug.redirected':
+    'Die Weiterleitungsregel „{from}“ nach „{to}“ leitet diese Adresse um. Änderungen an dieser Seite erscheinen unter {path} nicht.',
   'redirects.note.open': 'Weiterleitungen öffnen',
-  'redirects.rule.coversPage': 'Diese Quelle trifft auch die veröffentlichte Seite „{title}“ ({path}). Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
-  'redirects.rule.coversPageExact': 'Diese Quelle trifft die veröffentlichte Seite „{title}“ ({path}). Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
-  'redirects.rule.coversPages': 'Diese Quelle trifft auch {n} veröffentlichte Seiten. Diese Adressen werden umgeleitet; Änderungen an den Seiten erscheinen dort nicht mehr:',
-  'redirects.rule.coversPath': 'Diese Quelle trifft auch die veröffentlichte Seite {path}. Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
-  'redirects.rule.coversPathExact': 'Diese Quelle trifft die veröffentlichte Seite {path}. Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
+  'redirects.rule.coversPage':
+    'Diese Quelle trifft auch die veröffentlichte Seite „{title}“ ({path}). Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
+  'redirects.rule.coversPageExact':
+    'Diese Quelle trifft die veröffentlichte Seite „{title}“ ({path}). Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
+  'redirects.rule.coversPages':
+    'Diese Quelle trifft auch {n} veröffentlichte Seiten. Diese Adressen werden umgeleitet; Änderungen an den Seiten erscheinen dort nicht mehr:',
+  'redirects.rule.coversPath':
+    'Diese Quelle trifft auch die veröffentlichte Seite {path}. Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
+  'redirects.rule.coversPathExact':
+    'Diese Quelle trifft die veröffentlichte Seite {path}. Diese Adresse wird umgeleitet; Änderungen an der Seite erscheinen dort nicht mehr.',
   'field.slug.reason.locale': '„{slug}“ ist ein Sprachkürzel und kann keine Adresse beginnen.',
   'field.slug.reason.reserved': 'Die Adresse {path} liegt unter {reserved}, das vom System verwendet wird.',
   'field.slug.reason.parentWithoutSlug': 'Eine übergeordnete Seite hat in dieser Sprache keinen Adressteil.',
   'field.slug.reason.parentMissing': 'Die übergeordnete Seite gibt es nicht. Eine andere wählen.',
-  'field.slug.reason.homeHasSubpagesOne': 'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Zuerst die Unterseite verschieben.',
-  'field.slug.reason.homeHasSubpagesMany': 'Diese Seite hat {count} Unterseiten und kann deshalb nicht die Startseite werden. Zuerst die Unterseiten verschieben.',
-  'field.slug.reason.homeHoldsMount': 'An dieser Seite ist die Sammlung „{collection}“ eingehängt, deshalb kann sie nicht die Startseite werden. Die Sammlung zuerst in den Einstellungen an eine andere Seite hängen.',
-  'field.mounts.homeHoldsMount': 'Die Sammlung „{collection}“ lässt sich nicht an der Startseite einhängen. Eine andere Seite wählen.',
-  'field.parent.reason.homeHasNoChildren': 'Unter der Startseite dürfen keine Seiten liegen. Eine andere übergeordnete Seite wählen.',
-  'field.parent.reason.homeHasNoParent': 'Die Startseite kann keine übergeordnete Seite haben. Die übergeordnete Seite entfernen.',
+  'field.slug.reason.homeHasSubpagesOne':
+    'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Zuerst die Unterseite verschieben.',
+  'field.slug.reason.homeHasSubpagesMany':
+    'Diese Seite hat {count} Unterseiten und kann deshalb nicht die Startseite werden. Zuerst die Unterseiten verschieben.',
+  'field.slug.reason.homeHoldsMount':
+    'An dieser Seite ist die Sammlung „{collection}“ eingehängt, deshalb kann sie nicht die Startseite werden. Die Sammlung zuerst in den Einstellungen an eine andere Seite hängen.',
+  'field.mounts.homeHoldsMount':
+    'Die Sammlung „{collection}“ lässt sich nicht an der Startseite einhängen. Eine andere Seite wählen.',
+  'field.parent.reason.homeHasNoChildren':
+    'Unter der Startseite dürfen keine Seiten liegen. Eine andere übergeordnete Seite wählen.',
+  'field.parent.reason.homeHasNoParent':
+    'Die Startseite kann keine übergeordnete Seite haben. Die übergeordnete Seite entfernen.',
   'field.parent.reason.depthOne': 'Erlaubt ist eine Ebene.',
   'field.parent.reason.depthMany': 'Erlaubt sind {depth} Ebenen.',
   'field.parent.reason.tooDeepSelf': 'Hier läge diese Seite zu tief. {depth} {action}',
@@ -1706,7 +1982,8 @@ export const de: Record<CatalogKey, string> = {
 
   'editorStatus.word.saving': 'Speichert\u00a0…',
   'editorStatus.word.behind': 'Ältere Fassung',
-  'editorStatus.detail.behind': 'An anderer Stelle wurde eine neuere Fassung gespeichert; das Formular zeigt noch die, die Sie geöffnet haben.',
+  'editorStatus.detail.behind':
+    'An anderer Stelle wurde eine neuere Fassung gespeichert; das Formular zeigt noch die, die Sie geöffnet haben.',
   'editorStatus.word.draft': 'Entwurf',
   'editorStatus.word.published': 'Veröffentlicht',
   'editorStatus.word.saved': 'Gespeichert',
@@ -1727,10 +2004,13 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.word.error': 'Fehler',
   'editorStatus.word.redirected': 'Umgeleitet',
   'editorStatus.word.gone': 'Adresse entfernt',
-  'editorStatus.live.redirectedKept': 'Die Adresse {path} wird nach {target} umgeleitet. Ihre statische Datei bleibt auf dem letzten Stand.',
-  'editorStatus.live.redirectedRemoved': 'Die Adresse {path} wird nach {target} umgeleitet. Die Seite wird deshalb nicht als statische Datei ausgeliefert.',
+  'editorStatus.live.redirectedKept':
+    'Die Adresse {path} wird nach {target} umgeleitet. Ihre statische Datei bleibt auf dem letzten Stand.',
+  'editorStatus.live.redirectedRemoved':
+    'Die Adresse {path} wird nach {target} umgeleitet. Die Seite wird deshalb nicht als statische Datei ausgeliefert.',
   'editorStatus.live.gone': 'Die Website meldet die Adresse {path} als entfernt; die Seite wird nicht ausgeliefert.',
-  'editorStatus.live.redirected': 'Eine Weiterleitungsregel leitet diese Adresse um. Änderungen an dieser Seite erscheinen unter {path} nicht.',
+  'editorStatus.live.redirected':
+    'Eine Weiterleitungsregel leitet diese Adresse um. Änderungen an dieser Seite erscheinen unter {path} nicht.',
   'editorStatus.live.liveLocal': 'Live – Seite in den statischen Output geschrieben.',
   'editorStatus.live.error': 'Rendern der Seite fehlgeschlagen.',
   'editorStatus.live.errorCause': 'Rendern der Seite fehlgeschlagen: {cause}.',
@@ -1759,15 +2039,19 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.failure.partsOne': '1 Teil der Seite konnte nicht gerendert werden.',
   'editorStatus.failure.parts': '{count} Teile der Seite konnten nicht gerendert werden.',
   'editorStatus.failure.more': 'Weitere Teile der Seite konnten nicht gerendert werden.',
-  'editorStatus.failure.fixBlock': 'Block ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, dann {step}.',
+  'editorStatus.failure.fixBlock':
+    'Block ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, dann {step}.',
   'editorStatus.failure.fixHide': 'Block ausblenden (er fehlt dann auf der Seite), dann {step}.',
-  'editorStatus.failure.fixBlockSource': 'Seite neu rendern, sobald die Datenquelle erreichbar ist. Oder Block ausblenden (er fehlt dann auf der Seite), dann {step}.',
+  'editorStatus.failure.fixBlockSource':
+    'Seite neu rendern, sobald die Datenquelle erreichbar ist. Oder Block ausblenden (er fehlt dann auf der Seite), dann {step}.',
   'editorStatus.failure.fixSource': 'Seite neu rendern, sobald die Datenquelle erreichbar ist.',
-  'editorStatus.failure.fixBlockError': 'Block ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, dann {step}. Oder Seite neu rendern, sobald der Fehler behoben ist.',
+  'editorStatus.failure.fixBlockError':
+    'Block ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, dann {step}. Oder Seite neu rendern, sobald der Fehler behoben ist.',
   'editorStatus.failure.fixError': 'Seite neu rendern, sobald der Fehler behoben ist.',
   'editorStatus.failure.fixText': 'Den Text ohne Formatierung neu einfügen, dann {step}.',
   'editorStatus.failure.fixFrames': 'Den Text neu einfügen, dann {step}.',
-  'editorStatus.failure.fixFormatting': 'Die Formatierung um die Absätze entfernen und in jedem Absatz einzeln setzen, dann {step}.',
+  'editorStatus.failure.fixFormatting':
+    'Die Formatierung um die Absätze entfernen und in jedem Absatz einzeln setzen, dann {step}.',
   'editorStatus.failure.fixCode': 'Ursache im Server-Protokoll nachsehen und im Code der Website beheben.',
   'editorStatus.failure.fixLayout': 'Anderes Layout wählen, dann {step}.',
   'editorStatus.failure.logOne': 'Die Ursache steht im Server-Protokoll.',
@@ -1777,24 +2061,37 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.failure.adminRepairs': 'Ein Administrator kann das beheben.',
   'editorStatus.failure.step.save': 'speichern',
   'editorStatus.failure.step.publishCopy': 'speichern und die Arbeitskopie veröffentlichen',
-  'editorStatus.failure.step.handOver': 'speichern und die Arbeitskopie von einer anderen Person veröffentlichen lassen',
+  'editorStatus.failure.step.handOver':
+    'speichern und die Arbeitskopie von einer anderen Person veröffentlichen lassen',
   'editorStatus.failure.step.applyCopy': 'die Arbeitskopie veröffentlichen',
   'editorStatus.failure.step.handOverCopy': 'die Arbeitskopie von einer anderen Person veröffentlichen lassen',
   'editorStatus.failure.live.block': 'Fehler im Block der Live-Fassung.',
   'editorStatus.failure.live.unknown': 'Unbekannter Block-Typ in der Live-Fassung.',
-  'editorStatus.failure.live.text': 'Ein Text der Live-Fassung überschreitet eine Grenze des Servers und fehlt auf der Seite.',
-  'editorStatus.failure.live.markup-too-deep': 'Im Text der Live-Fassung sind mehr HTML-Elemente ineinander verschachtelt als erlaubt.',
-  'editorStatus.failure.live.frames-too-complex': 'Der Text der Live-Fassung enthält mehr iframe-Elemente und Textstücke darin als erlaubt.',
-  'editorStatus.failure.live.formatting-too-complex': 'In der Live-Fassung liegt Formatierung, zum Beispiel Fett oder ein Link, um mehr Absätze als erlaubt.',
+  'editorStatus.failure.live.text':
+    'Ein Text der Live-Fassung überschreitet eine Grenze des Servers und fehlt auf der Seite.',
+  'editorStatus.failure.live.markup-too-deep':
+    'Im Text der Live-Fassung sind mehr HTML-Elemente ineinander verschachtelt als erlaubt.',
+  'editorStatus.failure.live.frames-too-complex':
+    'Der Text der Live-Fassung enthält mehr iframe-Elemente und Textstücke darin als erlaubt.',
+  'editorStatus.failure.live.formatting-too-complex':
+    'In der Live-Fassung liegt Formatierung, zum Beispiel Fett oder ein Link, um mehr Absätze als erlaubt.',
   'editorStatus.failure.live.layout': 'Das Layout der Live-Fassung konnte nicht gerendert werden.',
-  'editorStatus.failure.copy.fixBlock': 'Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, falls noch nicht geschehen, dann {step}.',
-  'editorStatus.failure.copy.fixHide': 'Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite), falls noch nicht geschehen, dann {step}.',
-  'editorStatus.failure.copy.fixBlockSource': 'Seite neu rendern, sobald die Datenquelle erreichbar ist. Oder Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite), dann {step}.',
-  'editorStatus.failure.copy.fixBlockError': 'Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, falls noch nicht geschehen, dann {step}. Oder Seite neu rendern, sobald der Fehler behoben ist.',
-  'editorStatus.failure.copy.fixText': 'Den Text in der Arbeitskopie ohne Formatierung neu einfügen, falls noch nicht geschehen, dann {step}.',
-  'editorStatus.failure.copy.fixFrames': 'Den Text in der Arbeitskopie neu einfügen, falls noch nicht geschehen, dann {step}.',
-  'editorStatus.failure.copy.fixFormatting': 'Die Formatierung um die Absätze in der Arbeitskopie entfernen und in jedem Absatz einzeln setzen, falls noch nicht geschehen, dann {step}.',
-  'editorStatus.failure.copy.fixLayout': 'In der Arbeitskopie ein anderes Layout wählen, falls noch nicht geschehen, dann {step}.',
+  'editorStatus.failure.copy.fixBlock':
+    'Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, falls noch nicht geschehen, dann {step}.',
+  'editorStatus.failure.copy.fixHide':
+    'Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite), falls noch nicht geschehen, dann {step}.',
+  'editorStatus.failure.copy.fixBlockSource':
+    'Seite neu rendern, sobald die Datenquelle erreichbar ist. Oder Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite), dann {step}.',
+  'editorStatus.failure.copy.fixBlockError':
+    'Block in der Arbeitskopie ausblenden (er fehlt dann auf der Seite) oder Inhalt korrigieren, falls noch nicht geschehen, dann {step}. Oder Seite neu rendern, sobald der Fehler behoben ist.',
+  'editorStatus.failure.copy.fixText':
+    'Den Text in der Arbeitskopie ohne Formatierung neu einfügen, falls noch nicht geschehen, dann {step}.',
+  'editorStatus.failure.copy.fixFrames':
+    'Den Text in der Arbeitskopie neu einfügen, falls noch nicht geschehen, dann {step}.',
+  'editorStatus.failure.copy.fixFormatting':
+    'Die Formatierung um die Absätze in der Arbeitskopie entfernen und in jedem Absatz einzeln setzen, falls noch nicht geschehen, dann {step}.',
+  'editorStatus.failure.copy.fixLayout':
+    'In der Arbeitskopie ein anderes Layout wählen, falls noch nicht geschehen, dann {step}.',
   'editorStatus.live.referenceLabel': 'Fehler-ID',
   'editorStatus.live.referenceCopy': 'Fehler-ID kopieren',
   'editorStatus.live.referenceCopied': 'Fehler-ID kopiert',
@@ -1812,24 +2109,31 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.delivery.pending': 'Gespeichert. Die Website wird in wenigen Sekunden aktualisiert.',
   'editorStatus.delivery.overdue': 'Das Rendern dauert länger als erwartet. Stand unter System → {tab} prüfen.',
   'editorStatus.delivery.deleteFailed': 'Die Seite wurde gelöscht, ist aber weiterhin online.',
-  'editorStatus.delivery.deleteUpdateFailed': 'Die Seite wurde gelöscht, aber die Website zu aktualisieren ist fehlgeschlagen.',
+  'editorStatus.delivery.deleteUpdateFailed':
+    'Die Seite wurde gelöscht, aber die Website zu aktualisieren ist fehlgeschlagen.',
   'editorStatus.delivery.retryQueue': ' Wiederholen unter System → {tab}.',
   'editorStatus.delivery.retryDelivery': ' Neu rendern unter System → {tab}.',
   'editorStatus.delivery.retrying': 'Rendern der Seite fehlgeschlagen. Wird erneut versucht.',
   'editorStatus.delivery.askAdmin': 'Administrator informieren.',
   'editorStatus.delivery.overdueAdmin': 'Das Rendern dauert länger als erwartet. Administrator informieren.',
   'editorStatus.delivery.withdrawFailed': 'Zurückziehen fehlgeschlagen, die Seite ist noch online.',
-  'editorStatus.delivery.withdrawRetrying': 'Zurückziehen fehlgeschlagen, die Seite ist noch online. Wird erneut versucht.',
-  'editorStatus.delivery.stale': 'Diese Seite wird in Kürze neu gerendert, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
+  'editorStatus.delivery.withdrawRetrying':
+    'Zurückziehen fehlgeschlagen, die Seite ist noch online. Wird erneut versucht.',
+  'editorStatus.delivery.stale':
+    'Diese Seite wird in Kürze neu gerendert, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
   'editorStatus.delivery.staleFailed': 'Das Neu-Rendern dieser Seite ist fehlgeschlagen.',
-  'editorStatus.delivery.goneWaiting': 'Diese Adresse war zuletzt als entfernt gemeldet. Die Seite wird in Kürze neu gerendert.',
-  'editorStatus.delivery.redirectedWaiting': 'Diese Adresse war zuletzt umgeleitet. Die Seite wird in Kürze neu gerendert.',
+  'editorStatus.delivery.goneWaiting':
+    'Diese Adresse war zuletzt als entfernt gemeldet. Die Seite wird in Kürze neu gerendert.',
+  'editorStatus.delivery.redirectedWaiting':
+    'Diese Adresse war zuletzt umgeleitet. Die Seite wird in Kürze neu gerendert.',
   'editorStatus.word.waiting': 'Auslieferung wartet',
   'editorStatus.word.staleFailed': 'Neu-Rendern fehlgeschlagen',
 
   'seo.sectionLabel': 'SEO & GEO',
-  'seo.sectionHint': 'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt den Eintrag aus beidem heraus.',
-  'seo.sectionHintSearch': 'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt den Eintrag aus beidem und aus der Suche dieser Website heraus.',
+  'seo.sectionHint':
+    'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt den Eintrag aus beidem heraus.',
+  'seo.sectionHintSearch':
+    'Suchmaschinen und KI-Antwortmaschinen lesen dieselben Felder: die Meta-Beschreibung ist zugleich die Kurzbeschreibung in llms.txt, noindex nimmt den Eintrag aus beidem und aus der Suche dieser Website heraus.',
   'seo.metaTitle': 'Meta-Titel',
   'seo.metaDescription': 'Meta-Beschreibung',
   'seo.noindexLabel': 'Vor Suchmaschinen verbergen',
@@ -1838,8 +2142,10 @@ export const de: Record<CatalogKey, string> = {
   'seo.siteDescriptionFailed': 'Die Website-Beschreibung konnte nicht geladen werden; die Vorschau ist unvollständig.',
   'field.boolean.yes': 'Ja',
   'field.boolean.no': 'Nein',
-  'field.customType.unregistered': 'Für den Feldtyp "{type}" gibt es noch keinen Editor – der gespeicherte Wert wird direkt bearbeitet.',
-  'field.unsupported': 'Der Feldtyp „{type}“ ist in diesem Admin nicht verfügbar. Admin und Backend laufen vermutlich in nicht zueinander passenden Versionen.',
+  'field.customType.unregistered':
+    'Für den Feldtyp "{type}" gibt es noch keinen Editor – der gespeicherte Wert wird direkt bearbeitet.',
+  'field.unsupported':
+    'Der Feldtyp „{type}“ ist in diesem Admin nicht verfügbar. Admin und Backend laufen vermutlich in nicht zueinander passenden Versionen.',
   'editor.unsupported': 'Für den Typ „{type}“ ist kein Editor registriert.',
 
   'localeBar.fieldLabel': 'Sprache',
@@ -1865,12 +2171,14 @@ export const de: Record<CatalogKey, string> = {
   'revisions.restoreFailed': 'Die Version konnte nicht wiederhergestellt werden.',
   'revisions.restoreRefusedTitle': 'Nicht wiederhergestellt',
   'revisions.restoreStale': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert.',
-  'revisions.restoreStale.fix': 'Den Hinweis über dem Formular prüfen, bei ungespeicherten Änderungen dort zuerst die gespeicherte Fassung laden, dann die Version erneut wiederherstellen.',
+  'revisions.restoreStale.fix':
+    'Den Hinweis über dem Formular prüfen, bei ungespeicherten Änderungen dort zuerst die gespeicherte Fassung laden, dann die Version erneut wiederherstellen.',
   'revisions.labelFailed': 'Die Bezeichnung konnte nicht gespeichert werden.',
   'revisions.empty': 'Noch keine Versionen',
   'revisions.emptyHint': 'Das nächste Speichern dieses Eintrags legt die erste Version an.',
   'revisions.loadOlder': 'Ältere laden',
-  'revisions.prunedNote': 'Ältere Versionen wurden durch die Aufbewahrung gelöscht; die gezeigten Zweige behalten ihre Form.',
+  'revisions.prunedNote':
+    'Ältere Versionen wurden durch die Aufbewahrung gelöscht; die gezeigten Zweige behalten ihre Form.',
   'revisions.selectHint': 'Zum Ansehen eine Version wählen.',
   'revisions.branch': 'Zweig',
   'revisions.branchN': 'Zweig {n}',
@@ -1953,7 +2261,8 @@ export const de: Record<CatalogKey, string> = {
   'revisions.wordsFolded': '{n} unveränderte Wörter anzeigen',
   'revisions.previewAction': 'Vorschau',
   'revisions.previewTitle': 'Vorschau der Version vom {date}',
-  'revisions.previewNote': 'Der gespeicherte Inhalt, wie die Website ihn zeigt. Im Editor ändert sich nichts. Gelöschte Bilder und Dateien fehlen: Je nach Block steht an ihrer Stelle ein Platzhalter, eine Lücke oder ein defektes Bild. Block-Typen, die es auf der Website nicht mehr gibt, erscheinen mit einem Hinweis.',
+  'revisions.previewNote':
+    'Der gespeicherte Inhalt, wie die Website ihn zeigt. Im Editor ändert sich nichts. Gelöschte Bilder und Dateien fehlen: Je nach Block steht an ihrer Stelle ein Platzhalter, eine Lücke oder ein defektes Bild. Block-Typen, die es auf der Website nicht mehr gibt, erscheinen mit einem Hinweis.',
   'revisions.previewLoading': 'Die Vorschau wird geladen\u00a0…',
   'revisions.previewFrameTitle': 'Vorschau der gespeicherten Version',
   'revisions.previewUnavailable': 'Diese Version enthält keinen Inhalt für eine Vorschau.',
@@ -1966,11 +2275,13 @@ export const de: Record<CatalogKey, string> = {
   'revisions.labelSaved': 'Name gespeichert',
   'revisions.labelCleared': 'Name entfernt',
   'revisions.restoreAction': 'Wiederherstellen',
-  'revisions.restoreExplainer': 'Inhalt, Status und Adresse dieser Version gelten sofort; der Eintrag geht damit live oder offline. Neuere Versionen bleiben.',
+  'revisions.restoreExplainer':
+    'Inhalt, Status und Adresse dieser Version gelten sofort; der Eintrag geht damit live oder offline. Neuere Versionen bleiben.',
   'revisions.restoreByHand.fix': 'Die gewünschten Inhalte von Hand übernehmen. „{button}“ zeigt sie.',
   'revisions.restoreDirtyWarning': 'Der Editor hat ungespeicherte Änderungen. Wiederherstellen verwirft sie.',
   'revisions.confirmTitle': 'Diese Version wiederherstellen?',
-  'revisions.confirmBody': 'Der Eintrag wird mit dem Inhalt dieser Version gespeichert. Keine Version wird gelöscht: Hier beginnt ein neuer Zweig.',
+  'revisions.confirmBody':
+    'Der Eintrag wird mit dem Inhalt dieser Version gespeichert. Keine Version wird gelöscht: Hier beginnt ein neuer Zweig.',
   'revisions.consequencesTitle': 'Das ändert sich sofort',
   'revisions.consequenceOffline': 'Der Eintrag geht in dieser Sprache sofort offline.',
   'revisions.consequenceLive': 'Der Eintrag geht in dieser Sprache sofort mit dem Inhalt dieser Version live.',
@@ -1980,11 +2291,13 @@ export const de: Record<CatalogKey, string> = {
   'revisions.consequenceAddressAll': 'Die Adresse ändert sich in allen Sprachen von {from} auf {to}',
   'revisions.restoreProblemBlock': '{block}, {field}: {text}',
   'revisions.restoreMediaType': 'In dieser Version ist die Datei {type}, das Feld nimmt aber nur {types} an.',
-  'revisions.restoreRulesRefused': 'Diese Version kann nicht wiederhergestellt werden, weil sie die Regeln dieser Website nicht mehr erfüllt.',
+  'revisions.restoreRulesRefused':
+    'Diese Version kann nicht wiederhergestellt werden, weil sie die Regeln dieser Website nicht mehr erfüllt.',
   'revisions.restoreBlockUnnamed': 'Block {n}',
   'revisions.pathClaimed': 'Die Adresse wurde gerade vergeben.',
   'revisions.pathClaimed.fix': 'Erneut versuchen.',
-  'revisions.consequenceRepublish': 'Der Eintrag ist veröffentlicht und wird sofort mit dem Inhalt dieser Version neu veröffentlicht.',
+  'revisions.consequenceRepublish':
+    'Der Eintrag ist veröffentlicht und wird sofort mit dem Inhalt dieser Version neu veröffentlicht.',
   'revisions.consequenceAddress': 'Die Adresse dieser Sprache ändert sich von {from} auf {to}',
   'revisions.consequenceParent': 'Der Eintrag wird samt Unterseiten verschoben.',
   'revisions.consequenceAllLocales': 'Das gilt für alle Sprachen.',
@@ -1997,7 +2310,8 @@ export const de: Record<CatalogKey, string> = {
   'revisions.restored': 'Version wiederhergestellt',
   'revisions.gapTitle': 'Diese Version passt nicht zu den heutigen Feldern',
   'revisions.droppedFields': 'Ausgelassen, der Eintrag hat diese Felder nicht mehr: {fields}',
-  'revisions.missingFields': 'Nicht abgedeckt, diese Felder kamen später dazu und behalten ihren aktuellen Wert: {fields}',
+  'revisions.missingFields':
+    'Nicht abgedeckt, diese Felder kamen später dazu und behalten ihren aktuellen Wert: {fields}',
   'revisions.partial': 'Felder, die dieses Konto nicht sieht, fehlen in der Version und im Vergleich.',
   'revisions.partialRestore': 'Felder, die dieses Konto nicht sieht, bleiben unverändert.',
   'revisions.restoredWithoutFields': 'Version ohne {fields} wiederhergestellt',
@@ -2014,9 +2328,11 @@ export const de: Record<CatalogKey, string> = {
   'blocks.hiddenMarker': 'Ausgeblendet',
   'blocks.hiddenWithParent': 'ausgeblendet mit übergeordnetem Block',
   'blocks.showOnSite': 'Auf Website sichtbar',
-  'blocks.hiddenNote': 'Ausgeblendet heißt nicht vertraulich: Der Block bleibt im gespeicherten Inhalt, in früheren Versionen und in Exporten, und seine Medien bleiben über ihre Adresse erreichbar.',
+  'blocks.hiddenNote':
+    'Ausgeblendet heißt nicht vertraulich: Der Block bleibt im gespeicherten Inhalt, in früheren Versionen und in Exporten, und seine Medien bleiben über ihre Adresse erreichbar.',
   'blocks.notOfferedNote': 'Dieser Block steht beim Hinzufügen nicht mehr zur Auswahl. Vorhandene bleiben erhalten.',
-  'blocks.showOnlyNote': 'Hier lassen sich Blöcke nicht ausblenden. Einmal eingeblendet, lässt sich dieser Block nicht wieder ausblenden.',
+  'blocks.showOnlyNote':
+    'Hier lassen sich Blöcke nicht ausblenden. Einmal eingeblendet, lässt sich dieser Block nicht wieder ausblenden.',
   'blocks.hiddenAnnounce': '„{name}“ ausgeblendet: Besucher sehen den Block nicht.',
   'blocks.shownAnnounce': '„{name}“ eingeblendet: Besucher sehen den Block wieder.',
   'blocks.moved': '{label} an Position {pos} von {total} verschoben',
@@ -2059,7 +2375,8 @@ export const de: Record<CatalogKey, string> = {
   'blocks.addInto': 'Block hinzufügen: {slot}',
   'blocks.noFields': 'Dieser Block hat keine bearbeitbaren Felder.',
   'blocks.fieldsLabel': 'Block-Felder',
-  'blocks.structureHelp': 'Neue Blöcke kommen ans Ende der Liste. Zum Verschieben ziehen oder das Menü der Zeile nutzen. „Aus“ markiert Blöcke, die auf der Seite nicht erscheinen.',
+  'blocks.structureHelp':
+    'Neue Blöcke kommen ans Ende der Liste. Zum Verschieben ziehen oder das Menü der Zeile nutzen. „Aus“ markiert Blöcke, die auf der Seite nicht erscheinen.',
   'blocks.structureTitle': 'Struktur',
   'blocks.treeLabel': 'Block-Struktur',
   'blocks.inspectorActions': 'Aktionen für {name}',
@@ -2077,8 +2394,10 @@ export const de: Record<CatalogKey, string> = {
   'blocks.aliasNotCopied': 'Alias {aliases} nicht übernommen: ein Alias benennt genau einen Block.',
   'blocks.aliasNotPastedTaken': 'Alias {aliases} nicht eingefügt: in diesem Inhalt schon vergeben.',
   'blocks.aliasNotPastedOff': 'Alias {aliases} nicht eingefügt: dieser Inhalt hat keine Aliase.',
-  'blocks.hiddenPastedOff': 'Der ausgeblendete Block bleibt ausgeblendet. Sie können ihn einblenden, hier aber keine Blöcke ausblenden.',
-  'blocks.hiddenPastedOffPlural': '{n} ausgeblendete Blöcke bleiben ausgeblendet. Sie können sie einblenden, hier aber keine Blöcke ausblenden.',
+  'blocks.hiddenPastedOff':
+    'Der ausgeblendete Block bleibt ausgeblendet. Sie können ihn einblenden, hier aber keine Blöcke ausblenden.',
+  'blocks.hiddenPastedOffPlural':
+    '{n} ausgeblendete Blöcke bleiben ausgeblendet. Sie können sie einblenden, hier aber keine Blöcke ausblenden.',
   'blocks.pasted': '{n} Block eingefügt',
   'blocks.pastedPlural': '{n} Blöcke eingefügt',
   'blocks.pasteSkipped': '{n} Block übersprungen: {types}',
@@ -2120,12 +2439,15 @@ export const de: Record<CatalogKey, string> = {
   'blocks.pickerMatchType': '({type})',
   'blocks.aliasesLabel': 'Block-Aliase',
   'blocks.aliasLabel': 'Alias',
-  'blocks.aliasHint': 'Optionaler Name für die Redaktion. Er erscheint im Blockbaum und in der Suche, nie auf der Website.',
+  'blocks.aliasHint':
+    'Optionaler Name für die Redaktion. Er erscheint im Blockbaum und in der Suche, nie auf der Website.',
 
-
-  'pause.indexBuilding': 'Die Verwendungen werden neu erfasst. Bis dahin kann nichts gelöscht werden, was noch verwendet sein könnte.',
-  'pause.indexBuilding.percent': 'Die Verwendungen werden neu erfasst ({percent}\u00a0%). Bis dahin kann nichts gelöscht werden, was noch verwendet sein könnte.',
-  'pause.indexFailed': 'Die Erfassung der Verwendungen ist fehlgeschlagen und wird von selbst wiederholt. Bis sie gelingt, kann nichts gelöscht werden, was noch verwendet sein könnte.',
+  'pause.indexBuilding':
+    'Die Verwendungen werden neu erfasst. Bis dahin kann nichts gelöscht werden, was noch verwendet sein könnte.',
+  'pause.indexBuilding.percent':
+    'Die Verwendungen werden neu erfasst ({percent}\u00a0%). Bis dahin kann nichts gelöscht werden, was noch verwendet sein könnte.',
+  'pause.indexFailed':
+    'Die Erfassung der Verwendungen ist fehlgeschlagen und wird von selbst wiederholt. Bis sie gelingt, kann nichts gelöscht werden, was noch verwendet sein könnte.',
   'pause.indexFailed.fix': 'Bleibt die Meldung, einen Administrator informieren.',
   'pause.indexFailed.adminFix': 'Server-Protokoll lesen und die genannte Ursache beheben.',
   'pause.wait.fix': 'Kurz warten, dann erneut versuchen.',
@@ -2146,19 +2468,28 @@ export const de: Record<CatalogKey, string> = {
   'refs.progressLabel': 'Verwendungen werden erfasst',
   'refs.pillWaiting': 'Wird erfasst',
   'refs.pillFailed': 'Fehlgeschlagen, wird wiederholt',
-  'pause.migrationPending': 'Eine Migration der Datenbank ist noch nicht angewendet. Bis dahin kann nichts gelöscht werden, was noch verwendet sein könnte.',
+  'pause.migrationPending':
+    'Eine Migration der Datenbank ist noch nicht angewendet. Bis dahin kann nichts gelöscht werden, was noch verwendet sein könnte.',
   'pause.migrationPending.fix': 'Die Migration anwenden.',
   'pause.informAdmin.fix': 'Einen Administrator informieren.',
-  'reason.site.site-paths-building': 'Die Seitenadressen werden neu erfasst. Bis dahin lässt sich nichts mit eigener Adresse speichern, löschen oder einhängen.',
-  'pause.pathsBuilding.percent': 'Die Seitenadressen werden neu erfasst ({percent}\u00a0%). Bis dahin lässt sich nichts mit eigener Adresse speichern, löschen oder einhängen.',
-  'pause.pathsFailed': 'Die Erfassung der Seitenadressen ist fehlgeschlagen und wird von selbst wiederholt. Bis sie gelingt, lässt sich nichts mit eigener Adresse speichern, löschen oder einhängen.',
-  'reason.site.rebuild-outdated': 'Während der Berechnung wurden mehr als 500 Einträge gespeichert. Es wurde nichts geändert.',
+  'reason.site.site-paths-building':
+    'Die Seitenadressen werden neu erfasst. Bis dahin lässt sich nichts mit eigener Adresse speichern, löschen oder einhängen.',
+  'pause.pathsBuilding.percent':
+    'Die Seitenadressen werden neu erfasst ({percent}\u00a0%). Bis dahin lässt sich nichts mit eigener Adresse speichern, löschen oder einhängen.',
+  'pause.pathsFailed':
+    'Die Erfassung der Seitenadressen ist fehlgeschlagen und wird von selbst wiederholt. Bis sie gelingt, lässt sich nichts mit eigener Adresse speichern, löschen oder einhängen.',
+  'reason.site.rebuild-outdated':
+    'Während der Berechnung wurden mehr als 500 Einträge gespeichert. Es wurde nichts geändert.',
   'reason.site.rebuild-outdated.fix': 'Die Pfade erneut berechnen.',
-  'reason.delivery.paths-building': 'Die Seitenadressen wurden nicht rechtzeitig erfasst. Es wurde nichts neu gerendert.',
+  'reason.delivery.paths-building':
+    'Die Seitenadressen wurden nicht rechtzeitig erfasst. Es wurde nichts neu gerendert.',
   'reason.delivery.paths-building.fix': 'Später erneut neu rendern.',
-  'reason.delivery.paths-failed': 'Die Erfassung der Seitenadressen ist fehlgeschlagen und wird von selbst wiederholt. Es wurde nichts neu gerendert.',
-  'reason.delivery.paths-failed.adminFix': 'Server-Protokoll lesen, die genannte Ursache beheben und erneut neu rendern.',
-  'reason.delivery.paths-stopping': 'Der Server wurde beendet, bevor die Seitenadressen erfasst waren. Es wurde nichts neu gerendert.',
+  'reason.delivery.paths-failed':
+    'Die Erfassung der Seitenadressen ist fehlgeschlagen und wird von selbst wiederholt. Es wurde nichts neu gerendert.',
+  'reason.delivery.paths-failed.adminFix':
+    'Server-Protokoll lesen, die genannte Ursache beheben und erneut neu rendern.',
+  'reason.delivery.paths-stopping':
+    'Der Server wurde beendet, bevor die Seitenadressen erfasst waren. Es wurde nichts neu gerendert.',
   'reason.delivery.paths-stopping.fix': 'Nach dem Neustart erneut neu rendern.',
   'refs.title': 'Defekte Verweise',
   'refs.loadError': 'Der Verweis-Bericht konnte nicht geladen werden.',
@@ -2170,7 +2501,6 @@ export const de: Record<CatalogKey, string> = {
   'refs.colTarget': 'Verweist auf',
   'refs.dashAlert_one': '1 defekter Verweis – prüfen',
   'refs.dashAlert_other': '{n} defekte Verweise – prüfen',
-
 
   'media.title': 'Mediathek',
   'media.picker.titleSingle': 'Datei auswählen',
@@ -2217,7 +2547,8 @@ export const de: Record<CatalogKey, string> = {
   'media.accept.videos': 'Videos',
   'media.accept.audio': 'Audiodateien',
   'media.accept.typeFiles': '{type}-Dateien',
-  'media.pick.refused': 'Wird noch verarbeitet, noch nicht übernommen: {names}. Auswahl aufheben oder gleich noch einmal versuchen.',
+  'media.pick.refused':
+    'Wird noch verarbeitet, noch nicht übernommen: {names}. Auswahl aufheben oder gleich noch einmal versuchen.',
   'media.pick.checkFailed': 'Die Auswahl konnte nicht geprüft werden. Die Mediathek konnte nicht gelesen werden.',
   'media.pick.checkFailed.fix': 'Erneut auf „Verwenden“ klicken.',
   'media.selection.cleared': 'Auswahl aufgehoben',
@@ -2277,8 +2608,10 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.itemsInUse_other': '{n} von {total} Elementen werden noch verwendet oder enthalten verwendete Dateien.',
   'media.remove.inUse.fixPlural': 'Die Dateien aus den genannten Einträgen entfernen.',
   'media.remove.inUse.fix': 'Die Datei aus den genannten Einträgen entfernen.',
-  'media.remove.someInUseItems': '{used} von {total} Elementen werden noch verwendet oder enthalten verwendete Dateien und bleiben erhalten.',
-  'media.remove.someInUseItemsOne': 'Eines von {total} Elementen wird noch verwendet oder enthält verwendete Dateien und bleibt erhalten.',
+  'media.remove.someInUseItems':
+    '{used} von {total} Elementen werden noch verwendet oder enthalten verwendete Dateien und bleiben erhalten.',
+  'media.remove.someInUseItemsOne':
+    'Eines von {total} Elementen wird noch verwendet oder enthält verwendete Dateien und bleibt erhalten.',
   'media.remove.someInUse': '{used} von {total} Dateien werden noch verwendet und bleiben erhalten.',
   'media.remove.someInUseOne': 'Eine von {total} Dateien wird noch verwendet und bleibt erhalten.',
   'media.remove.someFoldersInUse': '{used} von {total} Ordnern enthalten noch verwendete Dateien und bleiben erhalten.',
@@ -2299,7 +2632,8 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.keptFolders': 'Ein Ordner enthält noch verwendete Dateien und wurde nicht gelöscht.',
   'media.remove.keptFoldersPlural': '{n} Ordner enthalten noch verwendete Dateien und wurden nicht gelöscht.',
   'media.remove.keptItems': 'Ein Element wird noch verwendet oder enthält verwendete Dateien und wurde nicht gelöscht.',
-  'media.remove.keptItemsPlural': '{n} Elemente werden noch verwendet oder enthalten verwendete Dateien und wurden nicht gelöscht.',
+  'media.remove.keptItemsPlural':
+    '{n} Elemente werden noch verwendet oder enthalten verwendete Dateien und wurden nicht gelöscht.',
   'media.remove.notReached': 'Nicht gelöscht: der Lauf wurde davor angehalten.',
   'media.remove.someFailed': 'Eine Datei ließ sich wegen eines Fehlers nicht löschen.',
   'media.remove.someFailedPlural': '{n} Dateien ließen sich wegen eines Fehlers nicht löschen.',
@@ -2314,8 +2648,10 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.usedOn': 'Verwendet in',
   'media.remove.leavesSite': 'Die Datei verschwindet sofort von der Website, auch von veröffentlichten Seiten.',
   'media.remove.leavesSitePlural': 'Die Dateien verschwinden sofort von der Website, auch von veröffentlichten Seiten.',
-  'media.remove.usedPurge': 'Die Stellen, an denen die Datei fehlt, bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
-  'media.remove.usedPurgePlural': 'Die Stellen, an denen die Dateien fehlen, bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
+  'media.remove.usedPurge':
+    'Die Stellen, an denen die Datei fehlt, bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
+  'media.remove.usedPurgePlural':
+    'Die Stellen, an denen die Dateien fehlen, bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
   'media.remove.askUsed': '{what} trotzdem löschen',
   'media.remove.checking': 'Es wird geprüft, ob die Dateien verwendet werden\u00a0…',
   'media.remove.counting': 'Dateien werden gezählt\u00a0…',
@@ -2339,8 +2675,10 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.retryFiles': '{n} Dateien erneut versuchen',
   'media.remove.trashHint': 'Die Datei kommt in den Papierkorb und lässt sich dort wiederherstellen.',
   'media.remove.trashHintPlural': 'Die Dateien kommen in den Papierkorb und lassen sich dort wiederherstellen.',
-  'media.remove.purgeHint': 'Das lässt sich nicht rückgängig machen. Dateien, die noch verwendet werden, bleiben im Papierkorb.',
-  'media.remove.emptyHint': 'Alles im Papierkorb wird endgültig gelöscht, außer Dateien, die noch verwendet werden. Das lässt sich nicht rückgängig machen.',
+  'media.remove.purgeHint':
+    'Das lässt sich nicht rückgängig machen. Dateien, die noch verwendet werden, bleiben im Papierkorb.',
+  'media.remove.emptyHint':
+    'Alles im Papierkorb wird endgültig gelöscht, außer Dateien, die noch verwendet werden. Das lässt sich nicht rückgängig machen.',
   'media.remove.progress': 'Wird gelöscht',
   'media.remove.progressText': '{done} von {total} Schritten',
   'media.remove.stop': 'Anhalten',
@@ -2350,7 +2688,8 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.deleteFailed': 'Löschen fehlgeschlagen.',
   'media.remove.cancelled': 'Angehalten. Der Rest wurde nicht gelöscht.',
   'media.remove.cancelledTrash': 'Angehalten. Der Rest wurde nicht gelöscht.',
-  'media.trash.deleteStarted': 'Das Löschen wurde begonnen, aber nicht beendet. Die Datei kann fehlen, Wiederherstellen ist nicht möglich.',
+  'media.trash.deleteStarted':
+    'Das Löschen wurde begonnen, aber nicht beendet. Die Datei kann fehlen, Wiederherstellen ist nicht möglich.',
   'media.trash.deleteStarted.fix': 'Bei Bedarf neu hochladen.',
   'media.trash.deleteStarted.fixInUse': 'Bei Bedarf neu hochladen und dort neu auswählen, wo die Datei verwendet wird.',
   'media.trash.reason.deleteStarted': 'Löschen begonnen, die Datei kann fehlen.',
@@ -2359,8 +2698,10 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.notTried': 'Nicht versucht, weil eine andere Datei nicht gelöscht werden konnte.',
   'media.trash.notTried.fix': 'Endgültiges Löschen erneut ausführen.',
   'media.trash.moveFailed.fix': 'Erneut versuchen.',
-  'media.trash.deleteUnfinished.fix': 'Endgültiges Löschen erneut ausführen. Bleibt es dabei, kann ein Administrator den Speicher prüfen.',
-  'media.trash.deleteUnfinished.adminFix': 'Endgültiges Löschen erneut ausführen. Bleibt es dabei, das Server-Protokoll prüfen.',
+  'media.trash.deleteUnfinished.fix':
+    'Endgültiges Löschen erneut ausführen. Bleibt es dabei, kann ein Administrator den Speicher prüfen.',
+  'media.trash.deleteUnfinished.adminFix':
+    'Endgültiges Löschen erneut ausführen. Bleibt es dabei, das Server-Protokoll prüfen.',
   'media.trash.reason.referenced': 'Wird noch verwendet',
   'media.trash.reason.notFound': 'Nicht mehr vorhanden',
   'media.trash.reason.notTrashed': 'Nicht im Papierkorb',
@@ -2384,7 +2725,8 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.loadError': 'Der Papierkorb konnte nicht geladen werden.',
   'media.trash.namesMore': '{names} und {n} weitere',
   'media.trash.copyFailedTrash': 'Im Papierkorb, aber die öffentliche Kopie von {names} ist noch online.',
-  'media.trash.copyFailedRestore': 'Wiederhergestellt, aber die öffentliche Kopie von {names} konnte noch nicht geschrieben werden.',
+  'media.trash.copyFailedRestore':
+    'Wiederhergestellt, aber die öffentliche Kopie von {names} konnte noch nicht geschrieben werden.',
   'media.trash.copyStillOnline': 'Die öffentliche Kopie von {names} ist aber noch online.',
   'media.trash.copyStillUnwritten': 'Die öffentliche Kopie von {names} konnte aber noch nicht geschrieben werden.',
   'media.trash.copyRetry': 'Erneut versuchen',
@@ -2401,8 +2743,10 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.entry': 'Papierkorb ({n})',
   'media.trash.title': 'Papierkorb',
   'media.trash.back': 'Mediathek',
-  'media.trash.help': 'Bis dahin bleiben die Dateien mit ihren Texten und ihrem Ordner erhalten und lassen sich wiederherstellen.',
-  'media.trash.lede': 'Nach Ablauf der Löschfrist werden Dateien endgültig gelöscht, auch wenn sie noch verwendet werden.',
+  'media.trash.help':
+    'Bis dahin bleiben die Dateien mit ihren Texten und ihrem Ordner erhalten und lassen sich wiederherstellen.',
+  'media.trash.lede':
+    'Nach Ablauf der Löschfrist werden Dateien endgültig gelöscht, auch wenn sie noch verwendet werden.',
   'media.trash.empty': 'Der Papierkorb ist leer',
   'media.trash.emptyAll': 'Papierkorb leeren',
   'media.trash.restore': 'Wiederherstellen',
@@ -2416,7 +2760,8 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.deleteBegun': 'Löschen begonnen',
   'media.topLevel': 'Alle Medien',
   'field.media.trashed': 'Im Papierkorb',
-  'field.media.trashedHint': 'Eine Datei in diesem Feld liegt im Papierkorb. Seiten zeigen an ihrer Stelle nichts, bis sie aus dem Papierkorb der Mediathek wiederhergestellt wird.',
+  'field.media.trashedHint':
+    'Eine Datei in diesem Feld liegt im Papierkorb. Seiten zeigen an ihrer Stelle nichts, bis sie aus dem Papierkorb der Mediathek wiederhergestellt wird.',
   'media.dropToUpload': 'Zum Hochladen loslassen',
   'media.newFolder': 'Ordner anlegen',
   'media.folderName': 'Ordnername',
@@ -2435,10 +2780,14 @@ export const de: Record<CatalogKey, string> = {
   'media.typeFolder': 'Ordner',
   'media.typeFile': 'Datei',
   'mediaSize.badge': 'Zu klein',
-  'mediaSize.causeBlockBoth': 'Die Auflösung dieses Bildes passt nicht: Es hat {size} Pixel, der Block zeigt es bis zu {needSize} Pixel groß. Es kann unscharf wirken.',
-  'mediaSize.causeBlockWidth': 'Die Auflösung dieses Bildes passt nicht: Es ist {width} Pixel breit, der Block zeigt es bis zu {needWidth} Pixel breit. Es kann unscharf wirken.',
-  'mediaSize.causeSiteBoth': 'Die Auflösung dieses Bildes passt nicht: Es hat {size} Pixel, die Website zeigt es bis zu {needSize} Pixel groß. Es kann unscharf wirken.',
-  'mediaSize.causeSiteWidth': 'Die Auflösung dieses Bildes passt nicht: Es ist {width} Pixel breit, die Website zeigt es bis zu {needWidth} Pixel breit. Es kann unscharf wirken.',
+  'mediaSize.causeBlockBoth':
+    'Die Auflösung dieses Bildes passt nicht: Es hat {size} Pixel, der Block zeigt es bis zu {needSize} Pixel groß. Es kann unscharf wirken.',
+  'mediaSize.causeBlockWidth':
+    'Die Auflösung dieses Bildes passt nicht: Es ist {width} Pixel breit, der Block zeigt es bis zu {needWidth} Pixel breit. Es kann unscharf wirken.',
+  'mediaSize.causeSiteBoth':
+    'Die Auflösung dieses Bildes passt nicht: Es hat {size} Pixel, die Website zeigt es bis zu {needSize} Pixel groß. Es kann unscharf wirken.',
+  'mediaSize.causeSiteWidth':
+    'Die Auflösung dieses Bildes passt nicht: Es ist {width} Pixel breit, die Website zeigt es bis zu {needWidth} Pixel breit. Es kann unscharf wirken.',
   'mediaSize.fixBoth': 'Ein Bild mit mindestens {needSize} Pixeln wählen.',
   'mediaSize.fixWidth': 'Ein Bild mit mindestens {needWidth} Pixeln Breite wählen.',
   'media.altMissing': 'Alternativtext fehlt',
@@ -2465,7 +2814,8 @@ export const de: Record<CatalogKey, string> = {
   'media.usage.loading': 'Verwendung wird geprüft\u00a0…',
   'media.usage.pending': 'Wird geprüft\u00a0…',
   'media.usage.retry': 'Erneut prüfen',
-  'media.usage.listFailed': 'Der Filter nach Verwendung ist nicht verfügbar. Die Verwendung der Dateien ließ sich nicht prüfen.',
+  'media.usage.listFailed':
+    'Der Filter nach Verwendung ist nicht verfügbar. Die Verwendung der Dateien ließ sich nicht prüfen.',
   'media.usage.failed': 'Die Verwendung ließ sich nicht prüfen.',
 
   'mediaViewer.folder': 'Ordner',
@@ -2514,14 +2864,17 @@ export const de: Record<CatalogKey, string> = {
   'richtext.linkNoSelection': 'Kein Text ist markiert, es gibt nichts zu verlinken.',
   'richtext.linkNoSelectionFix': 'Den Text markieren.',
   'richtext.linkCorrectedApply': 'Noch nicht übernommen: Erneut „Übernehmen“ wählen.',
-  'richtext.linkSchemeRefused': 'Diese Adresse kann nicht als Link verwendet werden. Eine Adresse, die mit https://, http://, mailto: oder tel: beginnt, oder einen Pfad auf dieser Website verwenden.',
+  'richtext.linkSchemeRefused':
+    'Diese Adresse kann nicht als Link verwendet werden. Eine Adresse, die mit https://, http://, mailto: oder tel: beginnt, oder einen Pfad auf dieser Website verwenden.',
   'richtext.removeLink': 'Link entfernen',
   'richtext.removeShort': 'Entfernen',
   'removal.gone.after': 'Nach einer Änderung an {after} entfällt beim Speichern: {items}.',
   'removal.after.blocks': 'den Blöcken',
   'removal.after.field': '„{field}“',
-  'cleaned.lead.stored_other': 'Nach einer Änderung an {after} entfallen beim Speichern Inhalte aus {n} Texten, weil sie dort nicht erlaubt sind:',
-  'cleaned.lead.stored_one': 'Nach einer Änderung an {after} entfällt beim Speichern, weil es in Texten nicht erlaubt ist:',
+  'cleaned.lead.stored_other':
+    'Nach einer Änderung an {after} entfallen beim Speichern Inhalte aus {n} Texten, weil sie dort nicht erlaubt sind:',
+  'cleaned.lead.stored_one':
+    'Nach einer Änderung an {after} entfällt beim Speichern, weil es in Texten nicht erlaubt ist:',
   'cleaned.lead.edited_other': 'Beim Speichern entfallen Inhalte aus {n} Texten, weil sie dort nicht erlaubt sind:',
   'cleaned.lead.edited_one': 'Beim Speichern entfällt, weil es in Texten nicht erlaubt ist:',
   'cleaned.fix.other': 'Benötigtes in einen passenden Block übernehmen.',
@@ -2565,11 +2918,14 @@ export const de: Record<CatalogKey, string> = {
   'stray.copy': '{name} kopieren',
   'stray.place': '{place}: {items}',
   'stray.lead.stored_one': 'Nach einer Änderung an {after} entfällt beim Speichern, weil es kein Feld mehr dafür gibt:',
-  'stray.lead.stored_other': 'Nach einer Änderung an {after} entfallen beim Speichern {n} Angaben, weil es kein Feld mehr dafür gibt:',
+  'stray.lead.stored_other':
+    'Nach einer Änderung an {after} entfallen beim Speichern {n} Angaben, weil es kein Feld mehr dafür gibt:',
   'stray.lead.edited_one': 'Beim Speichern entfällt, weil es kein Feld mehr dafür gibt:',
   'stray.lead.edited_other': 'Beim Speichern entfallen {n} Angaben, weil es kein Feld mehr dafür gibt:',
-  'stray.missing.lead_one': '1 gespeicherte Angabe ohne Feld steht nicht mehr im Formular. Beim Speichern entfällt sie:',
-  'stray.missing.lead_other': '{n} gespeicherte Angaben ohne Feld stehen nicht mehr im Formular. Beim Speichern entfallen sie:',
+  'stray.missing.lead_one':
+    '1 gespeicherte Angabe ohne Feld steht nicht mehr im Formular. Beim Speichern entfällt sie:',
+  'stray.missing.lead_other':
+    '{n} gespeicherte Angaben ohne Feld stehen nicht mehr im Formular. Beim Speichern entfallen sie:',
   'stray.missing.undo': 'Mit „Rückgängig“ zurückholen oder vor dem Speichern in einem anderen Feld eintragen.',
   'stray.cleared': 'Beim Speichern entfällt keine Angabe mehr.',
   'stray.type.title.stored': 'Die Blöcke lassen sich nicht speichern',
@@ -2577,10 +2933,14 @@ export const de: Record<CatalogKey, string> = {
   'stray.type.titleViewed': 'Hinweis zu diesem Block',
   'stray.type.text': 'Die Website kennt den Typ dieses Blocks nicht mehr.',
   'stray.type.fixHere': 'Die Inhalte in andere Blöcke übernehmen, dann diesen Block löschen.',
-  'stray.type.lead.stored_one': 'Änderungen an den Blöcken lassen sich nicht speichern, weil die Website den Typ dieses Blocks nicht mehr kennt:',
-  'stray.type.lead.stored_other': 'Änderungen an den Blöcken lassen sich nicht speichern, weil die Website den Typ dieser Blöcke nicht mehr kennt:',
-  'stray.type.lead.edited_one': 'Der Eintrag lässt sich nicht speichern, weil die Website den Typ dieses Blocks nicht mehr kennt:',
-  'stray.type.lead.edited_other': 'Der Eintrag lässt sich nicht speichern, weil die Website den Typ dieser Blöcke nicht mehr kennt:',
+  'stray.type.lead.stored_one':
+    'Änderungen an den Blöcken lassen sich nicht speichern, weil die Website den Typ dieses Blocks nicht mehr kennt:',
+  'stray.type.lead.stored_other':
+    'Änderungen an den Blöcken lassen sich nicht speichern, weil die Website den Typ dieser Blöcke nicht mehr kennt:',
+  'stray.type.lead.edited_one':
+    'Der Eintrag lässt sich nicht speichern, weil die Website den Typ dieses Blocks nicht mehr kennt:',
+  'stray.type.lead.edited_other':
+    'Der Eintrag lässt sich nicht speichern, weil die Website den Typ dieser Blöcke nicht mehr kennt:',
   'stray.type.fix': 'Die Inhalte in andere Blöcke übernehmen, dann die genannten löschen.',
   'stray.type.cleared': 'Kein Block verhindert mehr das Speichern.',
   'stray.type.refused': 'Nichts wurde gespeichert, weil die Website den Typ von {names} nicht mehr kennt.',
@@ -2592,7 +2952,8 @@ export const de: Record<CatalogKey, string> = {
   'copyBox.valueCopied': 'Text kopiert',
   'copyBox.valueCopyFailed': 'Der Text konnte nicht kopiert werden.',
   'richtext.loss.title': 'Hinweis zur Formatierung',
-  'richtext.loss.formats.stored': 'Nach einer Änderung an diesem Text entfällt beim Speichern folgende Formatierung: {formats}.',
+  'richtext.loss.formats.stored':
+    'Nach einer Änderung an diesem Text entfällt beim Speichern folgende Formatierung: {formats}.',
   'richtext.loss.formats.edited': 'Beim Speichern entfällt folgende Formatierung: {formats}.',
   'richtext.loss.cause.formats': 'Der Editor kann sie hier nicht behalten.',
   'richtext.loss.cause_one': 'Der Editor kann ihn hier nicht behalten.',
@@ -2666,15 +3027,21 @@ export const de: Record<CatalogKey, string> = {
   'richtext.paste.file_other': '{n} Dateien',
   'richtext.paste.rule_one': '{n} horizontale Linie',
   'richtext.paste.rule_other': '{n} horizontale Linien',
-  'richtext.paste.picture.fix_one': 'Falls es ein Bildfeld gibt, das Bild dort hochladen oder aus der Mediathek wählen.',
-  'richtext.paste.picture.fix_other': 'Falls es ein Bildfeld gibt, die Bilder dort hochladen oder aus der Mediathek wählen.',
-  'richtext.paste.table_one': 'Tabelle in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ({separator}) getrennt. Keine Tabellen möglich.',
-  'richtext.paste.table_other': '{n} Tabellen in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ({separator}) getrennt. Keine Tabellen möglich.',
+  'richtext.paste.picture.fix_one':
+    'Falls es ein Bildfeld gibt, das Bild dort hochladen oder aus der Mediathek wählen.',
+  'richtext.paste.picture.fix_other':
+    'Falls es ein Bildfeld gibt, die Bilder dort hochladen oder aus der Mediathek wählen.',
+  'richtext.paste.table_one':
+    'Tabelle in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ({separator}) getrennt. Keine Tabellen möglich.',
+  'richtext.paste.table_other':
+    '{n} Tabellen in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ({separator}) getrennt. Keine Tabellen möglich.',
   'richtext.paste.plain_one': 'Als einfacher Text eingefügt: {formats}. Das Feld bietet dieses Format nicht an.',
   'richtext.paste.plain_other': 'Als einfacher Text eingefügt: {formats}. Das Feld bietet diese Formate nicht an.',
   'richtext.paste.numbering': 'Nicht übernommen: {items}. Die Liste wird fortlaufend nummeriert.',
-  'richtext.paste.link_one': '{n} Link als einfacher Text eingefügt. Erlaubt sind Adressen mit https://, http://, mailto: oder tel: und Pfade auf dieser Website.',
-  'richtext.paste.link_other': '{n} Links als einfacher Text eingefügt. Erlaubt sind Adressen mit https://, http://, mailto: oder tel: und Pfade auf dieser Website.',
+  'richtext.paste.link_one':
+    '{n} Link als einfacher Text eingefügt. Erlaubt sind Adressen mit https://, http://, mailto: oder tel: und Pfade auf dieser Website.',
+  'richtext.paste.link_other':
+    '{n} Links als einfacher Text eingefügt. Erlaubt sind Adressen mit https://, http://, mailto: oder tel: und Pfade auf dieser Website.',
 
   'mediaToolbar.searchPlaceholder': 'Dateien suchen',
   'mediaToolbar.searchAriaLabel': 'Dateien suchen in allen Ordnern',
@@ -2724,10 +3091,12 @@ export const de: Record<CatalogKey, string> = {
 
   'nav.collections': 'Sammlungen',
 
-  'field.datetime.unreadable': 'Der gespeicherte Wert kann hier nicht angezeigt werden; eine neue Eingabe ersetzt ihn. Gespeichert: {value}',
+  'field.datetime.unreadable':
+    'Der gespeicherte Wert kann hier nicht angezeigt werden; eine neue Eingabe ersetzt ihn. Gespeichert: {value}',
   'field.datetime.unreadableStored': 'Der gespeicherte Wert kann hier nicht angezeigt werden. Gespeichert: {value}',
   'field.datetime.clearStored': 'Gespeicherten Wert entfernen',
-  'field.datetime.zone_unknown': 'Dieser Browser kennt die Zeitzone der Website „{zone}“ nicht, daher lassen sich Felder mit Datum hier weder anzeigen noch ändern; Felder nur mit Uhrzeit funktionieren weiter. Einen aktuellen Browser nutzen oder den Betreiber der Website bitten, die Zeitzone zu prüfen.',
+  'field.datetime.zone_unknown':
+    'Dieser Browser kennt die Zeitzone der Website „{zone}“ nicht, daher lassen sich Felder mit Datum hier weder anzeigen noch ändern; Felder nur mit Uhrzeit funktionieren weiter. Einen aktuellen Browser nutzen oder den Betreiber der Website bitten, die Zeitzone zu prüfen.',
   'field.datetime.zone_unavailable': 'Nicht verfügbar, siehe Hinweis oben.',
   'field.datetime.zone_hint': 'Zeitzone der Website: {zone}',
   'field.zone.label': 'Zeitzone',
@@ -2737,15 +3106,19 @@ export const de: Record<CatalogKey, string> = {
   'field.zone.other': 'Weitere',
   'field.zone.chooseFirst': 'Zuerst die Zeitzone wählen.',
   'field.zone.moves': 'Eine andere Zeitzone behält Datum und Uhrzeit bei und verschiebt den Zeitpunkt.',
-  'field.zone.unknown': 'Dieser Browser kennt die gespeicherte Zeitzone „{zone}“ nicht; Datumsangaben nutzen ersatzweise die Zeitzone der Website. Eine andere Zeitzone wählen, um sie zu ersetzen.',
-  'field.zone.unknownFallback': 'Dieser Browser kennt die gespeicherte Zeitzone „{zone}“ nicht, daher erscheinen Datumsangaben in {site}. Eine andere Zeitzone wählen, um sie zu ersetzen.',
+  'field.zone.unknown':
+    'Dieser Browser kennt die gespeicherte Zeitzone „{zone}“ nicht; Datumsangaben nutzen ersatzweise die Zeitzone der Website. Eine andere Zeitzone wählen, um sie zu ersetzen.',
+  'field.zone.unknownFallback':
+    'Dieser Browser kennt die gespeicherte Zeitzone „{zone}“ nicht, daher erscheinen Datumsangaben in {site}. Eine andere Zeitzone wählen, um sie zu ersetzen.',
   'field.zone.utcLabel': '{label} (UTC)',
   'field.zone.keptUntilChosen': 'Gespeicherter Zeitpunkt bleibt erhalten; zuerst die Zeitzone wählen.',
-  'field.zone.unknownNoSite': 'Dieser Browser kennt die gespeicherte Zeitzone „{zone}“ nicht. Eine andere Zeitzone wählen, um sie zu ersetzen.',
+  'field.zone.unknownNoSite':
+    'Dieser Browser kennt die gespeicherte Zeitzone „{zone}“ nicht. Eine andere Zeitzone wählen, um sie zu ersetzen.',
   'field.time.showTimes': '{name}: Zeiten anzeigen',
   'paths.rebuildEffect': 'Schreibt die gespeicherte Adresse jeder Seite neu.',
   'paths.rebuildLoss': 'Seiten mit doppelt beanspruchter Adresse können ihre Adresse verlieren.',
-  'paths.confirmRebuild': 'Jede Seite bekommt ihren öffentlichen Pfad neu berechnet. Seiten, deren Pfad mehrfach beansprucht wird, können ihren gespeicherten Pfad verlieren.',
+  'paths.confirmRebuild':
+    'Jede Seite bekommt ihren öffentlichen Pfad neu berechnet. Seiten, deren Pfad mehrfach beansprucht wird, können ihren gespeicherten Pfad verlieren.',
   'delivery.repairPublicEffect': 'Legt fehlende Kopien an und löscht Kopien von Dateien, die es nicht mehr gibt.',
   'images.pruneEffect': '„Verwaiste endgültig löschen“ löscht die Dateien der verwaisten Größen.',
   'media.reconcile.deleteEffect': 'Verwaiste Dateien werden endgültig gelöscht.',
@@ -2753,8 +3126,10 @@ export const de: Record<CatalogKey, string> = {
   'field.choice.count': '{n} von {total}',
   'field.choice.count_of_one': '{n} von {max} Option',
   'field.choice.count_of_other': '{n} von {max} Optionen',
-  'field.choice.limit_reached_one': 'Grenze erreicht: höchstens {count} Option. Für eine andere zuerst diese entfernen.',
-  'field.choice.limit_reached_other': 'Grenze erreicht: höchstens {count} Optionen. Für eine weitere zuerst eine entfernen.',
+  'field.choice.limit_reached_one':
+    'Grenze erreicht: höchstens {count} Option. Für eine andere zuerst diese entfernen.',
+  'field.choice.limit_reached_other':
+    'Grenze erreicht: höchstens {count} Optionen. Für eine weitere zuerst eine entfernen.',
   'field.helpFor': 'Hilfe zu {name}',
   'field.number.range': '{min} bis {max}',
   'field.number.rangeFrom': 'Ab {min}',
@@ -2791,8 +3166,10 @@ export const de: Record<CatalogKey, string> = {
   'field.relation.count_other': '{n} Einträge',
   'field.relation.count_of_one': '{n} von {max} Eintrag',
   'field.relation.count_of_other': '{n} von {max} Einträgen',
-  'field.relation.limit_reached_one': 'Grenze erreicht: höchstens {count} Eintrag. Für einen anderen zuerst diesen entfernen.',
-  'field.relation.limit_reached_other': 'Grenze erreicht: höchstens {count} Einträge. Für einen weiteren zuerst einen entfernen.',
+  'field.relation.limit_reached_one':
+    'Grenze erreicht: höchstens {count} Eintrag. Für einen anderen zuerst diesen entfernen.',
+  'field.relation.limit_reached_other':
+    'Grenze erreicht: höchstens {count} Einträge. Für einen weiteren zuerst einen entfernen.',
   'field.relation.placeholder': 'Auswählen\u00a0…',
   'field.relation.missing': 'Den gewählten Eintrag gibt es nicht mehr.',
   'field.relation.missingInList_one': '{n} gewählten Eintrag gibt es nicht mehr.',
@@ -2865,9 +3242,11 @@ export const de: Record<CatalogKey, string> = {
   'corrections.character.lineFeed': 'Zeilenumbruch',
   'corrections.character.carriageReturn': 'Wagenrücklauf',
   'hint.controlCharacters': 'Steuerzeichen',
-  'hint.controlAt': 'Der Text enthält {at} ein Steuerzeichen ({name}). Auf der Website kann es als Kästchen erscheinen.',
+  'hint.controlAt':
+    'Der Text enthält {at} ein Steuerzeichen ({name}). Auf der Website kann es als Kästchen erscheinen.',
   'hint.control': 'Der Text enthält ein Steuerzeichen ({name}). Auf der Website kann es als Kästchen erscheinen.',
-  'hint.controls': 'Der Text enthält Steuerzeichen an {n} Stellen: {found}. Auf der Website können sie als Kästchen erscheinen.',
+  'hint.controls':
+    'Der Text enthält Steuerzeichen an {n} Stellen: {found}. Auf der Website können sie als Kästchen erscheinen.',
   'hint.controlFix_one': 'Das Zeichen entfernen.',
   'hint.controlFix_other': 'Die Zeichen entfernen.',
   'hint.controlRemove_one': 'Zeichen entfernen',
@@ -2875,7 +3254,8 @@ export const de: Record<CatalogKey, string> = {
   'hint.control.position': 'an Position {position}',
   'hint.control.line': 'in Zeile {line}, Zeichen {column}',
   'hint.control.named': '{name} {at}',
-  'hint.lineBreak': 'Der Text enthält einen Zeilenumbruch, das Feld hat nur eine Zeile. Beim Bearbeiten wird daraus ein Leerzeichen.',
+  'hint.lineBreak':
+    'Der Text enthält einen Zeilenumbruch, das Feld hat nur eine Zeile. Beim Bearbeiten wird daraus ein Leerzeichen.',
   'hint.control.more': '{found} und {n} weitere',
   'corrections.unicodeForm': 'Buchstaben in die Standardform gebracht, das Aussehen bleibt gleich.',
   'corrections.addressForm': 'In die gespeicherte Form gebracht.',
@@ -2894,8 +3274,10 @@ export const de: Record<CatalogKey, string> = {
   'corrections.contentUnnamed': 'Nicht erlaubte Inhalte entfernt.',
   'corrections.markupAttribute': '{attribute} in {element}',
   'corrections.markupTimes': '{name} ({n}-mal)',
-  'gaps.fix.elsewhere_one': '{locales} in einem neuen Tab öffnen, das leere Pflichtfeld dort ausfüllen und speichern. Danach hier erneut speichern oder veröffentlichen.',
-  'gaps.fix.elsewhere': '{locales} in einem neuen Tab öffnen, die leeren Pflichtfelder dort ausfüllen und speichern. Danach hier erneut speichern oder veröffentlichen.',
+  'gaps.fix.elsewhere_one':
+    '{locales} in einem neuen Tab öffnen, das leere Pflichtfeld dort ausfüllen und speichern. Danach hier erneut speichern oder veröffentlichen.',
+  'gaps.fix.elsewhere':
+    '{locales} in einem neuen Tab öffnen, die leeren Pflichtfelder dort ausfüllen und speichern. Danach hier erneut speichern oder veröffentlichen.',
   'gaps.fix.hidden': '{fields} ändern, damit das ausgeblendete Feld erscheint, und es ausfüllen.',
   'gaps.fix.version': 'Eine andere Version wählen.',
   'gaps.fix.row': 'Die leeren Pflichtfelder ausfüllen oder die Zeile löschen.',
@@ -2922,8 +3304,10 @@ export const de: Record<CatalogKey, string> = {
   'field.repeater.count_other': '{n} Zeilen',
   'field.repeater.count_of_one': '{n} von {max} Zeile',
   'field.repeater.count_of_other': '{n} von {max} Zeilen',
-  'field.repeater.limit_reached_one': 'Grenze erreicht: höchstens {count} Zeile. Eine Zeile löschen, um eine weitere hinzuzufügen.',
-  'field.repeater.limit_reached_other': 'Grenze erreicht: höchstens {count} Zeilen. Eine Zeile löschen, um eine weitere hinzuzufügen.',
+  'field.repeater.limit_reached_one':
+    'Grenze erreicht: höchstens {count} Zeile. Eine Zeile löschen, um eine weitere hinzuzufügen.',
+  'field.repeater.limit_reached_other':
+    'Grenze erreicht: höchstens {count} Zeilen. Eine Zeile löschen, um eine weitere hinzuzufügen.',
   'field.choice.add': 'Wert hinzufügen',
   'field.choice.addTo': 'Wert zu {name} hinzufügen',
   'field.choice.unavailable': 'Nicht mehr verfügbar',
@@ -2938,7 +3322,8 @@ export const de: Record<CatalogKey, string> = {
   'field.media.lookupFailed.fix': 'Erneut auswählen.',
   'field.media.loadFailed': 'Die Medien dieses Felds konnten nicht geladen werden.',
   'field.media.processing': 'Diese Datei wird noch verarbeitet. Gleich noch einmal auswählen.',
-  'field.media.storedProcessing': 'Eine Datei in diesem Feld wird noch verarbeitet. Sie bleibt hier; bis dahin zeigt die Seite ihr Original.',
+  'field.media.storedProcessing':
+    'Eine Datei in diesem Feld wird noch verarbeitet. Sie bleibt hier; bis dahin zeigt die Seite ihr Original.',
   'field.media.drop': 'Datei hierher ziehen',
   'field.media.dropMany': 'Dateien hierher ziehen',
   'field.media.library': 'Mediathek',
@@ -2950,22 +3335,34 @@ export const de: Record<CatalogKey, string> = {
   'field.media.count_of_one': '{n} von {max} Datei',
   'field.media.count_of_other': '{n} von {max} Dateien',
   'field.media.limit_reached_one': 'Grenze erreicht: höchstens {count} Datei. Für eine andere zuerst diese entfernen.',
-  'field.media.limit_reached_other': 'Grenze erreicht: höchstens {count} Dateien. Für eine weitere zuerst eine entfernen.',
-  'field.media.uploadCapped_one': 'Nur {count} von {total} Dateien übernommen (höchstens {max}); die übrige Datei liegt in der Mediathek.',
-  'field.media.uploadCapped_other': 'Nur {count} von {total} Dateien übernommen (höchstens {max}); die übrigen Dateien liegen in der Mediathek.',
-  'field.media.uploadFull': 'Es war kein Platz mehr für die hochgeladenen Dateien (höchstens {max}); sie liegen in der Mediathek.',
-  'field.media.pickCapped_one': 'Es war nur noch Platz für {count} Datei (höchstens {max}). Ihre Auswahl wurde gekürzt.',
-  'field.media.pickCapped_other': 'Es war nur noch Platz für {count} Dateien (höchstens {max}). Ihre Auswahl wurde gekürzt.',
-  'field.media.pickFull': 'Es war kein Platz mehr für weitere Dateien (höchstens {max}). Ihre Auswahl wurde nicht übernommen.',
-  'field.media.uploadKept': 'Das Feld wurde geändert, während die Datei hochgeladen wurde. Ihre Auswahl bleibt bestehen, die hochgeladene Datei liegt in der Mediathek.',
+  'field.media.limit_reached_other':
+    'Grenze erreicht: höchstens {count} Dateien. Für eine weitere zuerst eine entfernen.',
+  'field.media.uploadCapped_one':
+    'Nur {count} von {total} Dateien übernommen (höchstens {max}); die übrige Datei liegt in der Mediathek.',
+  'field.media.uploadCapped_other':
+    'Nur {count} von {total} Dateien übernommen (höchstens {max}); die übrigen Dateien liegen in der Mediathek.',
+  'field.media.uploadFull':
+    'Es war kein Platz mehr für die hochgeladenen Dateien (höchstens {max}); sie liegen in der Mediathek.',
+  'field.media.pickCapped_one':
+    'Es war nur noch Platz für {count} Datei (höchstens {max}). Ihre Auswahl wurde gekürzt.',
+  'field.media.pickCapped_other':
+    'Es war nur noch Platz für {count} Dateien (höchstens {max}). Ihre Auswahl wurde gekürzt.',
+  'field.media.pickFull':
+    'Es war kein Platz mehr für weitere Dateien (höchstens {max}). Ihre Auswahl wurde nicht übernommen.',
+  'field.media.uploadKept':
+    'Das Feld wurde geändert, während die Datei hochgeladen wurde. Ihre Auswahl bleibt bestehen, die hochgeladene Datei liegt in der Mediathek.',
   'field.media.uploadNamed': '„{name}“:',
   'field.media.uploadFailed': 'Upload fehlgeschlagen: {name}.',
   'field.media.oneFile': 'Dieses Feld nimmt eine Datei. Eine einzelne Datei wählen oder ablegen.',
   'field.media.uploadGone.fix': 'Datei an der gewünschten Stelle aus der Mediathek wählen.',
-  'field.media.uploadRowGone_one': '„{name}“ wurde nicht eingefügt. Die Zeile im Feld „{field}“ wurde inzwischen geändert oder gelöscht.',
-  'field.media.uploadRowGone_other': '„{name}“ wurden nicht eingefügt. Die Zeile im Feld „{field}“ wurde inzwischen geändert oder gelöscht.',
-  'field.media.uploadReplaced_one': '„{name}“ wurde nicht eingefügt. Das Feld „{field}“ hat inzwischen eine andere Datei.',
-  'field.media.uploadReplaced_other': '„{name}“ wurden nicht eingefügt. Das Feld „{field}“ hat inzwischen eine andere Datei.',
+  'field.media.uploadRowGone_one':
+    '„{name}“ wurde nicht eingefügt. Die Zeile im Feld „{field}“ wurde inzwischen geändert oder gelöscht.',
+  'field.media.uploadRowGone_other':
+    '„{name}“ wurden nicht eingefügt. Die Zeile im Feld „{field}“ wurde inzwischen geändert oder gelöscht.',
+  'field.media.uploadReplaced_one':
+    '„{name}“ wurde nicht eingefügt. Das Feld „{field}“ hat inzwischen eine andere Datei.',
+  'field.media.uploadReplaced_other':
+    '„{name}“ wurden nicht eingefügt. Das Feld „{field}“ hat inzwischen eine andere Datei.',
   'field.media.uploadReplaced.fix': 'Die Datei aus der Mediathek wählen.',
   'field.media.uploadRefused_one': '„{name}“ wurde nicht hochgeladen.',
   'field.media.uploadRefused_other': '„{name}“ wurden nicht hochgeladen.',
@@ -2973,7 +3370,8 @@ export const de: Record<CatalogKey, string> = {
   'field.media.uploadRefused.type': 'Eine Datei eines anderen Typs wählen.',
   'field.media.uploadRefused.size': 'Eine Datei bis {limit} wählen.',
   'field.media.uploadBlockGone_one': '„{name}“ wurde nicht eingefügt. Der Block „{block}“ wurde inzwischen gelöscht.',
-  'field.media.uploadBlockGone_other': '„{name}“ wurden nicht eingefügt. Der Block „{block}“ wurde inzwischen gelöscht.',
+  'field.media.uploadBlockGone_other':
+    '„{name}“ wurden nicht eingefügt. Der Block „{block}“ wurde inzwischen gelöscht.',
   'field.media.uploadIn': '„{name}“ für „{field}“:',
   'field.media.uploadFailedIn': 'Upload in „{field}“ fehlgeschlagen: {name}.',
   'field.media.uploadFailedIn.go': 'Zum Feld',
@@ -2993,7 +3391,8 @@ export const de: Record<CatalogKey, string> = {
   'combobox.not_loaded': 'Nicht geladen',
   'sortList.grip': '{label} verschieben',
   'sortList.gripTitle': 'Ziehen, oder Leertaste und Pfeiltasten',
-  'sortList.keyHint': 'Die Leertaste hebt den Eintrag an, die Pfeiltasten verschieben ihn, die Leertaste legt ihn ab, Escape bricht ab.',
+  'sortList.keyHint':
+    'Die Leertaste hebt den Eintrag an, die Pfeiltasten verschieben ihn, die Leertaste legt ihn ab, Escape bricht ab.',
   'sortList.up': '{label} nach oben',
   'sortList.down': '{label} nach unten',
   'sortList.remove': '{label} entfernen',
@@ -3003,21 +3402,25 @@ export const de: Record<CatalogKey, string> = {
   'sortList.cancelled': 'Verschieben abgebrochen, {label} bleibt an Position {pos} von {total}.',
   'sortList.removed': '{label} entfernt',
   'sortList.warning': 'Braucht Aufmerksamkeit',
-  'rectSelect.help': 'Über das Bild ziehen zeichnet den Bereich, Ziehen am Bereich verschiebt ihn, Ziehen an seinen Griffen ändert die Größe; ein Doppelklick setzt einen Punkt. Mit der Tastatur: Pfeiltasten verschieben den Bereich, mit Umschalt in größeren Schritten, Alt und Pfeiltasten ändern die Größe, Eingabe legt ihn an und Entfernen löscht ihn.',
+  'rectSelect.help':
+    'Über das Bild ziehen zeichnet den Bereich, Ziehen am Bereich verschiebt ihn, Ziehen an seinen Griffen ändert die Größe; ein Doppelklick setzt einen Punkt. Mit der Tastatur: Pfeiltasten verschieben den Bereich, mit Umschalt in größeren Schritten, Alt und Pfeiltasten ändern die Größe, Eingabe legt ihn an und Entfernen löscht ihn.',
   'rectSelect.fields': 'Bereich in Prozent des Bildes',
   'rectSelect.x': 'Links',
   'rectSelect.y': 'Oben',
   'rectSelect.w': 'Breite',
   'rectSelect.h': 'Höhe',
-  'cropFrame.help': 'Bild ziehen verschiebt den Ausschnitt. Das Mausrad zoomt fein, mit Umschalt in großen Schritten; zwei Finger, das Trackpad und der Schieberegler zoomen ebenso. Mit der Tastatur: Pfeiltasten verschieben den Ausschnitt, mit Umschalt in größeren Schritten, Plus und Minus zoomen.',
+  'cropFrame.help':
+    'Bild ziehen verschiebt den Ausschnitt. Das Mausrad zoomt fein, mit Umschalt in großen Schritten; zwei Finger, das Trackpad und der Schieberegler zoomen ebenso. Mit der Tastatur: Pfeiltasten verschieben den Ausschnitt, mit Umschalt in größeren Schritten, Plus und Minus zoomen.',
   'cropFrame.fields': 'Position in Prozent des Bildes und Zoom',
   'cropFrame.x': 'Links',
   'cropFrame.y': 'Oben',
   'cropFrame.zoom': 'Zoom',
   'cropFrame.zoomIn': 'Vergrößern',
   'cropFrame.zoomOut': 'Verkleinern',
-  'cropFrame.snapHelp': 'Beim Ziehen und beim Zoomen mit Mausrad oder zwei Fingern rastet die Bildmitte an der Mitte des Rahmens ein, der Mittelpunkt des Fokus an der Mitte und den Dritteln des Rahmens; Tastatur, Schieberegler und Zahlenfelder bleiben exakt. Mit gedrückter Alt-Taste lässt sich das Bild frei platzieren. Eine Beschriftung an der Linie nennt, was eingerastet ist.',
-  'rectSelect.keys': 'Pfeiltasten verschieben den Bereich, mit Umschalt weiter; Alt und Pfeiltasten ändern die Größe; Eingabe legt ihn an, Entfernen löscht ihn.',
+  'cropFrame.snapHelp':
+    'Beim Ziehen und beim Zoomen mit Mausrad oder zwei Fingern rastet die Bildmitte an der Mitte des Rahmens ein, der Mittelpunkt des Fokus an der Mitte und den Dritteln des Rahmens; Tastatur, Schieberegler und Zahlenfelder bleiben exakt. Mit gedrückter Alt-Taste lässt sich das Bild frei platzieren. Eine Beschriftung an der Linie nennt, was eingerastet ist.',
+  'rectSelect.keys':
+    'Pfeiltasten verschieben den Bereich, mit Umschalt weiter; Alt und Pfeiltasten ändern die Größe; Eingabe legt ihn an, Entfernen löscht ihn.',
   'rectSelect.helpToggle': 'Bedienhilfe',
   'cropFrame.keys': 'Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter; Plus und Minus zoomen.',
   'cropFrame.helpToggle': 'Bedienhilfe',
@@ -3028,10 +3431,13 @@ export const de: Record<CatalogKey, string> = {
   'mediaReplace.open': 'Datei ersetzen',
   'mediaReplace.title': '„{name}“ ersetzen?',
   'mediaReplace.warning': 'Die bisherige Fassung wird endgültig überschrieben. Das lässt sich nicht rückgängig machen.',
-  'mediaReplace.effectReferences': 'Adresse, Name, Ordner und Texte bleiben gleich. Jede Seite, die die Datei verwendet, verweist weiterhin darauf und wird mit der neuen Fassung neu veröffentlicht.',
-  'mediaReplace.effectVariants': 'Die Bildgrößen werden aus der neuen Datei neu erzeugt. Fokus und Ausschnitte werden übernommen: Passt das Seitenverhältnis eines Ausschnitts nicht mehr, wird er verkleinert. Ein Ausschnitt, der gar nicht passt, wird entfernt. Danach prüfen.',
+  'mediaReplace.effectReferences':
+    'Adresse, Name, Ordner und Texte bleiben gleich. Jede Seite, die die Datei verwendet, verweist weiterhin darauf und wird mit der neuen Fassung neu veröffentlicht.',
+  'mediaReplace.effectVariants':
+    'Die Bildgrößen werden aus der neuen Datei neu erzeugt. Fokus und Ausschnitte werden übernommen: Passt das Seitenverhältnis eines Ausschnitts nicht mehr, wird er verkleinert. Ein Ausschnitt, der gar nicht passt, wird entfernt. Danach prüfen.',
   'mediaReplace.effectType': 'Die neue Datei muss denselben Dateityp haben ({type}).',
-  'mediaReplace.effectCache': 'Browser, die die Datei früher geladen haben, zeigen unter Umständen noch eine Weile die alte Fassung.',
+  'mediaReplace.effectCache':
+    'Browser, die die Datei früher geladen haben, zeigen unter Umständen noch eine Weile die alte Fassung.',
   'mediaReplace.field': 'Neue Datei',
   'mediaReplace.choose': 'Datei wählen',
   'mediaReplace.chooseAnother': 'Andere wählen',
@@ -3040,17 +3446,22 @@ export const de: Record<CatalogKey, string> = {
   'mediaReplace.sending': 'Datei wird ersetzt',
   'mediaReplace.progress': '{percent} % gesendet',
   'mediaReplace.stop': 'Anhalten',
-  'mediaReplace.typeHint': 'Die neue Fassung sollte denselben Dateityp haben ({type}). Ein anderer Typ wird beim Senden abgelehnt.',
-  'mediaReplace.stopped': 'Das Senden wurde angehalten. Die Datei wurde nur ersetzt, wenn der Upload schon abgeschlossen war.',
+  'mediaReplace.typeHint':
+    'Die neue Fassung sollte denselben Dateityp haben ({type}). Ein anderer Typ wird beim Senden abgelehnt.',
+  'mediaReplace.stopped':
+    'Das Senden wurde angehalten. Die Datei wurde nur ersetzt, wenn der Upload schon abgeschlossen war.',
   'mediaReplace.stoppedKept': 'Das Senden wurde angehalten. Die Datei wurde nicht ersetzt.',
   'mediaReplace.stoppedDone': 'Das Senden wurde angehalten, die Datei war aber schon ersetzt.',
   'mediaReplace.notOfType': 'Der Inhalt von {name} ist kein {type}.',
   'mediaReplace.typeMismatch': 'Die neue Fassung muss denselben Dateityp haben ({type}).',
   'mediaReplace.gone': 'Diese Datei existiert nicht mehr.',
   'mediaReplace.busyFailed': 'Der Server war mit anderen Anfragen ausgelastet, die Datei wurde nicht ersetzt.',
-  'mediaReplace.changed': 'Die Datei wurde nicht ersetzt. Während der Upload auf den Server wartete, wurde sie an anderer Stelle geändert.',
-  'mediaReplace.changed.fix': 'Dialog schließen und die aktuelle Fassung ansehen. Soll sie trotzdem ersetzt werden, die Datei neu wählen.',
-  'mediaReplace.unchecked': 'Die Datei wurde nicht ersetzt. Der Server war ausgelastet, und vor der Wiederholung ließ sich nicht feststellen, ob sie inzwischen geändert wurde.',
+  'mediaReplace.changed':
+    'Die Datei wurde nicht ersetzt. Während der Upload auf den Server wartete, wurde sie an anderer Stelle geändert.',
+  'mediaReplace.changed.fix':
+    'Dialog schließen und die aktuelle Fassung ansehen. Soll sie trotzdem ersetzt werden, die Datei neu wählen.',
+  'mediaReplace.unchecked':
+    'Die Datei wurde nicht ersetzt. Der Server war ausgelastet, und vor der Wiederholung ließ sich nicht feststellen, ob sie inzwischen geändert wurde.',
   'mediaReplace.failed': 'Die Datei konnte nicht ersetzt werden.',
   'mediaReplace.done': 'Datei ersetzt.',
   'mediaReplace.refitLimited_one': 'Der Ausschnitt für {keys} passte nicht in das neue Bild und wurde begrenzt.',
@@ -3059,17 +3470,25 @@ export const de: Record<CatalogKey, string> = {
   'mediaReplace.refitRemoved_other': 'Die Ausschnitte für {keys} passten nicht in das neue Bild und wurden entfernt.',
   'mediaReplace.refitFix': 'Die Ausschnitte im neuen Bild prüfen.',
   'mediaReplace.doneImage': 'Datei ersetzt. Die Bildgrößen werden neu erzeugt.',
-  'mediaConflict.body': '„{name}“ wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Diese Felder wurden dort ebenfalls geändert. Für jedes Feld wählen, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
+  'mediaConflict.body':
+    '„{name}“ wurde inzwischen an anderer Stelle gespeichert – von einer anderen Person oder in einem anderen Tab. Diese Felder wurden dort ebenfalls geändert. Für jedes Feld wählen, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
   'mediaConflict.goneTitle': 'Datei gelöscht',
-  'mediaConflict.goneBody': '„{name}“ wurde gelöscht, während Sie die Datei bearbeitet haben. Ihre Eingaben wurden nicht gespeichert und stehen noch im Formular. Beim Verlassen dieser Ansicht gehen sie verloren.',
-  'mediaConflict.gone': 'Ihre Eingaben wurden nicht gespeichert: Diese Datei wurde inzwischen gelöscht. Beim Verlassen dieser Ansicht gehen die Eingaben verloren.',
-  'mediaConflict.goneFix': 'Eingaben kopieren. Liegt die Datei im Papierkorb, in einem anderen Tab dort wiederherstellen.',
-  'mediaConflict.open': 'Ihre Texte sind noch nicht gespeichert: Diese Datei wurde inzwischen an anderer Stelle geändert.',
+  'mediaConflict.goneBody':
+    '„{name}“ wurde gelöscht, während Sie die Datei bearbeitet haben. Ihre Eingaben wurden nicht gespeichert und stehen noch im Formular. Beim Verlassen dieser Ansicht gehen sie verloren.',
+  'mediaConflict.gone':
+    'Ihre Eingaben wurden nicht gespeichert: Diese Datei wurde inzwischen gelöscht. Beim Verlassen dieser Ansicht gehen die Eingaben verloren.',
+  'mediaConflict.goneFix':
+    'Eingaben kopieren. Liegt die Datei im Papierkorb, in einem anderen Tab dort wiederherstellen.',
+  'mediaConflict.open':
+    'Ihre Texte sind noch nicht gespeichert: Diese Datei wurde inzwischen an anderer Stelle geändert.',
   'mediaConflict.openFix': 'Erneut speichern und für jedes Feld eine Fassung wählen.',
-  'mediaConflict.busy': 'Die Texte wurden nicht gespeichert: Diese Datei wird gerade auch an anderer Stelle gespeichert.',
+  'mediaConflict.busy':
+    'Die Texte wurden nicht gespeichert: Diese Datei wird gerade auch an anderer Stelle gespeichert.',
   'mediaConflict.busyFix': 'Erneut speichern.',
-  'mediaConflict.left': 'Ihre Texte für „{name}“ wurden nicht gespeichert: Die Datei wurde inzwischen an anderer Stelle geändert.',
-  'mediaConflict.leftInputChanged': 'Ihre Eingaben für „{name}“ wurden nicht gespeichert: Die Datei wurde inzwischen an anderer Stelle geändert.',
+  'mediaConflict.left':
+    'Ihre Texte für „{name}“ wurden nicht gespeichert: Die Datei wurde inzwischen an anderer Stelle geändert.',
+  'mediaConflict.leftInputChanged':
+    'Ihre Eingaben für „{name}“ wurden nicht gespeichert: Die Datei wurde inzwischen an anderer Stelle geändert.',
   'mediaConflict.leftFix': 'Die Datei erneut öffnen und die Eingabe wiederholen.',
   'mediaConflict.leftGone': 'Ihre Eingaben für „{name}“ wurden nicht gespeichert: Die Datei wurde inzwischen gelöscht.',
   'mediaConflict.leftGoneFix': 'Liegt die Datei im Papierkorb, dort wiederherstellen und die Eingabe wiederholen.',
@@ -3079,7 +3498,8 @@ export const de: Record<CatalogKey, string> = {
   'mediaConflict.copy': 'Eingabe kopieren',
   'mediaConflict.copied': 'Kopiert',
   'mediaConflict.copyFailed': 'Die Eingabe konnte nicht kopiert werden und steht jetzt in der Meldung zur Datei.',
-  'mediaConflict.versionUnknown': 'Texte dieser Datei können Sie nicht ändern: Ihre Rolle darf nicht lesen, wann die Datei zuletzt geändert wurde. Ohne diese Angabe würden Texte anderer Personen unbemerkt überschrieben.',
+  'mediaConflict.versionUnknown':
+    'Texte dieser Datei können Sie nicht ändern: Ihre Rolle darf nicht lesen, wann die Datei zuletzt geändert wurde. Ohne diese Angabe würden Texte anderer Personen unbemerkt überschrieben.',
   'mediaConflict.versionUnknownFix': 'Ein Administrator kann Ihrer Rolle das Medienfeld „Geändert“ freigeben.',
   'mediaConflict.versionUnknownFixManager': 'Der Rolle das Medienfeld „Geändert“ (updatedAt) freigeben.',
   'mediaCrop.open': 'Zuschneiden',
@@ -3096,23 +3516,30 @@ export const de: Record<CatalogKey, string> = {
   'mediaCrop.miss.wide': 'Fokus zu breit',
   'mediaCrop.miss.covered': 'Ausschnitt verdeckt Fokus',
   'mediaCrop.missCount': 'Passt in {n} von {total} nicht',
-  'mediaCrop.advice.tall': 'Der Fokus ist höher als der größte Ausschnitt in {key}, oben oder unten wird ein Teil abgeschnitten. Den Fokus flacher ziehen oder den Anschnitt in diesem Seitenverhältnis bewusst hinnehmen.',
-  'mediaCrop.advice.wide': 'Der Fokus ist breiter als der größte Ausschnitt in {key}, links oder rechts wird ein Teil abgeschnitten. Den Fokus schmaler ziehen oder den Anschnitt in diesem Seitenverhältnis bewusst hinnehmen.',
-  'mediaCrop.advice.covered': 'Der Ausschnitt schneidet einen Teil des Fokus ab, obwohl er hineinpassen würde. Den Ausschnitt verschieben, herauszoomen oder ihn auf automatisch zurücksetzen.',
+  'mediaCrop.advice.tall':
+    'Der Fokus ist höher als der größte Ausschnitt in {key}, oben oder unten wird ein Teil abgeschnitten. Den Fokus flacher ziehen oder den Anschnitt in diesem Seitenverhältnis bewusst hinnehmen.',
+  'mediaCrop.advice.wide':
+    'Der Fokus ist breiter als der größte Ausschnitt in {key}, links oder rechts wird ein Teil abgeschnitten. Den Fokus schmaler ziehen oder den Anschnitt in diesem Seitenverhältnis bewusst hinnehmen.',
+  'mediaCrop.advice.covered':
+    'Der Ausschnitt schneidet einen Teil des Fokus ab, obwohl er hineinpassen würde. Den Ausschnitt verschieben, herauszoomen oder ihn auf automatisch zurücksetzen.',
   'mediaCrop.missIn.tall': 'Zu hoch für {keys}: Fokus flacher ziehen oder dort bewusst anschneiden.',
   'mediaCrop.missIn.wide': 'Zu breit für {keys}: Fokus schmaler ziehen oder dort bewusst anschneiden.',
   'mediaCrop.missIn.covered': 'Von Hand verdeckt in {keys}: Kachel wählen, Ausschnitt verschieben oder zurücksetzen.',
-  'mediaCrop.smaller.cause': 'Die Auflösung dieses Ausschnitts passt nicht: Er hat {size} Pixel, für „{use}“ wird er bis zu {needSize} Pixel groß gezeigt. Er kann unscharf wirken.',
+  'mediaCrop.smaller.cause':
+    'Die Auflösung dieses Ausschnitts passt nicht: Er hat {size} Pixel, für „{use}“ wird er bis zu {needSize} Pixel groß gezeigt. Er kann unscharf wirken.',
   'mediaCrop.smaller.fixZoom': 'Herauszoomen.',
   'mediaCrop.smaller.fixPicture': 'Ein Bild mit mindestens {needSize} Pixeln wählen.',
-  'mediaCrop.focusIntro': 'Den Teil des Bildes markieren, der sichtbar bleiben muss. Jeder Ausschnitt behält ihn im Bild, soweit er hineinpasst.',
+  'mediaCrop.focusIntro':
+    'Den Teil des Bildes markieren, der sichtbar bleiben muss. Jeder Ausschnitt behält ihn im Bild, soweit er hineinpasst.',
   'mediaCrop.focusLabel': 'Fokusbereich des Bildes',
   'mediaCrop.focusSet': 'Ausschnitte werden um den Fokus zentriert.',
   'mediaCrop.noFocus': 'Kein Fokus: Ausschnitte kommen aus der Bildmitte.',
   'mediaCrop.clearFocus': 'Fokus entfernen',
   'mediaCrop.measuring': 'Bild wird geladen\u00a0…',
-  'mediaCrop.measureFailed': 'Das Bild konnte nicht geladen werden, daher lassen sich Fokus und Ausschnitt hier nicht bearbeiten.',
-  'mediaCrop.noCover': 'Keine Bildgröße dieser Website schneidet auf ein festes Seitenverhältnis zu, daher gibt es keinen Ausschnitt zum Feinjustieren. Der Fokus hält seinen Bildteil trotzdem im Blick, wo eine Seite eine Fläche mit dem Bild füllt.',
+  'mediaCrop.measureFailed':
+    'Das Bild konnte nicht geladen werden, daher lassen sich Fokus und Ausschnitt hier nicht bearbeiten.',
+  'mediaCrop.noCover':
+    'Keine Bildgröße dieser Website schneidet auf ein festes Seitenverhältnis zu, daher gibt es keinen Ausschnitt zum Feinjustieren. Der Fokus hält seinen Bildteil trotzdem im Blick, wo eine Seite eine Fläche mit dem Bild füllt.',
   'mediaCrop.tiles': 'Fokus und Seitenverhältnisse',
   'mediaCrop.ratioTitle': 'Seitenverhältnis {key}',
   'mediaCrop.auto': 'Automatisch',
@@ -3124,30 +3551,43 @@ export const de: Record<CatalogKey, string> = {
   'mediaCrop.saving': 'Ausschnitt wird gespeichert\u00a0…',
   'mediaCrop.generating': 'Varianten werden erzeugt\u00a0…',
   'mediaCrop.rendered': 'Ausschnitt gespeichert. Die Varianten sind erzeugt.',
-  'mediaCrop.renderFailed': 'Ausschnitt gespeichert, aber einige Varianten konnten nicht erzeugt werden. Unter System → Bilder erneut versuchen.',
-  'mediaCrop.renderFailedAsk': 'Ausschnitt gespeichert, aber einige Varianten konnten nicht erzeugt werden. Ein Administrator kann sie erneut versuchen.',
-  'mediaCrop.renderStalled': 'Ausschnitt gespeichert. Das Erzeugen der Varianten dauert länger als erwartet. Stand unter System → Bilder prüfen.',
-  'mediaCrop.renderStalledAsk': 'Ausschnitt gespeichert. Das Erzeugen der Varianten dauert länger als erwartet. Ein Administrator kann den Stand prüfen.',
+  'mediaCrop.renderFailed':
+    'Ausschnitt gespeichert, aber einige Varianten konnten nicht erzeugt werden. Unter System → Bilder erneut versuchen.',
+  'mediaCrop.renderFailedAsk':
+    'Ausschnitt gespeichert, aber einige Varianten konnten nicht erzeugt werden. Ein Administrator kann sie erneut versuchen.',
+  'mediaCrop.renderStalled':
+    'Ausschnitt gespeichert. Das Erzeugen der Varianten dauert länger als erwartet. Stand unter System → Bilder prüfen.',
+  'mediaCrop.renderStalledAsk':
+    'Ausschnitt gespeichert. Das Erzeugen der Varianten dauert länger als erwartet. Ein Administrator kann den Stand prüfen.',
   'mediaCrop.savedShort': 'Ausschnitt gespeichert.',
   'mediaCrop.saved': 'Ausschnitt gespeichert. Geänderte Varianten werden neu erzeugt.',
   'mediaCrop.saveFailed': 'Der Ausschnitt konnte nicht gespeichert werden.',
-  'mediaCrop.conflict.body': '„{name}“ wurde inzwischen an anderer Stelle gespeichert. Fokus oder Ausschnitte wurden dort ebenfalls geändert. Jeweils wählen, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
+  'mediaCrop.conflict.body':
+    '„{name}“ wurde inzwischen an anderer Stelle gespeichert. Fokus oder Ausschnitte wurden dort ebenfalls geändert. Jeweils wählen, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
   'mediaCrop.conflict.choose': 'Jeweils eine Fassung wählen.',
-  'mediaCrop.conflict.replacedBody': '„{name}“ wurde inzwischen durch ein anderes Bild ersetzt. Jeweils wählen, welche Fassung gespeichert wird.',
+  'mediaCrop.conflict.replacedBody':
+    '„{name}“ wurde inzwischen durch ein anderes Bild ersetzt. Jeweils wählen, welche Fassung gespeichert wird.',
   'mediaCrop.conflict.replaced': '„{name}“ wurde inzwischen durch ein anderes Bild ersetzt.',
   'mediaCrop.conflict.smaller': '{text}, kleiner als in der anderen Fassung',
   'mediaCrop.conflict.larger': '{text}, größer als in der anderen Fassung',
-  'mediaCrop.conflict.goneBody': '„{name}“ wurde gelöscht, während Sie den Ausschnitt bearbeitet haben. Fokus und Ausschnitte wurden nicht gespeichert. Beim Verlassen dieser Ansicht gehen sie verloren.',
+  'mediaCrop.conflict.goneBody':
+    '„{name}“ wurde gelöscht, während Sie den Ausschnitt bearbeitet haben. Fokus und Ausschnitte wurden nicht gespeichert. Beim Verlassen dieser Ansicht gehen sie verloren.',
   'mediaCrop.conflict.refitLimited_one': 'Ihr Ausschnitt für {keys} passte nicht in das neue Bild und wurde begrenzt.',
-  'mediaCrop.conflict.refitLimited_other': 'Ihre Ausschnitte für {keys} passten nicht in das neue Bild und wurden begrenzt.',
+  'mediaCrop.conflict.refitLimited_other':
+    'Ihre Ausschnitte für {keys} passten nicht in das neue Bild und wurden begrenzt.',
   'mediaCrop.conflict.refitRemoved_one': 'Ihr Ausschnitt für {keys} passte nicht in das neue Bild und wurde entfernt.',
-  'mediaCrop.conflict.refitRemoved_other': 'Ihre Ausschnitte für {keys} passten nicht in das neue Bild und wurden entfernt.',
-  'mediaCrop.conflict.open': 'Ihr Fokus und Ihre Ausschnitte sind noch nicht gespeichert: Diese Datei wurde inzwischen an anderer Stelle geändert.',
+  'mediaCrop.conflict.refitRemoved_other':
+    'Ihre Ausschnitte für {keys} passten nicht in das neue Bild und wurden entfernt.',
+  'mediaCrop.conflict.open':
+    'Ihr Fokus und Ihre Ausschnitte sind noch nicht gespeichert: Diese Datei wurde inzwischen an anderer Stelle geändert.',
   'mediaCrop.conflict.openFix': 'Erneut speichern und jeweils eine Fassung wählen.',
-  'mediaCrop.conflict.busy': 'Der Ausschnitt wurde nicht gespeichert: Diese Datei wird gerade auch an anderer Stelle gespeichert.',
+  'mediaCrop.conflict.busy':
+    'Der Ausschnitt wurde nicht gespeichert: Diese Datei wird gerade auch an anderer Stelle gespeichert.',
   'mediaCrop.conflict.busyFix': 'Erneut speichern.',
-  'mediaCrop.conflict.goneFix': 'Liegt die Datei im Papierkorb: in einem anderen Tab wiederherstellen, dann erneut speichern.',
-  'mediaCrop.conflict.left': 'Ihr Ausschnitt für „{name}“ wurde nicht gespeichert: Die Datei wurde inzwischen an anderer Stelle geändert.',
+  'mediaCrop.conflict.goneFix':
+    'Liegt die Datei im Papierkorb: in einem anderen Tab wiederherstellen, dann erneut speichern.',
+  'mediaCrop.conflict.left':
+    'Ihr Ausschnitt für „{name}“ wurde nicht gespeichert: Die Datei wurde inzwischen an anderer Stelle geändert.',
   'mediaCrop.conflict.leftFailed': 'Ihr Ausschnitt für „{name}“ konnte nicht gespeichert werden.',
   'mediaCrop.conflict.leftFix': 'Die Datei erneut öffnen und Fokus oder Ausschnitt erneut setzen.',
   'mediaCrop.conflict.focusSet': 'Fokus {place}',
@@ -3157,9 +3597,11 @@ export const de: Record<CatalogKey, string> = {
   'mediaCrop.place.left': 'links',
   'mediaCrop.place.right': 'rechts',
   'mediaCrop.place.center': 'in der Mitte',
-  'mediaCrop.versionUnknown': 'Fokus und Ausschnitte dieses Bildes können Sie nicht speichern: Ihre Rolle darf nicht lesen, wann sie zuletzt geändert wurden.',
+  'mediaCrop.versionUnknown':
+    'Fokus und Ausschnitte dieses Bildes können Sie nicht speichern: Ihre Rolle darf nicht lesen, wann sie zuletzt geändert wurden.',
   'mediaCrop.versionUnknownFix': 'Ein Administrator kann Ihrer Rolle den Änderungszeitpunkt der Ausschnitte freigeben.',
-  'mediaCrop.versionUnknownFixManager': 'Der Rolle das Medienfeld „Ausschnitte geändert“ (framing.updatedAt) freigeben.',
+  'mediaCrop.versionUnknownFixManager':
+    'Der Rolle das Medienfeld „Ausschnitte geändert“ (framing.updatedAt) freigeben.',
 
   'datePicker.openCalendar': 'Kalender öffnen',
   'datePicker.previousMonth': 'Vorheriger Monat',
@@ -3187,7 +3629,8 @@ export const de: Record<CatalogKey, string> = {
   'datePicker.noSuchYear.fix': 'Ein Jahr ab 0001 eingeben.',
   'datePicker.notPasted': 'Nicht eingefügt. „{text}“ lässt sich nicht als Datum lesen.',
   'datePicker.notPasted.fix': 'Ein Datum wie {local} oder {iso} einfügen, ohne Uhrzeit.',
-  'datePicker.notPasted.fixTimed': 'Ein Datum wie {local} oder {iso} einfügen, wahlweise mit einer Uhrzeit wie 09:30 dahinter.',
+  'datePicker.notPasted.fixTimed':
+    'Ein Datum wie {local} oder {iso} einfügen, wahlweise mit einer Uhrzeit wie 09:30 dahinter.',
   'datePicker.now': 'Jetzt',
   'datePicker.clear': 'Leeren',
   'datePicker.dateMissing': 'Datum fehlt.',
@@ -3197,7 +3640,8 @@ export const de: Record<CatalogKey, string> = {
   'datePicker.timeMissing.fix': 'Uhrzeit ergänzen oder Datum leeren.',
   'numberInput.decreaseNamed': '{label} verringern',
   'numberInput.increaseNamed': '{label} erhöhen',
-  'numberInput.unreadable': 'Keine lesbare Zahl. Erwartet: Komma vor den Nachkommastellen, Punkte höchstens zwischen Tausendern.',
+  'numberInput.unreadable':
+    'Keine lesbare Zahl. Erwartet: Komma vor den Nachkommastellen, Punkte höchstens zwischen Tausendern.',
   'numberInput.unreadable.fix': 'Nur die Zahl eingeben.',
   'numberInput.tooLarge': 'Zahl zu groß. Jenseits von 9007199254740991 gehen beim Speichern Stellen verloren.',
   'numberInput.tooLarge.fix': 'Zahl mit weniger Stellen eingeben.',
@@ -3209,8 +3653,10 @@ export const de: Record<CatalogKey, string> = {
   'numberInput.limitedRange': 'Auf {value} begrenzt, möglich sind {min} bis {max}.',
   'validation.jsonRounded': 'Zahl im JSON nicht genau speicherbar. Gespeichert würde eine gerundete Zahl.',
   'validation.jsonRounded.fix': 'Die Zahl in Anführungszeichen setzen oder kürzen.',
-  'validation.jsonRepeated': 'Der Schlüssel „{key}“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.',
-  'validation.jsonRepeatedEmpty': 'Ein leerer Schlüssel steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.',
+  'validation.jsonRepeated':
+    'Der Schlüssel „{key}“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.',
+  'validation.jsonRepeatedEmpty':
+    'Ein leerer Schlüssel steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.',
   'validation.jsonRepeated.fix': 'Überzählige Einträge mit diesem Schlüssel entfernen oder umbenennen.',
   'numberInput.decrease': 'Verringern',
   'numberInput.increase': 'Erhöhen',
@@ -3305,7 +3751,8 @@ export const de: Record<CatalogKey, string> = {
   'media.upload.countSkipped': '{n}\u00a0übersprungen',
   'media.upload.wasSkipped': 'Übersprungen',
   'media.upload.exists': 'Diese Datei gibt es in diesem Ordner schon.',
-  'media.upload.existsShortened': 'Der Name wird zum Speichern gekürzt, und eine Datei mit dem Namen „{name}“ gibt es in diesem Ordner schon.',
+  'media.upload.existsShortened':
+    'Der Name wird zum Speichern gekürzt, und eine Datei mit dem Namen „{name}“ gibt es in diesem Ordner schon.',
   'media.upload.exists.fix': 'Die Datei umbenennen oder einen anderen Ordner wählen.',
   'media.upload.existsShort': 'Gibt es schon',
   'media.upload.overall': 'Gesamtfortschritt der Uploads',
@@ -3327,14 +3774,17 @@ export const de: Record<CatalogKey, string> = {
   'upload.busy.fix': 'In einigen Minuten erneut versuchen.',
   'media.upload.closePanel': 'Uploads schließen',
   'media.upload.tooLargeShort': 'Zu groß ({size}, Limit {limit})',
-  'media.upload.tooManyPixels': 'Zu viele Pixel: Das Bild hat {size} Pixel ({pixels} Megapixel), erlaubt sind höchstens {limit} Megapixel.',
+  'media.upload.tooManyPixels':
+    'Zu viele Pixel: Das Bild hat {size} Pixel ({pixels} Megapixel), erlaubt sind höchstens {limit} Megapixel.',
   'media.upload.tooManyPixels.fix': 'Auf etwa {edge} Pixel an der längeren Seite verkleinern.',
   'media.upload.tooLargeTile': 'Zu groß ({size}, max. {limit})',
   'media.upload.endingRefused': 'Dateien vom Typ {ending} sind nicht erlaubt.',
   'media.upload.contentRefused': 'Dateiinhalt nicht erlaubt (passt nicht zur Endung {ending}).',
-  'media.upload.metadataFormat': '{type}-Bilder behalten ihre Metadaten, etwa den Aufnahmeort, und werden deshalb nicht angenommen.',
+  'media.upload.metadataFormat':
+    '{type}-Bilder behalten ihre Metadaten, etwa den Aufnahmeort, und werden deshalb nicht angenommen.',
   'media.upload.metadataFormat.fix': 'Das Bild in JPEG oder PNG umwandeln und dieses hochladen.',
-  'media.upload.metadataDamaged': 'Das Bild ließ sich nicht bis zum Ende lesen, seine Metadaten lassen sich also nicht entfernen, und es wurde nicht gespeichert.',
+  'media.upload.metadataDamaged':
+    'Das Bild ließ sich nicht bis zum Ende lesen, seine Metadaten lassen sich also nicht entfernen, und es wurde nicht gespeichert.',
   'media.upload.metadataDamaged.fix': 'Das Bild erneut als JPEG, PNG, WebP oder GIF speichern und dieses hochladen.',
   'media.upload.metadataFormatTile': 'In JPEG oder PNG umwandeln',
   'media.upload.metadataDamagedTile': 'Bild beschädigt',
@@ -3350,8 +3800,10 @@ export const de: Record<CatalogKey, string> = {
   'media.tile.processing': 'Wird verarbeitet\u00a0…',
   'media.tile.percent': '{percent} %',
   'media.tile.variantsPending': 'Varianten werden erzeugt ({done}/{total})',
-  'media.tile.variantsFailedRetry': 'Einige Varianten konnten nicht erzeugt werden. Unter System → Bilder erneut versuchen.',
-  'media.tile.variantsFailedAsk': 'Einige Varianten konnten nicht erzeugt werden. Ein Administrator kann sie erneut versuchen.',
+  'media.tile.variantsFailedRetry':
+    'Einige Varianten konnten nicht erzeugt werden. Unter System → Bilder erneut versuchen.',
+  'media.tile.variantsFailedAsk':
+    'Einige Varianten konnten nicht erzeugt werden. Ein Administrator kann sie erneut versuchen.',
   'media.tile.variantsFailedShort': 'Varianten fehlgeschlagen',
   'media.tile.variantsStalled': 'Varianten werden noch erzeugt. Später erneut prüfen.',
   'media.tile.variantsStalledShort': 'Varianten verzögert',
@@ -3411,9 +3863,11 @@ export const de: Record<CatalogKey, string> = {
   'account.sessions.confirmOneTitle': 'Diese Sitzung beenden?',
   'account.sessions.confirmOneBody': 'Wer sie nutzt, wird abgemeldet und muss sich neu anmelden.',
   'account.sessions.confirmOthersTitle': 'Alle anderen Sitzungen beenden?',
-  'account.sessions.confirmOthersBody': 'Jede andere Sitzung Ihres Kontos wird beendet und abgemeldet. Diese Sitzung bleibt bestehen.',
+  'account.sessions.confirmOthersBody':
+    'Jede andere Sitzung Ihres Kontos wird beendet und abgemeldet. Diese Sitzung bleibt bestehen.',
   'account.sessions.confirmCurrentTitle': 'Von dieser Sitzung abmelden?',
-  'account.sessions.confirmCurrentBody': 'Das ist die Sitzung, die Sie gerade nutzen. Wenn Sie sie beenden, werden Sie sofort abgemeldet.',
+  'account.sessions.confirmCurrentBody':
+    'Das ist die Sitzung, die Sie gerade nutzen. Wenn Sie sie beenden, werden Sie sofort abgemeldet.',
   'account.sessions.confirmUnsaved': 'Ungespeicherte Änderungen auf dieser Seite gehen verloren.',
   'account.sessions.endedOne': 'Sitzung beendet',
   'account.sessions.endedOthers_one': '{n} andere Sitzung beendet',
@@ -3421,17 +3875,20 @@ export const de: Record<CatalogKey, string> = {
   'account.sessions.endFailed': 'Die Sitzung konnte nicht beendet werden.',
   'account.sessions.gone': 'Diese Sitzung war bereits beendet.',
   'secondFactor.title': 'Code eingeben',
-  'secondFactor.codeHint': 'Die Authenticator-App öffnen und den sechsstelligen Code eingeben – oder einen der Wiederherstellungscodes.',
+  'secondFactor.codeHint':
+    'Die Authenticator-App öffnen und den sechsstelligen Code eingeben – oder einen der Wiederherstellungscodes.',
   'secondFactor.code': 'Code',
   'secondFactor.confirm': 'Anmelden',
   'secondFactor.invalid': 'Der Code ist falsch oder wurde schon verwendet.',
   'secondFactor.setupTitle': 'Zweiten Faktor einrichten',
-  'secondFactor.setupHint': 'Ihr Konto braucht einen zweiten Faktor. Den Code mit einer Authenticator-App scannen und den sechsstelligen Code eingeben, den sie anzeigt.',
+  'secondFactor.setupHint':
+    'Ihr Konto braucht einen zweiten Faktor. Den Code mit einer Authenticator-App scannen und den sechsstelligen Code eingeben, den sie anzeigt.',
   'secondFactor.qrLabel': 'QR-Code für Ihre Authenticator-App',
   'secondFactor.manualHint': 'Oder diesen Schlüssel von Hand in die App eingeben:',
   'secondFactor.confirmSetup': 'Anmelden',
   'secondFactor.recoveryTitle': 'Wiederherstellungscodes aufbewahren',
-  'secondFactor.recoveryHint': 'Jeder Code meldet Sie einmal anstelle der App an, falls Sie Ihr Gerät verlieren. Sie werden nur jetzt angezeigt: Die Codes ausdrucken oder in einem Passwortmanager speichern.',
+  'secondFactor.recoveryHint':
+    'Jeder Code meldet Sie einmal anstelle der App an, falls Sie Ihr Gerät verlieren. Sie werden nur jetzt angezeigt: Die Codes ausdrucken oder in einem Passwortmanager speichern.',
   'secondFactor.recoveryKept': 'Ich habe die Codes gespeichert',
   'secondFactor.continue': 'Weiter',
   'users.colSecondFactor': 'Zweiter Faktor',
@@ -3442,27 +3899,33 @@ export const de: Record<CatalogKey, string> = {
   'users.secondFactorLoadFailed': 'Der Zustand des zweiten Faktors konnte nicht geladen werden.',
   'users.resetSecondFactor': 'Zweiten Faktor zurücksetzen',
   'users.resetSecondFactorTitle': 'Zweiten Faktor von „{name}“ zurücksetzen?',
-  'users.resetSecondFactorConfirm': '{username} wird überall abgemeldet und richtet bei der nächsten Anmeldung einen neuen zweiten Faktor ein.',
+  'users.resetSecondFactorConfirm':
+    '{username} wird überall abgemeldet und richtet bei der nächsten Anmeldung einen neuen zweiten Faktor ein.',
   'users.resetSecondFactorDone': 'Zweiter Faktor zurückgesetzt',
   'users.issueEnrollmentCode': 'Einrichtungscode ausstellen',
   'users.enrollmentCodeTitle': 'Einrichtungscode für „{name}“',
   'users.issueEnrollmentCodeTitle': 'Einrichtungscode für „{name}“ ausstellen?',
-  'users.issueEnrollmentCodeConfirm': '{username} hat keinen zweiten Faktor eingerichtet. Ein neuer Einrichtungscode ersetzt einen zuvor ausgestellten, der danach nicht mehr gilt. {username} wird überall abgemeldet und braucht den neuen Code, um einen zweiten Faktor einzurichten.',
+  'users.issueEnrollmentCodeConfirm':
+    '{username} hat keinen zweiten Faktor eingerichtet. Ein neuer Einrichtungscode ersetzt einen zuvor ausgestellten, der danach nicht mehr gilt. {username} wird überall abgemeldet und braucht den neuen Code, um einen zweiten Faktor einzurichten.',
   'users.issueEnrollmentCodeDone': 'Einrichtungscode ausgestellt',
   'users.issueEnrollmentCodeFailed': 'Der Einrichtungscode konnte nicht ausgestellt werden.',
   'secondFactor.enrollmentTitle': 'Einrichtungscode eingeben',
-  'secondFactor.enrollmentHint': 'Ihr zweiter Faktor wurde zurückgesetzt. Zum Einrichten eines neuen den Einrichtungscode des Administrators eingeben.',
+  'secondFactor.enrollmentHint':
+    'Ihr zweiter Faktor wurde zurückgesetzt. Zum Einrichten eines neuen den Einrichtungscode des Administrators eingeben.',
   'secondFactor.enrollmentCode': 'Einrichtungscode',
   'secondFactor.enrollmentInvalid': 'Der Einrichtungscode ist falsch.',
-  'users.enrollmentCodeHint': 'Diesen einmaligen Einrichtungscode an {username} weitergeben, möglichst nicht per E-Mail. Er wird nur jetzt angezeigt; {username} braucht ihn, um den neuen zweiten Faktor einzurichten.',
+  'users.enrollmentCodeHint':
+    'Diesen einmaligen Einrichtungscode an {username} weitergeben, möglichst nicht per E-Mail. Er wird nur jetzt angezeigt; {username} braucht ihn, um den neuen zweiten Faktor einzurichten.',
   'users.enrollmentCodeDone': 'Fertig',
   'users.enrollmentCodeCopy': 'Einrichtungscode kopieren',
   'users.enrollmentCodeCopied': 'Einrichtungscode kopiert',
   'users.enrollmentCodeCopyFailed': 'Der Einrichtungscode konnte nicht kopiert werden.',
   'noRole.title': 'Noch kein Zugriff',
-  'noRole.message': 'Sie sind als {username} angemeldet, aber Ihr Konto hat keine Rolle. Deshalb können Sie hier nichts öffnen. Eine Rolle von einem Administrator zuweisen lassen, dann erneut anmelden.',
+  'noRole.message':
+    'Sie sind als {username} angemeldet, aber Ihr Konto hat keine Rolle. Deshalb können Sie hier nichts öffnen. Eine Rolle von einem Administrator zuweisen lassen, dann erneut anmelden.',
   'reauth.title': 'Passwort erneut eingeben',
-  'reauth.intro': 'Diese Aktion ändert Konten oder stellt Daten wieder her. Zum Fortfahren das Passwort erneut eingeben.',
+  'reauth.intro':
+    'Diese Aktion ändert Konten oder stellt Daten wieder her. Zum Fortfahren das Passwort erneut eingeben.',
   'reauth.password': 'Passwort',
   'reauth.confirm': 'Bestätigen',
   'reauth.required': 'Passwort eingeben.',
@@ -3498,13 +3961,17 @@ export const de: Record<CatalogKey, string> = {
   'users.editShort': 'Bearbeiten',
   'users.view': 'Benutzer ansehen',
   'users.viewShort': 'Ansehen',
-  'users.viewOnly': 'Nur Ansicht. Dieses Konto hat Rechte, die dem eigenen Konto fehlen, und lässt sich deshalb nicht ändern.',
+  'users.viewOnly':
+    'Nur Ansicht. Dieses Konto hat Rechte, die dem eigenen Konto fehlen, und lässt sich deshalb nicht ändern.',
   'users.beyondRightsHint': 'Hat Rechte, die dem eigenen Konto fehlen',
-  'users.rolesBeyondHint_one': 'Nicht zur Wahl steht die Rolle „{roles}“: Sie hat Rechte, die dem eigenen Konto fehlen.',
-  'users.rolesBeyondHint_other': 'Nicht zur Wahl stehen diese Rollen mit Rechten, die dem eigenen Konto fehlen: {roles}.',
+  'users.rolesBeyondHint_one':
+    'Nicht zur Wahl steht die Rolle „{roles}“: Sie hat Rechte, die dem eigenen Konto fehlen.',
+  'users.rolesBeyondHint_other':
+    'Nicht zur Wahl stehen diese Rollen mit Rechten, die dem eigenen Konto fehlen: {roles}.',
   'users.rolesNoneGrantable': 'Das eigene Konto kann keine Rolle vergeben.',
   'users.roleNotGrantable': 'nicht vergebbar',
-  'users.roleNotGrantableHint': 'Eine als „nicht vergebbar“ markierte Rolle bleibt erhalten, solange sie angehakt ist. Abgewählt und gespeichert, lässt sie sich mit dem eigenen Konto nicht wieder vergeben.',
+  'users.roleNotGrantableHint':
+    'Eine als „nicht vergebbar“ markierte Rolle bleibt erhalten, solange sie angehakt ist. Abgewählt und gespeichert, lässt sie sich mit dem eigenen Konto nicht wieder vergeben.',
   'users.rowActions': 'Aktionen für {username}',
   'users.saved': 'Benutzer gespeichert',
   'users.savedNamed': 'Benutzer „{name}“ gespeichert',
@@ -3513,9 +3980,11 @@ export const de: Record<CatalogKey, string> = {
   'users.deletedReassigned': 'Benutzer gelöscht, das Geschriebene gehört jetzt {username}.',
   'users.deletedFollowUpFailed': 'Benutzer gelöscht, aber eine Folgeaufgabe ist fehlgeschlagen: {pipelines}.',
   'users.deletedAnonymizedQueued': 'Benutzer gelöscht. Folgeaufgaben im Hintergrund anonymisieren den Autorenbezug.',
-  'users.deletedReassignedQueued': 'Benutzer gelöscht. Folgeaufgaben im Hintergrund übertragen das Geschriebene an {username}.',
+  'users.deletedReassignedQueued':
+    'Benutzer gelöscht. Folgeaufgaben im Hintergrund übertragen das Geschriebene an {username}.',
   'users.followUpSeeEvents': ' Details unter System → {tab}.',
-  'users.deleteConfirm': '{username} wird mit allen Sitzungen endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
+  'users.deleteConfirm':
+    '{username} wird mit allen Sitzungen endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
   'users.deleteKeepsContent': 'Seiten, Medien und Versionen bleiben erhalten. Nur der Name daran ändert sich.',
   'users.deleteAuthorship': 'Autorenbezug',
   'users.deleteAuthorshipHint': 'An- und Abmeldungen im Audit-Log werden immer anonymisiert, nie übertragen.',
@@ -3533,11 +4002,14 @@ export const de: Record<CatalogKey, string> = {
   'users.selfDelete': 'Das eigene Konto lässt sich nicht löschen.',
   'users.passwordOptionalHint': 'Leer lassen, um das bisherige Passwort zu behalten, sonst mindestens {n} Zeichen.',
   'users.rolesHint': 'Es lassen sich nur Rollen vergeben, die in der Projektkonfiguration festgelegt sind.',
-  'users.rolesUnavailable': 'Die Rollen der Projektkonfiguration konnten nicht geladen werden, daher sind nur die Rollen des Kontos zu sehen und es lässt sich jetzt keine hinzufügen.',
-  'users.rolesUnavailableNew': 'Die Rollen der Projektkonfiguration konnten nicht geladen werden, daher lässt sich jetzt keine Rolle vergeben.',
+  'users.rolesUnavailable':
+    'Die Rollen der Projektkonfiguration konnten nicht geladen werden, daher sind nur die Rollen des Kontos zu sehen und es lässt sich jetzt keine hinzufügen.',
+  'users.rolesUnavailableNew':
+    'Die Rollen der Projektkonfiguration konnten nicht geladen werden, daher lässt sich jetzt keine Rolle vergeben.',
   'users.rolesLoading': 'Rollen werden geladen\u00a0…',
   'users.rolesNotConfigured': 'nicht mehr konfiguriert',
-  'users.rolesNotConfiguredHint': 'Eine als „nicht mehr konfiguriert“ markierte Rolle lässt sich nicht speichern. Den Haken entfernen, um sie vom Konto zu nehmen.',
+  'users.rolesNotConfiguredHint':
+    'Eine als „nicht mehr konfiguriert“ markierte Rolle lässt sich nicht speichern. Den Haken entfernen, um sie vom Konto zu nehmen.',
   'users.passwordHintPending': 'Die Mindestlänge wird geladen\u00a0…',
   'users.passwordOptionalHintPending': 'Leer lassen, um das bisherige Passwort zu behalten.',
   'users.unknownRoles_one': 'Unbekannte Rolle: {names}. Nur konfigurierte Rollen sind erlaubt.',
@@ -3552,8 +4024,10 @@ export const de: Record<CatalogKey, string> = {
   'users.lastAdminRoles': 'Die letzte aktive Administration kann die Administrationsrolle nicht abgeben.',
   'users.lastGrantor_one': 'Danach könnte kein aktives Konto mehr die Rolle „{roles}“ vergeben.',
   'users.lastGrantor_other': 'Danach könnte kein aktives Konto mehr diese Rollen vergeben: {roles}.',
-  'users.lastGrantor.fix_one': 'Zuerst ein anderes aktives Konto mit der Benutzerverwaltung und allen Rechten dieser Rolle ausstatten.',
-  'users.lastGrantor.fix_other': 'Zuerst ein anderes aktives Konto mit der Benutzerverwaltung und allen Rechten dieser Rollen ausstatten.',
+  'users.lastGrantor.fix_one':
+    'Zuerst ein anderes aktives Konto mit der Benutzerverwaltung und allen Rechten dieser Rolle ausstatten.',
+  'users.lastGrantor.fix_other':
+    'Zuerst ein anderes aktives Konto mit der Benutzerverwaltung und allen Rechten dieser Rollen ausstatten.',
 
   'refs.rebuild': 'Neu prüfen',
   'refs.rebuildDone': 'Geprüfte Einträge: {documents}, Verweise: {entries}.',
@@ -3589,7 +4063,8 @@ export const de: Record<CatalogKey, string> = {
 
   'mediaSuggest.request': 'Texte vorschlagen',
   'mediaSuggest.retry': 'Erneut versuchen',
-  'mediaSuggest.confirm': 'Für Vorschläge ist einmalig ein Download von {size} nötig. Er startet, wenn Sie fortfahren, und lässt sich abbrechen.',
+  'mediaSuggest.confirm':
+    'Für Vorschläge ist einmalig ein Download von {size} nötig. Er startet, wenn Sie fortfahren, und lässt sich abbrechen.',
   'mediaSuggest.confirmGo': 'Herunterladen',
   'mediaSuggest.loadingDownload': 'Wird heruntergeladen',
   'mediaSuggest.loadingSuggest': 'Vorschlag wird erstellt',
@@ -3632,7 +4107,8 @@ export const de: Record<CatalogKey, string> = {
   'mediaDetail.discard': 'Änderungen verwerfen',
   'mediaDetail.unsaved': 'Ungespeicherte Änderungen. Zuerst speichern oder verwerfen.',
   'mediaDetail.open': 'Details',
-  'mediaDetail.removeUnsavedTrash': 'Ungespeicherte Änderungen an dieser Datei gehen verloren, sobald „Rückgängig“ abläuft.',
+  'mediaDetail.removeUnsavedTrash':
+    'Ungespeicherte Änderungen an dieser Datei gehen verloren, sobald „Rückgängig“ abläuft.',
   'mediaDetail.removeUnsaved': 'Ungespeicherte Änderungen an dieser Datei gehen verloren.',
   'media.head.total': '{n} Datei',
   'media.head.totalPlural': '{n} Dateien',
@@ -3667,7 +4143,8 @@ export const de: Record<CatalogKey, string> = {
   'translationSource.copy': 'Quelle übernehmen (ersetzt „{field}“)',
   'translationSource.websiteSource': 'Bleibt das Feld leer, zeigt die Website den Inhalt aus {locale}.',
   'translationSource.websiteNothing': 'Bleibt das Feld leer, zeigt die Website hier nichts.',
-  'translationSource.websiteUnpublished': 'Bleibt das Feld leer, zeigt die Website hier nichts, solange {locale} nicht veröffentlicht ist.',
+  'translationSource.websiteUnpublished':
+    'Bleibt das Feld leer, zeigt die Website hier nichts, solange {locale} nicht veröffentlicht ist.',
   'translationSource.showSource': 'Auf der Website Inhalt aus {locale} zeigen',
   'translationSource.showSourceNamed': 'Auf der Website Inhalt aus {locale} zeigen: {field}',
   'translationSource.blocksSummary': 'Fehlende Blöcke aus {locale}',
@@ -3678,7 +4155,8 @@ export const de: Record<CatalogKey, string> = {
   'localeBar.stale': 'Veraltet: Die Quelle wurde nach dem Speichern der Übersetzung ({loc}) geändert.',
   'localeBar.editLocaleStale': '{loc} bearbeiten, veraltet',
   'localeBar.showLocaleStale': '{loc} anzeigen, veraltet',
-  'editor.translationSourceFailed': 'Die Übersetzung lässt sich weiter bearbeiten, nur ohne die Ansicht der Ausgangssprache. Die Ausgangssprache ({locale}) konnte nicht geladen werden.',
+  'editor.translationSourceFailed':
+    'Die Übersetzung lässt sich weiter bearbeiten, nur ohne die Ansicht der Ausgangssprache. Die Ausgangssprache ({locale}) konnte nicht geladen werden.',
   'editor.translationSourceRetry': 'Erneut versuchen',
   'editor.translationStaleReader': 'Die Quelle ({locale}) wurde nach dem Speichern dieser Übersetzung geändert.',
   'editor.translationStale': 'Quelle ({locale}) inzwischen geändert. Die Übersetzung prüfen.',
@@ -3691,38 +4169,53 @@ export const de: Record<CatalogKey, string> = {
   'list.translationStaleHint': 'Quelle inzwischen geändert',
   'list.orphan': 'Seite darüber fehlt',
   'list.orphan.page': 'Eine Seite darüber ist gelöscht, deshalb hat diese Seite keine Adresse.',
-  'list.orphan.page.fix': 'Die gelöschte Seite im Papierkorb wiederherstellen oder eine andere übergeordnete Seite wählen.',
-  'list.orphan.mount': 'Die Seite, unter der diese Sammlung liegt, ist gelöscht, deshalb hat der Eintrag keine Adresse.',
-  'list.orphan.mount.fix': 'Die gelöschte Seite im Papierkorb wiederherstellen oder in den Einstellungen eine andere wählen.',
+  'list.orphan.page.fix':
+    'Die gelöschte Seite im Papierkorb wiederherstellen oder eine andere übergeordnete Seite wählen.',
+  'list.orphan.mount':
+    'Die Seite, unter der diese Sammlung liegt, ist gelöscht, deshalb hat der Eintrag keine Adresse.',
+  'list.orphan.mount.fix':
+    'Die gelöschte Seite im Papierkorb wiederherstellen oder in den Einstellungen eine andere wählen.',
   'common.untitled': 'Ohne Titel',
   'list.noTranslation': 'Keine Übersetzung in dieser Sprache.',
   'list.missingTranslation': 'Keine Übersetzung in dieser Sprache – gezeigt wird der Titel der Hauptsprache.',
   'list.emptyTitle': 'Der Titel ist in dieser Sprache leer – gezeigt wird der Titel der Hauptsprache.',
-  'editor.publishNeedsTranslation': 'Erst die Übersetzung anlegen – Titel und Adressteil in dieser Sprache speichern, bevor sie veröffentlicht wird.',
+  'editor.publishNeedsTranslation':
+    'Erst die Übersetzung anlegen – Titel und Adressteil in dieser Sprache speichern, bevor sie veröffentlicht wird.',
   'editorStatus.word.loading': 'Lädt\u00a0…',
   'editorStatus.live.unknown': 'Auslieferungsstatus noch nicht bekannt.',
   'editorStatus.live.livePath': 'Live – ausgeliefert unter {path}.',
   'system.tabs.delivery': 'Auslieferung',
   'delivery.title': 'Statische Auslieferung',
-  'delivery.desc': 'Jede veröffentlichte Seite zum Neu-Rendern einreihen. Die Seiten werden nacheinander im Hintergrund gerendert.',
+  'delivery.desc':
+    'Jede veröffentlichte Seite zum Neu-Rendern einreihen. Die Seiten werden nacheinander im Hintergrund gerendert.',
   'delivery.publishAll': 'Alle Seiten und Sammlungen neu rendern',
   'delivery.publishAllEffect': 'Reiht jede veröffentlichte Seite für ein Neu-Rendern im Hintergrund ein.',
   'delivery.repairPanelTitle': 'Medienkopien',
   'delivery.queuedOne': '{marked} Seite zum Neu-Rendern eingereiht.',
   'delivery.queued': '{marked} Seiten zum Neu-Rendern eingereiht.',
-  'delivery.waitingOne': '{n} Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
-  'delivery.waiting': '{n} Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
+  'delivery.waitingOne':
+    '{n} Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
+  'delivery.waiting':
+    '{n} Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
   'delivery.failedRendersOne': '{n} Seite konnte nicht gerendert werden.',
   'delivery.failedRenders': '{n} Seiten konnten nicht gerendert werden.',
-  'delivery.unknownOne': '{n} Seite wurde vor der Änderungsverfolgung gerendert; jede Änderung rendert sie neu, bis ein Rendern erfasst hat, was sie zeigt.',
-  'delivery.unknown': '{n} Seiten wurden vor der Änderungsverfolgung gerendert; jede Änderung rendert sie neu, bis ein Rendern erfasst hat, was sie zeigen.',
+  'delivery.unknownOne':
+    '{n} Seite wurde vor der Änderungsverfolgung gerendert; jede Änderung rendert sie neu, bis ein Rendern erfasst hat, was sie zeigt.',
+  'delivery.unknown':
+    '{n} Seiten wurden vor der Änderungsverfolgung gerendert; jede Änderung rendert sie neu, bis ein Rendern erfasst hat, was sie zeigen.',
   'delivery.upToDate': 'Jede veröffentlichte Seite zeigt ihren aktuellen Inhalt.',
-  'delivery.upToDateOthersOne': 'Außer an {n} umgeleiteten oder entfernten Adresse zeigt jede veröffentlichte Seite ihren aktuellen Inhalt.',
-  'delivery.upToDateOthers': 'Außer an {n} umgeleiteten oder entfernten Adressen zeigt jede veröffentlichte Seite ihren aktuellen Inhalt.',
-  'delivery.redirectedKeptOne': '{n} Seite wird an ihrer Adresse umgeleitet. Ihre statische Datei bleibt auf dem letzten Stand.',
-  'delivery.redirectedKept': '{n} Seiten werden an ihrer Adresse umgeleitet. Ihre statischen Dateien bleiben auf dem letzten Stand.',
-  'delivery.redirectedRemovedOne': '{n} Seite wird an ihrer Adresse umgeleitet und deshalb nicht als statische Datei ausgeliefert.',
-  'delivery.redirectedRemoved': '{n} Seiten werden an ihrer Adresse umgeleitet und deshalb nicht als statische Datei ausgeliefert.',
+  'delivery.upToDateOthersOne':
+    'Außer an {n} umgeleiteten oder entfernten Adresse zeigt jede veröffentlichte Seite ihren aktuellen Inhalt.',
+  'delivery.upToDateOthers':
+    'Außer an {n} umgeleiteten oder entfernten Adressen zeigt jede veröffentlichte Seite ihren aktuellen Inhalt.',
+  'delivery.redirectedKeptOne':
+    '{n} Seite wird an ihrer Adresse umgeleitet. Ihre statische Datei bleibt auf dem letzten Stand.',
+  'delivery.redirectedKept':
+    '{n} Seiten werden an ihrer Adresse umgeleitet. Ihre statischen Dateien bleiben auf dem letzten Stand.',
+  'delivery.redirectedRemovedOne':
+    '{n} Seite wird an ihrer Adresse umgeleitet und deshalb nicht als statische Datei ausgeliefert.',
+  'delivery.redirectedRemoved':
+    '{n} Seiten werden an ihrer Adresse umgeleitet und deshalb nicht als statische Datei ausgeliefert.',
   'delivery.redirectedMixedOne': '{n} Seite wird an ihrer Adresse umgeleitet.',
   'delivery.redirectedMixed': '{n} Seiten werden an ihrer Adresse umgeleitet.',
   'delivery.goneOne': '{n} Seite meldet die Website an ihrer Adresse als entfernt; sie wird nicht ausgeliefert.',
@@ -3730,16 +4223,20 @@ export const de: Record<CatalogKey, string> = {
   'delivery.redirectsTo': 'leitet um nach',
   'delivery.fileKept': 'Datei bleibt auf dem letzten Stand',
   'delivery.fileNone': 'keine statische Datei',
-  'delivery.removalFailed': '{n} Seiten sollten offline sein, ihre Dateien ließen sich aber nicht löschen. Sie sind weiter öffentlich.',
-  'delivery.removalFailedOne': '1 Seite sollte offline sein, ihre Datei ließ sich aber nicht löschen. Sie ist weiter öffentlich.',
+  'delivery.removalFailed':
+    '{n} Seiten sollten offline sein, ihre Dateien ließen sich aber nicht löschen. Sie sind weiter öffentlich.',
+  'delivery.removalFailedOne':
+    '1 Seite sollte offline sein, ihre Datei ließ sich aber nicht löschen. Sie ist weiter öffentlich.',
   'delivery.renderFailed': '{n} Seiten konnten nicht gerendert werden.',
   'delivery.renderFailedOne': '1 Seite konnte nicht gerendert werden.',
   'delivery.keepsPrevious': 'Die bisherigen Fassungen bleiben online.',
   'delivery.notOnline': 'Die Seiten sind nicht online.',
   'delivery.failuresUnlisted': '{n} weitere Fehler stehen nicht in dieser Liste.',
   'delivery.failuresUnlistedOne': '1 weiterer Fehler steht nicht in dieser Liste.',
-  'delivery.withoutType': '{n} Fehler betreffen Inhaltstypen, die das Inhaltsmodell nicht mehr kennt. Sie stehen in keiner Liste.',
-  'delivery.withoutTypeOne': '1 Fehler betrifft einen Inhaltstyp, den das Inhaltsmodell nicht mehr kennt. Er steht in keiner Liste.',
+  'delivery.withoutType':
+    '{n} Fehler betreffen Inhaltstypen, die das Inhaltsmodell nicht mehr kennt. Sie stehen in keiner Liste.',
+  'delivery.withoutTypeOne':
+    '1 Fehler betrifft einen Inhaltstyp, den das Inhaltsmodell nicht mehr kennt. Er steht in keiner Liste.',
   'delivery.withoutTypeLog': 'Das Server-Protokoll nennt Typ, Eintrag und Adresse.',
   'delivery.withoutTypeFix': 'Den Speicher reparieren. Der nächste Wiederherstellungslauf löscht die Dateien.',
   'delivery.orphans': '{n} Adressen haben Dateien, zu denen keine Seite gehört. Die Dateien sind weiter öffentlich.',
@@ -3747,7 +4244,8 @@ export const de: Record<CatalogKey, string> = {
   'delivery.orphansLog': 'Das Server-Protokoll nennt die Adressen (`orphaned-files`).',
   'delivery.noRetry': 'keine weiteren Versuche',
   'delivery.withheldMore': 'und {n} weitere',
-  'delivery.undelivered': 'Am {at} wurden Seiten offline genommen, weil ihr Typ oder ihre Sprache nicht mehr ausgeliefert wird. Anzahl der Seiten je Typ und Sprache:',
+  'delivery.undelivered':
+    'Am {at} wurden Seiten offline genommen, weil ihr Typ oder ihre Sprache nicht mehr ausgeliefert wird. Anzahl der Seiten je Typ und Sprache:',
   'delivery.undeliveredType': '{type}: {n}',
   'delivery.undeliveredTypeLocale': '{type}, {language}: {n}',
   'delivery.progress': 'Fortschritt beim Neu-Rendern',
@@ -3763,26 +4261,33 @@ export const de: Record<CatalogKey, string> = {
   'delivery.indexExportWritten': 'Exportiert am {at}, {n}\u00a0Einträge.',
   'delivery.withoutText': '{n} Seiten stehen ohne ihren Text darin.',
   'delivery.withoutTextOne': '1 Seite steht ohne ihren Text darin.',
-  'delivery.withoutTextCause': 'Listen, Zitate oder formatierte Texte sind dort zu tief ineinander verschachtelt für die Umwandlung in Markdown.',
+  'delivery.withoutTextCause':
+    'Listen, Zitate oder formatierte Texte sind dort zu tief ineinander verschachtelt für die Umwandlung in Markdown.',
   'delivery.withoutTextFix': 'Den Text ohne Formatierung neu einfügen und die Seite neu veröffentlichen.',
   'delivery.indexExportFailed': 'Export am {at} fehlgeschlagen:',
   'delivery.indexExportFailedHint': 'Neuer Versuch automatisch.',
-  'delivery.exportSkippedOne': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {file} bleibt unverändert.',
-  'delivery.exportSkippedMany': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {files} bleiben unverändert.',
+  'delivery.exportSkippedOne':
+    'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {file} bleibt unverändert.',
+  'delivery.exportSkippedMany':
+    'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {files} bleiben unverändert.',
   'delivery.indexExportRobotsWritten': 'robots.txt wurde geschrieben.',
   'delivery.indexExportNone': 'Noch kein Export aufgezeichnet.',
   'delivery.searchIndexName': 'Suchindex',
-  'delivery.searchExportFailedHint': 'Die Suche zeigt den letzten erfolgreichen Export; ohne ihn ist sie nicht verfügbar. Neuer Versuch automatisch.',
-  'delivery.searchExportSkipped': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.',
+  'delivery.searchExportFailedHint':
+    'Die Suche zeigt den letzten erfolgreichen Export; ohne ihn ist sie nicht verfügbar. Neuer Versuch automatisch.',
+  'delivery.searchExportSkipped':
+    'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, der Suchindex bleibt unverändert.',
   'delivery.dataFilesName': 'Datendateien der Sammlungen',
-  'delivery.dataExportFailedHint': 'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.',
+  'delivery.dataExportFailedHint':
+    'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.',
   'delivery.robotsPolicyName': 'robots.txt-Policy',
   'delivery.robotsPolicyAllow': 'Suchmaschinen dürfen die Website indexieren.',
   'delivery.robotsPolicyDisallow': 'Suchmaschinen werden gebeten, fernzubleiben.',
   'delivery.robotsSourceConfig': 'In der Konfiguration gesetzt.',
   'delivery.robotsSourceEnv': 'Durch `KESTREL_ROBOTS_POLICY` gesetzt.',
   'delivery.robotsSourceDefault': 'Nicht gesetzt, es gilt der Standardwert.',
-  'delivery.robotsPolicyHint': '`robots.policy` oder `KESTREL_ROBOTS_POLICY` ausdrücklich setzen: `allow` auf der Live-Site, `disallow` auf Staging. Sonst können Seiten eines Staging-Servers in Suchergebnissen landen.',
+  'delivery.robotsPolicyHint':
+    '`robots.policy` oder `KESTREL_ROBOTS_POLICY` ausdrücklich setzen: `allow` auf der Live-Site, `disallow` auf Staging. Sonst können Seiten eines Staging-Servers in Suchergebnissen landen.',
   'delivery.statusCurrent': 'Aktuell',
   'delivery.statusWaiting': 'Wartet',
   'delivery.statusRendering': 'Rendert',
@@ -3800,32 +4305,46 @@ export const de: Record<CatalogKey, string> = {
   'replication.lastSnapshot': 'Letzter Snapshot',
   'replication.lastCheckpoint': 'Letzter Checkpoint',
   'replication.walBytes': 'WAL-Größe',
-  'replication.pendingRestore': 'Eine Wiederherstellung ist vorbereitet: {file}. Auf demselben Datenträger wendet sie der nächste Neustart des Servers an. Auf einem Datenträger, der einen Neustart nicht übersteht (etwa Cloud Foundry), wirkt ein Neustart nicht; stattdessen mit dem gewünschten Zeitpunkt ausführen: {command}',
+  'replication.pendingRestore':
+    'Eine Wiederherstellung ist vorbereitet: {file}. Auf demselben Datenträger wendet sie der nächste Neustart des Servers an. Auf einem Datenträger, der einen Neustart nicht übersteht (etwa Cloud Foundry), wirkt ein Neustart nicht; stattdessen mit dem gewünschten Zeitpunkt ausführen: {command}',
   'replication.noteTitle_one': 'Die Replikation meldet einen Hinweis',
   'replication.noteTitle_other': 'Die Replikation meldet {n} Hinweise',
   'replication.errorTitle_one': 'Die Replikation meldet einen Fehler',
   'replication.errorTitle_other': 'Die Replikation meldet {n} Fehler',
   'replication.noteAction': 'Die Sicherung ist womöglich nicht aktuell.',
-  'replication.notes.restore-prepared': 'Die vorbereitete Wiederherstellung greift erst beim Neustart des Servers auf diesem Datenträger.',
-  'replication.notes.restore-rejected': 'Die vorbereitete Wiederherstellung hat ihre Prüfung nicht bestanden und wurde beiseitegelegt.',
-  'replication.notes.wal-lost': 'Eine Datei der Datenbank wurde im laufenden Betrieb gelöscht oder ersetzt, Speichern wird abgelehnt.',
+  'replication.notes.restore-prepared':
+    'Die vorbereitete Wiederherstellung greift erst beim Neustart des Servers auf diesem Datenträger.',
+  'replication.notes.restore-rejected':
+    'Die vorbereitete Wiederherstellung hat ihre Prüfung nicht bestanden und wurde beiseitegelegt.',
+  'replication.notes.wal-lost':
+    'Eine Datei der Datenbank wurde im laufenden Betrieb gelöscht oder ersetzt, Speichern wird abgelehnt.',
   'replication.notes.earlier-loss': 'Bei einem früheren Lauf ging eine Datei der Datenbank verloren.',
-  'replication.notes.files-check-failed': 'Der Server konnte nicht prüfen, ob die Dateien der Datenbank noch vorhanden sind.',
-  'replication.notes.empty-start': 'Die Datenbank ist leer gestartet, weil die Sicherung keinen Snapshot enthielt. Beim allerersten Start ist das erwartet.',
+  'replication.notes.files-check-failed':
+    'Der Server konnte nicht prüfen, ob die Dateien der Datenbank noch vorhanden sind.',
+  'replication.notes.empty-start':
+    'Die Datenbank ist leer gestartet, weil die Sicherung keinen Snapshot enthielt. Beim allerersten Start ist das erwartet.',
   'replication.notes.sync-behind': 'Die Sicherung wurde seit mehreren Synchronisationsintervallen nicht aktualisiert.',
-  'replication.notes.other-writer': 'Ein weiterer Server schreibt in dieselbe Sicherung. Nur ein Server darf in sie sichern.',
-  'replication.notes.superseded-generation': 'Beim Start wurde die Datenbank aus der Sicherung wiederhergestellt. Zwei Server hatten in dieselbe Sicherung geschrieben: Übernommen ist der Stand des Servers, der den neuesten Snapshot geschrieben hatte; was nur der andere, vorher beendete Server gespeichert hat, fehlt.',
-  'replication.notes.restore-elsewhere': 'Ein anderer Server schreibt in dieselbe Sicherung, und dort wurde eine Wiederherstellung bereitgestellt. Welcher Server bleiben soll, kann Kestrel nicht erkennen.',
+  'replication.notes.other-writer':
+    'Ein weiterer Server schreibt in dieselbe Sicherung. Nur ein Server darf in sie sichern.',
+  'replication.notes.superseded-generation':
+    'Beim Start wurde die Datenbank aus der Sicherung wiederhergestellt. Zwei Server hatten in dieselbe Sicherung geschrieben: Übernommen ist der Stand des Servers, der den neuesten Snapshot geschrieben hatte; was nur der andere, vorher beendete Server gespeichert hat, fehlt.',
+  'replication.notes.restore-elsewhere':
+    'Ein anderer Server schreibt in dieselbe Sicherung, und dort wurde eine Wiederherstellung bereitgestellt. Welcher Server bleiben soll, kann Kestrel nicht erkennen.',
   'replication.notes.database-size': 'Die Datenbankdatei ist größer als die eingestellte Warngrenze.',
   'replication.notes.lock-check-failed': 'Der Server konnte nicht prüfen, ob er die Datenbank noch allein hält.',
-  'replication.notes.lock-lost': 'Der Server hält die Datenbank nicht mehr allein und meldet sich als nicht funktionsfähig.',
-  'replication.notes.replica-unused': 'Die Datenbank fehlte und wurde aus dem Backup statt aus der Replika wiederhergestellt, weil `backup-blobstore` in `kestrel.config.modules` vor `replication-sqlite` steht.',
-  'replication.notes.replica-unused.at': 'Die Datenbank fehlte und wurde aus dem Backup mit Datenstand {at} statt aus der Replika wiederhergestellt, weil `backup-blobstore` in `kestrel.config.modules` vor `replication-sqlite` steht.',
+  'replication.notes.lock-lost':
+    'Der Server hält die Datenbank nicht mehr allein und meldet sich als nicht funktionsfähig.',
+  'replication.notes.replica-unused':
+    'Die Datenbank fehlte und wurde aus dem Backup statt aus der Replika wiederhergestellt, weil `backup-blobstore` in `kestrel.config.modules` vor `replication-sqlite` steht.',
+  'replication.notes.replica-unused.at':
+    'Die Datenbank fehlte und wurde aus dem Backup mit Datenstand {at} statt aus der Replika wiederhergestellt, weil `backup-blobstore` in `kestrel.config.modules` vor `replication-sqlite` steht.',
   'replication.replicaUnused.unchecked': 'Ob die Replika neueren Stand hat, ließ sich nicht prüfen.',
   'replication.replicaUnused.details': 'Generation und Frist stehen in den technischen Details.',
   'replication.restoreApplied.file': 'Vorherige Datenbank',
-  'replication.replicaUnused.checkEphemeral': 'Unter „Wiederherstellungspunkte“ die Generationen vergleichen und eine neuere als das Backup mit `kestrel restore --generation <name>` wiederherstellen.',
-  'replication.replicaUnused.checkRestore': 'Gibt es eine neuere Generation als das Backup, diese wiederherstellen, bevor die Reihenfolge geändert wird.',
+  'replication.replicaUnused.checkEphemeral':
+    'Unter „Wiederherstellungspunkte“ die Generationen vergleichen und eine neuere als das Backup mit `kestrel restore --generation <name>` wiederherstellen.',
+  'replication.replicaUnused.checkRestore':
+    'Gibt es eine neuere Generation als das Backup, diese wiederherstellen, bevor die Reihenfolge geändert wird.',
   'replication.replicaUnused.ephemeral0': 'Generation, Frist und den Befehl aus Schritt 3 notieren oder ausdrucken.',
   'replication.note.commandFor': 'Befehl zu {title}',
   'replication.note.keptUntil': 'Aufbewahrt mindestens bis',
@@ -3836,18 +4355,22 @@ export const de: Record<CatalogKey, string> = {
   'replication.note.copyFailed': 'Kopieren fehlgeschlagen.',
   'replication.supersededGeneration.label': 'Generation des beendeten Servers',
   'replication.supersededGeneration.title': 'Stand des beendeten Servers wiederherstellen',
-  'replication.supersededGeneration.loses': 'Beim Wiederherstellen wird die Datenbank ersetzt; alles, was nicht in der Generation des beendeten Servers steht, geht verloren, auch die Änderungen seit diesem Start.',
-  'replication.supersededGeneration.same1': 'Unter „Wiederherstellungspunkte“ den neuesten Punkt der Generation des beendeten Servers wiederherstellen.',
+  'replication.supersededGeneration.loses':
+    'Beim Wiederherstellen wird die Datenbank ersetzt; alles, was nicht in der Generation des beendeten Servers steht, geht verloren, auch die Änderungen seit diesem Start.',
+  'replication.supersededGeneration.same1':
+    'Unter „Wiederherstellungspunkte“ den neuesten Punkt der Generation des beendeten Servers wiederherstellen.',
   'replication.supersededGeneration.gone': 'Die Sicherung enthält die Generation des beendeten Servers nicht mehr.',
   'replication.replicaUnused.title': 'Stand der Replika wiederherstellen',
   'replication.replicaUnused.loses': 'Beim Wiederherstellen gehen die Änderungen seit diesem Start verloren.',
-  'replication.replicaUnused.same1': 'Unter „Wiederherstellungspunkte“ den neuesten Punkt dieser Generation wiederherstellen, nicht den insgesamt neuesten (er enthält den Stand des Backups).',
+  'replication.replicaUnused.same1':
+    'Unter „Wiederherstellungspunkte“ den neuesten Punkt dieser Generation wiederherstellen, nicht den insgesamt neuesten (er enthält den Stand des Backups).',
   'replication.replicaUnused.same3': 'Erst danach `replication-sqlite` vor `backup-blobstore` eintragen.',
   'replication.replicaUnused.ephemeral1': '`replication-sqlite` vor `backup-blobstore` eintragen und ausliefern.',
   'replication.replicaUnused.ephemeral2': 'Ausführen:',
   'replication.replicaUnused.checkTitle': 'Replika prüfen',
   'replication.replicaUnused.check1': 'Ursache aus den technischen Details beheben.',
-  'replication.replicaUnused.check2': 'Unter „Wiederherstellungspunkte“ die Generationen von vor diesem Start vergleichen, solange sie aufbewahrt werden.',
+  'replication.replicaUnused.check2':
+    'Unter „Wiederherstellungspunkte“ die Generationen von vor diesem Start vergleichen, solange sie aufbewahrt werden.',
   'replication.replicaUnused.check3': '`replication-sqlite` vor `backup-blobstore` eintragen.',
   'replication.restoreApplied.title': 'Zur vorherigen Datenbank zurückkehren',
   'replication.restoreApplied.loses': 'Beim Zurückkehren gehen die Änderungen seit diesem Start verloren.',
@@ -3858,29 +4381,47 @@ export const de: Record<CatalogKey, string> = {
   'replication.restoreSuperseded.applied': 'Die Wiederherstellung der Replikation wurde angewendet.',
   'replication.restoreSuperseded.kept': 'Die nicht angewendete Datei bleibt als `.restore-superseded-<Zeit>` erhalten.',
   'replication.restoreSuperseded.title': 'Doch das Backup anwenden',
-  'replication.restoreSuperseded.loses': 'Beim Anwenden wird alles ersetzt, was seit dem Stand des Backups geschrieben wurde.',
-  'replication.restoreSuperseded.same1': 'Die Pipeline des Projekts mit dem Schritt `backup.restore` aufrufen, als `key` die Version von vor diesem Start (ohne `key` kommt die neueste). Der Schritt `backup.listVersions` listet die Versionen, ihr Name endet auf den Zeitpunkt der Sicherung (UTC).',
-  'replication.notes.restore-applied': 'Beim Start wurde eine vom Backup vorbereitete Wiederherstellung angewendet und hat die Datenbank ersetzt.',
-  'replication.notes.restore-superseded': 'Die Wiederherstellung des Backups wurde nicht angewendet, weil auch eine der Replikation vorbereitet war.',
-  'replication.notes.write-back-failed': 'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen, Ursache unbekannt. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
-  'replication.notes.write-back-failed.storage-full': 'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Datenträger des Servers ist voll. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
-  'replication.notes.write-back-failed.storage-read-only': 'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Datenträger des Servers ist nur lesbar. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
-  'replication.notes.write-back-failed.storage-access-denied': 'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Server darf die Datei nicht beschreiben. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
-  'replication.notes.write-back-failed.storage-io-failed': 'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Datenträger des Servers meldet einen Lese- oder Schreibfehler. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
-  'replication.notes.write-back-failed.held': 'Schreiben gelingt wieder, aber eine lesende Verbindung hält einen Teil des Schreibprotokolls fest. Die Datenbankdatei enthält diese Änderungen noch nicht; Snapshots entstehen wieder.',
+  'replication.restoreSuperseded.loses':
+    'Beim Anwenden wird alles ersetzt, was seit dem Stand des Backups geschrieben wurde.',
+  'replication.restoreSuperseded.same1':
+    'Die Pipeline des Projekts mit dem Schritt `backup.restore` aufrufen, als `key` die Version von vor diesem Start (ohne `key` kommt die neueste). Der Schritt `backup.listVersions` listet die Versionen, ihr Name endet auf den Zeitpunkt der Sicherung (UTC).',
+  'replication.notes.restore-applied':
+    'Beim Start wurde eine vom Backup vorbereitete Wiederherstellung angewendet und hat die Datenbank ersetzt.',
+  'replication.notes.restore-superseded':
+    'Die Wiederherstellung des Backups wurde nicht angewendet, weil auch eine der Replikation vorbereitet war.',
+  'replication.notes.write-back-failed':
+    'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen, Ursache unbekannt. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
+  'replication.notes.write-back-failed.storage-full':
+    'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Datenträger des Servers ist voll. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
+  'replication.notes.write-back-failed.storage-read-only':
+    'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Datenträger des Servers ist nur lesbar. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
+  'replication.notes.write-back-failed.storage-access-denied':
+    'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Server darf die Datei nicht beschreiben. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
+  'replication.notes.write-back-failed.storage-io-failed':
+    'Das Schreibprotokoll lässt sich nicht in die Datenbankdatei übertragen: Der Datenträger des Servers meldet einen Lese- oder Schreibfehler. Es wächst, und es entsteht kein Snapshot. Änderungen werden weiter gesichert.',
+  'replication.notes.write-back-failed.held':
+    'Schreiben gelingt wieder, aber eine lesende Verbindung hält einen Teil des Schreibprotokolls fest. Die Datenbankdatei enthält diese Änderungen noch nicht; Snapshots entstehen wieder.',
   'replication.notes.write-back-failed.fix.storage-full': 'Speicherplatz auf dem Datenträger des Servers freigeben.',
   'replication.notes.write-back-failed.fix.storage-read-only': 'Datenträger mit Schreibrecht einbinden.',
-  'replication.notes.write-back-failed.fix.storage-access-denied': 'Dem Benutzerkonto des Servers Schreibrecht auf die Datenbankdatei geben.',
+  'replication.notes.write-back-failed.fix.storage-access-denied':
+    'Dem Benutzerkonto des Servers Schreibrecht auf die Datenbankdatei geben.',
   'replication.notes.write-back-failed.fix.storage-io-failed': 'Datenträger prüfen.',
-  'reason.references.reference-index-taken-over': 'Ein anderer Prozess hat das Erfassen der Verwendungen übernommen, deshalb wurde dieser Lauf abgebrochen.',
-  'reason.references.reference-index-taken-over.adminFix': 'Die Prozesse beenden, die noch mit einer anderen Konfiguration oder Version laufen, und die Verwendungen dann neu erfassen.',
-  'reason.replication.wal-index-missing': 'Dem Server fehlt der Index des Schreibprotokolls. Änderungen und Snapshots erreichen die Sicherung nicht; ein Start auf leerem Datenträger verliert die fehlenden Änderungen.',
+  'reason.references.reference-index-taken-over':
+    'Ein anderer Prozess hat das Erfassen der Verwendungen übernommen, deshalb wurde dieser Lauf abgebrochen.',
+  'reason.references.reference-index-taken-over.adminFix':
+    'Die Prozesse beenden, die noch mit einer anderen Konfiguration oder Version laufen, und die Verwendungen dann neu erfassen.',
+  'reason.replication.wal-index-missing':
+    'Dem Server fehlt der Index des Schreibprotokolls. Änderungen und Snapshots erreichen die Sicherung nicht; ein Start auf leerem Datenträger verliert die fehlenden Änderungen.',
   'reason.replication.wal-index-missing.adminFix': 'Datenbank auf einen lokalen Datenträger legen.',
-  'reason.replication.wal-index-invalid': 'Der Index des Schreibprotokolls ist ungültig. Änderungen und Snapshots erreichen die Sicherung nicht; ein Start auf leerem Datenträger verliert die fehlenden Änderungen.',
-  'reason.replication.wal-index-invalid.adminFix': 'Etwas speichern, damit der Index neu entsteht, und andere Programme von den Datenbankdateien fernhalten.',
-  'reason.replication.restored-image-damaged': 'Die aus der Sicherung aufgebaute Datenbank ist beschädigt, deshalb wurde nichts wiederhergestellt. Bei einer Wiederherstellung auf einen früheren Zeitpunkt geht alles verloren, was danach gespeichert wurde.',
+  'reason.replication.wal-index-invalid':
+    'Der Index des Schreibprotokolls ist ungültig. Änderungen und Snapshots erreichen die Sicherung nicht; ein Start auf leerem Datenträger verliert die fehlenden Änderungen.',
+  'reason.replication.wal-index-invalid.adminFix':
+    'Etwas speichern, damit der Index neu entsteht, und andere Programme von den Datenbankdateien fernhalten.',
+  'reason.replication.restored-image-damaged':
+    'Die aus der Sicherung aufgebaute Datenbank ist beschädigt, deshalb wurde nichts wiederhergestellt. Bei einer Wiederherstellung auf einen früheren Zeitpunkt geht alles verloren, was danach gespeichert wurde.',
   'reason.replication.restored-image-damaged.adminFix': 'Auf einen Zeitpunkt vor dem Schaden wiederherstellen.',
-  'replication.notes.local-start': 'Die Datenbank wird weder gesichert noch aus der Sicherung wiederhergestellt, weil dieser Server lokal auf einer Kopie der Daten gestartet ist (`KESTREL_LOCAL_START`).',
+  'replication.notes.local-start':
+    'Die Datenbank wird weder gesichert noch aus der Sicherung wiederhergestellt, weil dieser Server lokal auf einer Kopie der Daten gestartet ist (`KESTREL_LOCAL_START`).',
   'replication.notes.unknown': 'Ein weiterer Hinweis der Replikation.',
   'replication.noteDetails': 'Technische Details',
   'replication.detailsCopy': 'Technische Details kopieren',
@@ -3888,12 +4429,18 @@ export const de: Record<CatalogKey, string> = {
   'replication.dashTitle': '{title} – prüfen',
   'replication.snapshotConfirmTitle': 'Snapshot dieses Servers erstellen?',
   'replication.snapshotArrived': 'Inzwischen ist ein neuerer Stand in der Sicherung angekommen.',
-  'replication.snapshotNewer.other-process': 'In der Sicherung liegt ein neuerer Stand als der dieses Servers: von einem anderen Server, zuletzt geändert am {at}.',
-  'replication.snapshotNewer.placed-restore': 'In der Sicherung wartet eine Wiederherstellung, bereitgestellt am {at}. Sie ist neuer als der Stand dieses Servers.',
-  'replication.snapshotNewer.unknown': 'In der Sicherung liegt ein neuerer Stand, zuletzt geändert am {at}, der nicht von diesem Server stammt.',
-  'replication.snapshotEffect': 'Nach dem Snapshot stellt ein Start auf leerem Datenträger den Stand dieses Servers wieder her. Der andere Stand wird beim nächsten Start nicht verwendet und nur noch für begrenzte Zeit aufbewahrt.',
-  'replication.snapshotCondition.other-process': 'Nur bestätigen, wenn dieser Server bleiben soll und der andere beendet ist.',
-  'replication.snapshotCondition.placed-restore': 'Nur bestätigen, wenn die bereitgestellte Wiederherstellung verworfen werden soll.',
+  'replication.snapshotNewer.other-process':
+    'In der Sicherung liegt ein neuerer Stand als der dieses Servers: von einem anderen Server, zuletzt geändert am {at}.',
+  'replication.snapshotNewer.placed-restore':
+    'In der Sicherung wartet eine Wiederherstellung, bereitgestellt am {at}. Sie ist neuer als der Stand dieses Servers.',
+  'replication.snapshotNewer.unknown':
+    'In der Sicherung liegt ein neuerer Stand, zuletzt geändert am {at}, der nicht von diesem Server stammt.',
+  'replication.snapshotEffect':
+    'Nach dem Snapshot stellt ein Start auf leerem Datenträger den Stand dieses Servers wieder her. Der andere Stand wird beim nächsten Start nicht verwendet und nur noch für begrenzte Zeit aufbewahrt.',
+  'replication.snapshotCondition.other-process':
+    'Nur bestätigen, wenn dieser Server bleiben soll und der andere beendet ist.',
+  'replication.snapshotCondition.placed-restore':
+    'Nur bestätigen, wenn die bereitgestellte Wiederherstellung verworfen werden soll.',
   'replication.snapshotCondition.unknown': 'Nur bestätigen, wenn der Stand dieses Servers bleiben soll.',
   'replication.snapshotNow': 'Snapshot jetzt',
   'replication.loadError': 'Der Replikationsstatus konnte nicht geladen werden.',
@@ -3904,19 +4451,26 @@ export const de: Record<CatalogKey, string> = {
   'replication.restoreToTime': 'Zu Zeitpunkt wiederherstellen',
   'replication.restoreToTimeShort': 'Zeitpunkt',
   'replication.restore': 'Wiederherstellen',
-  'replication.restoreHint': 'Auf demselben Datenträger setzt ein Neustart des Servers eine vorbereitete Wiederherstellung ein. Auf einem Host, dessen Datenträger einen Neustart nicht übersteht (etwa Cloud Foundry oder eine andere Container-Plattform), wirkt ein Neustart nicht, weil eine ersetzte Instanz die vorbereitete Datei nie sieht.',
-  'replication.restoreHintCommand': 'Auf einem Datenträger, der einen Neustart nicht übersteht, über die Kommandozeile wiederherstellen:',
-  'replication.restoreHintScope': 'Die Wiederherstellung über die Kommandozeile nimmt die Datenbank so, wie die Replika sie zu diesem Zeitpunkt hielt, lässt Originale und das Auslieferungspräfix aber unverändert: Ausgaben von Seiten, die danach angelegt oder verschoben wurden, bleiben online, bis sie entfernt werden, und danach endgültig gelöschte Originale fehlen weiter.',
+  'replication.restoreHint':
+    'Auf demselben Datenträger setzt ein Neustart des Servers eine vorbereitete Wiederherstellung ein. Auf einem Host, dessen Datenträger einen Neustart nicht übersteht (etwa Cloud Foundry oder eine andere Container-Plattform), wirkt ein Neustart nicht, weil eine ersetzte Instanz die vorbereitete Datei nie sieht.',
+  'replication.restoreHintCommand':
+    'Auf einem Datenträger, der einen Neustart nicht übersteht, über die Kommandozeile wiederherstellen:',
+  'replication.restoreHintScope':
+    'Die Wiederherstellung über die Kommandozeile nimmt die Datenbank so, wie die Replika sie zu diesem Zeitpunkt hielt, lässt Originale und das Auslieferungspräfix aber unverändert: Ausgaben von Seiten, die danach angelegt oder verschoben wurden, bleiben online, bis sie entfernt werden, und danach endgültig gelöschte Originale fehlen weiter.',
   'replication.restoreCommandTime': '<Zeitpunkt>',
   'replication.restoreEffect': 'Änderungen nach dem gewählten Zeitpunkt gehen verloren.',
-  'replication.restoreScope': 'Danach angelegte oder verschobene Seiten bleiben online, danach endgültig gelöschte Originale fehlen weiter.',
+  'replication.restoreScope':
+    'Danach angelegte oder verschobene Seiten bleiben online, danach endgültig gelöschte Originale fehlen weiter.',
   'replication.restoreToPoint': 'Zu diesem Punkt wiederherstellen',
   'replication.restoreNotFound': 'Vor diesem Zeitpunkt existiert kein Snapshot.',
   'replication.restoreDoneTitle': 'Wiederherstellung vorbereitet',
-  'replication.restoreDone': 'Zu Generation {generation} ({at}) wiederhergestellt – als {file} vorbereitet. Auf demselben Datenträger setzt ein Neustart des Servers es ein. Auf einem Datenträger, der einen Neustart nicht übersteht, wirkt ein Neustart nicht; stattdessen ausführen: {command}',
-  'replication.restoreDoneUndated': 'Zu Generation {generation} wiederhergestellt – als {file} vorbereitet. Auf demselben Datenträger setzt ein Neustart des Servers es ein. Auf einem Datenträger, der einen Neustart nicht übersteht, wirkt ein Neustart nicht; stattdessen mit dem gewünschten Zeitpunkt ausführen: {command}',
+  'replication.restoreDone':
+    'Zu Generation {generation} ({at}) wiederhergestellt – als {file} vorbereitet. Auf demselben Datenträger setzt ein Neustart des Servers es ein. Auf einem Datenträger, der einen Neustart nicht übersteht, wirkt ein Neustart nicht; stattdessen ausführen: {command}',
+  'replication.restoreDoneUndated':
+    'Zu Generation {generation} wiederhergestellt – als {file} vorbereitet. Auf demselben Datenträger setzt ein Neustart des Servers es ein. Auf einem Datenträger, der einen Neustart nicht übersteht, wirkt ein Neustart nicht; stattdessen mit dem gewünschten Zeitpunkt ausführen: {command}',
   'replication.confirmRestore': 'Datenbank auf {at} zurücksetzen?',
-  'replication.confirmRestoreHint': 'Die Wiederherstellung wird neben der Live-Datenbank vorbereitet. Änderungen nach {at} gehen verloren. Danach angelegte oder verschobene Seiten bleiben online, danach endgültig gelöschte Originale fehlen weiter. Auf demselben Datenträger setzt ein Neustart des Servers die Wiederherstellung ein; auf einem Datenträger, der einen Neustart nicht übersteht, wirkt ein Neustart nicht, dort ausführen: {command}',
+  'replication.confirmRestoreHint':
+    'Die Wiederherstellung wird neben der Live-Datenbank vorbereitet. Änderungen nach {at} gehen verloren. Danach angelegte oder verschobene Seiten bleiben online, danach endgültig gelöschte Originale fehlen weiter. Auf demselben Datenträger setzt ein Neustart des Servers die Wiederherstellung ein; auf einem Datenträger, der einen Neustart nicht übersteht, wirkt ein Neustart nicht, dort ausführen: {command}',
   'replication.colWhen': 'Zeitpunkt',
   'replication.colKind': 'Art',
   'replication.colGeneration': 'Generation',
@@ -3935,7 +4489,8 @@ export const de: Record<CatalogKey, string> = {
   'replication.note.untilRestart': 'Nur bis zum nächsten Neustart sichtbar.',
   'replication.note.noteSteps': 'Diese Schritte notieren oder ausdrucken.',
   'replication.note.restart': 'Server neu starten.',
-  'replication.effect.restore-prepared': 'Auf einem Datenträger, der einen Neustart nicht übersteht (etwa Cloud Foundry), bleibt sie wirkungslos.',
+  'replication.effect.restore-prepared':
+    'Auf einem Datenträger, der einen Neustart nicht übersteht (etwa Cloud Foundry), bleibt sie wirkungslos.',
   'replication.effect.restore-rejected': 'Der Server ist mit der bisherigen Datenbank gestartet.',
   'replication.fix.restore-rejected': 'Vorbereitete Datei prüfen.',
   'replication.effect.wal-lost': 'Ein Neustart vor der Prüfung verwirft gespeicherte Änderungen.',
@@ -3944,16 +4499,23 @@ export const de: Record<CatalogKey, string> = {
   'replication.fix.earlier-loss': 'Sicherung mit der Datenbank vergleichen.',
   'replication.fix.files-check-failed': 'Datenträger prüfen, wenn das anhält.',
   'replication.fix.empty-start': 'Bei jedem späteren Start die Einstellungen des Sicherungsspeichers prüfen.',
-  'replication.effect.sync-behind': 'Änderungen seit der letzten erfolgreichen Synchronisation gehen verloren, wenn der Datenträger verloren geht.',
-  'replication.fix.other-writer': 'Den Server beenden, der nicht bleiben soll. Danach im anderen einen Snapshot erstellen.',
+  'replication.effect.sync-behind':
+    'Änderungen seit der letzten erfolgreichen Synchronisation gehen verloren, wenn der Datenträger verloren geht.',
+  'replication.fix.other-writer':
+    'Den Server beenden, der nicht bleiben soll. Danach im anderen einen Snapshot erstellen.',
   'replication.fix.lock-check-failed': 'Datenträger der Datenbank prüfen, wenn das anhält.',
   'replication.fix.lock-lost': 'Server sofort prüfen.',
-  'replication.effect.other-writer': 'Was nur der andere Server speichert, fehlt in dieser Datenbank. Ein Start auf leerem Datenträger kann dessen Stand wiederherstellen, ohne die Änderungen dieses Servers.',
-  'replication.effect.superseded-generation': 'Der Stand des beendeten Servers liegt in einer eigenen Generation der Sicherung.',
-  'replication.effect.restore-elsewhere': 'Ein Start auf leerem Datenträger nimmt den neuesten Snapshot; jeder Server schreibt auch von selbst welche.',
+  'replication.effect.other-writer':
+    'Was nur der andere Server speichert, fehlt in dieser Datenbank. Ein Start auf leerem Datenträger kann dessen Stand wiederherstellen, ohne die Änderungen dieses Servers.',
+  'replication.effect.superseded-generation':
+    'Der Stand des beendeten Servers liegt in einer eigenen Generation der Sicherung.',
+  'replication.effect.restore-elsewhere':
+    'Ein Start auf leerem Datenträger nimmt den neuesten Snapshot; jeder Server schreibt auch von selbst welche.',
   'replication.effect.local-start': 'Gespeicherte Änderungen stehen nur in der Datenbankdatei dieses Servers.',
-  'replication.fix.superseded-generation': 'Nur wenn der beendete Server die gewünschten Daten hatte: dessen Generation wiederherstellen.',
-  'replication.fix.restore-elsewhere': 'Den Server beenden, der nicht bleiben soll. Danach im anderen einen Snapshot erstellen.',
+  'replication.fix.superseded-generation':
+    'Nur wenn der beendete Server die gewünschten Daten hatte: dessen Generation wiederherstellen.',
+  'replication.fix.restore-elsewhere':
+    'Den Server beenden, der nicht bleiben soll. Danach im anderen einen Snapshot erstellen.',
   'replication.fix.local-start': '`KESTREL_LOCAL_START` auf der ausgelieferten App entfernen, Server neu starten.',
   'replication.fix.support': 'Die Meldung des Servers an den Betrieb weitergeben.',
   'replication.fix.replica-unused': 'Diese Generation wiederherstellen, nicht den neuesten Punkt.',
@@ -3974,25 +4536,35 @@ export const de: Record<CatalogKey, string> = {
   'editor.refusedRow.fix': 'Die Zeilen in jeder Liste prüfen, in der es sie gibt.',
   'editor.refusedRow.fix_one': 'Die Zeile in jeder Liste prüfen, in der es sie gibt.',
   'editor.blocksJumpToFirst': 'Zum ersten fehlerhaften Block springen',
-  'editor.limit.saveable_one': '{count} Stelle verletzt die Regeln ihres Felds. Eine Änderung an diesem Feld lässt sich erst speichern, wenn sie korrigiert ist:',
-  'editor.limit.saveable_other': '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen an diesen Feldern lassen sich erst speichern, wenn sie korrigiert sind:',
-  'editor.limit.saveableInside_one': '{count} Stelle verletzt die Regeln ihres Felds. Änderungen {where} lassen sich erst speichern, wenn sie korrigiert ist:',
-  'editor.limit.saveableInside_other': '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen {where} lassen sich erst speichern, wenn sie korrigiert sind:',
-  'editor.limit.saveableMixed_other': '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen an diesen Feldern und {where} lassen sich erst speichern, wenn sie korrigiert sind:',
-  'editor.limit.blocked_one': 'Diese Änderung lässt sich noch nicht speichern, weil {count} Stelle die Regeln ihres Felds verletzt:',
-  'editor.limit.blocked_other': 'Diese Änderung lässt sich noch nicht speichern, weil {count} Stellen die Regeln ihrer Felder verletzen:',
+  'editor.limit.saveable_one':
+    '{count} Stelle verletzt die Regeln ihres Felds. Eine Änderung an diesem Feld lässt sich erst speichern, wenn sie korrigiert ist:',
+  'editor.limit.saveable_other':
+    '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen an diesen Feldern lassen sich erst speichern, wenn sie korrigiert sind:',
+  'editor.limit.saveableInside_one':
+    '{count} Stelle verletzt die Regeln ihres Felds. Änderungen {where} lassen sich erst speichern, wenn sie korrigiert ist:',
+  'editor.limit.saveableInside_other':
+    '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen {where} lassen sich erst speichern, wenn sie korrigiert sind:',
+  'editor.limit.saveableMixed_other':
+    '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen an diesen Feldern und {where} lassen sich erst speichern, wenn sie korrigiert sind:',
+  'editor.limit.blocked_one':
+    'Diese Änderung lässt sich noch nicht speichern, weil {count} Stelle die Regeln ihres Felds verletzt:',
+  'editor.limit.blocked_other':
+    'Diese Änderung lässt sich noch nicht speichern, weil {count} Stellen die Regeln ihrer Felder verletzen:',
   'editor.limit.fieldName': '„{name}“',
   'editor.limit.inFields': 'in {names}',
   'editor.limit.inBlocks': 'an den Blöcken',
-  'editor.patternEngine.failed': 'Dieses Formular kann nicht angezeigt werden, weil ein Teil der Verwaltung nicht geladen wurde.',
+  'editor.patternEngine.failed':
+    'Dieses Formular kann nicht angezeigt werden, weil ein Teil der Verwaltung nicht geladen wurde.',
   'editor.patternEngine.fix': 'Die Seite neu laden.',
   'editor.limit.fix.limit': 'Jede Liste auf die erlaubte Anzahl kürzen.',
   'editor.limit.fix.bound': 'Jede Angabe so korrigieren, wie es an ihrem Feld steht.',
   'editor.limit.fix.mixed': 'Andere Dateien wählen und die zu langen Listen kürzen.',
   'editor.places.fix.hidden': 'Für ausgeblendete Felder zuerst {fields} ändern, damit sie erscheinen.',
   'editor.limit.cleared': 'Keine Stelle verletzt die Regeln ihres Felds mehr.',
-  'editor.missing.lead_one': 'An {count} Stelle gibt es {target} nicht mehr, der Verweis bleibt beim Speichern erhalten:',
-  'editor.missing.lead_other': 'An {count} Stellen gibt es {target} nicht mehr, die Verweise bleiben beim Speichern erhalten:',
+  'editor.missing.lead_one':
+    'An {count} Stelle gibt es {target} nicht mehr, der Verweis bleibt beim Speichern erhalten:',
+  'editor.missing.lead_other':
+    'An {count} Stellen gibt es {target} nicht mehr, die Verweise bleiben beim Speichern erhalten:',
   'editor.missing.refused_one': 'Speichern wird abgelehnt, weil es an {count} Stelle {target} nicht mehr gibt:',
   'editor.missing.refused_other': 'Speichern wird abgelehnt, weil es an {count} Stellen {target} nicht mehr gibt:',
   'editor.missing.target.file': 'die gewählte Datei',
@@ -4044,16 +4616,22 @@ export const de: Record<CatalogKey, string> = {
   'editor.unshown.fix.others.both': 'Das Übrige hier leeren oder entfernen.',
   'editor.unshown.fix.stuck_one': 'Für {fields} einen Administrator informieren.',
   'editor.unshown.fix.stuck_other': 'Für {fields} einen Administrator informieren.',
-  'editor.unshown.fix.stuckAdmin_one': 'Das Feld {fields} in `shared/collections-ui.ts` aus `editorOwned` nehmen, damit das Formular es zeigt.',
-  'editor.unshown.fix.stuckAdmin_other': 'Die Felder {fields} in `shared/collections-ui.ts` aus `editorOwned` nehmen, damit das Formular sie zeigt.',
+  'editor.unshown.fix.stuckAdmin_one':
+    'Das Feld {fields} in `shared/collections-ui.ts` aus `editorOwned` nehmen, damit das Formular es zeigt.',
+  'editor.unshown.fix.stuckAdmin_other':
+    'Die Felder {fields} in `shared/collections-ui.ts` aus `editorOwned` nehmen, damit das Formular sie zeigt.',
   'delivery.exportTitle': 'Medien-Export',
-  'delivery.exportDesc': 'Kopiert alle Dateien samt ihrer erzeugten Bildvarianten nach `data/export/<Ordner>/<Dateiname>` für externe Werkzeuge. Unveränderte Dateien werden übersprungen, Namenskonflikte bekommen ein Zahlensuffix.',
+  'delivery.exportDesc':
+    'Kopiert alle Dateien samt ihrer erzeugten Bildvarianten nach `data/export/<Ordner>/<Dateiname>` für externe Werkzeuge. Unveränderte Dateien werden übersprungen, Namenskonflikte bekommen ein Zahlensuffix.',
   'delivery.export': 'Medien exportieren',
-  'delivery.exportDone_one': '{written} geschrieben, {skipped} übersprungen, {missing} fehlend, {conflicts} umbenannt – {variantsWritten} Variantendatei geschrieben, {variantsSkipped} übersprungen.',
-  'delivery.exportDone_other': '{written} geschrieben, {skipped} übersprungen, {missing} fehlend, {conflicts} umbenannt – {variantsWritten} Variantendateien geschrieben, {variantsSkipped} übersprungen.',
+  'delivery.exportDone_one':
+    '{written} geschrieben, {skipped} übersprungen, {missing} fehlend, {conflicts} umbenannt – {variantsWritten} Variantendatei geschrieben, {variantsSkipped} übersprungen.',
+  'delivery.exportDone_other':
+    '{written} geschrieben, {skipped} übersprungen, {missing} fehlend, {conflicts} umbenannt – {variantsWritten} Variantendateien geschrieben, {variantsSkipped} übersprungen.',
   'delivery.exportFailed': 'Export fehlgeschlagen.',
   'delivery.repairPublic': 'Öffentliche Medienkopien reparieren',
-  'delivery.repairPublicDesc': 'Fehlende Kopien von Mediendateien in die statische Ausgabe schreiben und Kopien gelöschter Dateien löschen.',
+  'delivery.repairPublicDesc':
+    'Fehlende Kopien von Mediendateien in die statische Ausgabe schreiben und Kopien gelöschter Dateien löschen.',
   'delivery.repairPublicDone': '{written} Kopien geschrieben, {removed} gelöscht, {missing} Originale fehlen.',
   'delivery.repairPublicFailed': 'Reparieren der Medienkopien fehlgeschlagen.',
 
@@ -4086,7 +4664,8 @@ export const de: Record<CatalogKey, string> = {
   'media.move.folderGone': 'Den Ordner gibt es nicht mehr.',
   'media.move.folderGone.fix': 'In der Mediathek nachsehen, ob er umbenannt oder schon verschoben wurde.',
   'media.move.folderUnanswered': 'Der Server hat nicht geantwortet. Ob der Ordner verschoben wurde, ist unbekannt.',
-  'media.move.folderUnanswered.fix': 'In der Mediathek nachsehen, wo der Ordner liegt, und ihn bei Bedarf erneut verschieben.',
+  'media.move.folderUnanswered.fix':
+    'In der Mediathek nachsehen, wo der Ordner liegt, und ihn bei Bedarf erneut verschieben.',
   'media.metaSaveFailed': 'Die Texte konnten nicht gespeichert werden.',
   'media.provenanceSaveFailed': 'Die Herkunft konnte nicht gespeichert werden.',
   'media.loadError': 'Die Mediathek konnte nicht geladen werden.',
@@ -4130,12 +4709,15 @@ export const de: Record<CatalogKey, string> = {
   'images.pruneOrphans': 'Verwaiste endgültig löschen',
   'images.pruneTitle_one': '1 verwaiste Größe endgültig löschen?',
   'images.pruneTitle_other': '{n} verwaiste Größen endgültig löschen?',
-  'images.pruneConfirm_one': 'Die verwaiste Größe und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a0{variants}.',
-  'images.pruneConfirm_other': 'Die {n} verwaisten Größen und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a0{variants}.',
+  'images.pruneConfirm_one':
+    'Die verwaiste Größe und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a0{variants}.',
+  'images.pruneConfirm_other':
+    'Die {n} verwaisten Größen und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a0{variants}.',
   'images.pruneSizes_one': 'Größe:',
   'images.pruneSizes_other': 'Größen:',
   'images.pruneConfirmAction': '{n} Größen endgültig löschen',
-  'images.prunePublishedLoss': 'Veröffentlichte Seiten, die Bilder in diesen Größen zeigen, verlieren diese Größen: Die Dateien werden von der Website gelöscht und diese Seiten können an ihrer Stelle ein fehlendes Bild zeigen.',
+  'images.prunePublishedLoss':
+    'Veröffentlichte Seiten, die Bilder in diesen Größen zeigen, verlieren diese Größen: Die Dateien werden von der Website gelöscht und diese Seiten können an ihrer Stelle ein fehlendes Bild zeigen.',
   'images.pruneDone': 'Verwaiste Varianten gelöscht.',
   'images.pruneFailed': 'Löschen der verwaisten Varianten fehlgeschlagen.',
   'images.registryMissing_one': '{count} deklarierte Größe ist noch nicht registriert.',
@@ -4145,7 +4727,8 @@ export const de: Record<CatalogKey, string> = {
   'images.registryConflict_other': '{count} Größen abweichend von der Konfiguration deklariert',
   'images.loadError': 'Der Bildstatus konnte nicht geladen werden.',
   'images.failedTitle': 'Fehlgeschlagene Varianten',
-  'images.failedDesc': 'Varianten, die nach der eingestellten Anzahl Versuche aufgegeben haben. Ein neuer Versuch stellt sie zurück in die Warteschlange.',
+  'images.failedDesc':
+    'Varianten, die nach der eingestellten Anzahl Versuche aufgegeben haben. Ein neuer Versuch stellt sie zurück in die Warteschlange.',
   'images.failedCount_one': '1 fehlgeschlagene Variante.',
   'images.failedCount_other': '{variants} fehlgeschlagene Varianten, die neuesten {shown} werden gezeigt.',
   'images.failedCountNewest': '{variants} fehlgeschlagene Varianten, die neueste wird gezeigt.',
@@ -4156,7 +4739,8 @@ export const de: Record<CatalogKey, string> = {
   'images.retryFailedTitle_other': '{n} fehlgeschlagene Varianten neu erzeugen?',
   'images.retryFailedShort': 'Erneut versuchen',
   'images.retryFailedLabel': 'Erneut versuchen: fehlgeschlagene Varianten',
-  'images.retryFailedConfirm': 'Eine Variante, deren Original sich nicht dekodieren lässt, bleibt fehlgeschlagen und wird nicht erneut versucht.',
+  'images.retryFailedConfirm':
+    'Eine Variante, deren Original sich nicht dekodieren lässt, bleibt fehlgeschlagen und wird nicht erneut versucht.',
   'images.retryFailedQueued': '{variants} aus {media} erneut eingereiht.',
   'images.variantCount_one': '1 Variante',
   'images.variantCount_other': '{n} Varianten',
@@ -4171,13 +4755,15 @@ export const de: Record<CatalogKey, string> = {
   'images.colError': 'Fehler',
   'images.colWhen': 'Wann',
   'images.failureGeneric': 'Ursache unbekannt.',
-  'images.failure.undecodable': 'Das Original lässt sich nicht als Bild lesen: Dateikopf beschädigt oder zu viele Pixel. Ein neuer Versuch hilft nicht.',
+  'images.failure.undecodable':
+    'Das Original lässt sich nicht als Bild lesen: Dateikopf beschädigt oder zu viele Pixel. Ein neuer Versuch hilft nicht.',
   'images.failure.render-timeout': 'Das Erzeugen dauerte länger als erlaubt und wurde abgebrochen.',
   'images.failure.content-mismatch': 'Der Inhalt der Datei passt nicht zu ihrem Bildtyp.',
   'images.failure.render-failed': 'Die Bildbibliothek konnte das Original nicht dekodieren, skalieren oder kodieren.',
   'images.failure.empty-render': 'Das Erzeugen hat ein leeres Bild ergeben. Details stehen im Server-Protokoll.',
   'images.failure.storage-write-failed': 'Das Bild konnte nicht in den Dateispeicher geschrieben werden.',
-  'images.failure.attempts-exhausted': 'Das Erzeugen wurde zu oft begonnen, ohne fertig zu werden, meist weil der Server dabei endete. Details stehen im Server-Protokoll.',
+  'images.failure.attempts-exhausted':
+    'Das Erzeugen wurde zu oft begonnen, ohne fertig zu werden, meist weil der Server dabei endete. Details stehen im Server-Protokoll.',
   'images.fixAsk': 'Ein Administrator kann das prüfen.',
   'images.dashFailed_one': '1 fehlgeschlagene Variante – prüfen',
   'images.dashFailed_other': '{n} fehlgeschlagene Varianten – prüfen',
@@ -4188,18 +4774,22 @@ export const de: Record<CatalogKey, string> = {
   'images.dashCauseNewest': 'Ursache der neuesten: {text}',
   'images.dashCauseNewestUnknown': 'Ursache der neuesten unbekannt.',
   'images.dashLoadError': 'Der Stand der Varianten konnte nicht geladen werden:',
-  'images.fix.undecodable': 'Intakte Datei verwenden, oder `limitInputPixels` erhöhen, Server neu starten und erneut hochladen.',
+  'images.fix.undecodable':
+    'Intakte Datei verwenden, oder `limitInputPixels` erhöhen, Server neu starten und erneut hochladen.',
   'images.fixEditor.undecodable': 'Intakte Datei oder eine mit kleineren Maßen verwenden.',
-  'images.fix.render-timeout': '`renderTimeoutMs` erhöhen, Server neu starten und erneut versuchen, oder eine Datei mit kleineren Maßen verwenden.',
+  'images.fix.render-timeout':
+    '`renderTimeoutMs` erhöhen, Server neu starten und erneut versuchen, oder eine Datei mit kleineren Maßen verwenden.',
   'images.fixEditor.content-mismatch': 'Datei des passenden Typs verwenden.',
   'images.fix.content-mismatch': 'Datei des passenden Typs verwenden.',
-  'images.failure.render-crashed': 'Der Rechenprozess wurde beendet: Absturz der Bildbibliothek oder von außen beendet, unter Linux oft wegen Speichermangel. Details stehen im Server-Protokoll.',
+  'images.failure.render-crashed':
+    'Der Rechenprozess wurde beendet: Absturz der Bildbibliothek oder von außen beendet, unter Linux oft wegen Speichermangel. Details stehen im Server-Protokoll.',
   'images.failure.render-over-memory': 'Das Erzeugen brauchte mehr Arbeitsspeicher als erlaubt.',
   'images.failureEditor.attempts-exhausted': 'Das Erzeugen wurde zu oft begonnen, ohne fertig zu werden.',
   'images.failureEditor.empty-render': 'Das Erzeugen hat ein leeres Bild ergeben.',
   'images.failureEditor.render-crashed': 'Das Erzeugen wurde abgebrochen.',
   'images.failureEditor.render-failed': 'Die Datei ist beschädigt oder hat ein nicht unterstütztes Format.',
-  'images.fix.render-over-memory': '`isolation.memoryLimitMb` erhöhen, Server neu starten und erneut versuchen, oder eine Datei mit kleineren Maßen verwenden.',
+  'images.fix.render-over-memory':
+    '`isolation.memoryLimitMb` erhöhen, Server neu starten und erneut versuchen, oder eine Datei mit kleineren Maßen verwenden.',
   'images.fixEditor.render-over-memory': 'Datei mit kleineren Maßen verwenden.',
   'images.fix.render-failed': 'Neu exportierte Datei verwenden.',
   'images.fixEditor.render-failed': 'Datei erneut hochladen oder die Administration informieren.',
@@ -4219,7 +4809,8 @@ export const de: Record<CatalogKey, string> = {
   'images.pillPending': '{n} ausstehend',
 
   'media.reconcile.title': 'Speicher-Abgleich',
-  'media.reconcile.desc': 'Gespeicherte Dateien mit den Medieneinträgen vergleichen: Dateien ohne Eintrag und Einträge ohne Datei.',
+  'media.reconcile.desc':
+    'Gespeicherte Dateien mit den Medieneinträgen vergleichen: Dateien ohne Eintrag und Einträge ohne Datei.',
   'media.reconcile.check': 'Prüfen',
   'media.reconcile.clean': 'Dateien und Einträge stimmen überein.',
   'media.reconcile.pillClean': 'Stimmt überein',
@@ -4228,13 +4819,16 @@ export const de: Record<CatalogKey, string> = {
   'media.reconcile.blobsWithoutRow_other': '{count} Dateien ohne Medieneintrag',
   'media.reconcile.rowsWithoutBlob_one': '1 Medieneintrag ohne Datei',
   'media.reconcile.rowsWithoutBlob_other': '{count} Medieneinträge ohne Datei',
-  'media.reconcile.rowsHint': 'Einträge ohne Datei werden nie gelöscht – der Eintrag ist der einzige Beleg dafür, dass es die Datei geben sollte.',
+  'media.reconcile.rowsHint':
+    'Einträge ohne Datei werden nie gelöscht – der Eintrag ist der einzige Beleg dafür, dass es die Datei geben sollte.',
   'media.reconcile.delete': 'Verwaiste Dateien endgültig löschen',
   'media.reconcile.deleteConfirmAction': '{count} Dateien endgültig löschen',
   'media.reconcile.deleteTitle_one': '1 verwaiste Datei endgültig löschen?',
   'media.reconcile.deleteTitle_other': '{count} verwaiste Dateien endgültig löschen?',
-  'media.reconcile.deleteConfirm_one': '1 Datei, auf die kein Medieneintrag zeigt, wird gelöscht. Das lässt sich nicht rückgängig machen.',
-  'media.reconcile.deleteConfirm_other': '{count} Dateien, auf die kein Medieneintrag zeigt, werden gelöscht. Das lässt sich nicht rückgängig machen.',
+  'media.reconcile.deleteConfirm_one':
+    '1 Datei, auf die kein Medieneintrag zeigt, wird gelöscht. Das lässt sich nicht rückgängig machen.',
+  'media.reconcile.deleteConfirm_other':
+    '{count} Dateien, auf die kein Medieneintrag zeigt, werden gelöscht. Das lässt sich nicht rückgängig machen.',
   'media.reconcile.deleteDone_one': '1 verwaiste Datei gelöscht.',
   'media.reconcile.deleteDone_other': '{count} verwaiste Dateien gelöscht.',
   'media.reconcile.keysRefused_one': 'Mindestens 1 Datei im Speicher wurde nicht gelöscht.',
@@ -4244,14 +4838,18 @@ export const de: Record<CatalogKey, string> = {
   'media.reconcile.keys.fix': 'Erneut löschen. Bleibt es dabei, den Dateispeicher prüfen.',
   'media.reconcile.failed': 'Der Speicher-Abgleich ist fehlgeschlagen.',
   'media.strip.title': 'Bildmetadaten',
-  'media.strip.desc': 'Standort, Kameradaten und andere eingebettete Metadaten aus Bildern entfernen, die vor dem Einschalten der Entfernung gespeichert wurden. Bilder ohne Metadaten bleiben unverändert.',
+  'media.strip.desc':
+    'Standort, Kameradaten und andere eingebettete Metadaten aus Bildern entfernen, die vor dem Einschalten der Entfernung gespeichert wurden. Bilder ohne Metadaten bleiben unverändert.',
   'media.strip.effect': 'Schreibt gespeicherte Originale neu.',
   'media.strip.run': 'Metadaten entfernen',
   'media.strip.confirmTitle': 'Metadaten aus den Originalen entfernen?',
-  'media.strip.confirm': 'Jedes gespeicherte JPEG-, PNG-, WebP- und GIF-Original, das noch Metadaten trägt, wird unter derselben Adresse neu geschrieben. Die eingebetteten Metadaten, etwa Standort und Kameradaten, werden endgültig gelöscht, und die frühere Datei wird überschrieben. Das lässt sich nicht rückgängig machen.',
-  'media.strip.confirmWalk': 'Die ganze Mediathek wird portionsweise durchlaufen; bei einer großen Mediathek dauert das etwas. Zwischen zwei Portionen lässt sich anhalten.',
+  'media.strip.confirm':
+    'Jedes gespeicherte JPEG-, PNG-, WebP- und GIF-Original, das noch Metadaten trägt, wird unter derselben Adresse neu geschrieben. Die eingebetteten Metadaten, etwa Standort und Kameradaten, werden endgültig gelöscht, und die frühere Datei wird überschrieben. Das lässt sich nicht rückgängig machen.',
+  'media.strip.confirmWalk':
+    'Die ganze Mediathek wird portionsweise durchlaufen; bei einer großen Mediathek dauert das etwas. Zwischen zwei Portionen lässt sich anhalten.',
   'media.strip.busy': 'Bilder werden bereinigt\u00a0…',
-  'media.strip.progress': 'Portion {page} wird geprüft. Bisher: {scanned} geprüft, {changed} bereinigt, {failed} fehlgeschlagen.',
+  'media.strip.progress':
+    'Portion {page} wird geprüft. Bisher: {scanned} geprüft, {changed} bereinigt, {failed} fehlgeschlagen.',
   'media.strip.progressLabel': 'Gespeicherte Bilder werden bereinigt',
   'media.strip.stop': 'Anhalten',
   'media.strip.stopping': 'Hält nach dieser Portion an\u00a0…',
@@ -4264,7 +4862,8 @@ export const de: Record<CatalogKey, string> = {
   'media.strip.failedHint': 'Jede dieser Dateien bleibt unverändert.',
   'media.strip.failedHint.fix': 'Die Dateien prüfen oder neu hochladen.',
   'media.strip.copyFailed_one': 'Die öffentliche Kopie von 1 bereinigten Bild ist noch nicht geschrieben.',
-  'media.strip.copyFailed_other': 'Die öffentlichen Kopien von {count} bereinigten Bildern sind noch nicht geschrieben.',
+  'media.strip.copyFailed_other':
+    'Die öffentlichen Kopien von {count} bereinigten Bildern sind noch nicht geschrieben.',
   'media.strip.copyFailedHint': 'Das Schreiben in den öffentlichen Speicher ist fehlgeschlagen.',
   'media.strip.copyFailedFix': '„{action}“ im Tab „{tab}“ ausführen.',
   'media.strip.openRepair': '{tab} öffnen',
@@ -4272,8 +4871,10 @@ export const de: Record<CatalogKey, string> = {
   'media.strip.pending_other': '{count} Originale warten noch auf die Bereinigung.',
   'media.strip.noneLeft': 'Kein gespeichertes Original wartet auf die Bereinigung.',
   'media.strip.nothingToDo': 'Kein gespeichertes Bild trug Metadaten.',
-  'media.strip.stopped': 'Nach Portion {pages} angehalten. Ein erneuter Lauf macht weiter; bereits bereinigte Bilder bleiben bereinigt.',
-  'media.strip.interrupted': 'Nach Portion {pages} abgebrochen. Ein erneuter Lauf macht weiter; bereits bereinigte Bilder bleiben bereinigt.',
+  'media.strip.stopped':
+    'Nach Portion {pages} angehalten. Ein erneuter Lauf macht weiter; bereits bereinigte Bilder bleiben bereinigt.',
+  'media.strip.interrupted':
+    'Nach Portion {pages} abgebrochen. Ein erneuter Lauf macht weiter; bereits bereinigte Bilder bleiben bereinigt.',
   'media.strip.moreFailed': 'und {n} weitere',
   'media.failureReason.missing': 'Die gespeicherte Datei fehlt.',
   'media.failureReason.unreadable': 'Die Datei ist beschädigt oder lässt sich nicht lesen.',
@@ -4308,8 +4909,10 @@ export const de: Record<CatalogKey, string> = {
   'migrations.dryRunChange_one': '{id}: Ein Eintrag würde sich ändern.',
   'migrations.dryRunChange_other': '{id}: {documents} Einträge würden sich ändern.',
   'migrations.dryRunEmpty': 'Kein Eintrag würde sich ändern.',
-  'migrations.confirmApply_one': '1 ausstehende Migration schreibt in die Datenbank. Das lässt sich nicht rückgängig machen.',
-  'migrations.confirmApply_other': '{count} ausstehende Migrationen schreiben in die Datenbank. Das lässt sich nicht rückgängig machen.',
+  'migrations.confirmApply_one':
+    '1 ausstehende Migration schreibt in die Datenbank. Das lässt sich nicht rückgängig machen.',
+  'migrations.confirmApply_other':
+    '{count} ausstehende Migrationen schreiben in die Datenbank. Das lässt sich nicht rückgängig machen.',
   'migrations.applyEffect': 'Schreibt in die Datenbank und lässt sich nicht rückgängig machen.',
   'migrations.pendingTitle': 'Ausstehend',
   'migrations.appliedTitle': 'Angewendet',
@@ -4325,14 +4928,16 @@ export const de: Record<CatalogKey, string> = {
 
   'system.tabs.events': 'Events',
   'events.notAvailable': 'Die Event-Warteschlange ist auf diesem Server nicht verfügbar.',
-  'events.atLeastOnce': 'Zustellung mindestens einmal – Listener müssen idempotent sein. Die Zahlen gelten für alle Prozesse, der Worker-Status für diesen.',
+  'events.atLeastOnce':
+    'Zustellung mindestens einmal – Listener müssen idempotent sein. Die Zahlen gelten für alle Prozesse, der Worker-Status für diesen.',
   'events.dashDead_one': 'Events: 1 fehlgeschlagene Zustellung – prüfen',
   'events.dashDead_other': 'Events: {n} fehlgeschlagene Zustellungen – prüfen',
   'events.dashFailedInline_one': 'Events: 1 fehlgeschlagene Zustellung in diesem Prozess – prüfen',
   'events.dashFailedInline_other': 'Events: {n} fehlgeschlagene Zustellungen in diesem Prozess – prüfen',
   'events.dashLoadError': 'Der Zustellstatus der Events konnte nicht geladen werden:',
   'events.deliveryNotAvailable': 'Der Zustellstatus der Events ist auf diesem Server nicht verfügbar.',
-  'events.inlineNote': 'Events werden direkt zugestellt: Jede abonnierte Pipeline läuft einmal, innerhalb der Anfrage, die das Event ausgelöst hat. Die Zahl gilt für diesen Prozess seit seinem Start; ein anderer Prozess derselben Site zählt für sich.',
+  'events.inlineNote':
+    'Events werden direkt zugestellt: Jede abonnierte Pipeline läuft einmal, innerhalb der Anfrage, die das Event ausgelöst hat. Die Zahl gilt für diesen Prozess seit seinem Start; ein anderer Prozess derselben Site zählt für sich.',
   'events.inlineLoss': 'Eine fehlgeschlagene Zustellung wird nicht wiederholt.',
   'events.failedInline': 'Fehlgeschlagene Zustellungen',
   'events.since': 'Gezählt seit',
@@ -4361,8 +4966,10 @@ export const de: Record<CatalogKey, string> = {
   'events.retryNotFound': 'Diese fehlgeschlagene Zustellung gibt es nicht mehr.',
   'events.retryRunAlive': 'Der aufgegebene Lauf von „{event}“ läuft noch.',
   'events.retryRunAlive.fix': 'Nach dem Ende des Laufs erneut versuchen.',
-  'events.retrySkipped_one': '1 fehlgeschlagene Zustellung wurde nicht erneut versucht. Der aufgegebene Lauf läuft noch.',
-  'events.retrySkipped_other': '{count} fehlgeschlagene Zustellungen wurden nicht erneut versucht. Die aufgegebenen Läufe laufen noch.',
+  'events.retrySkipped_one':
+    '1 fehlgeschlagene Zustellung wurde nicht erneut versucht. Der aufgegebene Lauf läuft noch.',
+  'events.retrySkipped_other':
+    '{count} fehlgeschlagene Zustellungen wurden nicht erneut versucht. Die aufgegebenen Läufe laufen noch.',
   'events.retrySkipped.fix_one': 'Nach dem Ende des Laufs erneut versuchen.',
   'events.retrySkipped.fix_other': 'Nach dem Ende der Läufe erneut versuchen.',
   'events.reasonAbandoned': 'Von einem Administrator aufgegeben',
@@ -4381,7 +4988,8 @@ export const de: Record<CatalogKey, string> = {
   'events.pillStopped': 'Worker hier gestoppt',
   'events.pillBlocked': '{n} blockiert',
   'events.blockedTitle': 'Blockierte Läufe',
-  'events.blockedIntro': 'Diese Läufe auf diesem Server dauern länger als die Laufzeitgrenze. Jeder hält seine Warteschlange auf, bis er endet; der Lauf selbst läuft weiter.',
+  'events.blockedIntro':
+    'Diese Läufe auf diesem Server dauern länger als die Laufzeitgrenze. Jeder hält seine Warteschlange auf, bis er endet; der Lauf selbst läuft weiter.',
   'events.blockedMain': 'Hauptwarteschlange',
   'events.blockedLane': 'Warteschlange „{lane}“',
   'events.blockedIn': 'in',
@@ -4392,9 +5000,11 @@ export const de: Record<CatalogKey, string> = {
   'events.abandonConfirm': 'Der Lauf des Events {event} wird aufgegeben.',
   'events.abandonConfirmIn': 'Der Lauf des Events {event} in der Pipeline {pipeline} wird aufgegeben.',
   'events.abandonEffect': 'Das Event wandert nach „{list}“ und kann dort erneut versucht werden.',
-  'events.abandonStillRuns': 'Der Lauf selbst wird nicht beendet. Er läuft auf diesem Server weiter und hält seine Warteschlange auf, bis er endet.',
+  'events.abandonStillRuns':
+    'Der Lauf selbst wird nicht beendet. Er läuft auf diesem Server weiter und hält seine Warteschlange auf, bis er endet.',
   'events.abandoned': 'Lauf aufgegeben. Das Event steht unter „{list}“ und kann dort erneut versucht werden.',
-  'events.abandonRetryLater': 'Erst wenn der aufgegebene Lauf beendet ist, sollte das Event erneut versucht werden; sonst wird es doppelt zugestellt.',
+  'events.abandonRetryLater':
+    'Erst wenn der aufgegebene Lauf beendet ist, sollte das Event erneut versucht werden; sonst wird es doppelt zugestellt.',
   'events.abandonedNote': 'Aufgegeben. Das Event steht unter „{list}“.',
   'events.abandonGone': 'Dieses Event wartet oder läuft nicht mehr. Es ist bereits beendet oder aufgegeben.',
   'events.abandonGoneNote': 'Das Event wartet oder läuft nicht mehr.',
@@ -4426,7 +5036,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.bootWarnings.hintNotes': 'Beim Start gefunden.',
   'insights.bootWarnings.note': 'Hinweis',
   'insights.bootWarnings.noteHint': 'Kein Fehler. Vor einer Änderung abwägen, was dadurch entfällt.',
-  'insights.bootWarnings.help': 'Die Website läuft trotzdem. Die Warnungen kommen aus der Konfiguration der Website und aus ihren Modulen, zum Beispiel eine fehlende Adresse der Website oder ein Event, das keine Pipeline sendet.',
+  'insights.bootWarnings.help':
+    'Die Website läuft trotzdem. Die Warnungen kommen aus der Konfiguration der Website und aus ihren Modulen, zum Beispiel eine fehlende Adresse der Website oder ein Event, das keine Pipeline sendet.',
   'insights.bootWarnings.field.module': 'Modul',
   'insights.bootWarnings.field.check': 'Prüfung',
   'insights.bootWarnings.field.pipeline': 'Pipeline',
@@ -4503,7 +5114,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.modulesWithoutConfig_one': '{count} Modul ohne Konfiguration',
   'insights.modulesWithoutConfig_other': '{count} Module ohne Konfiguration',
   'insights.config.statusFilter': 'Nach Status filtern',
-  'insights.config.statusFilterHelp': 'Nicht ok: Ein Pflichtwert fehlt. Standard aktiv: Es ist nichts gesetzt, der Standardwert gilt. OK: Ein Wert ist gesetzt, oder die Variable ist optional und bleibt leer.',
+  'insights.config.statusFilterHelp':
+    'Nicht ok: Ein Pflichtwert fehlt. Standard aktiv: Es ist nichts gesetzt, der Standardwert gilt. OK: Ein Wert ist gesetzt, oder die Variable ist optional und bleibt leer.',
   'insights.config.filter.all': 'Alle',
   'insights.config.filter.notOk': 'Nicht ok',
   'insights.config.filter.default': 'Standard aktiv',
@@ -4573,28 +5185,35 @@ export const de: Record<CatalogKey, string> = {
   'insights.noEvents': 'Noch keine Events erfasst',
   'insights.colMax': 'Längster Lauf',
   'insights.load.title': 'Serverlast',
-  'insights.load.help': 'Zeigt, was dem Server knapp wird: Speicher, Rechenzeit, Event-Loop oder Datenbank. Lag ein Messwert in den letzten 60 Minuten über seinem Warnwert, steht oben auf der Seite, was das bedeutet. Jede Minute entsteht ein Messpunkt. Die Messpunkte liegen nur in diesem Prozess und beginnen nach einem Neustart von vorn.',
+  'insights.load.help':
+    'Zeigt, was dem Server knapp wird: Speicher, Rechenzeit, Event-Loop oder Datenbank. Lag ein Messwert in den letzten 60 Minuten über seinem Warnwert, steht oben auf der Seite, was das bedeutet. Jede Minute entsteht ein Messpunkt. Die Messpunkte liegen nur in diesem Prozess und beginnen nach einem Neustart von vorn.',
   'insights.load.loadError': 'Die Serverlast konnte nicht geladen werden.',
   'insights.load.memory': 'Speicher',
-  'insights.load.memoryHelp': 'Arbeitsspeicher des Servers am Ende der letzten Minute (RSS). Zeigt, ob er in die Nähe der Speichergrenze kommt, ab der das System den Server beendet. Fällt die Kurve über Stunden nie, wird Speicher nicht wieder frei. Rendert ein eigener Prozess die Bilder, kommt dessen Speicher hinzu.',
+  'insights.load.memoryHelp':
+    'Arbeitsspeicher des Servers am Ende der letzten Minute (RSS). Zeigt, ob er in die Nähe der Speichergrenze kommt, ab der das System den Server beendet. Fällt die Kurve über Stunden nie, wird Speicher nicht wieder frei. Rendert ein eigener Prozess die Bilder, kommt dessen Speicher hinzu.',
   'insights.load.memoryOf': '{share} von {limit}',
   'insights.load.memoryNoLimit': 'keine Speichergrenze',
   'insights.load.peak': 'Speicherspitze',
-  'insights.load.peakHelp': 'Höchster gemessener Speicher seit dem Start. Zeigt, wie nah der Server der Speichergrenze schon war, auch wenn der Speicher wieder frei ist.',
+  'insights.load.peakHelp':
+    'Höchster gemessener Speicher seit dem Start. Zeigt, wie nah der Server der Speichergrenze schon war, auch wenn der Speicher wieder frei ist.',
   'insights.load.sinceStart': 'seit dem Start',
   'insights.load.cpu': 'CPU',
-  'insights.load.cpuHelp': 'Rechenzeit in der letzten Minute, gemessen an einem Kern. Nutzt der Server mehrere Kerne, liegt der Wert über 100 %. Zeigt, ob die Rechenleistung knapp wird.',
+  'insights.load.cpuHelp':
+    'Rechenzeit in der letzten Minute, gemessen an einem Kern. Nutzt der Server mehrere Kerne, liegt der Wert über 100 %. Zeigt, ob die Rechenleistung knapp wird.',
   'insights.load.cpuHint': 'eines Kerns',
   'insights.load.loop': 'Event-Loop',
-  'insights.load.loopHelp': 'Anteil der letzten Minute, in dem der Server beschäftigt war. Er bearbeitet Anfragen nacheinander: Je näher an 100 %, desto länger wartet jede. Die längste Pause ist die längste Zeit am Stück, in der er keine Anfrage annahm.',
+  'insights.load.loopHelp':
+    'Anteil der letzten Minute, in dem der Server beschäftigt war. Er bearbeitet Anfragen nacheinander: Je näher an 100 %, desto länger wartet jede. Die längste Pause ist die längste Zeit am Stück, in der er keine Anfrage annahm.',
   'insights.load.loopHint': 'längste Pause {time}',
   'insights.load.loopDelay': 'Längste Pause',
   'insights.load.database': 'Datenbank',
-  'insights.load.databaseHelp': 'Anteil der letzten Minute, in dem Zugriffe auf die Datenbank liefen. Eine atomare Gruppe hält die Datenbank für sich, solange wartet jeder andere Zugriff. Zeigt, ob die Datenbank die Anfragen bremst. Die Replikation nutzt eine eigene Verbindung und zählt nicht mit.',
+  'insights.load.databaseHelp':
+    'Anteil der letzten Minute, in dem Zugriffe auf die Datenbank liefen. Eine atomare Gruppe hält die Datenbank für sich, solange wartet jeder andere Zugriff. Zeigt, ob die Datenbank die Anfragen bremst. Die Replikation nutzt eine eigene Verbindung und zählt nicht mit.',
   'insights.load.databaseHint': '{share} in atomaren Gruppen',
   'insights.load.held': 'Datenbank in atomaren Gruppen',
   'insights.load.wait': 'Max. Wartezeit',
-  'insights.load.waitHelp': 'Längste Wartezeit eines Zugriffs auf die Datenbank seit dem Start, ohne atomare Gruppen. Darunter steht, welcher Anteil der Zugriffe seit dem Start länger als 10 ms wartete. Wartet ein Zugriff zu lange, bricht er ab, und das Lesen oder Speichern schlägt fehl.',
+  'insights.load.waitHelp':
+    'Längste Wartezeit eines Zugriffs auf die Datenbank seit dem Start, ohne atomare Gruppen. Darunter steht, welcher Anteil der Zugriffe seit dem Start länger als 10 ms wartete. Wartet ein Zugriff zu lange, bricht er ab, und das Lesen oder Speichern schlägt fehl.',
   'insights.load.waitHint': '{share} über 10 ms',
   'insights.load.waitTimedOut': '{count} abgebrochen seit Start',
   'insights.load.range': 'Zeitraum',
@@ -4614,14 +5233,19 @@ export const de: Record<CatalogKey, string> = {
   'insights.load.summaryGaps': '{time} ohne Messung',
   'insights.load.boundKey': 'Warnwert',
   'insights.load.limitKey': 'Speichergrenze',
-  'insights.load.merged': 'Jeder Punkt fasst bis zu {time} zusammen: Speicher und Pausen mit dem Höchstwert, alles andere mit dem Durchschnitt.',
-  'insights.load.gapKeyHour': 'Keine Messung (zusammen {time}). Konnte der Server nicht messen, steht die Ursache in seinem Log.',
-  'insights.load.gapKeyStart': 'In diesen Abschnitten fehlen zusammen {time}, die genaue Stelle ist nicht bekannt. Konnte der Server nicht messen, steht die Ursache in seinem Log.',
+  'insights.load.merged':
+    'Jeder Punkt fasst bis zu {time} zusammen: Speicher und Pausen mit dem Höchstwert, alles andere mit dem Durchschnitt.',
+  'insights.load.gapKeyHour':
+    'Keine Messung (zusammen {time}). Konnte der Server nicht messen, steht die Ursache in seinem Log.',
+  'insights.load.gapKeyStart':
+    'In diesen Abschnitten fehlen zusammen {time}, die genaue Stelle ist nicht bekannt. Konnte der Server nicht messen, steht die Ursache in seinem Log.',
   'insights.load.gapRow': 'Keine Messung für {time}',
   'insights.load.stale': 'letzte Messung {time}',
-  'insights.load.staleSince': 'Keine aktuelle Messung, die letzte war {time}. Konnte der Server nicht messen, steht die Ursache in seinem Log.',
+  'insights.load.staleSince':
+    'Keine aktuelle Messung, die letzte war {time}. Konnte der Server nicht messen, steht die Ursache in seinem Log.',
   'insights.load.staleSpoken': 'Keine aktuelle Messung.',
-  'insights.load.countersStaleSince': 'Keine aktuellen Zähler, sie wurden zuletzt {time} gelesen. Der Server hat die neue Abfrage noch nicht beantwortet.',
+  'insights.load.countersStaleSince':
+    'Keine aktuellen Zähler, sie wurden zuletzt {time} gelesen. Der Server hat die neue Abfrage noch nicht beantwortet.',
   'insights.load.countersStaleSpoken': 'Keine aktuellen Zähler.',
   'insights.load.colHeap': 'Heap',
   'insights.load.colExternal': 'Außerhalb des Heaps',
@@ -4635,44 +5259,60 @@ export const de: Record<CatalogKey, string> = {
   'insights.load.failed': 'In den letzten 60 Minuten ist etwas fehlgeschlagen',
   'insights.load.back': 'Zurück zum Hinweis',
   'insights.load.finding.memoryTitle': 'Der Speicher ist fast voll',
-  'insights.load.finding.memory': 'Belegt sind {used} von {limit} ({share}). Über der Speichergrenze beendet das System den Server, bis zum Neustart ist dann nichts erreichbar.',
+  'insights.load.finding.memory':
+    'Belegt sind {used} von {limit} ({share}). Über der Speichergrenze beendet das System den Server, bis zum Neustart ist dann nichts erreichbar.',
   'insights.load.finding.memoryPeakTitle': 'Der Speicher war fast voll',
-  'insights.load.finding.memoryPeak': 'In den letzten 60 Minuten waren bis zu {used} von {limit} belegt ({share}). Über der Speichergrenze beendet das System den Server, bis zum Neustart ist dann nichts erreichbar.',
+  'insights.load.finding.memoryPeak':
+    'In den letzten 60 Minuten waren bis zu {used} von {limit} belegt ({share}). Über der Speichergrenze beendet das System den Server, bis zum Neustart ist dann nichts erreichbar.',
   'insights.load.finding.memoryFix': 'Speichergrenze des Servers erhöhen',
   'insights.load.finding.abortedGroupsTitle': 'Änderungen wurden nicht gespeichert',
-  'insights.load.finding.abortedGroups_one': 'In den letzten 60 Minuten kam {count} atomare Gruppe nicht an die Reihe oder lief in die Zeitgrenze, zuletzt um {time}.',
-  'insights.load.finding.abortedGroups_other': 'In den letzten 60 Minuten kamen {count} atomare Gruppen nicht an die Reihe oder liefen in die Zeitgrenze, zuletzt um {time}.',
+  'insights.load.finding.abortedGroups_one':
+    'In den letzten 60 Minuten kam {count} atomare Gruppe nicht an die Reihe oder lief in die Zeitgrenze, zuletzt um {time}.',
+  'insights.load.finding.abortedGroups_other':
+    'In den letzten 60 Minuten kamen {count} atomare Gruppen nicht an die Reihe oder liefen in die Zeitgrenze, zuletzt um {time}.',
   'insights.load.finding.mostAborted': 'Seit dem Start am häufigsten: {group}.',
-  'insights.load.finding.slowestStepOf': 'Seit dem Start lief in dieser Gruppe der Step {step} am längsten ({time}): Das kann die Ursache sein.',
+  'insights.load.finding.slowestStepOf':
+    'Seit dem Start lief in dieser Gruppe der Step {step} am längsten ({time}): Das kann die Ursache sein.',
   'insights.load.finding.groupName': '{pipeline}, Gruppe {group}',
   'insights.load.finding.groupOthers_one': 'Seit dem Start brach {count} weitere Gruppe ab, siehe „{groups}“.',
   'insights.load.finding.groupOthers_other': 'Seit dem Start brachen {count} weitere Gruppen ab, siehe „{groups}“.',
   'insights.load.finding.timedOutCallsTitle': 'Zugriffe auf die Datenbank sind fehlgeschlagen',
-  'insights.load.finding.timedOutCalls_one': 'In den letzten 60 Minuten wartete {count} Zugriff zu lange auf die Datenbank und brach ab, zuletzt um {time}. Das Lesen oder Speichern dazu schlug fehl.',
-  'insights.load.finding.timedOutCalls_other': 'In den letzten 60 Minuten warteten {count} Zugriffe zu lange auf die Datenbank und brachen ab, zuletzt um {time}. Das Lesen oder Speichern dazu schlug fehl.',
+  'insights.load.finding.timedOutCalls_one':
+    'In den letzten 60 Minuten wartete {count} Zugriff zu lange auf die Datenbank und brach ab, zuletzt um {time}. Das Lesen oder Speichern dazu schlug fehl.',
+  'insights.load.finding.timedOutCalls_other':
+    'In den letzten 60 Minuten warteten {count} Zugriffe zu lange auf die Datenbank und brachen ab, zuletzt um {time}. Das Lesen oder Speichern dazu schlug fehl.',
   'insights.load.finding.loopTitle': 'Der Server ist ausgelastet',
-  'insights.load.finding.loop': 'In {minutes} von {of} gemessenen Minuten war der Event-Loop zu mindestens 90 % belegt. Seiten und Admin antworten dann langsam.',
-  'insights.load.finding.slowestPipeline': 'Seit dem Start lief die Pipeline {pipeline} am längsten ({time}): Das kann die Ursache sein.',
+  'insights.load.finding.loop':
+    'In {minutes} von {of} gemessenen Minuten war der Event-Loop zu mindestens 90 % belegt. Seiten und Admin antworten dann langsam.',
+  'insights.load.finding.slowestPipeline':
+    'Seit dem Start lief die Pipeline {pipeline} am längsten ({time}): Das kann die Ursache sein.',
   'insights.load.finding.stallTitle': 'Der Server nimmt zeitweise keine Anfrage an',
-  'insights.load.finding.stall': 'In {minutes} von {of} gemessenen Minuten stand der Server mindestens 1 Sekunde still, einmal {time} lang.',
-  'insights.load.finding.slowestStep': 'Seit dem Start lief der Step {step} in der Pipeline {pipeline} am längsten ({time}): Das kann die Ursache sein.',
+  'insights.load.finding.stall':
+    'In {minutes} von {of} gemessenen Minuten stand der Server mindestens 1 Sekunde still, einmal {time} lang.',
+  'insights.load.finding.slowestStep':
+    'Seit dem Start lief der Step {step} in der Pipeline {pipeline} am längsten ({time}): Das kann die Ursache sein.',
   'insights.load.finding.queueTitle': 'Zugriffe auf die Datenbank stauen sich',
-  'insights.load.finding.queue': 'In {minutes} von {of} gemessenen Minuten hielten atomare Gruppen die Datenbank mehr als die Hälfte der Zeit. Lesen und Speichern warten so lange.',
-  'insights.load.finding.longestGroup': 'Seit dem Start hielt {group} die Datenbank am längsten ({time}): Das kann die Ursache sein.',
+  'insights.load.finding.queue':
+    'In {minutes} von {of} gemessenen Minuten hielten atomare Gruppen die Datenbank mehr als die Hälfte der Zeit. Lesen und Speichern warten so lange.',
+  'insights.load.finding.longestGroup':
+    'Seit dem Start hielt {group} die Datenbank am längsten ({time}): Das kann die Ursache sein.',
   'insights.groups.title': 'Atomare Gruppen',
-  'insights.groups.help': 'Die Schritte einer atomaren Gruppe werden gemeinsam gespeichert oder keiner. Solange sie läuft, hält sie die Datenbank für sich. Die Tabelle zeigt, welche Gruppe andere Zugriffe am längsten warten lässt, diese zuerst. „Fehlgeschlagen“ zählt Gruppen, die nicht an die Reihe kamen, und solche, deren Speichern oder Zurücknehmen scheiterte. Markiert ist, was länger als 1 Sekunde lief oder an der Zeitgrenze abbrach.',
+  'insights.groups.help':
+    'Die Schritte einer atomaren Gruppe werden gemeinsam gespeichert oder keiner. Solange sie läuft, hält sie die Datenbank für sich. Die Tabelle zeigt, welche Gruppe andere Zugriffe am längsten warten lässt, diese zuerst. „Fehlgeschlagen“ zählt Gruppen, die nicht an die Reihe kamen, und solche, deren Speichern oder Zurücknehmen scheiterte. Markiert ist, was länger als 1 Sekunde lief oder an der Zeitgrenze abbrach.',
   'insights.groups.empty': 'Noch keine atomare Gruppe erfasst',
   'insights.groups.colGroup': 'Gruppe',
   'insights.groups.colRollbacks': 'Zurück\u00adgenommen',
   'insights.groups.colTimeouts': 'Zeit\u00adgrenze',
   'insights.groups.colWait': 'Längstes Warten',
-  'insights.graph.phoneHint': 'Der interaktive Graph benötigt einen breiteren Bildschirm. Module und Verbindungen sind unten aufgelistet.',
+  'insights.graph.phoneHint':
+    'Der interaktive Graph benötigt einen breiteren Bildschirm. Module und Verbindungen sind unten aufgelistet.',
   'insights.graph.toggleContracts': 'Contracts',
   'insights.graph.togglePipelines': 'Pipelines',
   'insights.graph.toggleTriggers': 'Trigger',
   'insights.graph.fitView': 'Einpassen',
   'insights.graph.loading': 'Graph wird geladen\u00a0…',
-  'insights.graph.unavailable': 'Graph nicht verfügbar: @vue-flow/core und @dagrejs/dagre installieren, um ihn zu aktivieren.',
+  'insights.graph.unavailable':
+    'Graph nicht verfügbar: @vue-flow/core und @dagrejs/dagre installieren, um ihn zu aktivieren.',
   'insights.graph.selectHint': 'Für Details ein Modul wählen.',
   'insights.graph.openModule': 'Modul öffnen',
   'insights.graph.steps_one': '{count} Step',
@@ -4681,7 +5321,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.graph.config_other': '{count} Konfigurationswerte',
   'insights.graph.errors_one': '{count} Fehlercode',
   'insights.graph.errors_other': '{count} Fehlercodes',
-  'insights.graph.errorsHint': 'Anzahl verschiedener Fehlercodes, die die Steps dieses Moduls deklarieren, keine zur Laufzeit aufgetretenen Fehler.',
+  'insights.graph.errorsHint':
+    'Anzahl verschiedener Fehlercodes, die die Steps dieses Moduls deklarieren, keine zur Laufzeit aufgetretenen Fehler.',
   'insights.graph.eventHook': 'Event-Hook',
   'insights.graph.provides': 'Stellt bereit',
   'insights.graph.requires': 'Benötigt',
@@ -4699,7 +5340,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.graph.show.events': 'Events',
   'insights.graph.show.pipelines': 'Pipelines',
   'insights.graph.show.triggers': 'Trigger',
-  'insights.graph.help': 'Pfeile zeigen vom Modul, das einen Contract bereitstellt, zu dem Modul, das ihn benötigt, und vom Modul, dessen Pipeline ein Event sendet (oder das es in emits aufführt), zu dem Modul, dessen Pipeline das Event startet. Die Wahl eines Moduls hebt seine Verbindungen hervor. Die Liste zeigt dieselben Daten als Text. Eine durchgezogene graue Linie ist ein benötigter Contract, eine dünne lang gestrichelte graue ein optionaler.',
+  'insights.graph.help':
+    'Pfeile zeigen vom Modul, das einen Contract bereitstellt, zu dem Modul, das ihn benötigt, und vom Modul, dessen Pipeline ein Event sendet (oder das es in emits aufführt), zu dem Modul, dessen Pipeline das Event startet. Die Wahl eines Moduls hebt seine Verbindungen hervor. Die Liste zeigt dieselben Daten als Text. Eine durchgezogene graue Linie ist ein benötigter Contract, eine dünne lang gestrichelte graue ein optionaler.',
   'insights.graph.searchLabel': 'Module suchen',
   'insights.graph.searchPlaceholder': 'Modul suchen',
   'insights.graph.matches_one': '{count} Treffer',
@@ -4721,7 +5363,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.graph.panel.startsPipeline': 'startet Pipeline {pipeline}',
   'insights.graph.panel.sentBy': 'gesendet von Pipeline {pipeline}',
   'insights.graph.lane.level': 'Ebene {level}',
-  'insights.graph.lane.levelFirst': 'Module ohne Abhängigkeiten: Sie benötigen keinen Contract, den ein anderes Modul bereitstellt.',
+  'insights.graph.lane.levelFirst':
+    'Module ohne Abhängigkeiten: Sie benötigen keinen Contract, den ein anderes Modul bereitstellt.',
   'insights.graph.lane.levelNext': 'Module, deren tiefste Abhängigkeit in Ebene {previous} liegt.',
   'insights.graph.lane.triggers': 'Trigger',
   'insights.graph.lane.triggersHelp': 'Was eine Pipeline startet: eine HTTP-Anfrage, ein Event oder ein Zeitplan.',
@@ -4753,18 +5396,25 @@ export const de: Record<CatalogKey, string> = {
   'redirects.auto.unpublished': 'Wird nicht veröffentlicht.',
   'redirects.auto.unpublishedCount': '{n} nicht veröffentlicht',
   'redirects.auto.unpublishedSpoken': 'Automatische Weiterleitungen: {n} nicht veröffentlicht.',
-  'redirects.auto.waiting.notDelivered': 'Noch nicht veröffentlicht: Die Seite ist nirgends ausgeliefert, bis ihre neue Adresse gerendert ist.',
-  'redirects.auto.waiting.stillAnswered': 'Noch nicht veröffentlicht: Die alte Adresse zeigt die letzte Fassung der Seite, bis die neue Adresse gerendert ist.',
-  'redirects.auto.waiting.targetRedirected': 'Noch nicht veröffentlicht: Die neue Adresse ist noch nicht gerendert, die bisherige wird umgeleitet.',
+  'redirects.auto.waiting.notDelivered':
+    'Noch nicht veröffentlicht: Die Seite ist nirgends ausgeliefert, bis ihre neue Adresse gerendert ist.',
+  'redirects.auto.waiting.stillAnswered':
+    'Noch nicht veröffentlicht: Die alte Adresse zeigt die letzte Fassung der Seite, bis die neue Adresse gerendert ist.',
+  'redirects.auto.waiting.targetRedirected':
+    'Noch nicht veröffentlicht: Die neue Adresse ist noch nicht gerendert, die bisherige wird umgeleitet.',
   'redirects.auto.leadsTo': 'Führt noch nach {path}, bis die neue Adresse gerendert ist.',
-  'redirects.auto.leftOut.wildcard': 'Wird nicht veröffentlicht: Die alte Adresse enthält „*“. In der statischen Auslieferung antwortet sie mit „nicht gefunden“.',
-  'redirects.auto.leftOut.reservedPath': 'Wird nicht veröffentlicht: Die alte Adresse liegt an einem reservierten Pfad, den der Server selbst beantwortet.',
+  'redirects.auto.leftOut.wildcard':
+    'Wird nicht veröffentlicht: Die alte Adresse enthält „*“. In der statischen Auslieferung antwortet sie mit „nicht gefunden“.',
+  'redirects.auto.leftOut.reservedPath':
+    'Wird nicht veröffentlicht: Die alte Adresse liegt an einem reservierten Pfad, den der Server selbst beantwortet.',
   'redirects.auto.leftOut.ruleOnFrom': 'Wird nicht veröffentlicht: Die Regel „{rule}“ leitet die alte Adresse um.',
-  'redirects.auto.leftOut.ruleOnTo': 'Wird nicht veröffentlicht: Die Regel „{rule}“ leitet die neue Adresse um. Die alte Adresse antwortet mit „nicht gefunden“.',
+  'redirects.auto.leftOut.ruleOnTo':
+    'Wird nicht veröffentlicht: Die Regel „{rule}“ leitet die neue Adresse um. Die alte Adresse antwortet mit „nicht gefunden“.',
   'redirects.auto.leftOut.ruleOnTo.fix': 'Die Regel so ändern, dass sie {to} nicht umleitet.',
   'system.tabs.paths': 'Pfade',
   'paths.rebuildTitle': 'Öffentliche Pfade',
-  'paths.rebuildDesc': 'Berechnet die öffentliche Adresse jeder Seite aus den gespeicherten Inhalten neu. Nützlich, nachdem Inhalte außerhalb des Admins geändert wurden; verschobene Adressen erhalten Weiterleitungen wie nach dem Speichern.',
+  'paths.rebuildDesc':
+    'Berechnet die öffentliche Adresse jeder Seite aus den gespeicherten Inhalten neu. Nützlich, nachdem Inhalte außerhalb des Admins geändert wurden; verschobene Adressen erhalten Weiterleitungen wie nach dem Speichern.',
   'paths.rebuild': 'Pfade neu berechnen',
   'paths.rebuildConfirmTitle': 'Alle Pfade neu berechnen?',
   'paths.rebuildShort': 'Neu berechnen',
@@ -4772,7 +5422,8 @@ export const de: Record<CatalogKey, string> = {
   'paths.rebuildFailed': 'Die Pfade konnten nicht neu berechnet werden.',
   'paths.rebuilt': '{n} Pfade berechnet.',
   'paths.noConflicts': 'Jede Seite behält ihre Adresse.',
-  'paths.conflictsHint': 'Diese Adressen werden mehrfach beansprucht oder sind nicht nutzbar. Eine Seite, deren Adresse verloren ging, lässt sich erst wieder speichern, wenn sich ihr Adressteil oder ihre übergeordnete Seite ändert.',
+  'paths.conflictsHint':
+    'Diese Adressen werden mehrfach beansprucht oder sind nicht nutzbar. Eine Seite, deren Adresse verloren ging, lässt sich erst wieder speichern, wenn sich ihr Adressteil oder ihre übergeordnete Seite ändert.',
   'paths.colPath': 'Adresse',
   'paths.colReason': 'Problem',
   'paths.colWinner': 'Behalten von',
@@ -4790,7 +5441,8 @@ export const de: Record<CatalogKey, string> = {
   'tree.loadError': 'Der Seitenbaum konnte nicht geladen werden.',
   'tree.noPath': 'kein Pfad',
   'field.mounts.label': 'Eingebundene Sammlungen',
-  'field.mounts.hint': 'Die Seite wählen, unter der die Einträge jeder Sammlung erscheinen. Ohne Seite erhalten sie Adressen auf oberster Ebene. Eine Änderung verschiebt die Adresse jedes Eintrags der Sammlung, mit einer Weiterleitung von jeder alten.',
+  'field.mounts.hint':
+    'Die Seite wählen, unter der die Einträge jeder Sammlung erscheinen. Ohne Seite erhalten sie Adressen auf oberster Ebene. Eine Änderung verschiebt die Adresse jedes Eintrags der Sammlung, mit einer Weiterleitung von jeder alten.',
   'field.mounts.topLevel': 'Oberste Ebene (keine Seite)',
   'field.mounts.path': 'Adressen wie {path}',
   'field.mounts.noPath': 'Keine Adressen, solange die Seite fehlt',
@@ -4807,10 +5459,14 @@ export const de: Record<CatalogKey, string> = {
   'tree.live': 'Veröffentlicht',
   'tree.notLive': 'Nicht veröffentlicht',
   'redirects.auto.confirmTitle': 'Weiterleitung löschen?',
-  'redirects.auto.confirm': '{from} leitet nicht mehr um und antwortet wieder mit „nicht gefunden“. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
-  'redirects.auto.confirmStillAnswered': 'Die Weiterleitung von {from} nach {to} wird dann auch später nicht veröffentlicht. {from} antwortet mit „nicht gefunden“, sobald die neue Adresse gerendert ist. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
-  'redirects.auto.confirmWaiting': 'Die Weiterleitung von {from} nach {to} wird dann auch später nicht veröffentlicht. {from} antwortet weiterhin mit „nicht gefunden“. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
-  'redirects.auto.confirmUnpublished': 'Die Weiterleitung von {from} nach {to} wird dann auch später nicht veröffentlicht. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
+  'redirects.auto.confirm':
+    '{from} leitet nicht mehr um und antwortet wieder mit „nicht gefunden“. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
+  'redirects.auto.confirmStillAnswered':
+    'Die Weiterleitung von {from} nach {to} wird dann auch später nicht veröffentlicht. {from} antwortet mit „nicht gefunden“, sobald die neue Adresse gerendert ist. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
+  'redirects.auto.confirmWaiting':
+    'Die Weiterleitung von {from} nach {to} wird dann auch später nicht veröffentlicht. {from} antwortet weiterhin mit „nicht gefunden“. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
+  'redirects.auto.confirmUnpublished':
+    'Die Weiterleitung von {from} nach {to} wird dann auch später nicht veröffentlicht. Eine gelöschte automatische Weiterleitung lässt sich hier nicht wiederherstellen; erst ein späterer Umzug einer Seite von dieser Adresse legt eine neue an.',
   'redirects.auto.removeConfirm': 'Weiterleitung löschen',
   'redirects.reason.from.blank': '„Von“ darf nicht leer sein.',
   'redirects.reason.onlySlashes': 'Die Adresse besteht nur aus Schrägstrichen.',
@@ -4825,12 +5481,15 @@ export const de: Record<CatalogKey, string> = {
   'redirects.reason.from.backslash': '„Von“ darf keinen Backslash enthalten.',
   'redirects.reason.from.dotSegments': '„Von“ darf kein „..“-Segment enthalten.',
   'redirects.reason.from.dotSegments.fix': 'Den Pfad ohne „..“ eingeben.',
-  'redirects.reason.from.adjacentDoubleWildcards': '„Von“ darf nicht zwei „**“ enthalten, zwischen denen nur ein Schrägstrich steht.',
+  'redirects.reason.from.adjacentDoubleWildcards':
+    '„Von“ darf nicht zwei „**“ enthalten, zwischen denen nur ein Schrägstrich steht.',
   'redirects.reason.from.adjacentDoubleWildcards.fix': 'Eines der beiden „**“ entfernen.',
   'redirects.reason.from.tooManyWildcards': '„Von“ darf nicht mehr als 8 Wildcards („*“ oder „**“) enthalten.',
   'redirects.reason.from.tooManyWildcards.fix': 'Wildcards entfernen oder die Regel auf mehrere aufteilen.',
-  'redirects.reason.from.reservedPath': '„Von“ kann auf den reservierten Pfad {path} passen, den der Server selbst beantwortet.',
-  'redirects.reason.from.reservedPathAny': '„Von“ kann auf einen reservierten Pfad passen, den der Server selbst beantwortet.',
+  'redirects.reason.from.reservedPath':
+    '„Von“ kann auf den reservierten Pfad {path} passen, den der Server selbst beantwortet.',
+  'redirects.reason.from.reservedPathAny':
+    '„Von“ kann auf einen reservierten Pfad passen, den der Server selbst beantwortet.',
   'redirects.reason.from.reservedPath.fix': 'Einen anderen Pfad eingeben.',
   'redirects.reason.to.blank': '„Nach“ darf nicht leer sein.',
   'redirects.reason.blank.fix': 'Eine Adresse eingeben.',
@@ -4846,14 +5505,19 @@ export const de: Record<CatalogKey, string> = {
   'redirects.reason.to.embeddedCredentials.fix': 'Benutzernamen und Passwort aus der Adresse entfernen.',
   'redirects.reason.to.placeholderInHost': '„Nach“ darf im Host keinen Platzhalter wie $1 verwenden.',
   'redirects.reason.to.placeholderInHost.fix': 'Den Host ausschreiben.',
-  'redirects.reason.to.placeholderOutOfRange': '„Nach“ verwendet einen Platzhalter wie $2, für den „Von“ keine passende Wildcard hat.',
+  'redirects.reason.to.placeholderOutOfRange':
+    '„Nach“ verwendet einen Platzhalter wie $2, für den „Von“ keine passende Wildcard hat.',
   'redirects.reason.to.placeholderOutOfRange.fix': 'Eine Wildcard in „Von“ ergänzen oder den Platzhalter entfernen.',
   'redirects.reason.to.placeholderSyntax': '„Nach“ muss einen Platzhalter als $1 schreiben, nicht als ${1}.',
   'redirects.reason.to.placeholderSyntax.fix': 'Die geschweiften Klammern weglassen.',
-  'redirects.reason.to.automaticRedirectChain': '„Nach“ zeigt auf {path}, das bereits automatisch umgeleitet wird. Das ergäbe eine Kette von Weiterleitungen.',
-  'redirects.reason.to.automaticRedirectChainAny': '„Nach“ zeigt auf eine Adresse, die bereits automatisch umgeleitet wird. Das ergäbe eine Kette von Weiterleitungen.',
-  'redirects.reason.to.redirectLoop': '„Nach“ {path} führt mit diesen Regeln in eine Weiterleitungsschleife oder eine Kette von mehr als 20 Weiterleitungen.',
-  'redirects.reason.to.redirectLoopAny': '„Nach“ führt mit diesen Regeln in eine Weiterleitungsschleife oder eine Kette von mehr als 20 Weiterleitungen.',
+  'redirects.reason.to.automaticRedirectChain':
+    '„Nach“ zeigt auf {path}, das bereits automatisch umgeleitet wird. Das ergäbe eine Kette von Weiterleitungen.',
+  'redirects.reason.to.automaticRedirectChainAny':
+    '„Nach“ zeigt auf eine Adresse, die bereits automatisch umgeleitet wird. Das ergäbe eine Kette von Weiterleitungen.',
+  'redirects.reason.to.redirectLoop':
+    '„Nach“ {path} führt mit diesen Regeln in eine Weiterleitungsschleife oder eine Kette von mehr als 20 Weiterleitungen.',
+  'redirects.reason.to.redirectLoopAny':
+    '„Nach“ führt mit diesen Regeln in eine Weiterleitungsschleife oder eine Kette von mehr als 20 Weiterleitungen.',
   'redirects.reason.to.chain.fix': 'Auf das endgültige Ziel verweisen.',
   'redirects.reason.status.invalidStatus': '„Status“ muss 301, 302, 307 oder 308 sein.',
   'redirects.reason.status.invalidStatus.fix': 'Einen dieser Werte wählen.',
@@ -4861,8 +5525,10 @@ export const de: Record<CatalogKey, string> = {
   'redirects.reason.notAList.fix': 'Die Seite neu laden und die Regeln erneut eingeben.',
   'redirects.reason.tooManyRules': 'Eine Liste enthält höchstens 1000 Weiterleitungsregeln.',
   'redirects.reason.tooManyRules.fix': 'Regeln entfernen oder mehrere mit einer Wildcard zusammenfassen.',
-  'redirects.reason.tooComplex': 'Diese Weiterleitungsregeln sind zu komplex, um sie auf Weiterleitungsschleifen zu prüfen.',
-  'redirects.reason.tooComplex.fix': 'Weniger Wildcard-Regeln verwenden, die auf dieselben Pfade passen können, oder die Ziele kürzen.',
+  'redirects.reason.tooComplex':
+    'Diese Weiterleitungsregeln sind zu komplex, um sie auf Weiterleitungsschleifen zu prüfen.',
+  'redirects.reason.tooComplex.fix':
+    'Weniger Wildcard-Regeln verwenden, die auf dieselben Pfade passen können, oder die Ziele kürzen.',
   'field.mounts.limit_one': 'Ein Speichern darf höchstens {limit} Adresse verschieben.',
   'field.mounts.limit_other': 'Ein Speichern darf höchstens {limit} Adressen verschieben.',
   'presence.alsoEditing': 'Wird gerade auch von {names} bearbeitet',
@@ -4875,7 +5541,8 @@ export const de: Record<CatalogKey, string> = {
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',
-  'transfer.export.denied': 'Ihr Konto kann nicht exportieren. Eine Administratorin oder ein Administrator kann ihm das Recht dazu geben.',
+  'transfer.export.denied':
+    'Ihr Konto kann nicht exportieren. Eine Administratorin oder ein Administrator kann ihm das Recht dazu geben.',
   'transfer.export.lead': 'Schreibt Inhalte in eine Datei für eine andere Kestrel-Website.',
   'transfer.export.help': 'Auf dieser Website ändert sich nichts.',
   'transfer.export.content': 'Inhalte',
@@ -4883,8 +5550,10 @@ export const de: Record<CatalogKey, string> = {
   'transfer.export.locales': 'Sprachen',
   'transfer.export.localesHint': 'Für eine vollständige Kopie alle Sprachen gewählt lassen.',
   'transfer.export.omitHiddenBlocks': 'Ausgeblendete Blöcke weglassen',
-  'transfer.export.omitHiddenBlocksOn': 'Im Editor ausgeblendete Blöcke kommen nicht in die Datei. Eine Website, die sie mit „Ersetzen“ importiert, löscht ihre eigenen ausgeblendeten Blöcke dieser Einträge erst nach einer eigenen Bestätigung.',
-  'transfer.export.omitHiddenBlocksOff': 'Im Editor ausgeblendete Blöcke kommen in die Datei und bleiben nach dem Import ausgeblendet.',
+  'transfer.export.omitHiddenBlocksOn':
+    'Im Editor ausgeblendete Blöcke kommen nicht in die Datei. Eine Website, die sie mit „Ersetzen“ importiert, löscht ihre eigenen ausgeblendeten Blöcke dieser Einträge erst nach einer eigenen Bestätigung.',
+  'transfer.export.omitHiddenBlocksOff':
+    'Im Editor ausgeblendete Blöcke kommen in die Datei und bleiben nach dem Import ausgeblendet.',
   'transfer.export.start': 'Export starten',
   'transfer.export.chooseArea': 'Mindestens einen Bereich für den Export wählen.',
   'transfer.export.chooseLocale': 'Mindestens eine Sprache wählen.',
@@ -4898,7 +5567,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.export.readyUntil': 'Die Datei ist {size} groß. Sie kann bis {until} heruntergeladen werden.',
   'transfer.export.failed': 'Der Export ist fehlgeschlagen',
   'transfer.export.refused': 'Export nicht möglich',
-  'transfer.export.unreadable': 'Die Auswahl enthält Einträge, die ein Import ablehnen würde. Es wurde keine Datei erstellt.',
+  'transfer.export.unreadable':
+    'Die Auswahl enthält Einträge, die ein Import ablehnen würde. Es wurde keine Datei erstellt.',
   'transfer.export.unreadable.fix': 'Die betroffenen Einträge korrigieren und den Export erneut starten.',
   'transfer.export.foreign': 'Diesen Export hat jemand anderes angelegt.',
   'transfer.export.foreign.fix': 'Export selbst starten.',
@@ -4911,7 +5581,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.export.download': 'Herunterladen',
   'transfer.export.again': 'Neuer Export',
   'transfer.import.title': 'Import',
-  'transfer.import.denied': 'Ihr Konto kann nicht importieren. Eine Administratorin oder ein Administrator kann ihm das Recht dazu geben.',
+  'transfer.import.denied':
+    'Ihr Konto kann nicht importieren. Eine Administratorin oder ein Administrator kann ihm das Recht dazu geben.',
   'transfer.import.lead': 'Geschrieben wird erst nach Prüfung und Ihrer Bestätigung.',
   'transfer.import.help': 'Importiert eine Datei, die eine andere Kestrel-Website exportiert hat.',
   'transfer.import.failed': 'Die Datei kann nicht importiert werden',
@@ -4934,12 +5605,14 @@ export const de: Record<CatalogKey, string> = {
   'transfer.status.failed': 'Fehlgeschlagen',
   'transfer.status.cancelled': 'Abgebrochen',
   'transfer.reason.missing-target': 'Er verweist auf etwas, das weder in der Datei noch auf dieser Website ist.',
-  'transfer.reason.required-cycle': 'Er und andere Einträge setzen sich gegenseitig voraus, daher kann keiner zuerst angelegt werden.',
+  'transfer.reason.required-cycle':
+    'Er und andere Einträge setzen sich gegenseitig voraus, daher kann keiner zuerst angelegt werden.',
   'transfer.reason.path-duplicate': 'Ein anderer Eintrag bekäme dieselbe Webadresse.',
   'transfer.reason.conflict': 'Er kollidiert mit einem Eintrag, den es auf dieser Website schon gibt.',
   'transfer.reason.changed': 'Den Eintrag gibt es auf dieser Website mit anderem Inhalt.',
   'transfer.reason.broken-reference': 'Er verweist auf etwas, das weder in der Datei noch auf dieser Website ist.',
-  'transfer.reason.hidden-blocks': 'Der gespeicherte Eintrag hat ausgeblendete Blöcke, die der Datei fehlen; er wurde nicht ersetzt.',
+  'transfer.reason.hidden-blocks':
+    'Der gespeicherte Eintrag hat ausgeblendete Blöcke, die der Datei fehlen; er wurde nicht ersetzt.',
   'transfer.reason.no-route': 'Diese Website kann Einträge dieser Art nicht speichern.',
   'transfer.reason.not-checked': 'Er wurde nicht geprüft.',
   'transfer.reason.stopped': 'Der Import hielt bei einem früheren Fehler an.',
@@ -4955,7 +5628,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.reason.links-no-outcome': 'Der Eintrag ist importiert, die Verweise können fehlen.',
   'transfer.reason.links-no-outcome.fix': 'Verweise prüfen.',
   'transfer.reason.relink-not-run': 'Seine Verweise konnten nicht vervollständigt werden.',
-  'transfer.reason.exists-possibly-written-by-this-job': 'Er war schon vorhanden; dieser Import hat ihn vielleicht vor einer Unterbrechung geschrieben.',
+  'transfer.reason.exists-possibly-written-by-this-job':
+    'Er war schon vorhanden; dieser Import hat ihn vielleicht vor einer Unterbrechung geschrieben.',
   'transfer.reason.written-before-lost-outcome': 'Er wurde vor einer Unterbrechung geschrieben.',
   'transfer.reason.invalid': 'Der Eintrag ist auf dieser Website nicht gültig.',
   'transfer.reason.unknownCheck': 'Der Grund ist dieser Ansicht nicht bekannt.',
@@ -4965,16 +5639,19 @@ export const de: Record<CatalogKey, string> = {
   'transfer.reason.location': 'Am selben Speicherort liegt eine andere Datei.',
   'transfer.reason.path': 'Die Webadresse ist auf dieser Website schon belegt.',
   'transfer.reason.same-file': 'Die Datei gibt es auf dieser Website schon.',
-  'transfer.reason.references-not-rewritten': 'Seine Verweise lassen sich bei einem Import nicht auf die neuen Kennungen umschreiben.',
+  'transfer.reason.references-not-rewritten':
+    'Seine Verweise lassen sich bei einem Import nicht auf die neuen Kennungen umschreiben.',
   'transfer.reason.media-file-missing': 'Die Datei dieses Eintrags fehlt im Dateispeicher.',
-  'transfer.reason.media-file-missing.fix': 'Die Datei ersetzen oder den Eintrag löschen und den Export erneut starten.',
+  'transfer.reason.media-file-missing.fix':
+    'Die Datei ersetzen oder den Eintrag löschen und den Export erneut starten.',
   'transfer.reason.other': 'Er konnte nicht importiert werden.',
   'transfer.reason.replacing': 'Er wird ersetzt.',
   'transfer.failure.VALIDATION': 'Sein Inhalt erfüllt die Regeln dieser Website nicht.',
   'transfer.failure.VALIDATION.fields': 'Sein Inhalt erfüllt die Regeln dieser Website nicht: {fields}',
   'transfer.unreadFix.markup-too-deep': 'Den Text an der Quelle ohne Formatierung neu einfügen und erneut exportieren.',
   'transfer.unreadFix.frames-too-complex': 'Den Text an der Quelle neu einfügen und erneut exportieren.',
-  'transfer.unreadFix.formatting-too-complex': 'An der Quelle die Formatierung um die Absätze entfernen, in jedem Absatz einzeln setzen und erneut exportieren.',
+  'transfer.unreadFix.formatting-too-complex':
+    'An der Quelle die Formatierung um die Absätze entfernen, in jedem Absatz einzeln setzen und erneut exportieren.',
   'transfer.failure.FORBIDDEN': 'Ihr Konto darf den Bereich „{area}“ nicht ändern.',
   'transfer.failure.CONFLICT': 'Er kollidiert mit einem Eintrag, den es auf dieser Website schon gibt.',
   'transfer.failure.NOT_FOUND': 'Etwas, das er braucht, gibt es nicht mehr.',
@@ -4987,30 +5664,40 @@ export const de: Record<CatalogKey, string> = {
   'transfer.refused.format': 'Die Datei ist kein Kestrel-Export.',
   'transfer.refused.format.area': 'Der Teil „{area}“ der Datei hat nicht das erwartete Format.',
   'transfer.refused.format-version': 'Die Datei stammt von einer neueren Kestrel-Version, als diese Website verwendet.',
-  'transfer.refused.format-version.area': 'Die Datei stammt von einer neueren Kestrel-Version, als diese Website verwendet.',
+  'transfer.refused.format-version.area':
+    'Die Datei stammt von einer neueren Kestrel-Version, als diese Website verwendet.',
   'transfer.refused.invalid-entry': 'Die Datei enthält einen Eintrag, den diese Website nicht lesen kann.',
-  'transfer.refused.invalid-entry.area': 'Der Teil „{area}“ der Datei enthält einen Eintrag, den diese Website nicht lesen kann.',
+  'transfer.refused.invalid-entry.area':
+    'Der Teil „{area}“ der Datei enthält einen Eintrag, den diese Website nicht lesen kann.',
   'transfer.refused.duplicate-id': 'Die Datei enthält denselben Eintrag zweimal.',
   'transfer.refused.duplicate-id.area': 'Der Teil „{area}“ der Datei enthält denselben Eintrag zweimal.',
   'transfer.refused.checksum': 'Die Datei wurde unterwegs beschädigt.',
   'transfer.refused.checksum.fix': 'Die Datei erneut hochladen.',
   'transfer.refused.checksum.area': 'Der Teil „{area}“ der Datei wurde unterwegs beschädigt.',
-  'transfer.refused.limit': 'Die Datei überschreitet eine Grenze dieser Website, etwa ihre Größe oder die Zahl der Einträge.',
+  'transfer.refused.limit':
+    'Die Datei überschreitet eine Grenze dieser Website, etwa ihre Größe oder die Zahl der Einträge.',
   'transfer.refused.limit.fix': 'Weniger auf einmal exportieren.',
   'transfer.refused.limit.area': 'Der Teil „{area}“ der Datei ist größer, als diese Website annimmt.',
   'transfer.refused.unsupported': 'Die Datei ist so gepackt, dass diese Website sie nicht lesen kann.',
-  'transfer.refused.unsupported.area': 'Der Teil „{area}“ der Datei ist so gepackt, dass diese Website ihn nicht lesen kann.',
+  'transfer.refused.unsupported.area':
+    'Der Teil „{area}“ der Datei ist so gepackt, dass diese Website ihn nicht lesen kann.',
   'transfer.refused.file-missing': 'Eine vorbereitete Mediendatei fehlt im Dateispeicher. Es wurde nichts geschrieben.',
   'transfer.refused.file-missing.fix': 'Die Datei erneut hochladen.',
-  'transfer.refused.forbidden': 'Ihr Konto darf nicht alles Gewählte lesen, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
+  'transfer.refused.forbidden':
+    'Ihr Konto darf nicht alles Gewählte lesen, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
   'transfer.refused.forbidden.fix': 'Die Bereiche ohne Leserecht abwählen und erneut exportieren.',
   'transfer.refused.forbidden.fix.area': 'Den Bereich „{area}“ abwählen und erneut exportieren.',
-  'transfer.refused.forbidden.area': 'Ihr Konto darf den Bereich „{area}“ nicht lesen, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
-  'transfer.refused.withheld-fields': 'Dieses Konto sieht nicht alle Felder der gewählten Bereiche, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
-  'transfer.refused.withheld-fields.area': 'Dieses Konto sieht nicht alle Felder des Bereichs „{area}“, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
-  'transfer.refused.withheld-fields.fix': 'Den Bereich abwählen oder mit einem Konto exportieren, das alle Felder sieht.',
+  'transfer.refused.forbidden.area':
+    'Ihr Konto darf den Bereich „{area}“ nicht lesen, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
+  'transfer.refused.withheld-fields':
+    'Dieses Konto sieht nicht alle Felder der gewählten Bereiche, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
+  'transfer.refused.withheld-fields.area':
+    'Dieses Konto sieht nicht alle Felder des Bereichs „{area}“, daher wurde der Export abgebrochen. Es wurde keine Datei geschrieben.',
+  'transfer.refused.withheld-fields.fix':
+    'Den Bereich abwählen oder mit einem Konto exportieren, das alle Felder sieht.',
   'transfer.refused.unauthenticated': 'Ihre Anmeldung ist abgelaufen, daher wurde der Export abgebrochen.',
-  'transfer.refused.unauthenticated.area': 'Ihre Anmeldung ist beim Lesen des Bereichs „{area}“ abgelaufen, daher wurde der Export abgebrochen.',
+  'transfer.refused.unauthenticated.area':
+    'Ihre Anmeldung ist beim Lesen des Bereichs „{area}“ abgelaufen, daher wurde der Export abgebrochen.',
   'transfer.refused.read': 'Das Lesen der Inhalte schlug fehl, daher wurde der Export abgebrochen.',
   'transfer.refused.read.area': 'Das Lesen des Bereichs „{area}“ schlug fehl, daher wurde der Export abgebrochen.',
   'transfer.refused.expired': 'Der Export wurde nicht rechtzeitig fertig und wurde abgebrochen.',
@@ -5021,7 +5708,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.limit.maxArchiveBytes.adminFix': 'Weniger Bereiche exportieren oder `maxArchiveBytes` erhöhen.',
   'transfer.limit.maxImportEntries': 'Die Datei enthält mehr Einträge, als ein Import annimmt.',
   'transfer.limit.maxImportEntries.fix': 'In mehreren kleineren Exporten übertragen.',
-  'transfer.limit.maxImportEntries.adminFix': 'In mehreren kleineren Exporten übertragen oder `maxImportEntries` erhöhen.',
+  'transfer.limit.maxImportEntries.adminFix':
+    'In mehreren kleineren Exporten übertragen oder `maxImportEntries` erhöhen.',
   'transfer.limit.maxParts': 'Die Datei wurde in zu vielen Teilen gesendet.',
   'transfer.limit.maxParts.fix': 'In mehreren kleineren Exporten übertragen.',
   'transfer.limit.maxParts.adminFix': 'In mehreren kleineren Exporten übertragen oder `maxParts` erhöhen.',
@@ -5029,7 +5717,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.limit.maxEntryBytes.area': 'Ein Eintrag im Teil „{area}“ der Datei ist größer als erlaubt.',
   'transfer.limit.maxEntryBytes.line': 'Der Eintrag im Teil „{area}“, Zeile {line}, ist größer als erlaubt.',
   'transfer.limit.maxEntryBytes.fix': 'Den Eintrag verkleinern und erneut exportieren.',
-  'transfer.limit.maxEntryBytes.adminFix': 'Den Eintrag verkleinern und erneut exportieren oder `maxEntryBytes` erhöhen.',
+  'transfer.limit.maxEntryBytes.adminFix':
+    'Den Eintrag verkleinern und erneut exportieren oder `maxEntryBytes` erhöhen.',
   'transfer.limit.maxJsonBytes': 'Die Datei ist in der JSON-Form größer als erlaubt.',
   'transfer.limit.maxJsonBytes.fix': 'Als ZIP-Datei übertragen.',
   'transfer.limit.maxJsonBytes.adminFix': 'Als ZIP-Datei übertragen oder `maxJsonBytes` erhöhen.',
@@ -5038,14 +5727,16 @@ export const de: Record<CatalogKey, string> = {
   'transfer.limit.maxEntries.adminFix': 'Weniger auswählen und erneut exportieren oder `maxEntries` erhöhen.',
   'transfer.limit.maxUncompressedBytes': 'Der entpackte Inhalt der Datei ist größer als erlaubt.',
   'transfer.limit.maxUncompressedBytes.fix': 'Weniger auswählen und erneut exportieren.',
-  'transfer.limit.maxUncompressedBytes.adminFix': 'Weniger auswählen und erneut exportieren oder `maxUncompressedBytes` erhöhen.',
+  'transfer.limit.maxUncompressedBytes.adminFix':
+    'Weniger auswählen und erneut exportieren oder `maxUncompressedBytes` erhöhen.',
   'transfer.phase.cancelled': 'Der Auftrag wurde abgebrochen.',
   'transfer.cause.scopeTimeout': 'Das Lesen hat zu lange gedauert.',
   'transfer.cause.scopeTimeout.fix': 'Weniger auf einmal exportieren.',
   'transfer.phase.cancelled.fix.import': 'Den Import neu starten.',
   'transfer.phase.cancelled.fix.export': 'Den Export neu starten.',
   'transfer.refused.expired.lastRead': 'Zuletzt kam er am {time} voran.',
-  'transfer.reason.matches': 'Seine eindeutigen Werte treffen {n} verschiedene vorhandene Einträge, deshalb wird er in keiner Sprache importiert.',
+  'transfer.reason.matches':
+    'Seine eindeutigen Werte treffen {n} verschiedene vorhandene Einträge, deshalb wird er in keiner Sprache importiert.',
   'transfer.refused.other': 'Die Datei konnte nicht verarbeitet werden.',
   'transfer.refused.other.area': 'Der Teil „{area}“ der Datei konnte nicht verarbeitet werden.',
   'transfer.error.tooLarge': 'Die Datei ist größer, als diese Website annimmt.',
@@ -5053,7 +5744,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.upload': 'Das Hochladen der Datei ist fehlgeschlagen.',
   'transfer.error.check': 'Die Prüfung konnte nicht gestartet werden.',
   'transfer.error.confirm': 'Der Import konnte nicht gestartet werden.',
-  'transfer.error.phase': 'Der Import hat inzwischen einen anderen Stand, etwa weil er in einem anderen Tab gestartet oder verworfen wurde. Die Seite zeigt jetzt den aktuellen Stand.',
+  'transfer.error.phase':
+    'Der Import hat inzwischen einen anderen Stand, etwa weil er in einem anderen Tab gestartet oder verworfen wurde. Die Seite zeigt jetzt den aktuellen Stand.',
   'transfer.error.cancel': 'Das Abbrechen ist fehlgeschlagen.',
   'transfer.error.retry': 'Die fehlgeschlagenen Einträge konnten nicht erneut gestartet werden.',
   'transfer.error.report': 'Der Bericht konnte nicht geladen werden.',
@@ -5065,29 +5757,40 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.download': 'Das Herunterladen der Datei ist fehlgeschlagen.',
   'transfer.entry.incompleteWillBeOffline': 'Wird offline importiert. Pflichtfelder sind leer: {places}.',
   'transfer.entry.incompleteWillSkip': 'Wird nicht importiert. Pflichtfelder sind leer: {places}.',
-  'transfer.entry.incompleteIfReplacedSkip': 'Beim Ersetzen würde er nicht importiert. Pflichtfelder sind leer: {places}.',
-  'transfer.entry.incompleteIfReplacedOffline': 'Beim Ersetzen würde er offline importiert. Pflichtfelder sind leer: {places}.',
-  'transfer.entry.incompleteImported': 'Als „{written}“ statt „{value}“ importiert, daher offline. Pflichtfelder sind leer: {places}.',
+  'transfer.entry.incompleteIfReplacedSkip':
+    'Beim Ersetzen würde er nicht importiert. Pflichtfelder sind leer: {places}.',
+  'transfer.entry.incompleteIfReplacedOffline':
+    'Beim Ersetzen würde er offline importiert. Pflichtfelder sind leer: {places}.',
+  'transfer.entry.incompleteImported':
+    'Als „{written}“ statt „{value}“ importiert, daher offline. Pflichtfelder sind leer: {places}.',
   'transfer.entry.incompleteOffline': 'Offline importiert. Pflichtfelder sind leer: {places}.',
   'transfer.entry.incompleteSkipped': 'Nicht importiert. Pflichtfelder sind leer: {places}.',
-  'transfer.entry.incompleteSkippedKept': 'Nicht importiert, der gespeicherte Eintrag bleibt. Pflichtfelder sind leer: {places}.',
+  'transfer.entry.incompleteSkippedKept':
+    'Nicht importiert, der gespeicherte Eintrag bleibt. Pflichtfelder sind leer: {places}.',
   'transfer.entry.untitled': 'Ohne Titel',
-  'transfer.entry.brokenImported': 'Er wurde importiert, obwohl er auf etwas verweist, das weder in der Datei noch auf dieser Website ist. Die Stellen stehen unter „Defekte Verweise“.',
+  'transfer.entry.brokenImported':
+    'Er wurde importiert, obwohl er auf etwas verweist, das weder in der Datei noch auf dieser Website ist. Die Stellen stehen unter „Defekte Verweise“.',
   'transfer.entry.brokenPlaces': 'Felder: {places}',
-  'transfer.entry.hiddenBlocksUnknown': 'Der gespeicherte Eintrag konnte nicht gelesen werden; er kann ausgeblendete Blöcke haben, die der Datei fehlen.',
+  'transfer.entry.hiddenBlocksUnknown':
+    'Der gespeicherte Eintrag konnte nicht gelesen werden; er kann ausgeblendete Blöcke haben, die der Datei fehlen.',
   'transfer.entry.hiddenBlocks_one': 'Der gespeicherte Eintrag hat 1 ausgeblendeten Block, der der Datei fehlt.',
   'transfer.entry.hiddenBlocks_other': 'Der gespeicherte Eintrag hat {n} ausgeblendete Blöcke, die der Datei fehlen.',
-  'transfer.entry.hiddenBlocksUnknownKept': 'Der gespeicherte Eintrag konnte nicht gelesen werden; er kann ausgeblendete Blöcke haben, die der Datei fehlen, und wurde nicht ersetzt.',
-  'transfer.entry.hiddenBlocksKept_one': 'Der gespeicherte Eintrag hat 1 ausgeblendeten Block, der der Datei fehlt; er wurde nicht ersetzt.',
-  'transfer.entry.hiddenBlocksKept_other': 'Der gespeicherte Eintrag hat {n} ausgeblendete Blöcke, die der Datei fehlen; er wurde nicht ersetzt.',
+  'transfer.entry.hiddenBlocksUnknownKept':
+    'Der gespeicherte Eintrag konnte nicht gelesen werden; er kann ausgeblendete Blöcke haben, die der Datei fehlen, und wurde nicht ersetzt.',
+  'transfer.entry.hiddenBlocksKept_one':
+    'Der gespeicherte Eintrag hat 1 ausgeblendeten Block, der der Datei fehlt; er wurde nicht ersetzt.',
+  'transfer.entry.hiddenBlocksKept_other':
+    'Der gespeicherte Eintrag hat {n} ausgeblendete Blöcke, die der Datei fehlen; er wurde nicht ersetzt.',
   'transfer.entry.unknownState': 'unbekannt',
   'transfer.entry.more': 'Und {n} weitere Einträge; der heruntergeladene Bericht nennt alle.',
-  'transfer.note.textKept': '{field}: Hier steht schon „{written}“, dieser Text blieb erhalten. „{value}“ aus der Datei wurde nicht übernommen.',
+  'transfer.note.textKept':
+    '{field}: Hier steht schon „{written}“, dieser Text blieb erhalten. „{value}“ aus der Datei wurde nicht übernommen.',
   'transfer.note.textKept.fix': 'Soll ein Text aus der Datei gelten, ihn in der Mediathek eintragen.',
   'transfer.note.framingKept.fix': 'Sollen die aus der Datei gelten, sie in der Mediathek einstellen.',
   'transfer.note.other': 'Ein Wert der Datei wurde nicht übernommen.',
   'transfer.note.incomplete': 'Als „{written}“ statt „{value}“ importiert, daher offline. Pflichtfelder sind leer.',
-  'transfer.note.stateNotKept': 'Als „{written}“ statt „{value}“ importiert: Ihr Konto darf diesen Status nicht setzen, daher ist der Eintrag offline, bis jemand ihn veröffentlicht.',
+  'transfer.note.stateNotKept':
+    'Als „{written}“ statt „{value}“ importiert: Ihr Konto darf diesen Status nicht setzen, daher ist der Eintrag offline, bis jemand ihn veröffentlicht.',
   'transfer.upload.other': 'Andere wählen',
   'transfer.upload.choose': 'Datei wählen',
   'transfer.upload.chosen': '{name} ({size})',
@@ -5099,14 +5802,18 @@ export const de: Record<CatalogKey, string> = {
   'transfer.upload.stopped': 'Das Hochladen wurde angehalten.',
   'transfer.upload.open': 'Offener Upload: {sent} von {size} hochgeladen.',
   'transfer.upload.openNamed': 'Offener Upload „{name}“: {sent} von {size} hochgeladen.',
-  'transfer.upload.kept': 'Der Server behält ihn bis {until}. Mit derselben Datei geht das Hochladen dort weiter, auch wenn Sie diese Seite inzwischen verlassen haben.',
+  'transfer.upload.kept':
+    'Der Server behält ihn bis {until}. Mit derselben Datei geht das Hochladen dort weiter, auch wenn Sie diese Seite inzwischen verlassen haben.',
   'transfer.replaceUpload.title': 'Offenen Upload verwerfen?',
-  'transfer.replaceUpload.text': '„{name}“ ist eine andere Datei. Wird sie hochgeladen, wird der offene Upload verworfen und lässt sich nicht fortsetzen.',
+  'transfer.replaceUpload.text':
+    '„{name}“ ist eine andere Datei. Wird sie hochgeladen, wird der offene Upload verworfen und lässt sich nicht fortsetzen.',
   'transfer.replaceUpload.keep': 'Upload behalten',
   'transfer.replaceUpload.confirm': 'Verwerfen und hochladen',
-  'transfer.upload.stay': 'Auf dieser Seite bleiben, bis das Hochladen fertig ist. Beim Verlassen hält es an und geht später mit derselben Datei weiter.',
+  'transfer.upload.stay':
+    'Auf dieser Seite bleiben, bis das Hochladen fertig ist. Beim Verlassen hält es an und geht später mit derselben Datei weiter.',
   'transfer.openUploads.title': 'Offene Uploads',
-  'transfer.openUploads.note': 'Ein verworfener Upload lässt sich nicht fortsetzen. Läuft er noch in einem anderen Fenster, bricht er dort ab.',
+  'transfer.openUploads.note':
+    'Ein verworfener Upload lässt sich nicht fortsetzen. Läuft er noch in einem anderen Fenster, bricht er dort ab.',
   'transfer.openUploads.started': 'Begonnen: {time}',
   'transfer.openUploads.discard': 'Verwerfen',
   'transfer.openUploads.discardName': 'Verwerfen: Upload vom {time}, {size}',
@@ -5121,14 +5828,16 @@ export const de: Record<CatalogKey, string> = {
   'transfer.mode.migration': 'Migration',
   'transfer.mode.import': 'Import',
   'transfer.mode.migrationHint': 'Behält die Kennungen der Datei. Für den Umzug einer Website in eine neue Umgebung.',
-  'transfer.mode.importHint': 'Gibt jedem Eintrag eine neue Kennung. Um Inhalte zu einer Website hinzuzufügen, die schon eigene hat.',
+  'transfer.mode.importHint':
+    'Gibt jedem Eintrag eine neue Kennung. Um Inhalte zu einer Website hinzuzufügen, die schon eigene hat.',
   'transfer.conflict.label': 'Vorhandene Einträge',
   'transfer.conflict.skip': 'Unverändert lassen',
   'transfer.conflict.overwrite': 'Ersetzen',
   'transfer.conflict.stop': 'Import anhalten',
   'transfer.conflict.skipHint': 'Geänderte und kollidierende Einträge behalten ihren Inhalt auf dieser Website.',
   'transfer.conflict.overwriteHint': 'Geänderte und kollidierende Einträge bekommen den Inhalt der Datei.',
-  'transfer.conflict.stopHint': 'Der Import startet nicht, solange die Prüfung geänderte, kollidierende oder ungültige Einträge gefunden hat, und er hält beim ersten Fehler an.',
+  'transfer.conflict.stopHint':
+    'Der Import startet nicht, solange die Prüfung geänderte, kollidierende oder ungültige Einträge gefunden hat, und er hält beim ersten Fehler an.',
   'transfer.again': 'Von vorn beginnen',
   'transfer.checking.label': 'Datei wird geprüft',
   'transfer.importing.label': 'Import läuft',
@@ -5148,14 +5857,19 @@ export const de: Record<CatalogKey, string> = {
   'transfer.cancel.discard.open': 'Prüfung verwerfen',
   'transfer.cancel.discard.title': 'Prüfung verwerfen?',
   'transfer.cancel.discard.confirm': 'Prüfung verwerfen',
-  'transfer.checked.lead.migration': 'Die Prüfung ist fertig. Es wurde noch nichts geschrieben. Eine Migration behält die Kennungen der Datei.',
-  'transfer.checked.lead.import': 'Die Prüfung ist fertig. Es wurde noch nichts geschrieben. Ein Import gibt jedem Eintrag eine neue Kennung.',
+  'transfer.checked.lead.migration':
+    'Die Prüfung ist fertig. Es wurde noch nichts geschrieben. Eine Migration behält die Kennungen der Datei.',
+  'transfer.checked.lead.import':
+    'Die Prüfung ist fertig. Es wurde noch nichts geschrieben. Ein Import gibt jedem Eintrag eine neue Kennung.',
   'transfer.checked.summary': 'Ergebnis der Prüfung',
   'transfer.checked.problems': 'Einträge mit Hinweisen',
   'transfer.checked.includeBroken': 'Einträge mit defekten Verweisen importieren',
-  'transfer.checked.removeHiddenBlocks': 'Auch Einträge ersetzen, deren ausgeblendete Blöcke der Datei fehlen; diese Blöcke werden gelöscht',
-  'transfer.checked.stopBlocked_one': 'Die Prüfung hat 1 geänderten, kollidierenden oder ungültigen Eintrag gefunden, daher startet „Import anhalten“ nicht.',
-  'transfer.checked.stopBlocked_other': 'Die Prüfung hat {n} geänderte, kollidierende oder ungültige Einträge gefunden, daher startet „Import anhalten“ nicht.',
+  'transfer.checked.removeHiddenBlocks':
+    'Auch Einträge ersetzen, deren ausgeblendete Blöcke der Datei fehlen; diese Blöcke werden gelöscht',
+  'transfer.checked.stopBlocked_one':
+    'Die Prüfung hat 1 geänderten, kollidierenden oder ungültigen Eintrag gefunden, daher startet „Import anhalten“ nicht.',
+  'transfer.checked.stopBlocked_other':
+    'Die Prüfung hat {n} geänderte, kollidierende oder ungültige Einträge gefunden, daher startet „Import anhalten“ nicht.',
   'transfer.checked.stopBlocked.fix': 'Eine andere Option wählen oder die Datei korrigieren.',
   'transfer.checked.import': 'Importieren\u00a0…',
   'transfer.confirm.title': 'Import starten?',
@@ -5164,11 +5878,16 @@ export const de: Record<CatalogKey, string> = {
   'transfer.confirm.replacedRevisions': 'Frühere Fassungen lassen sich unter „Versionen“ wiederherstellen.',
   'transfer.confirm.replacedLost': 'Der jetzige Inhalt dieser Einträge geht verloren.',
   'transfer.confirm.replacedList': 'Einträge, die ersetzt werden',
-  'transfer.confirm.parallelEditors': 'Änderungen, die andere Redakteure während des Imports an diesen Einträgen speichern, können ebenfalls ersetzt werden.',
-  'transfer.confirm.hiddenBlocksRemoved_one': '1 Eintrag hat ausgeblendete Blöcke, die der Datei fehlen; beim Ersetzen werden diese Blöcke gelöscht.',
-  'transfer.confirm.hiddenBlocksRemoved_other': '{n} Einträge haben ausgeblendete Blöcke, die der Datei fehlen; beim Ersetzen werden diese Blöcke gelöscht.',
-  'transfer.confirm.hiddenBlocksSkipped_one': '1 Eintrag hat ausgeblendete Blöcke, die der Datei fehlen; er bleibt unverändert.',
-  'transfer.confirm.hiddenBlocksSkipped_other': '{n} Einträge haben ausgeblendete Blöcke, die der Datei fehlen; sie bleiben unverändert.',
+  'transfer.confirm.parallelEditors':
+    'Änderungen, die andere Redakteure während des Imports an diesen Einträgen speichern, können ebenfalls ersetzt werden.',
+  'transfer.confirm.hiddenBlocksRemoved_one':
+    '1 Eintrag hat ausgeblendete Blöcke, die der Datei fehlen; beim Ersetzen werden diese Blöcke gelöscht.',
+  'transfer.confirm.hiddenBlocksRemoved_other':
+    '{n} Einträge haben ausgeblendete Blöcke, die der Datei fehlen; beim Ersetzen werden diese Blöcke gelöscht.',
+  'transfer.confirm.hiddenBlocksSkipped_one':
+    '1 Eintrag hat ausgeblendete Blöcke, die der Datei fehlen; er bleibt unverändert.',
+  'transfer.confirm.hiddenBlocksSkipped_other':
+    '{n} Einträge haben ausgeblendete Blöcke, die der Datei fehlen; sie bleiben unverändert.',
   'transfer.confirm.incompleteOffline_one': '1 Eintrag hat leere Pflichtfelder und wird offline importiert.',
   'transfer.confirm.incompleteOffline_other': '{n} Einträge haben leere Pflichtfelder und werden offline importiert.',
   'transfer.confirm.incompleteSkipped_one': '1 Eintrag hat leere Pflichtfelder und wird nicht importiert.',
@@ -5179,13 +5898,20 @@ export const de: Record<CatalogKey, string> = {
   'transfer.confirm.incompleteSkippedPart_one': '{n} nicht importiert',
   'transfer.confirm.incompleteSkippedPart_other': '{n} nicht importiert',
   'transfer.confirm.incomplete.fix': 'Die Felder in der Datei ausfüllen und die Datei erneut prüfen.',
-  'transfer.confirm.brokenIncluded_one': '1 Eintrag verweist auf etwas, das weder in der Datei noch auf dieser Website ist; er wird mit diesem defekten Verweis importiert.',
-  'transfer.confirm.brokenIncluded_other': '{n} Einträge verweisen auf etwas, das weder in der Datei noch auf dieser Website ist; sie werden mit diesen defekten Verweisen importiert.',
-  'transfer.confirm.brokenSkipped_one': '1 Eintrag verweist auf etwas, das weder in der Datei noch auf dieser Website ist; er wird übersprungen.',
-  'transfer.confirm.brokenSkipped_other': '{n} Einträge verweisen auf etwas, das weder in der Datei noch auf dieser Website ist; sie werden übersprungen.',
-  'transfer.confirm.migrationDates': 'Erstellungs-, Änderungs- und Hochladedatum werden auf den Zeitpunkt des Imports gesetzt. Versionen und Audit-Log werden nicht übertragen.',
-  'transfer.confirm.migrationStates': 'Einträge mit einem Status, den Sie nicht setzen dürfen, beginnen im ersten Status und sind danach offline.',
-  'transfer.confirm.notUndone': 'Der Import wird nicht automatisch rückgängig gemacht. Beim Abbrechen bleibt, was bis dahin importiert wurde.',
+  'transfer.confirm.brokenIncluded_one':
+    '1 Eintrag verweist auf etwas, das weder in der Datei noch auf dieser Website ist; er wird mit diesem defekten Verweis importiert.',
+  'transfer.confirm.brokenIncluded_other':
+    '{n} Einträge verweisen auf etwas, das weder in der Datei noch auf dieser Website ist; sie werden mit diesen defekten Verweisen importiert.',
+  'transfer.confirm.brokenSkipped_one':
+    '1 Eintrag verweist auf etwas, das weder in der Datei noch auf dieser Website ist; er wird übersprungen.',
+  'transfer.confirm.brokenSkipped_other':
+    '{n} Einträge verweisen auf etwas, das weder in der Datei noch auf dieser Website ist; sie werden übersprungen.',
+  'transfer.confirm.migrationDates':
+    'Erstellungs-, Änderungs- und Hochladedatum werden auf den Zeitpunkt des Imports gesetzt. Versionen und Audit-Log werden nicht übertragen.',
+  'transfer.confirm.migrationStates':
+    'Einträge mit einem Status, den Sie nicht setzen dürfen, beginnen im ersten Status und sind danach offline.',
+  'transfer.confirm.notUndone':
+    'Der Import wird nicht automatisch rückgängig gemacht. Beim Abbrechen bleibt, was bis dahin importiert wurde.',
   'transfer.confirm.tick_one': 'Mir ist klar, dass 1 vorhandener Eintrag ersetzt wird.',
   'transfer.confirm.tick_other': 'Mir ist klar, dass {n} vorhandene Einträge ersetzt werden.',
   'transfer.confirm.password': 'Vor dem Start werden Sie eventuell nach Ihrem Passwort gefragt.',
@@ -5202,12 +5928,15 @@ export const de: Record<CatalogKey, string> = {
   'transfer.report.corrected': 'Angepasste Einträge',
   'transfer.report.summary': 'Ergebnis des Imports',
   'transfer.report.problems': 'Einträge zum Prüfen',
-  'transfer.report.gapsFix.both': 'Leere Pflichtfelder im Eintrag ausfüllen und veröffentlichen, bei nicht importierten Einträgen in der Datei ausfüllen und erneut importieren.',
-  'transfer.report.gapsFix.skipped': 'Leere Pflichtfelder der nicht importierten Einträge in der Datei ausfüllen und erneut importieren.',
+  'transfer.report.gapsFix.both':
+    'Leere Pflichtfelder im Eintrag ausfüllen und veröffentlichen, bei nicht importierten Einträgen in der Datei ausfüllen und erneut importieren.',
+  'transfer.report.gapsFix.skipped':
+    'Leere Pflichtfelder der nicht importierten Einträge in der Datei ausfüllen und erneut importieren.',
   'transfer.report.gapsFix.written': 'Leere Pflichtfelder im Eintrag ausfüllen und veröffentlichen.',
   'transfer.report.retry': 'Fehlgeschlagene wiederholen',
   'transfer.report.download': 'Bericht herunterladen',
-  'transfer.report.partialList': 'Die Liste zeigt nur die ersten betroffenen Einträge; der Bericht umfasst {n} Einträge. Der heruntergeladene Bericht nennt alle.',
+  'transfer.report.partialList':
+    'Die Liste zeigt nur die ersten betroffenen Einträge; der Bericht umfasst {n} Einträge. Der heruntergeladene Bericht nennt alle.',
   'transfer.notice.uploading': 'Ein Import läuft: Die Datei wird hochgeladen.',
   'transfer.notice.uploaded': 'Import wartet: Datei hochgeladen, noch nicht gelesen.',
   'transfer.notice.staging': 'Ein Import läuft: Die Datei wird gelesen.',
@@ -5234,7 +5963,8 @@ export const de: Record<CatalogKey, string> = {
   'search.noneSearched': 'In den durchsuchbaren Quellen wurde nichts gefunden.',
   'search.count_one': '{n} Treffer',
   'search.count_other': '{n} Treffer',
-  'search.capped': 'Von jeder Gruppe werden nur die ersten Treffer gezeigt. Mit einer genaueren Eingabe erscheinen die übrigen.',
+  'search.capped':
+    'Von jeder Gruppe werden nur die ersten Treffer gezeigt. Mit einer genaueren Eingabe erscheinen die übrigen.',
   'search.failed_one': '{sources} konnte nicht durchsucht werden.',
   'search.failed_other': '{sources} konnten nicht durchsucht werden.',
   'search.truncated': 'In {sources} wurden nur die {n} zuletzt geänderten Einträge durchsucht.',
@@ -5244,7 +5974,8 @@ export const de: Record<CatalogKey, string> = {
   'trash.title': 'Papierkorb',
   'trash.entry': 'Papierkorb ({n})',
   'trash.lede': 'Nach Ablauf der Löschfrist werden Einträge endgültig gelöscht, auch wenn sie noch verwendet werden.',
-  'trash.help': 'Bis dahin bleiben die Einträge mit ihren Übersetzungen und Versionen erhalten und lassen sich wiederherstellen.',
+  'trash.help':
+    'Bis dahin bleiben die Einträge mit ihren Übersetzungen und Versionen erhalten und lassen sich wiederherstellen.',
   'trash.empty': 'Der Papierkorb ist leer',
   'trash.emptyAll': 'Papierkorb leeren',
   'trash.restore': 'Wiederherstellen',
@@ -5268,33 +5999,43 @@ export const de: Record<CatalogKey, string> = {
   'trash.purgedPlural': '{n} Einträge endgültig gelöscht',
   'trash.purgeStopped': 'Angehalten. Was noch nicht gelöscht wurde, liegt weiterhin im Papierkorb.',
   'trash.keptReasons': 'Wiederhergestellt, aber nicht jede Übersetzung. Diese sind im Papierkorb geblieben:',
-  'trash.restoredWritten': 'Der Eintrag ist wiederhergestellt, ein Schritt danach ist aber fehlgeschlagen. Die öffentliche Seite kann veraltet sein.',
+  'trash.restoredWritten':
+    'Der Eintrag ist wiederhergestellt, ein Schritt danach ist aber fehlgeschlagen. Die öffentliche Seite kann veraltet sein.',
   'trash.restoredWritten.fix': 'Den Eintrag öffnen und erneut speichern.',
   'trash.problems.title': 'Nicht alles wurde wiederhergestellt',
   'trash.refusal.path': 'Die Adresse {path} gehört jetzt einem anderen Eintrag.',
   'trash.refusal.path.fix': 'Dem anderen Eintrag eine andere Adresse geben, dann diesen wiederherstellen.',
   'trash.refusal.pathUnknown': 'Die Adresse ist vergeben oder reserviert.',
-  'trash.refusal.pathUnknown.fix': 'Die Adresse beim anderen Eintrag ändern, dann diesen wiederherstellen. Ist sie reserviert, einen Administrator fragen.',
+  'trash.refusal.pathUnknown.fix':
+    'Die Adresse beim anderen Eintrag ändern, dann diesen wiederherstellen. Ist sie reserviert, einen Administrator fragen.',
   'trash.refusal.unique': 'Ein anderer Eintrag hat einen Wert, den es nur einmal geben darf.',
   'trash.refusal.unique.fix': 'Den Wert beim anderen Eintrag ändern, dann diesen wiederherstellen.',
-  'trash.refusal.uniqueField': 'Ein anderer Eintrag hat im Feld „{field}“ denselben Wert, den es nur einmal geben darf.',
-  'trash.refusal.uniqueField.fix': 'Den Wert im Feld „{field}“ beim anderen Eintrag ändern, dann diesen wiederherstellen.',
+  'trash.refusal.uniqueField':
+    'Ein anderer Eintrag hat im Feld „{field}“ denselben Wert, den es nur einmal geben darf.',
+  'trash.refusal.uniqueField.fix':
+    'Den Wert im Feld „{field}“ beim anderen Eintrag ändern, dann diesen wiederherstellen.',
   'trash.refusal.exists': 'Ein Eintrag mit derselben Kennung existiert wieder.',
-  'trash.refusal.exists.fix': 'Den vorhandenen Eintrag weiter nutzen, oder ihn löschen und dann diesen wiederherstellen.',
+  'trash.refusal.exists.fix':
+    'Den vorhandenen Eintrag weiter nutzen, oder ihn löschen und dann diesen wiederherstellen.',
   'trash.refusal.stale': 'Der Eintrag wurde inzwischen von jemand anderem gespeichert.',
   'trash.refusal.stale.fix': 'Den Papierkorb neu laden, dann erneut wiederherstellen.',
   'trash.refusal.gone': 'Die Übersetzung liegt nicht mehr im Papierkorb, oder ihren Eintrag gibt es nicht mehr.',
   'trash.refusal.gone.fix': 'Den Papierkorb neu laden. Liegt der Eintrag selbst dort, zuerst ihn wiederherstellen.',
-  'trash.refusal.left': 'Der Eintrag liegt nicht mehr im Papierkorb. Er wurde inzwischen wiederhergestellt oder endgültig gelöscht.',
+  'trash.refusal.left':
+    'Der Eintrag liegt nicht mehr im Papierkorb. Er wurde inzwischen wiederhergestellt oder endgültig gelöscht.',
   'trash.refusal.left.fix': 'In der Liste nachsehen, ob der Eintrag wieder da ist.',
   'trash.refusal.references': 'Er verweist in diesen Feldern auf Einträge oder Dateien, die es nicht mehr gibt:',
   'trash.refusal.references.fix': 'Die fehlenden Einträge oder Dateien zuerst wiederherstellen, dann diesen Eintrag.',
   'trash.refusal.languageFix': 'Den Eintrag offline nehmen, dann die Übersetzung wiederherstellen.',
   'trash.refusal.mediaType': 'Die Datei ist {type}, das Feld nimmt aber nur {types} an.',
-  'trash.refusal.rules.fix': 'Einen Administrator die Regeln der genannten Felder lockern lassen, erneut wiederherstellen und die Felder danach korrigieren.',
-  'trash.refusal.rules.adminFix': 'Die Regeln der genannten Felder in der Konfiguration lockern, erneut wiederherstellen und die Felder danach korrigieren.',
-  'trash.refusal.rules.othersFix': 'Für die anderen genannten Felder: erlaubte Werte eintragen oder einen Administrator ihre Regeln lockern lassen.',
-  'trash.refusal.rules.othersAdminFix': 'Für die anderen genannten Felder: erlaubte Werte eintragen oder ihre Regeln in der Konfiguration lockern.',
+  'trash.refusal.rules.fix':
+    'Einen Administrator die Regeln der genannten Felder lockern lassen, erneut wiederherstellen und die Felder danach korrigieren.',
+  'trash.refusal.rules.adminFix':
+    'Die Regeln der genannten Felder in der Konfiguration lockern, erneut wiederherstellen und die Felder danach korrigieren.',
+  'trash.refusal.rules.othersFix':
+    'Für die anderen genannten Felder: erlaubte Werte eintragen oder einen Administrator ihre Regeln lockern lassen.',
+  'trash.refusal.rules.othersAdminFix':
+    'Für die anderen genannten Felder: erlaubte Werte eintragen oder ihre Regeln in der Konfiguration lockern.',
   'trash.refusal.link.fix': 'Den Eintrag neu anlegen und einen erlaubten Link eintragen.',
   'trash.unreadFix.markup-too-deep': 'Neu anlegen und den Text ohne Formatierung einfügen.',
   'trash.unreadFix.frames-too-complex': 'Neu anlegen, ohne die iframe-Elemente im Text.',
@@ -5303,16 +6044,22 @@ export const de: Record<CatalogKey, string> = {
   'trash.dialog.emptyTitle': 'Papierkorb leeren?',
   'trash.dialog.purgeTitleNamed': '„{name}“ endgültig löschen?',
   'trash.dialog.purgeTitle': '{n} Einträge endgültig löschen?',
-  'trash.dialog.emptyWarn': 'Alle {n} Einträge im Papierkorb werden endgültig gelöscht, außer denen, die noch verwendet werden.',
+  'trash.dialog.emptyWarn':
+    'Alle {n} Einträge im Papierkorb werden endgültig gelöscht, außer denen, die noch verwendet werden.',
   'trash.dialog.emptyWarnOne': 'Der eine Eintrag im Papierkorb wird endgültig gelöscht, außer er wird noch verwendet.',
   'trash.dialog.purgeWarn': 'Die folgenden Einträge werden endgültig gelöscht.',
-  'trash.dialog.history': 'Ihre Übersetzungen im Papierkorb und ihre Versionen, samt den Namen der Personen, die sie bearbeitet haben, werden mit gelöscht.',
+  'trash.dialog.history':
+    'Ihre Übersetzungen im Papierkorb und ihre Versionen, samt den Namen der Personen, die sie bearbeitet haben, werden mit gelöscht.',
   'trash.dialog.more': 'Und {n} weitere.',
   'trash.dialog.checking': 'Es wird geprüft, ob die Einträge verwendet werden\u00a0…',
-  'trash.dialog.unverified': 'Ob etwas hierauf verweist, ließ sich nicht prüfen. Was noch verwendet wird, bleibt im Papierkorb.',
-  'trash.dialog.used': '1 Eintrag wird noch verwendet. Die Stellen bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
-  'trash.dialog.usedPlural': '{n} Einträge werden noch verwendet. Die Stellen bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
-  'trash.dialog.addresses': 'Unterseiten und eingebundene Sammlungen bleiben ohne Adresse, bis dort ein anderer Platz gewählt ist.',
+  'trash.dialog.unverified':
+    'Ob etwas hierauf verweist, ließ sich nicht prüfen. Was noch verwendet wird, bleibt im Papierkorb.',
+  'trash.dialog.used':
+    '1 Eintrag wird noch verwendet. Die Stellen bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
+  'trash.dialog.usedPlural':
+    '{n} Einträge werden noch verwendet. Die Stellen bleiben leer und stehen unter „Defekte Verweise“, bis etwas anderes gewählt ist. Wiederherstellen ist danach nicht mehr möglich.',
+  'trash.dialog.addresses':
+    'Unterseiten und eingebundene Sammlungen bleiben ohne Adresse, bis dort ein anderer Platz gewählt ist.',
   'trash.outcome.usedTitle': 'Nicht alles gelöscht',
   'trash.outcome.used': 'Ein Eintrag wird noch verwendet und wurde nicht gelöscht.',
   'trash.outcome.usedPlural': '{n} Einträge werden noch verwendet und wurden nicht gelöscht.',
@@ -5325,11 +6072,15 @@ export const de: Record<CatalogKey, string> = {
   'trash.more.translationsPlural': '{n} weitere Sprachen liegen noch im Papierkorb',
   'trash.more.files': 'Eine verwendete Datei liegt im Papierkorb und fehlt auf der Website',
   'trash.more.filesPlural': '{n} verwendete Dateien liegen im Papierkorb und fehlen auf der Website',
-  'trash.more.gone': 'Ein Verweis führt zu etwas, das endgültig gelöscht ist. Die Stelle bleibt leer und steht unter „Defekte Verweise“.',
-  'trash.more.gonePlural': '{n} Verweise führen zu etwas, das endgültig gelöscht ist. Die Stellen bleiben leer und stehen unter „Defekte Verweise“.',
+  'trash.more.gone':
+    'Ein Verweis führt zu etwas, das endgültig gelöscht ist. Die Stelle bleibt leer und steht unter „Defekte Verweise“.',
+  'trash.more.gonePlural':
+    '{n} Verweise führen zu etwas, das endgültig gelöscht ist. Die Stellen bleiben leer und stehen unter „Defekte Verweise“.',
   'trash.more.gone.fix': 'Im Eintrag etwas anderes wählen oder den Verweis entfernen.',
-  'trash.more.waiting': 'Ein Verweis führt zu einem Eintrag, der noch im Papierkorb liegt. Die Stelle bleibt leer, bis er wiederhergestellt ist.',
-  'trash.more.waitingPlural': '{n} Verweise führen zu Einträgen, die noch im Papierkorb liegen. Die Stellen bleiben leer, bis sie wiederhergestellt sind.',
+  'trash.more.waiting':
+    'Ein Verweis führt zu einem Eintrag, der noch im Papierkorb liegt. Die Stelle bleibt leer, bis er wiederhergestellt ist.',
+  'trash.more.waitingPlural':
+    '{n} Verweise führen zu Einträgen, die noch im Papierkorb liegen. Die Stellen bleiben leer, bis sie wiederhergestellt sind.',
   'trash.more.waiting.fix': 'Im Papierkorb der jeweiligen Sammlung wiederherstellen.',
   'trash.more.in': '„{name}“: {places}',
   'trash.more.place': '{field} („{name}“)',
@@ -5337,14 +6088,19 @@ export const de: Record<CatalogKey, string> = {
   'trash.more.confirm': 'Auch wiederherstellen',
   'trash.more.unread': 'Ob noch Sprachen oder Dateien im Papierkorb liegen, konnte nicht geprüft werden.',
   'trash.more.partial': 'Der Papierkorb wurde nicht vollständig auf Sprachen geprüft: Er enthält mehr als {n} Zeilen.',
-  'trash.more.partialFiles': 'Der Papierkorb der Dateien wurde nicht vollständig geprüft: Er enthält mehr als {n} Dateien.',
+  'trash.more.partialFiles':
+    'Der Papierkorb der Dateien wurde nicht vollständig geprüft: Er enthält mehr als {n} Dateien.',
   'trash.more.partial.fix': 'Im Papierkorb nachsehen.',
   'trash.more.openTrash': 'Papierkorb öffnen',
   'trash.more.openFileTrash': 'Papierkorb der Dateien öffnen',
-  'list.trashSummary': 'Der Eintrag kommt mit allen Sprachen und Versionen in den Papierkorb. Dort können Sie ihn wiederherstellen, bis er endgültig gelöscht wird.',
-  'list.trashSummaryOnly': 'Der Eintrag kommt mit seinen Versionen in den Papierkorb. Dort können Sie ihn wiederherstellen, bis er endgültig gelöscht wird.',
-  'list.trashSummaryPlural': 'Die Einträge kommen mit allen Sprachen und Versionen in den Papierkorb. Dort können Sie sie wiederherstellen, bis sie endgültig gelöscht werden.',
-  'list.trashTranslationIntro': '{locale} ist eine von {n} Sprachen dieses Eintrags. Sie können nur diese Übersetzung löschen oder den Eintrag in allen Sprachen löschen. In beiden Fällen kommt das Gelöschte in den Papierkorb und lässt sich dort wiederherstellen.',
+  'list.trashSummary':
+    'Der Eintrag kommt mit allen Sprachen und Versionen in den Papierkorb. Dort können Sie ihn wiederherstellen, bis er endgültig gelöscht wird.',
+  'list.trashSummaryOnly':
+    'Der Eintrag kommt mit seinen Versionen in den Papierkorb. Dort können Sie ihn wiederherstellen, bis er endgültig gelöscht wird.',
+  'list.trashSummaryPlural':
+    'Die Einträge kommen mit allen Sprachen und Versionen in den Papierkorb. Dort können Sie sie wiederherstellen, bis sie endgültig gelöscht werden.',
+  'list.trashTranslationIntro':
+    '{locale} ist eine von {n} Sprachen dieses Eintrags. Sie können nur diese Übersetzung löschen oder den Eintrag in allen Sprachen löschen. In beiden Fällen kommt das Gelöschte in den Papierkorb und lässt sich dort wiederherstellen.',
   'toast.movedToTrash': 'In den Papierkorb verschoben',
   'toast.translationMovedToTrash': 'Übersetzung in den Papierkorb verschoben',
   'trash.problems.titleNone': 'Es wurde nichts wiederhergestellt',
@@ -5355,14 +6111,21 @@ export const de: Record<CatalogKey, string> = {
   'trash.refusal.confirm': 'Er war veröffentlicht und wäre sofort wieder öffentlich. Das ist noch nicht bestätigt.',
   'trash.refusal.confirm.fix': 'Erneut wiederherstellen und bestätigen.',
   'trash.refusal.omit': 'Teile davon können nicht zurückkommen.',
-  'trash.refusal.omit.fix': 'Einzeln wiederherstellen und bestätigen, dass diese Teile wegfallen, oder die entfernten Felder vorher wieder einrichten lassen.',
-  'trash.omit.warn': 'Dieser Eintrag kommt nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
-  'trash.omit.warnPlural': '{n} Einträge kommen nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
-  'trash.omit.warnTranslation': 'Diese Übersetzung kommt nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
-  'trash.omit.warnTranslationPlural': '{n} Übersetzungen kommen nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
+  'trash.refusal.omit.fix':
+    'Einzeln wiederherstellen und bestätigen, dass diese Teile wegfallen, oder die entfernten Felder vorher wieder einrichten lassen.',
+  'trash.omit.warn':
+    'Dieser Eintrag kommt nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
+  'trash.omit.warnPlural':
+    '{n} Einträge kommen nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
+  'trash.omit.warnTranslation':
+    'Diese Übersetzung kommt nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
+  'trash.omit.warnTranslationPlural':
+    '{n} Übersetzungen kommen nicht vollständig zurück. Die genannten Teile gehen beim Wiederherstellen verloren.',
   'trash.omit.status': 'Kommt unvollständig zurück',
-  'trash.omit.fix': 'Um den Inhalt entfernter Felder zu behalten, erst einen Administrator die Felder wieder einrichten lassen, dann wiederherstellen.',
-  'trash.omit.adminFix': 'Um den Inhalt entfernter Felder zu behalten, erst die Felder in der Konfiguration wieder einrichten, dann wiederherstellen.',
+  'trash.omit.fix':
+    'Um den Inhalt entfernter Felder zu behalten, erst einen Administrator die Felder wieder einrichten lassen, dann wiederherstellen.',
+  'trash.omit.adminFix':
+    'Um den Inhalt entfernter Felder zu behalten, erst die Felder in der Konfiguration wieder einrichten, dann wiederherstellen.',
   'trash.omit.enterFix': 'Was sonst fehlt, nach dem Wiederherstellen im Eintrag neu eingeben.',
   'trash.omit.leave': 'Im Papierkorb lassen',
   'trash.omit.next': 'Danach folgt die Frage zu 1 weiteren Eintrag.',
@@ -5371,41 +6134,64 @@ export const de: Record<CatalogKey, string> = {
   'trash.omit.confirmEntries': '{n} Einträge unvollständig wiederherstellen',
   'trash.omitted.no-field': 'Auf der Website gibt es dafür kein Feld mehr: {places}.',
   'trash.omitted.value-mismatch': 'Das Feld nimmt den gespeicherten Wert nicht mehr an: {places}.',
-  'trash.omitted.value-taken': 'Ein anderer Eintrag hat inzwischen denselben Wert, den es nur einmal geben darf: {places}.',
+  'trash.omitted.value-taken':
+    'Ein anderer Eintrag hat inzwischen denselben Wert, den es nur einmal geben darf: {places}.',
   'trash.omitted.markup-too-deep': 'Im Text sind mehr HTML-Elemente ineinander verschachtelt als erlaubt: {places}.',
-  'trash.omitted.frames-too-complex': 'Der Text enthält mehr iframe-Elemente und Textstücke darin als erlaubt: {places}.',
+  'trash.omitted.frames-too-complex':
+    'Der Text enthält mehr iframe-Elemente und Textstücke darin als erlaubt: {places}.',
   'trash.omitted.formatting-too-complex': 'Formatierung liegt im Text um mehr Absätze als erlaubt: {places}.',
   'trash.omitted.other': 'Der Inhalt kann aus einem unbekannten Grund nicht zurückkommen: {places}.',
   'trash.refusal.holderLabel': 'Eintrag mit dieser Adresse:',
   'trash.refusal.valueHolderLabel': 'Eintrag mit diesem Wert:',
   'trash.restoreDialog.title': '{n} Einträge wiederherstellen?',
   'trash.restoreDialog.titleNamed': '„{name}“ wiederherstellen?',
-  'trash.restoreDialog.warn': 'Dieser Eintrag war veröffentlicht. Er kommt mit seinem alten Status zurück und ist deshalb direkt nach der Wiederherstellung wieder öffentlich.',
-  'trash.restoreDialog.warnTranslation': 'Diese Übersetzung war veröffentlicht. Sie kommt mit ihrem alten Status zurück und ist deshalb direkt nach der Wiederherstellung wieder öffentlich.',
-  'trash.restoreDialog.warnTranslationPlural': 'Diese {n} Übersetzungen waren veröffentlicht. Sie kommen mit ihrem alten Status zurück und sind deshalb direkt nach der Wiederherstellung wieder öffentlich.',
-  'trash.restoreDialog.warnPlural': 'Diese {n} Einträge waren veröffentlicht. Sie kommen mit ihrem alten Status zurück und sind deshalb direkt nach der Wiederherstellung wieder öffentlich.',
+  'trash.restoreDialog.warn':
+    'Dieser Eintrag war veröffentlicht. Er kommt mit seinem alten Status zurück und ist deshalb direkt nach der Wiederherstellung wieder öffentlich.',
+  'trash.restoreDialog.warnTranslation':
+    'Diese Übersetzung war veröffentlicht. Sie kommt mit ihrem alten Status zurück und ist deshalb direkt nach der Wiederherstellung wieder öffentlich.',
+  'trash.restoreDialog.warnTranslationPlural':
+    'Diese {n} Übersetzungen waren veröffentlicht. Sie kommen mit ihrem alten Status zurück und sind deshalb direkt nach der Wiederherstellung wieder öffentlich.',
+  'trash.restoreDialog.warnPlural':
+    'Diese {n} Einträge waren veröffentlicht. Sie kommen mit ihrem alten Status zurück und sind deshalb direkt nach der Wiederherstellung wieder öffentlich.',
   'trash.restoreDialog.status': 'Wieder öffentlich',
-  'trash.restoreDialog.warnStepped': 'Dieser Eintrag war veröffentlicht. Er kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
-  'trash.restoreDialog.warnSteppedPlural': 'Diese {n} Einträge waren veröffentlicht. Jeder kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
-  'trash.restoreDialog.warnSteppedTranslation': 'Diese Übersetzung war veröffentlicht. Sie kommt nur dann live zurück, wenn Sie sie veröffentlichen dürfen. Sonst kommt sie als Entwurf zurück und ist nicht öffentlich.',
-  'trash.restoreDialog.warnSteppedTranslationPlural': 'Diese {n} Übersetzungen waren veröffentlicht. Jede kommt nur dann live zurück, wenn Sie sie veröffentlichen dürfen. Sonst kommt sie als Entwurf zurück und ist nicht öffentlich.',
+  'trash.restoreDialog.warnStepped':
+    'Dieser Eintrag war veröffentlicht. Er kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
+  'trash.restoreDialog.warnSteppedPlural':
+    'Diese {n} Einträge waren veröffentlicht. Jeder kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen. Sonst kommt er als Entwurf zurück und ist nicht öffentlich.',
+  'trash.restoreDialog.warnSteppedTranslation':
+    'Diese Übersetzung war veröffentlicht. Sie kommt nur dann live zurück, wenn Sie sie veröffentlichen dürfen. Sonst kommt sie als Entwurf zurück und ist nicht öffentlich.',
+  'trash.restoreDialog.warnSteppedTranslationPlural':
+    'Diese {n} Übersetzungen waren veröffentlicht. Jede kommt nur dann live zurück, wenn Sie sie veröffentlichen dürfen. Sonst kommt sie als Entwurf zurück und ist nicht öffentlich.',
   'trash.restoreDialog.statusStepped': 'War öffentlich',
-  'trash.restoreDialog.warnDraft': 'Dieser Eintrag war veröffentlicht. Sie dürfen ihn nicht veröffentlichen, deshalb kommt er als Entwurf zurück und ist nicht mehr öffentlich.',
-  'trash.restoreDialog.warnDraftPlural': 'Diese {n} Einträge waren veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommen sie als Entwürfe zurück und sind nicht mehr öffentlich.',
-  'trash.restoreDialog.warnDraftTranslation': 'Diese Übersetzung war veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommt sie als Entwurf zurück und ist nicht mehr öffentlich.',
-  'trash.restoreDialog.warnDraftTranslationPlural': 'Diese {n} Übersetzungen waren veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommen sie als Entwürfe zurück und sind nicht mehr öffentlich.',
+  'trash.restoreDialog.warnDraft':
+    'Dieser Eintrag war veröffentlicht. Sie dürfen ihn nicht veröffentlichen, deshalb kommt er als Entwurf zurück und ist nicht mehr öffentlich.',
+  'trash.restoreDialog.warnDraftPlural':
+    'Diese {n} Einträge waren veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommen sie als Entwürfe zurück und sind nicht mehr öffentlich.',
+  'trash.restoreDialog.warnDraftTranslation':
+    'Diese Übersetzung war veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommt sie als Entwurf zurück und ist nicht mehr öffentlich.',
+  'trash.restoreDialog.warnDraftTranslationPlural':
+    'Diese {n} Übersetzungen waren veröffentlicht. Sie dürfen sie nicht veröffentlichen, deshalb kommen sie als Entwürfe zurück und sind nicht mehr öffentlich.',
   'trash.restoreDialog.statusDraft': 'Kommt als Entwurf zurück',
-  'trash.restoreDialog.warnOffline': 'Dieser Eintrag war veröffentlicht. Er kommt als Entwurf zurück und ist nicht öffentlich.',
-  'trash.restoreDialog.warnOfflinePlural': 'Diese {n} Einträge waren veröffentlicht. Sie kommen als Entwürfe zurück und sind nicht öffentlich.',
-  'trash.restoreDialog.warnOfflineTranslation': 'Diese Übersetzung war veröffentlicht. Sie kommt als Entwurf zurück und ist nicht öffentlich.',
-  'trash.restoreDialog.warnOfflineTranslationPlural': 'Diese {n} Übersetzungen waren veröffentlicht. Sie kommen als Entwürfe zurück und sind nicht öffentlich.',
-  'trash.restoreDialog.warnMixed': 'Diese {n} Einträge waren veröffentlicht. Direkt nach der Wiederherstellung wieder öffentlich: {live}. Als Entwurf zurück: {draft}.',
-  'trash.restoreDialog.warnMixedStepped': 'Diese {n} Einträge waren veröffentlicht. Als Entwurf zurück: {draft}. Jeder andere kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen.',
+  'trash.restoreDialog.warnOffline':
+    'Dieser Eintrag war veröffentlicht. Er kommt als Entwurf zurück und ist nicht öffentlich.',
+  'trash.restoreDialog.warnOfflinePlural':
+    'Diese {n} Einträge waren veröffentlicht. Sie kommen als Entwürfe zurück und sind nicht öffentlich.',
+  'trash.restoreDialog.warnOfflineTranslation':
+    'Diese Übersetzung war veröffentlicht. Sie kommt als Entwurf zurück und ist nicht öffentlich.',
+  'trash.restoreDialog.warnOfflineTranslationPlural':
+    'Diese {n} Übersetzungen waren veröffentlicht. Sie kommen als Entwürfe zurück und sind nicht öffentlich.',
+  'trash.restoreDialog.warnMixed':
+    'Diese {n} Einträge waren veröffentlicht. Direkt nach der Wiederherstellung wieder öffentlich: {live}. Als Entwurf zurück: {draft}.',
+  'trash.restoreDialog.warnMixedStepped':
+    'Diese {n} Einträge waren veröffentlicht. Als Entwurf zurück: {draft}. Jeder andere kommt nur dann live zurück, wenn Sie ihn veröffentlichen dürfen.',
   'trash.restoreDialog.publishFix': 'Nach dem Wiederherstellen prüfen und veröffentlichen.',
   'trash.restoreDialog.fillFix': 'Nach dem Wiederherstellen die leeren Pflichtfelder ausfüllen und veröffentlichen.',
-  'trash.restoreDialog.hiddenFix': 'Nach dem Wiederherstellen das Feld von einem Konto ausfüllen lassen, das alle Felder sieht, und veröffentlichen.',
-  'trash.draft.translations': 'Adresse und Status gelten für alle Sprachen, und die Übersetzungen kommen erst nach dem Eintrag zurück.',
-  'trash.draft.translationsBack': 'Adresse und Status gelten für alle Sprachen, und die Übersetzungen kamen erst nach dem Eintrag zurück.',
+  'trash.restoreDialog.hiddenFix':
+    'Nach dem Wiederherstellen das Feld von einem Konto ausfüllen lassen, das alle Felder sieht, und veröffentlichen.',
+  'trash.draft.translations':
+    'Adresse und Status gelten für alle Sprachen, und die Übersetzungen kommen erst nach dem Eintrag zurück.',
+  'trash.draft.translationsBack':
+    'Adresse und Status gelten für alle Sprachen, und die Übersetzungen kamen erst nach dem Eintrag zurück.',
   'trash.draft.entry': 'Eine Übersetzung ist offline, solange ihr Eintrag offline ist.',
   'trash.draft.hiddenFields': 'Ein Pflichtfeld ist leer, das dieses Konto nicht sieht.',
   'trash.draft.permission': 'Ihnen fehlt das Recht zum Veröffentlichen.',
@@ -5422,24 +6208,32 @@ export const de: Record<CatalogKey, string> = {
   'trash.restoredGaps.publishFix': 'Die leeren Pflichtfelder ausfüllen und veröffentlichen.',
   'trash.restoredGaps.entry': '„{name}“',
   'trash.restoredGapsPlural': '{n} Einträge wiederhergestellt. Pflichtfelder sind leer in: {places}.',
-  'trash.restoredGapsPluralOffline': '{n} Einträge wiederhergestellt, davon {offline} als Entwurf. Pflichtfelder sind leer in: {places}.',
-  'trash.restoredGapsPluralAllOffline': '{n} Einträge als Entwürfe wiederhergestellt. Pflichtfelder sind leer in: {places}.',
+  'trash.restoredGapsPluralOffline':
+    '{n} Einträge wiederhergestellt, davon {offline} als Entwurf. Pflichtfelder sind leer in: {places}.',
+  'trash.restoredGapsPluralAllOffline':
+    '{n} Einträge als Entwürfe wiederhergestellt. Pflichtfelder sind leer in: {places}.',
   'trash.unoffered': 'Nicht mehr verfügbare Werte stehen in: {places}.',
   'trash.problems.unoffered': 'In „{name}“ stehen nicht mehr verfügbare Werte: {places}.',
   'trash.problems.unofferedEntry': '1 wiederhergestellter Eintrag enthält nicht mehr verfügbare Werte.',
   'trash.problems.unofferedEntryPlural': '{n} wiederhergestellte Einträge enthalten nicht mehr verfügbare Werte.',
   'trash.unoffered.fix': 'Im Eintrag die Werte mit Warndreieck entfernen oder ersetzen.',
-  'trash.undeclared': 'Kein Feld mehr gibt es für: {places}. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
-  'trash.problems.undeclared': 'In „{name}“ gibt es kein Feld mehr für: {places}. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
-  'trash.problems.undeclaredEntry': '1 wiederhergestellter Eintrag enthält Angaben, für die es kein Feld mehr gibt. Sie sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
-  'trash.problems.undeclaredEntryPlural': '{n} wiederhergestellte Einträge enthalten Angaben, für die es kein Feld mehr gibt. Sie sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
+  'trash.undeclared':
+    'Kein Feld mehr gibt es für: {places}. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
+  'trash.problems.undeclared':
+    'In „{name}“ gibt es kein Feld mehr für: {places}. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
+  'trash.problems.undeclaredEntry':
+    '1 wiederhergestellter Eintrag enthält Angaben, für die es kein Feld mehr gibt. Sie sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
+  'trash.problems.undeclaredEntryPlural':
+    '{n} wiederhergestellte Einträge enthalten Angaben, für die es kein Feld mehr gibt. Sie sind noch gespeichert und entfallen beim nächsten Speichern. Dateien, die nur darin vorkommen, gelten als ungenutzt: Vor dem Löschen wird nicht gewarnt.',
   'trash.undeclared.fix': 'Was davon gebraucht wird, im Eintrag in ein anderes Feld übernehmen.',
   'trash.replaced': 'Ersetzt, weil es den alten Wert nicht mehr gibt: {choices}.',
   'trash.replaced.choice': '{field} war „{value}“, jetzt „{written}“',
   'trash.replaced.fix': 'Im Eintrag bei Bedarf einen anderen Wert wählen.',
   'trash.problems.replaced': 'In „{name}“ wurde ersetzt, was es nicht mehr gibt: {choices}.',
-  'trash.problems.replacedEntry': '1 wiederhergestellter Eintrag hat einen anderen Status oder Wert, weil es den alten nicht mehr gibt.',
-  'trash.problems.replacedEntryPlural': '{n} wiederhergestellte Einträge haben einen anderen Status oder Wert, weil es den alten nicht mehr gibt.',
+  'trash.problems.replacedEntry':
+    '1 wiederhergestellter Eintrag hat einen anderen Status oder Wert, weil es den alten nicht mehr gibt.',
+  'trash.problems.replacedEntryPlural':
+    '{n} wiederhergestellte Einträge haben einen anderen Status oder Wert, weil es den alten nicht mehr gibt.',
   'trash.problems.gaps': 'In „{name}“ sind Pflichtfelder leer: {places}.',
   'trash.problems.gaps.offline': '„{name}“ kam als Entwurf zurück. Pflichtfelder sind leer: {places}.',
   'trash.problems.empty': 'In 1 Eintrag sind Pflichtfelder leer.',
@@ -5451,13 +6245,15 @@ export const de: Record<CatalogKey, string> = {
   'trash.restoredOfflinePlural': '{n} Einträge wiederhergestellt, davon {offline} offline.',
   'trash.restoredOfflineAll': '{n} Einträge wiederhergestellt und offline.',
   'trash.problems.offline': '1 wiederhergestellter Eintrag kam als Entwurf zurück und ist nicht öffentlich.',
-  'trash.problems.offlinePlural': '{n} wiederhergestellte Einträge kamen als Entwürfe zurück und sind nicht öffentlich.',
+  'trash.problems.offlinePlural':
+    '{n} wiederhergestellte Einträge kamen als Entwürfe zurück und sind nicht öffentlich.',
   'trash.loading': 'Der Papierkorb wird geladen\u00a0…',
   'trash.restoredTranslation': 'Übersetzung wiederhergestellt',
   'trash.problems.stayNamed': 'Was nicht wiederhergestellt wurde, liegt weiterhin im Papierkorb.',
   'trash.problems.stayServer.fix': 'Später erneut versuchen.',
   'trash.dialog.purgeWarnOne': 'Dieser Eintrag wird endgültig gelöscht.',
-  'trash.dialog.historyOne': 'Seine Übersetzungen im Papierkorb und seine Versionen, samt den Namen der Personen, die ihn bearbeitet haben, werden mit gelöscht.',
+  'trash.dialog.historyOne':
+    'Seine Übersetzungen im Papierkorb und seine Versionen, samt den Namen der Personen, die ihn bearbeitet haben, werden mit gelöscht.',
   'trash.purgeFailed': 'Die Einträge konnten nicht gelöscht werden.',
   'trash.progress': 'Endgültig gelöscht: {done} von {total}',
   'trash.emptying': 'Der Papierkorb wird geleert\u00a0…',
@@ -5470,7 +6266,8 @@ export const de: Record<CatalogKey, string> = {
   'trash.restoreDialog.emptyNote': 'Einträge mit leeren Pflichtfeldern kommen als Entwürfe zurück.',
   'trash.restoreDialog.alreadyPlural': '{n} weitere Einträge wurden bereits wiederhergestellt.',
   'workflow.alreadyDone': 'Der Schritt ist bereits ausgeführt.',
-  'workflow.alreadyDoneUnsaved': 'Der Schritt ist bereits ausgeführt. Ihre neuen Änderungen sind noch nicht gespeichert.',
+  'workflow.alreadyDoneUnsaved':
+    'Der Schritt ist bereits ausgeführt. Ihre neuen Änderungen sind noch nicht gespeichert.',
   'workflow.statusLocked': 'Der Status ändert sich über die Schaltflächen oben.',
   'workflow.state.review': 'In Prüfung',
   'workflow.transition.finish': 'Als fertig markieren',
@@ -5483,22 +6280,29 @@ export const de: Record<CatalogKey, string> = {
   'workflow.blocked.kept-required.fix': 'Das Feld von einem Konto ausfüllen lassen, das alle Felder sieht.',
   'workflow.blocked.defaultLocale': 'Zuerst muss die Hauptsprache diesen Schritt durchlaufen.',
   'workflow.blocked.sameActor': 'Diesen Schritt muss eine andere Person ausführen.',
-  'workflow.blocked.unknownActor': 'Es lässt sich nicht prüfen, wer den vorigen Schritt getan hat; eine andere Person ist daher nicht zu bestätigen.',
+  'workflow.blocked.unknownActor':
+    'Es lässt sich nicht prüfen, wer den vorigen Schritt getan hat; eine andere Person ist daher nicht zu bestätigen.',
   'workflow.blocked.locked': 'Der Eintrag ist in seinem jetzigen Zustand gesperrt.',
   'workflow.blocked.state': 'Dieser Schritt ist aus dem jetzigen Zustand nicht möglich.',
   'workflow.blocked.markup-too-deep': 'In einem Text sind mehr HTML-Elemente ineinander verschachtelt als erlaubt.',
-  'workflow.blocked.markup-too-deep.locale': 'In einem Text in {locale} sind mehr HTML-Elemente ineinander verschachtelt als erlaubt.',
+  'workflow.blocked.markup-too-deep.locale':
+    'In einem Text in {locale} sind mehr HTML-Elemente ineinander verschachtelt als erlaubt.',
   'workflow.blocked.frames-too-complex': 'Ein Text enthält mehr iframe-Elemente und Textstücke darin als erlaubt.',
-  'workflow.blocked.frames-too-complex.locale': 'Ein Text in {locale} enthält mehr iframe-Elemente und Textstücke darin als erlaubt.',
-  'workflow.blocked.formatting-too-complex': 'In einem Text liegt Formatierung, zum Beispiel Fett oder ein Link, um mehr Absätze als erlaubt.',
-  'workflow.blocked.formatting-too-complex.locale': 'In einem Text in {locale} liegt Formatierung, zum Beispiel Fett oder ein Link, um mehr Absätze als erlaubt.',
+  'workflow.blocked.frames-too-complex.locale':
+    'Ein Text in {locale} enthält mehr iframe-Elemente und Textstücke darin als erlaubt.',
+  'workflow.blocked.formatting-too-complex':
+    'In einem Text liegt Formatierung, zum Beispiel Fett oder ein Link, um mehr Absätze als erlaubt.',
+  'workflow.blocked.formatting-too-complex.locale':
+    'In einem Text in {locale} liegt Formatierung, zum Beispiel Fett oder ein Link, um mehr Absätze als erlaubt.',
   'workflow.blocked.unknown': 'Dieser Schritt ist derzeit nicht möglich.',
   'workflow.statusFailed': 'Die nächsten Schritte ließen sich nicht lesen.',
   'workflow.statusFailed.fix': 'Die Seite neu laden.',
   'editor.unpublished': 'Zurückgezogen.',
-  'editor.storedChangeMerged': 'Dieser Eintrag wurde inzwischen gespeichert ({when}). Der Editor zeigt den neuen Stand; Ihre ungespeicherten Änderungen sind erhalten.',
+  'editor.storedChangeMerged':
+    'Dieser Eintrag wurde inzwischen gespeichert ({when}). Der Editor zeigt den neuen Stand; Ihre ungespeicherten Änderungen sind erhalten.',
   'editor.storedChangeStatus': 'Der Status ist jetzt „{status}“.',
-  'workflow.saveToCopyFirst': 'Ihre Änderungen werden in der Arbeitskopie gespeichert. Das Formular zeigt danach den Entwurf ohne sie.',
+  'workflow.saveToCopyFirst':
+    'Ihre Änderungen werden in der Arbeitskopie gespeichert. Das Formular zeigt danach den Entwurf ohne sie.',
   'workflow.copyKept': 'Die Arbeitskopie bleibt erhalten. Das Formular zeigt danach den Entwurf ohne sie.',
   'workflow.inputLost': 'Wenn Sie ohne die Eingaben zurückziehen, gehen sie verloren.',
   'workflow.withoutInput': 'Ohne die Eingaben zurückziehen',
@@ -5509,30 +6313,45 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.drop': 'Arbeitskopie verwerfen',
   'workingCopy.loadTitle': 'Arbeitskopie laden?',
   'workingCopy.loadDirty': 'Beim Laden der Arbeitskopie gehen Ihre ungespeicherten Änderungen im Formular verloren.',
-  'workingCopy.loadConflictBody': 'Diese Felder wurden im Entwurf und in der Arbeitskopie geändert. Je Feld wählen, welche Fassung das Formular zeigt. Gespeichert wird noch nichts.',
+  'workingCopy.loadConflictBody':
+    'Diese Felder wurden im Entwurf und in der Arbeitskopie geändert. Je Feld wählen, welche Fassung das Formular zeigt. Gespeichert wird noch nichts.',
   'workingCopy.conflictDraft': 'Entwurf',
-  'workingCopy.discardBodyOffline': 'Die Arbeitskopie wird mit allen Änderungen darin endgültig gelöscht. Der Entwurf bleibt, wie er gespeichert ist.',
+  'workingCopy.discardBodyOffline':
+    'Die Arbeitskopie wird mit allen Änderungen darin endgültig gelöscht. Der Entwurf bleibt, wie er gespeichert ist.',
   'workingCopy.notice.leftoverLoaded': 'Arbeitskopie geladen, noch nicht im Entwurf gespeichert.',
   'workflow.copyStays': 'Die Arbeitskopie bleibt erhalten.',
   'workflow.saveRefused': 'Ihre Änderungen konnten nicht gespeichert werden.',
   'workingCopy.loadFailed': 'Das Formular ist unverändert. Die Arbeitskopie konnte nicht geladen werden.',
   'workingCopy.notPublished': 'Die Arbeitskopie wurde nicht veröffentlicht und liegt weiter vor.',
   'workingCopy.notice.leftoverEqual': 'Arbeitskopie mit demselben Inhalt vorhanden.',
-  'workingCopy.notice.leftoverEntry': 'Arbeitskopie vom {when} vorhanden. Ihr Inhalt fehlt im Eintrag (Status „{state}“).',
-  'workingCopy.loadBodyMixed': 'Eine Fassung für die Felder und Blöcke wählen, die im Entwurf und in der Arbeitskopie geändert wurden. Erhaltene Blöcke sind unten aufgeführt. Gespeichert wird noch nichts.',
-  'workingCopy.loadBodyBlocks': 'Diese Felder und Blöcke wurden im Entwurf und in der Arbeitskopie geändert. Jeweils wählen, welche Fassung das Formular zeigt. Gespeichert wird noch nichts.',
-  'workingCopy.loadBodyKept': 'Alle Änderungen werden zusammengeführt. Die hier aufgeführten Blöcke wurden entweder im Entwurf oder in der Arbeitskopie gelöscht und im anderen Stand bearbeitet; sie bleiben erhalten. Gespeichert wird noch nichts.',
-  'workingCopy.loadKeptExplain': 'In Entwurf oder Arbeitskopie gelöscht und im anderen Stand bearbeitet; sie bleiben erhalten und sind nach dem Speichern in der Block-Struktur markiert. Nicht mehr gebrauchte Blöcke löschen.',
-  'workingCopy.loadKeptCopy': 'Im Entwurf gelöscht und in der Arbeitskopie bearbeitet oder verschoben; es bleibt die Fassung aus der Arbeitskopie.',
-  'workingCopy.loadKeptDraft': 'In der Arbeitskopie gelöscht und im Entwurf bearbeitet oder verschoben; es bleibt die Fassung aus dem Entwurf.',
-  'workingCopy.loadKeptContainerCopy': 'Im Entwurf gelöscht; bleibt, weil darin ein Block liegt, der in der Arbeitskopie bearbeitet, verschoben oder eingefügt wurde.',
-  'workingCopy.loadKeptContainerDraft': 'In der Arbeitskopie gelöscht; bleibt, weil darin ein Block liegt, der im Entwurf bearbeitet, verschoben oder eingefügt wurde.',
+  'workingCopy.notice.leftoverEntry':
+    'Arbeitskopie vom {when} vorhanden. Ihr Inhalt fehlt im Eintrag (Status „{state}“).',
+  'workingCopy.loadBodyMixed':
+    'Eine Fassung für die Felder und Blöcke wählen, die im Entwurf und in der Arbeitskopie geändert wurden. Erhaltene Blöcke sind unten aufgeführt. Gespeichert wird noch nichts.',
+  'workingCopy.loadBodyBlocks':
+    'Diese Felder und Blöcke wurden im Entwurf und in der Arbeitskopie geändert. Jeweils wählen, welche Fassung das Formular zeigt. Gespeichert wird noch nichts.',
+  'workingCopy.loadBodyKept':
+    'Alle Änderungen werden zusammengeführt. Die hier aufgeführten Blöcke wurden entweder im Entwurf oder in der Arbeitskopie gelöscht und im anderen Stand bearbeitet; sie bleiben erhalten. Gespeichert wird noch nichts.',
+  'workingCopy.loadKeptExplain':
+    'In Entwurf oder Arbeitskopie gelöscht und im anderen Stand bearbeitet; sie bleiben erhalten und sind nach dem Speichern in der Block-Struktur markiert. Nicht mehr gebrauchte Blöcke löschen.',
+  'workingCopy.loadKeptCopy':
+    'Im Entwurf gelöscht und in der Arbeitskopie bearbeitet oder verschoben; es bleibt die Fassung aus der Arbeitskopie.',
+  'workingCopy.loadKeptDraft':
+    'In der Arbeitskopie gelöscht und im Entwurf bearbeitet oder verschoben; es bleibt die Fassung aus dem Entwurf.',
+  'workingCopy.loadKeptContainerCopy':
+    'Im Entwurf gelöscht; bleibt, weil darin ein Block liegt, der in der Arbeitskopie bearbeitet, verschoben oder eingefügt wurde.',
+  'workingCopy.loadKeptContainerDraft':
+    'In der Arbeitskopie gelöscht; bleibt, weil darin ein Block liegt, der im Entwurf bearbeitet, verschoben oder eingefügt wurde.',
   'workingCopy.loadRemovedCopy': 'Wie im Entwurf gelöscht: {blocks}.',
   'workingCopy.loadRemovedDraft': 'Wie in der Arbeitskopie gelöscht: {blocks}.',
-  'workingCopy.loadReplaces': 'Entwurf und Arbeitskopie unterscheiden sich in: {fields}. Beim Laden ersetzt die Arbeitskopie diese Inhalte im Formular; einzeln wählen lässt sich hier nicht. Gespeichert wird noch nichts.',
-  'workingCopy.loadDiffersBody': 'Diese Felder unterscheiden sich im Entwurf und in der Arbeitskopie. Je Feld wählen, welche Fassung das Formular zeigt. Gespeichert wird noch nichts.',
-  'workingCopy.publishedBody': 'Dieser Eintrag ist inzwischen live. Ihre Eingaben weichen in diesen Feldern von der Arbeitskopie ab. Je Feld wählen, was in der Arbeitskopie steht. Alle übrigen Änderungen bleiben erhalten.',
-  'workingCopy.publishedBodyPage': 'Dieser Eintrag ist inzwischen live. Ihre Eingaben weichen in diesen Feldern von der veröffentlichten Fassung ab. Je Feld wählen, was in der Arbeitskopie steht. Alle übrigen Änderungen bleiben erhalten.',
+  'workingCopy.loadReplaces':
+    'Entwurf und Arbeitskopie unterscheiden sich in: {fields}. Beim Laden ersetzt die Arbeitskopie diese Inhalte im Formular; einzeln wählen lässt sich hier nicht. Gespeichert wird noch nichts.',
+  'workingCopy.loadDiffersBody':
+    'Diese Felder unterscheiden sich im Entwurf und in der Arbeitskopie. Je Feld wählen, welche Fassung das Formular zeigt. Gespeichert wird noch nichts.',
+  'workingCopy.publishedBody':
+    'Dieser Eintrag ist inzwischen live. Ihre Eingaben weichen in diesen Feldern von der Arbeitskopie ab. Je Feld wählen, was in der Arbeitskopie steht. Alle übrigen Änderungen bleiben erhalten.',
+  'workingCopy.publishedBodyPage':
+    'Dieser Eintrag ist inzwischen live. Ihre Eingaben weichen in diesen Feldern von der veröffentlichten Fassung ab. Je Feld wählen, was in der Arbeitskopie steht. Alle übrigen Änderungen bleiben erhalten.',
   'workingCopy.conflictInput': 'Ihre Eingaben',
   'workingCopy.saveIntoCopy': 'In Arbeitskopie speichern',
   'workflow.saveFirst': 'Ihre ungespeicherten Änderungen werden zuerst gespeichert.',
@@ -5573,9 +6392,12 @@ export const de: Record<CatalogKey, string> = {
   'workflow.scheduleGaps.fix': 'Die leeren Pflichtfelder ausfüllen und vor dem Termin speichern.',
   'workflow.scheduleFix.markup-too-deep': 'Den Text ohne Formatierung neu einfügen und vor dem Termin speichern.',
   'workflow.scheduleFix.frames-too-complex': 'Den Text neu einfügen und vor dem Termin speichern.',
-  'workflow.scheduleFix.formatting-too-complex': 'Die Formatierung um die Absätze entfernen, in jedem Absatz einzeln setzen und vor dem Termin speichern.',
-  'workflow.scheduleFix.kept-required': 'Das Feld vor dem Termin von einem Konto ausfüllen lassen, das alle Felder sieht.',
-  'workflow.scheduleDirty': 'Ihre ungespeicherten Änderungen gehören nicht zum Geplanten: Es gilt die gespeicherte Fassung.',
+  'workflow.scheduleFix.formatting-too-complex':
+    'Die Formatierung um die Absätze entfernen, in jedem Absatz einzeln setzen und vor dem Termin speichern.',
+  'workflow.scheduleFix.kept-required':
+    'Das Feld vor dem Termin von einem Konto ausfüllen lassen, das alle Felder sieht.',
+  'workflow.scheduleDirty':
+    'Ihre ungespeicherten Änderungen gehören nicht zum Geplanten: Es gilt die gespeicherte Fassung.',
   'workflow.listMissed': 'Nicht ausgeführt: {action}, {when}',
   'workflow.scheduled': 'Geplant: {action}, {when}',
   'workflow.scheduledBy': 'geplant von {name}',
@@ -5622,7 +6444,8 @@ export const de: Record<CatalogKey, string> = {
   'revisions.statusIntro': 'Alle Statuswechsel mit Person, Zeitpunkt und Kommentar. Wiederherstellen ändert sie nicht.',
   'revisions.scheduleAuthor': 'Zeitplan',
   'list.deleteWorkflowNote': 'Der Statusverlauf und geplante Schritte des Eintrags werden mit gelöscht.',
-  'list.deleteWorkflowTranslation': 'Ihr Statusverlauf und ihre geplanten Schritte werden mit gelöscht, die der anderen Sprachen bleiben.',
+  'list.deleteWorkflowTranslation':
+    'Ihr Statusverlauf und ihre geplanten Schritte werden mit gelöscht, die der anderen Sprachen bleiben.',
   'list.deleteWorkflowAll': 'Der Statusverlauf und die geplanten Schritte aller Sprachen werden mit gelöscht.',
   'list.deleteTranslationLive': 'Diese Sprache ist live.',
   'list.deleteTranslationLive.fix': 'Diese Sprache zuerst zurückziehen, dann löschen.',
@@ -5645,16 +6468,21 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.appliedPartial': 'Arbeitskopie veröffentlicht, auch die Felder, die dieses Konto nicht sieht',
   'workingCopy.discarded': 'Arbeitskopie verworfen',
   'workingCopy.applyFailed': 'Die Arbeitskopie wurde nicht veröffentlicht. Die bisherige Fassung bleibt live.',
-  'workingCopy.applyUnknown': 'Der Server hat nicht geantwortet. Ob die Arbeitskopie veröffentlicht wurde, ist unbekannt.',
+  'workingCopy.applyUnknown':
+    'Der Server hat nicht geantwortet. Ob die Arbeitskopie veröffentlicht wurde, ist unbekannt.',
   'workingCopy.discardFailed': 'Die Arbeitskopie wurde nicht verworfen.',
   'workingCopy.discardFailedRetry': 'Erneut verwerfen.',
   'workingCopy.discardFailedRight': 'Sich die Berechtigung dafür geben lassen oder eine berechtigte Person bitten.',
-  'workingCopy.applyCopyChanged': 'Die Arbeitskopie wurde nicht veröffentlicht: Sie wurde inzwischen erneut gespeichert. Die bisherige Fassung bleibt live.',
-  'workingCopy.applyPageChanged': 'Die Arbeitskopie wurde nicht veröffentlicht: Der veröffentlichte Eintrag hat sich geändert und ließ sich nicht mit ihr abgleichen. Die bisherige Fassung bleibt live.',
+  'workingCopy.applyCopyChanged':
+    'Die Arbeitskopie wurde nicht veröffentlicht: Sie wurde inzwischen erneut gespeichert. Die bisherige Fassung bleibt live.',
+  'workingCopy.applyPageChanged':
+    'Die Arbeitskopie wurde nicht veröffentlicht: Der veröffentlichte Eintrag hat sich geändert und ließ sich nicht mit ihr abgleichen. Die bisherige Fassung bleibt live.',
   'workingCopy.conflictTitle': 'Inzwischen geändert',
-  'workingCopy.conflictBody': 'Der Eintrag wurde geändert, nachdem diese Arbeitskopie begonnen hat. Diese Felder unterscheiden sich im Eintrag und in Ihrer Arbeitskopie. Je Feld wählen, welche Fassung die Arbeitskopie enthält; danach lässt sie sich veröffentlichen. Alle übrigen Änderungen bleiben erhalten.',
+  'workingCopy.conflictBody':
+    'Der Eintrag wurde geändert, nachdem diese Arbeitskopie begonnen hat. Diese Felder unterscheiden sich im Eintrag und in Ihrer Arbeitskopie. Je Feld wählen, welche Fassung die Arbeitskopie enthält; danach lässt sie sich veröffentlichen. Alle übrigen Änderungen bleiben erhalten.',
   'workingCopy.conflictPage': 'Veröffentlichte Fassung',
-  'workingCopy.conflictOffline': 'Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.',
+  'workingCopy.conflictOffline':
+    'Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.',
   'workingCopy.conflictTitleOffline': 'Inzwischen offline',
   'workingCopy.conflictSaveAsVersion': 'Im Eintrag speichern',
   'workingCopy.conflictCopy': 'Arbeitskopie',
@@ -5676,17 +6504,20 @@ export const de: Record<CatalogKey, string> = {
   'editor.invalidFields.fixAgain': 'Die markierten Felder korrigieren und es erneut versuchen.',
   'workingCopy.applyCopyChanged.fix': 'Den Stand prüfen und erneut veröffentlichen.',
   'workingCopy.applyPageChanged.fix': 'Den Eintrag neu laden und die Arbeitskopie prüfen.',
-  'workingCopy.applyCopyGone': 'Die Arbeitskopie wurde nicht veröffentlicht: Es gibt sie nicht mehr, sie wurde inzwischen veröffentlicht oder verworfen.',
+  'workingCopy.applyCopyGone':
+    'Die Arbeitskopie wurde nicht veröffentlicht: Es gibt sie nicht mehr, sie wurde inzwischen veröffentlicht oder verworfen.',
   'workingCopy.applyCopyGone.fix': 'Den aktuellen Stand prüfen.',
   'workingCopy.discardStale.fix': 'Den Stand prüfen und bei Bedarf erneut verwerfen.',
   'workingCopy.viewCurrent': 'Der Editor zeigt jetzt den aktuellen Stand.',
   'workingCopy.viewUnread': 'Die Ansicht zeigt noch den alten Stand.',
   'workingCopy.viewUnread.fix': 'Die Seite neu laden.',
   'editor.reloadPage': 'Seite neu laden',
-  'workingCopy.liveRefused': 'Dieser Eintrag ist inzwischen live, deshalb wurde nichts gespeichert. Ihre Eingaben bleiben erhalten.',
+  'workingCopy.liveRefused':
+    'Dieser Eintrag ist inzwischen live, deshalb wurde nichts gespeichert. Ihre Eingaben bleiben erhalten.',
   'workingCopy.liveRefused.fix': 'Als Arbeitskopie speichern.',
   'workingCopy.discardTitle': 'Arbeitskopie verwerfen?',
-  'workingCopy.discardBody': 'Die Arbeitskopie wird mit allen Änderungen darin endgültig gelöscht. Die veröffentlichte Fassung bleibt, wie sie ist.',
+  'workingCopy.discardBody':
+    'Die Arbeitskopie wird mit allen Änderungen darin endgültig gelöscht. Die veröffentlichte Fassung bleibt, wie sie ist.',
   'workingCopy.discardDirty': 'Ungespeicherte Änderungen im Formular gehen ebenfalls verloren.',
   'workingCopy.badge': 'Arbeitskopie',
   'workingCopy.historyIntro': 'Live: Eine Version wird in den Editor geladen, nicht sofort veröffentlicht.',
@@ -5695,7 +6526,8 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.filterEmpty.desc': 'In dieser Sprache hat kein Eintrag eine Arbeitskopie.',
   'workingCopy.loadRevision': 'In den Editor laden',
   'workingCopy.loadRevisionTitle': 'Diese Version in den Editor laden?',
-  'workingCopy.loadRevisionExplainer': 'Dieser Eintrag ist live, deshalb wird eine Version nicht direkt wiederhergestellt. Das Laden legt ihren Inhalt in den Editor; beim Speichern entsteht daraus die Arbeitskopie, und die veröffentlichte Fassung bleibt, wie sie ist.',
+  'workingCopy.loadRevisionExplainer':
+    'Dieser Eintrag ist live, deshalb wird eine Version nicht direkt wiederhergestellt. Das Laden legt ihren Inhalt in den Editor; beim Speichern entsteht daraus die Arbeitskopie, und die veröffentlichte Fassung bleibt, wie sie ist.',
   'workingCopy.loadRevisionDirty': 'Der Editor hat ungespeicherte Änderungen. Das Laden ersetzt sie.',
   'workingCopy.loaded': 'Version in den Editor geladen',
 }

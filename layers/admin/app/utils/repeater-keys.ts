@@ -8,7 +8,7 @@ export function reconcileKeys(
   keys: readonly number[],
   next: readonly unknown[],
   newKey: () => number,
-): { keys: number[], added: number[], changed: number[] } {
+): { keys: number[]; added: number[]; changed: number[] } {
   const before = rows.map((row) => JSON.stringify(row))
   const after = next.map((row) => JSON.stringify(row))
   const source: (number | undefined)[] = after.map((row, i) => (before[i] === row ? i : undefined))

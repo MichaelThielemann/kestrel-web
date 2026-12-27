@@ -16,8 +16,17 @@ import type { AgreedParts } from './undeclared-consent'
 /** `agreed`: the stored parts without a field a yes before the save covers. `declined`: nothing was refused, the person editing answered a question before the save with no. */
 export type SubmitResult = { ok: true; record: Document | null; agreed?: AgreedParts } | { ok: false; declined?: true }
 
-export function toSubmitResult(result: { ok: true, result?: { record: Document | null, agreed?: AgreedParts } } | { ok: false, meta?: Record<string, unknown> }): SubmitResult {
-  if (result.ok) return { ok: true, record: result.result?.record ?? null, ...(result.result?.agreed === undefined ? {} : { agreed: result.result.agreed }) }
+export function toSubmitResult(
+  result:
+    | { ok: true; result?: { record: Document | null; agreed?: AgreedParts } }
+    | { ok: false; meta?: Record<string, unknown> },
+): SubmitResult {
+  if (result.ok)
+    return {
+      ok: true,
+      record: result.result?.record ?? null,
+      ...(result.result?.agreed === undefined ? {} : { agreed: result.result.agreed }),
+    }
   return result.meta?.declined === true ? { ok: false, declined: true } : { ok: false }
 }
 
@@ -29,7 +38,9 @@ export function cloneDefault(value: unknown): unknown {
   return value !== null && typeof value === 'object' ? structuredClone(toRaw(value)) : value
 }
 
-interface Choice { value: string }
+interface Choice {
+  value: string
+}
 
 export interface EmptyableField {
   type: string
@@ -115,19 +126,37 @@ export function initialValues(fields: Record<string, SerializedField>): Record<s
  * The props of a block as its component gets them: one that is not stored has the default of its field, as in Vue, and one
  * stored as `null` stays empty.
  */
-export function withPropDefaults(props: Record<string, unknown>, fields: Record<string, { default?: unknown }>): Record<string, unknown> {
-  const missing = Object.entries(fields).filter(([name, field]) => field.default !== undefined && props[name] === undefined)
-  return missing.length === 0 ? props : { ...props, ...Object.fromEntries(missing.map(([name, field]) => [name, field.default])) }
+export function withPropDefaults(
+  props: Record<string, unknown>,
+  fields: Record<string, { default?: unknown }>,
+): Record<string, unknown> {
+  const missing = Object.entries(fields).filter(
+    ([name, field]) => field.default !== undefined && props[name] === undefined,
+  )
+  return missing.length === 0
+    ? props
+    : { ...props, ...Object.fromEntries(missing.map(([name, field]) => [name, field.default])) }
 }
 
 const FIELD_PROBLEM_PATH = /^(?:\$\.?|\/)([^./]+)(?:[./]([^./]+))?$/
 
-export interface FieldErrorEntry { field: string; message: string; reason?: string }
+export interface FieldErrorEntry {
+  field: string
+  message: string
+  reason?: string
+}
 
-export interface FieldLocales { locale: string, locales: readonly string[] }
+export interface FieldLocales {
+  locale: string
+  locales: readonly string[]
+}
 
 /** The field a schema problem path names and, for a path into a field per locale (`$.title.de`), that locale; null for any other path. */
-export function schemaProblemTarget(path: string, keys: readonly string[], locales: readonly string[] = []): { field: string, locale?: string } | null {
+export function schemaProblemTarget(
+  path: string,
+  keys: readonly string[],
+  locales: readonly string[] = [],
+): { field: string; locale?: string } | null {
   const match = FIELD_PROBLEM_PATH.exec(path)
   const field = match?.[1]
   if (field === undefined || !keys.includes(field)) return null
@@ -136,7 +165,11 @@ export function schemaProblemTarget(path: string, keys: readonly string[], local
   return locales.includes(locale) ? { field, locale } : null
 }
 
-export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, keys: string[], where?: FieldLocales): FieldErrorEntry[] {
+export function fieldErrorsFromDetails(
+  details: ApiErrorDetails | undefined,
+  keys: string[],
+  where?: FieldLocales,
+): FieldErrorEntry[] {
   const known = new Set(keys)
   const seen = new Set<string>()
   const out: FieldErrorEntry[] = []
@@ -144,7 +177,11 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
     if (typeof entry?.field !== 'string' || typeof entry.message !== 'string') continue
     if (!known.has(entry.field) || seen.has(entry.field)) continue
     seen.add(entry.field)
-    out.push({ field: entry.field, message: entry.message, ...(entry.reason === undefined ? {} : { reason: entry.reason }) })
+    out.push({
+      field: entry.field,
+      message: entry.message,
+      ...(entry.reason === undefined ? {} : { reason: entry.reason }),
+    })
   }
   for (const problem of details?.problems ?? []) {
     const target = schemaProblemTarget(problem?.path ?? '', keys, where?.locales)
@@ -157,11 +194,16 @@ export function fieldErrorsFromDetails(details: ApiErrorDetails | undefined, key
 }
 
 /** The schema problems that sit in a locale other than the edited one, each named with its field and language. */
-export function otherLocaleProblems(details: ApiErrorDetails | undefined, keys: readonly string[], where: FieldLocales): { field: string, locale: string, message: string }[] {
-  const out: { field: string, locale: string, message: string }[] = []
+export function otherLocaleProblems(
+  details: ApiErrorDetails | undefined,
+  keys: readonly string[],
+  where: FieldLocales,
+): { field: string; locale: string; message: string }[] {
+  const out: { field: string; locale: string; message: string }[] = []
   for (const problem of details?.problems ?? []) {
     const target = schemaProblemTarget(problem?.path ?? '', keys, where.locales)
-    if (target?.locale !== undefined && target.locale !== where.locale && typeof problem.message === 'string') out.push({ field: target.field, locale: target.locale, message: problem.message })
+    if (target?.locale !== undefined && target.locale !== where.locale && typeof problem.message === 'string')
+      out.push({ field: target.field, locale: target.locale, message: problem.message })
   }
   return out
 }
@@ -178,13 +220,21 @@ export interface BodyError {
 }
 
 /** The block errors of an answer, from the problems of the blocks field's schema check; none when another step refused it. */
-export function bodyErrorsOf(failure: { message: string, step?: string, details?: ApiErrorDetails }, blocksField: string): BodyError[] {
+export function bodyErrorsOf(
+  failure: { message: string; step?: string; details?: ApiErrorDetails },
+  blocksField: string,
+): BodyError[] {
   const problems = schemaProblemsOf(failure, blocksField)
   if (problems === null) return []
-  return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/').map((problem) => ({ pointer: problem.path, message: problem.message }))
+  return problems
+    .filter((problem) => problem.path.startsWith('/') && problem.path !== '/')
+    .map((problem) => ({ pointer: problem.path, message: problem.message }))
 }
 
-export interface RowError { row: number; message: string }
+export interface RowError {
+  row: number
+  message: string
+}
 
 export function parseRowErrors(message: string, collection: string): RowError[] {
   const prefix = `${collection}: `
@@ -204,12 +254,26 @@ export function parseRowErrors(message: string, collection: string): RowError[] 
 export function unparsedRowParts(message: string, collection: string): string[] {
   const prefix = `${collection}: `
   if (!message.startsWith(prefix)) return []
-  return message.slice(prefix.length).split('; ').map((part) => part.trim()).filter((part) => !/^Row (\d+): (.+)$/.test(part))
+  return message
+    .slice(prefix.length)
+    .split('; ')
+    .map((part) => part.trim())
+    .filter((part) => !/^Row (\d+): (.+)$/.test(part))
 }
 
-export interface BlockError { blockId: string; field?: string; message: string; path?: string[] }
+export interface BlockError {
+  blockId: string
+  field?: string
+  message: string
+  path?: string[]
+}
 
-export function blockErrorFromPointer(t: Translate, lang: string | undefined, blocks: BlockRow[], error: BodyError): BlockError | null {
+export function blockErrorFromPointer(
+  t: Translate,
+  lang: string | undefined,
+  blocks: BlockRow[],
+  error: BodyError,
+): BlockError | null {
   const tokens = error.pointer.split('/').filter(Boolean)
   let arr: BlockRow[] = blocks
   let blockId: string | null = null
@@ -242,7 +306,9 @@ export function blockErrorFromPointer(t: Translate, lang: string | undefined, bl
   return { blockId, field, message: error.worded ? error.message : humanizeSchemaMessage(t, lang, error.message), path }
 }
 
-export function blockRowErrors(errors: { field?: string; message: string; path?: string[] }[]): Record<string, RowErrorMap> {
+export function blockRowErrors(
+  errors: { field?: string; message: string; path?: string[] }[],
+): Record<string, RowErrorMap> {
   const out: Record<string, RowErrorMap> = {}
   for (const e of errors) {
     if (!e.field || !e.path?.length) continue
@@ -262,14 +328,19 @@ export function startPageAt(startPage: StartPage | undefined, values: Record<str
 }
 
 /** The fields as they hold for these values: below a parent page the start page's address field is a required one. */
-export function addressFields(fields: Record<string, SerializedField>, startPage: StartPage | undefined, values: Record<string, unknown>): Record<string, SerializedField> {
+export function addressFields(
+  fields: Record<string, SerializedField>,
+  startPage: StartPage | undefined,
+  values: Record<string, unknown>,
+): Record<string, SerializedField> {
   const field = startPage && fields[startPage.field]
   if (!field || startPageAt(startPage, values)) return fields
   return { ...fields, [startPage.field]: { ...field, required: true } }
 }
 
 /** Whether an address consists of white space and other characters that show nothing. */
-export const isBlankAddress = (value: unknown): boolean => typeof value === 'string' && value !== '' && correctName(value).value === ''
+export const isBlankAddress = (value: unknown): boolean =>
+  typeof value === 'string' && value !== '' && correctName(value).value === ''
 
 /** A saved slug as the form shows it: the start page's own slug is its blank field. */
 export function slugFromWire(value: unknown, homeSlug?: string): string {
@@ -335,15 +406,28 @@ export function valuesEqual(left: unknown, right: unknown): boolean {
  * alone where only it changes; every field but the status into a working copy; every field where the write is
  * `whole` (a single document, a new record, one created again); else the changed ones.
  */
-export function sentKeys(write: { whole: boolean, copy: boolean, alone: boolean, status: string | undefined, fieldKeys: string[], dirtyKeys: string[] }): string[] {
+export function sentKeys(write: {
+  whole: boolean
+  copy: boolean
+  alone: boolean
+  status: string | undefined
+  fieldKeys: string[]
+  dirtyKeys: string[]
+}): string[] {
   if (write.alone && write.status !== undefined) return [write.status]
   if (write.copy) return write.fieldKeys.filter((key) => key !== write.status)
   return write.whole ? write.fieldKeys : write.dirtyKeys
 }
 
-export function writeKeys(dirty: string[], fields: Record<string, SerializedField>, creatingTranslation: boolean): string[] {
+export function writeKeys(
+  dirty: string[],
+  fields: Record<string, SerializedField>,
+  creatingTranslation: boolean,
+): string[] {
   if (!creatingTranslation) return dirty
-  const localized = Object.entries(fields).filter(([, field]) => field.localized).map(([name]) => name)
+  const localized = Object.entries(fields)
+    .filter(([, field]) => field.localized)
+    .map(([name]) => name)
   return [...new Set([...dirty, ...localized])]
 }
 
@@ -356,7 +440,10 @@ export function buildBody(
   startPage?: StartPage,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = translatable ? { locale } : {}
-  for (const k of keys) body[k] = slugKeys.includes(k) ? slugToWire(values[k], startPage?.field === k ? startPage.slug : undefined) : values[k]
+  for (const k of keys)
+    body[k] = slugKeys.includes(k)
+      ? slugToWire(values[k], startPage?.field === k ? startPage.slug : undefined)
+      : values[k]
   return body
 }
 

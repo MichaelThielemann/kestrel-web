@@ -2,7 +2,8 @@ import type { ApiErrorDetails, ApiSchemaProblem } from '#kestrel-admin/types/api
 import type { Translate } from '../actions/types'
 import { schemaProblemsOf } from './schema-problems'
 import { humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -20,7 +21,7 @@ export type RowErrorMap = Record<number, string | RepeaterRowError>
 
 function rowOf(tree: RowErrorMap, index: number): RepeaterRowError {
   const existing = tree[index]
-  const row: RepeaterRowError = typeof existing === 'string' ? { message: existing } : existing ?? {}
+  const row: RepeaterRowError = typeof existing === 'string' ? { message: existing } : (existing ?? {})
   tree[index] = row
   return row
 }
@@ -36,14 +37,17 @@ export function besides(said: string | undefined, message: string): string {
 function fieldRowsOf(row: RepeaterRowError, name: string): RowErrorMap {
   const fields = row.fields ?? (row.fields = {})
   const existing = fields[name]
-  const field: FieldError = typeof existing === 'string' ? { message: existing } : existing ?? {}
+  const field: FieldError = typeof existing === 'string' ? { message: existing } : (existing ?? {})
   field.rows ??= {}
   fields[name] = field
   return field.rows
 }
 
 /** What `tree` says is wrong at the field `segments` leads to; undefined where it marks nothing there. */
-export function rowErrorAt(tree: RowErrorMap | undefined, [index, name = '', ...deeper]: readonly string[]): string | undefined {
+export function rowErrorAt(
+  tree: RowErrorMap | undefined,
+  [index, name = '', ...deeper]: readonly string[],
+): string | undefined {
   const row = tree?.[Number(index)]
   const field = typeof row === 'object' ? row.fields?.[name] : undefined
   if (deeper.length > 0) return typeof field === 'object' ? rowErrorAt(field.rows, deeper) : undefined
@@ -88,7 +92,13 @@ export interface LostPlace {
 
 type PlaceOf = (segments: string[]) => string[] | null
 
-function rowTree(t: Translate, lang: string | undefined, problems: readonly ApiSchemaProblem[], field: string, placeOf: PlaceOf): { rows: RowErrorMap, unworded: string[], lost: LostPlace[] } | null {
+function rowTree(
+  t: Translate,
+  lang: string | undefined,
+  problems: readonly ApiSchemaProblem[],
+  field: string,
+  placeOf: PlaceOf,
+): { rows: RowErrorMap; unworded: string[]; lost: LostPlace[] } | null {
   const tree: RowErrorMap = {}
   const unworded: string[] = []
   const lost: LostPlace[] = []
@@ -111,7 +121,9 @@ function rowTree(t: Translate, lang: string | undefined, problems: readonly ApiS
 }
 
 function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
-  return problems.filter((problem) => rowSegments(problem).length === 0).map((problem) => (problem.path === '' ? problem.message : `${problem.path} ${problem.message}`))
+  return problems
+    .filter((problem) => rowSegments(problem).length === 0)
+    .map((problem) => (problem.path === '' ? problem.message : `${problem.path} ${problem.message}`))
 }
 
 /**
@@ -119,13 +131,24 @@ function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
  * it. `unplaced` holds the problems that name no row, `unworded` the text of those no row shows in words and `lost`
  * those for whose path `placeOf`, which gives the place the form marks, answers `null`.
  */
-export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string, placeOf: PlaceOf = (segments) => segments): { rows: RowErrorMap, unplaced: string[], unworded?: string[], lost?: LostPlace[] } | null {
+export function schemaRowErrorsOf(
+  t: Translate,
+  lang: string | undefined,
+  failure: { message: string; step?: string; details?: ApiErrorDetails },
+  target: string,
+  placeOf: PlaceOf = (segments) => segments,
+): { rows: RowErrorMap; unplaced: string[]; unworded?: string[]; lost?: LostPlace[] } | null {
   const problems = schemaProblemsOf(failure, target)
   if (problems === null) return null
   const tree = rowTree(t, lang, problems, target.slice(target.indexOf('.') + 1), placeOf)
   if (tree === null) return null
   const { rows, unworded, lost } = tree
-  return { rows, unplaced: unplaced(problems), ...(unworded.length > 0 ? { unworded } : {}), ...(lost.length > 0 ? { lost } : {}) }
+  return {
+    rows,
+    unplaced: unplaced(problems),
+    ...(unworded.length > 0 ? { unworded } : {}),
+    ...(lost.length > 0 ? { lost } : {}),
+  }
 }
 
 export function rowMessage(entry: string | RepeaterRowError | undefined): string | null {
@@ -133,7 +156,9 @@ export function rowMessage(entry: string | RepeaterRowError | undefined): string
   return typeof entry === 'string' ? entry : (entry.message ?? null)
 }
 
-export function rowFieldErrors(entry: string | RepeaterRowError | undefined): Record<string, string | FieldError> | undefined {
+export function rowFieldErrors(
+  entry: string | RepeaterRowError | undefined,
+): Record<string, string | FieldError> | undefined {
   return typeof entry === 'object' ? entry.fields : undefined
 }
 
@@ -146,7 +171,9 @@ export function scalarErrorsOf(fields: Record<string, string | FieldError> | und
   return out
 }
 
-export function nestedRowErrorsOf(fields: Record<string, string | FieldError> | undefined): Record<string, RowErrorMap> {
+export function nestedRowErrorsOf(
+  fields: Record<string, string | FieldError> | undefined,
+): Record<string, RowErrorMap> {
   const out: Record<string, RowErrorMap> = {}
   for (const [name, value] of Object.entries(fields ?? {})) {
     if (typeof value === 'object' && value.rows) out[name] = value.rows
@@ -174,7 +201,8 @@ export function followRowErrors(errors: RowErrorMap, before: unknown, after: unk
   const taken = new Set<number>()
   const origin = now.map((row, index) => {
     const text = JSON.stringify(row)
-    const at = was[index] === text && !taken.has(index) ? index : was.findIndex((entry, i) => entry === text && !taken.has(i))
+    const at =
+      was[index] === text && !taken.has(index) ? index : was.findIndex((entry, i) => entry === text && !taken.has(i))
     if (at >= 0) taken.add(at)
     return at
   })
@@ -194,15 +222,21 @@ export function followRowErrors(errors: RowErrorMap, before: unknown, after: unk
 }
 
 /** The marked places of a list, each as the JSON Pointer of its row or of a field below `base`, with what is wrong there. */
-export function rowProblems(base: string, rows: RowErrorMap): { pointer: string, cause: string }[] {
+export function rowProblems(base: string, rows: RowErrorMap): { pointer: string; cause: string }[] {
   return Object.entries(rows).flatMap(([index, entry]: [string, string | RepeaterRowError]) => {
     const at = `${base}/${index}`
     if (typeof entry === 'string') return [{ pointer: at, cause: entry }]
     const own = entry.message ? [{ pointer: at, cause: entry.message }] : []
-    return [...own, ...Object.entries(entry.fields ?? {}).flatMap(([name, value]) => {
-      const field = `${at}/${name}`
-      if (typeof value === 'string') return [{ pointer: field, cause: value }]
-      return [...(value.message ? [{ pointer: field, cause: value.message }] : []), ...rowProblems(field, value.rows ?? {})]
-    })]
+    return [
+      ...own,
+      ...Object.entries(entry.fields ?? {}).flatMap(([name, value]) => {
+        const field = `${at}/${name}`
+        if (typeof value === 'string') return [{ pointer: field, cause: value }]
+        return [
+          ...(value.message ? [{ pointer: field, cause: value.message }] : []),
+          ...rowProblems(field, value.rows ?? {}),
+        ]
+      }),
+    ]
   })
 }

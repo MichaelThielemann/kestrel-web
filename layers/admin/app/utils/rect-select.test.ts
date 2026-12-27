@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { clampRect, moveRect, nudgeRect, rectFromPoints, resizeRect, setRectField } from './rect-select'
 
-function close(actual: { x: number, y: number, w: number, h: number } | null, expected: { x: number, y: number, w: number, h: number }) {
+function close(
+  actual: { x: number; y: number; w: number; h: number } | null,
+  expected: { x: number; y: number; w: number; h: number },
+) {
   expect(actual).not.toBeNull()
   for (const key of ['x', 'y', 'w', 'h'] as const) expect(actual?.[key]).toBeCloseTo(expected[key], 9)
 }

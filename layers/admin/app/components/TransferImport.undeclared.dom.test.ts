@@ -4,11 +4,37 @@ import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import TransferImportConfirm from './TransferImportConfirm.vue'
 
-const choice = { conflictMode: 'overwrite' as const, includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }
-const props = { open: true, mode: 'migration' as const, choice, replaced: 0, replacements: [], areaOf: (area: string) => area, broken: 0, hiddenBlocks: 0, undeclared: { entries: 2, parts: 5, unhidden: 1, inFile: { skip: { entries: 3, parts: 4, unhidden: 0 }, overwrite: { entries: 6, parts: 7, unhidden: 0 } } }, revisions: true, busy: false, error: null }
+const choice = {
+  conflictMode: 'overwrite' as const,
+  includeBroken: false,
+  removeHiddenBlocks: false,
+  removeUndeclared: false,
+}
+const props = {
+  open: true,
+  mode: 'migration' as const,
+  choice,
+  replaced: 0,
+  replacements: [],
+  areaOf: (area: string) => area,
+  broken: 0,
+  hiddenBlocks: 0,
+  undeclared: {
+    entries: 2,
+    parts: 5,
+    unhidden: 1,
+    inFile: { skip: { entries: 3, parts: 4, unhidden: 0 }, overwrite: { entries: 6, parts: 7, unhidden: 0 } },
+  },
+  revisions: true,
+  busy: false,
+  error: null,
+}
 
-async function said(over: { conflictMode?: 'skip', removeUndeclared?: boolean }) {
-  const wrapper = await mountSuspended(TransferImportConfirm, { props: { ...props, choice: { ...choice, ...over } }, attachTo: document.body })
+async function said(over: { conflictMode?: 'skip'; removeUndeclared?: boolean }) {
+  const wrapper = await mountSuspended(TransferImportConfirm, {
+    props: { ...props, choice: { ...choice, ...over } },
+    attachTo: document.body,
+  })
   const text = document.body.textContent ?? ''
   wrapper.unmount()
   document.body.innerHTML = ''

@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ expiresAt: number; now: number; begun?: boolean; inUse: boolean; label: string; date: string; inline?: boolean }>()
+defineProps<{
+  expiresAt: number
+  now: number
+  begun?: boolean
+  inUse: boolean
+  label: string
+  date: string
+  inline?: boolean
+}>()
 const { t } = useT()
 </script>
 

@@ -5,7 +5,6 @@ import type { RoleOption } from '../composables/useUserEditForm'
 import { pluralRule } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
-
 const props = defineProps<{
   options: RoleOption[]
   status: AssignableRolesStatus
@@ -24,7 +23,9 @@ const hint = computed(() => {
   const has = (kind: RoleOption['kind']) => props.options.some((option) => option.kind === kind)
   return [
     t('users.rolesHint'),
-    ...(left.length > 0 ? [t(`users.rolesBeyondHint_${pluralRule(lang.value, left.length)}`, { roles: left.join(', ') })] : []),
+    ...(left.length > 0
+      ? [t(`users.rolesBeyondHint_${pluralRule(lang.value, left.length)}`, { roles: left.join(', ') })]
+      : []),
     ...(has('ungrantable') ? [t('users.roleNotGrantableHint')] : []),
     ...(has('unconfigured') ? [t('users.rolesNotConfiguredHint')] : []),
   ].join(' ')
@@ -36,8 +37,12 @@ const hint = computed(() => {
     <template #default="f">
       <KestrelUiValueChips v-if="readOnly" :class="f.class" :labels="roles" />
       <KestrelUiCheckboxGroup v-else v-model="roles" :options="options" :disabled="disabled" v-bind="f" />
-      <KestrelUiLoadingText v-if="status === 'loading' && !readOnly">{{ t('users.rolesLoading') }}</KestrelUiLoadingText>
-      <KestrelUiEmptyText v-else-if="status === 'ready' && !readOnly && options.length === 0">{{ t('users.rolesNoneGrantable') }}</KestrelUiEmptyText>
+      <KestrelUiLoadingText v-if="status === 'loading' && !readOnly">{{
+        t('users.rolesLoading')
+      }}</KestrelUiLoadingText>
+      <KestrelUiEmptyText v-else-if="status === 'ready' && !readOnly && options.length === 0">{{
+        t('users.rolesNoneGrantable')
+      }}</KestrelUiEmptyText>
     </template>
   </KestrelUiFieldset>
 </template>

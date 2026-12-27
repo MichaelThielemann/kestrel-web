@@ -27,9 +27,26 @@ mockNuxtImport('useSchema', () => () => ({
 
 function media(id: string, filename: string, over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id, filename, folder: '', contentType: 'image/jpeg', size: 2048, path: `/media/${id}/${filename}`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 800, height: 600, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: 800, height: 600, ratios: [] },
+    id,
+    filename,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 2048,
+    path: `/media/${id}/${filename}`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 800,
+    height: 600,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: 800, height: 600, ratios: [] },
     ...over,
   }
 }
@@ -40,13 +57,19 @@ const viewportListeners = new Set<EventListenerOrEventListenerObject>()
 function stubWide(wide: boolean) {
   viewportWide = wide
   window.matchMedia = (media: string): MediaQueryList => ({
-    get matches() { return viewportWide },
+    get matches() {
+      return viewportWide
+    },
     media,
     onchange: null,
     addListener: () => {},
     removeListener: () => {},
-    addEventListener: (_type: string, listener: EventListenerOrEventListenerObject | null) => { if (listener) viewportListeners.add(listener) },
-    removeEventListener: (_type: string, listener: EventListenerOrEventListenerObject | null) => { if (listener) viewportListeners.delete(listener) },
+    addEventListener: (_type: string, listener: EventListenerOrEventListenerObject | null) => {
+      if (listener) viewportListeners.add(listener)
+    },
+    removeEventListener: (_type: string, listener: EventListenerOrEventListenerObject | null) => {
+      if (listener) viewportListeners.delete(listener)
+    },
     dispatchEvent: () => false,
   })
 }
@@ -65,7 +88,11 @@ beforeEach(async () => {
   patches.length = 0
   nameTaken = false
   stubWide(true)
-  files = [media('f1', 'a.jpg', { alt: 'A red door' }), media('f2', 'b.jpg'), media('f3', 'c.pdf', { contentType: 'application/pdf', width: null, height: null })]
+  files = [
+    media('f1', 'a.jpg', { alt: 'A red door' }),
+    media('f2', 'b.jpg'),
+    media('f3', 'c.pdf', { contentType: 'application/pdf', width: null, height: null }),
+  ]
   schema.capabilities = {
     listMediaFolders: { method: 'GET', path: '/media/folders' },
     listMedia: { method: 'GET', path: '/media' },
@@ -75,29 +102,36 @@ beforeEach(async () => {
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
   unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-  unregisterAll.push(registerEndpoint('/api/media', {
-    method: 'GET',
-    handler: (event) => {
-      const ids = getQuery(event).ids
-      const items = typeof ids === 'string' ? files.filter((f) => ids.split(',').includes(f.id)) : files
-      return { items, total: items.length }
-    },
-  }))
-  for (const f of files) {
-    unregisterAll.push(registerEndpoint(`/api/media/${f.id}`, {
-      method: 'PATCH',
-      handler: async (event) => {
-        const body = await readBody<Record<string, unknown>>(event)
-        if (nameTaken && typeof body.filename === 'string') {
-          setResponseStatus(event, 409)
-          return { error: 'media/default: b.jpg already exists', code: 'CONFLICT', details: { field: 'location' } }
-        }
-        patches.push(body)
-        const index = files.findIndex((x) => x.id === f.id)
-        files[index] = { ...files[index]!, ...(typeof body.alt === 'string' || body.alt === null ? { alt: body.alt } : {}) }
-        return files[index]
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: (event) => {
+        const ids = getQuery(event).ids
+        const items = typeof ids === 'string' ? files.filter((f) => ids.split(',').includes(f.id)) : files
+        return { items, total: items.length }
       },
-    }))
+    }),
+  )
+  for (const f of files) {
+    unregisterAll.push(
+      registerEndpoint(`/api/media/${f.id}`, {
+        method: 'PATCH',
+        handler: async (event) => {
+          const body = await readBody<Record<string, unknown>>(event)
+          if (nameTaken && typeof body.filename === 'string') {
+            setResponseStatus(event, 409)
+            return { error: 'media/default: b.jpg already exists', code: 'CONFLICT', details: { field: 'location' } }
+          }
+          patches.push(body)
+          const index = files.findIndex((x) => x.id === f.id)
+          files[index] = {
+            ...files[index]!,
+            ...(typeof body.alt === 'string' || body.alt === null ? { alt: body.alt } : {}),
+          }
+          return files[index]
+        },
+      }),
+    )
   }
   await useSchema().load()
 })
@@ -224,7 +258,9 @@ describe('the draft of the detail column', () => {
     flipViewport(false)
     await vi.waitFor(() => expect(wrapper.find('.media-detail-column').exists()).toBe(false))
     await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"] .media-detail textarea')).toBeTruthy())
-    expect(document.body.querySelector<HTMLTextAreaElement>('[role="dialog"] .media-detail textarea')?.value).toBe('Something else')
+    expect(document.body.querySelector<HTMLTextAreaElement>('[role="dialog"] .media-detail textarea')?.value).toBe(
+      'Something else',
+    )
 
     flipViewport(true)
     await vi.waitFor(() => expect(wrapper.find('.media-detail-column').exists()).toBe(true))
@@ -333,15 +369,24 @@ describe('leaving the library around a save of a text somebody else changed', ()
   async function saving() {
     schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
     let refuse: (() => void) | undefined
-    unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'GET', handler: () => ({ ...files[0]!, alt: 'Theirs', updatedAt: 2 }) }))
-    unregisterAll.push(registerEndpoint('/api/media/f1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        await new Promise<void>((resolve) => { refuse = resolve })
-        setResponseStatus(event, 409)
-        return { error: 'stale', code: 'CONFLICT', details: { reason: 'stale' } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/f1', {
+        method: 'GET',
+        handler: () => ({ ...files[0]!, alt: 'Theirs', updatedAt: 2 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media/f1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          await new Promise<void>((resolve) => {
+            refuse = resolve
+          })
+          setResponseStatus(event, 409)
+          return { error: 'stale', code: 'CONFLICT', details: { reason: 'stale' } }
+        },
+      }),
+    )
     const wrapper = await mountOnPage(MediaLibrary, { title: 'Media' }, '/admin/media')
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await wrapper.get('[data-test="file-f1"]').trigger('click')
@@ -351,7 +396,8 @@ describe('leaving the library around a save of a text somebody else changed', ()
     await vi.waitFor(() => expect(refuse).toBeDefined())
     return { wrapper, refuse: () => refuse?.() }
   }
-  const comparison = () => document.body.textContent?.includes(en['mediaConflict.body'].replace('{name}', 'a.jpg')) ?? false
+  const comparison = () =>
+    document.body.textContent?.includes(en['mediaConflict.body'].replace('{name}', 'a.jpg')) ?? false
 
   it('lets the page be left while the save is under way, and still warns about closing the tab', async () => {
     const { wrapper, refuse } = await saving()
@@ -383,13 +429,15 @@ describe('leaving the library after the file with unsaved input was deleted else
   it('does not say that the file keeps a saved state', async () => {
     schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
     for (const method of ['GET', 'PATCH'] as const) {
-      unregisterAll.push(registerEndpoint('/api/media/f1', {
-        method,
-        handler: (event) => {
-          setResponseStatus(event, 404)
-          return { error: 'not found', code: 'NOT_FOUND' }
-        },
-      }))
+      unregisterAll.push(
+        registerEndpoint('/api/media/f1', {
+          method,
+          handler: (event) => {
+            setResponseStatus(event, 404)
+            return { error: 'not found', code: 'NOT_FOUND' }
+          },
+        }),
+      )
     }
     const wrapper = await mountOnPage(MediaLibrary, { title: 'Media' }, '/admin/media')
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -416,13 +464,15 @@ describe('the message about a deleted file when the window narrows', () => {
   async function narrowWithMessage() {
     schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
     for (const method of ['GET', 'PATCH'] as const) {
-      unregisterAll.push(registerEndpoint('/api/media/f1', {
-        method,
-        handler: (event) => {
-          setResponseStatus(event, 404)
-          return { error: 'not found', code: 'NOT_FOUND' }
-        },
-      }))
+      unregisterAll.push(
+        registerEndpoint('/api/media/f1', {
+          method,
+          handler: (event) => {
+            setResponseStatus(event, 404)
+            return { error: 'not found', code: 'NOT_FOUND' }
+          },
+        }),
+      )
     }
     const wrapper = await mountLibrary()
     await wrapper.get('[data-test="file-f1"]').trigger('click')
@@ -442,7 +492,11 @@ describe('the message about a deleted file when the window narrows', () => {
 
     document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button')?.click()
 
-    await vi.waitFor(() => expect(document.body.querySelector<HTMLTextAreaElement>('[role="dialog"] .media-detail textarea')?.value).toBe('Mine'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector<HTMLTextAreaElement>('[role="dialog"] .media-detail textarea')?.value).toBe(
+        'Mine',
+      ),
+    )
   })
 
   it('opens no file view behind a question that takes the place of the message', async () => {
@@ -472,7 +526,11 @@ describe('the delete dialog of a file with unsaved input', () => {
 
     await altField(wrapper).setValue('Something else')
     await wrapper.get('[data-test="media-detail-delete"]').trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('[data-test="remove-unsaved"]')?.textContent).toContain(en['mediaDetail.removeUnsaved']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('[data-test="remove-unsaved"]')?.textContent).toContain(
+        en['mediaDetail.removeUnsaved'],
+      ),
+    )
   })
 })
 
@@ -536,7 +594,10 @@ describe('the file details on a narrow screen', () => {
 
 describe('the media picker', () => {
   it('has no detail column', async () => {
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
     await wrapper.get('[data-test="file-f1"]').trigger('click')

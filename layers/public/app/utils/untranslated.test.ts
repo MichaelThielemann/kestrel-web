@@ -22,7 +22,9 @@ function doc(over: Partial<PageDocument> = {}): PageDocument {
 describe('isUntranslated', () => {
   it('is false for a page that exists in the language, whatever fields it has there', () => {
     expect(isUntranslated(doc(), 'en')).toBe(false)
-    expect(isUntranslated(doc({ title: null, body: null, seo: null, _translations: { de: true, en: true } }), 'en')).toBe(false)
+    expect(
+      isUntranslated(doc({ title: null, body: null, seo: null, _translations: { de: true, en: true } }), 'en'),
+    ).toBe(false)
   })
 
   it('is true for a page that does not exist in the language', () => {
@@ -52,8 +54,10 @@ describe('primaryPathOf', () => {
   })
 })
 
-describe('primaryPathOf with the page\'s paths', () => {
-  it('takes the default locale\'s path, the parent\'s slug included', () => {
-    expect(primaryPathOf(doc({ slug: 'team', _paths: { de: '/ueber-uns/team', en: null } }), 'de', false, 'home')).toBe('/ueber-uns/team')
+describe("primaryPathOf with the page's paths", () => {
+  it("takes the default locale's path, the parent's slug included", () => {
+    expect(primaryPathOf(doc({ slug: 'team', _paths: { de: '/ueber-uns/team', en: null } }), 'de', false, 'home')).toBe(
+      '/ueber-uns/team',
+    )
   })
 })

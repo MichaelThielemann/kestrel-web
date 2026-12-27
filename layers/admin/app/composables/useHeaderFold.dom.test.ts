@@ -24,16 +24,28 @@ async function settle(): Promise<void> {
   for (let tick = 0; tick < 4; tick += 1) await nextTick()
 }
 
-interface Geometry { bar: number, title: number, language?: number, actions: (level: number) => number }
+interface Geometry {
+  bar: number
+  title: number
+  language?: number
+  actions: (level: number) => number
+}
 
 async function mountBar(geometry: Geometry) {
   const resized: (() => void)[] = []
-  vi.stubGlobal('ResizeObserver', class {
-    constructor(report: () => void) { resized.push(report) }
-    observe() {}
-    disconnect() {}
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(report: () => void) {
+        resized.push(report)
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
   })
-  onTestFinished(() => { vi.unstubAllGlobals() })
   let level = ref(0)
   const borrowed = ref(geometry.language !== undefined)
   const Host = defineComponent({
@@ -43,15 +55,23 @@ async function mountBar(geometry: Geometry) {
       const width = (name: string, value: () => number) => (el: unknown) => {
         if (el instanceof HTMLElement) Object.defineProperty(el, name, { configurable: true, get: value })
       }
-      return () => h('div', { class: 'admin-bar', ref: width('clientWidth', () => geometry.bar) }, [
-        h('div', { class: 'record-title' }, [h('div', { class: 'record-title__text', style: 'min-width: 96px' }, [
-          h('h1', { class: 'record-title__heading', ref: width('scrollWidth', () => geometry.title) }),
-        ]), borrowed.value ? h('span', { class: 'title-locale', ref: width('offsetWidth', () => geometry.language ?? 0) }) : null]),
-        h('div', { ref: (el: unknown) => {
-          root.value = el instanceof HTMLElement ? el : null
-          width('scrollWidth', () => geometry.actions(level.value))(el)
-        } }),
-      ])
+      return () =>
+        h('div', { class: 'admin-bar', ref: width('clientWidth', () => geometry.bar) }, [
+          h('div', { class: 'record-title' }, [
+            h('div', { class: 'record-title__text', style: 'min-width: 96px' }, [
+              h('h1', { class: 'record-title__heading', ref: width('scrollWidth', () => geometry.title) }),
+            ]),
+            borrowed.value
+              ? h('span', { class: 'title-locale', ref: width('offsetWidth', () => geometry.language ?? 0) })
+              : null,
+          ]),
+          h('div', {
+            ref: (el: unknown) => {
+              root.value = el instanceof HTMLElement ? el : null
+              width('scrollWidth', () => geometry.actions(level.value))(el)
+            },
+          }),
+        ])
     },
   })
   const wrapper = await mountSuspended(Host, { attachTo: document.body })

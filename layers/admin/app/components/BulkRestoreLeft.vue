@@ -15,7 +15,7 @@ import type { DisplayText } from '../utils/display-text'
 
 const PAGE = 100
 
-const props = defineProps<{ job: BulkJob, origin?: JobOrigin, result: JobResult }>()
+const props = defineProps<{ job: BulkJob; origin?: JobOrigin; result: JobResult }>()
 const emit = defineEmits<{ offer: [offer: RestoreOffer | null] }>()
 
 const { t } = useT()
@@ -23,7 +23,11 @@ const { schema } = useSchema()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 const jobs = useBulkJobs()
-const followUp = useTrashFollowUp(computed(() => props.job.collection), computed(() => findCollection(schema.value, props.job.collection)?.fields), (id) => props.origin?.names[id] ?? id)
+const followUp = useTrashFollowUp(
+  computed(() => props.job.collection),
+  computed(() => findCollection(schema.value, props.job.collection)?.fields),
+  (id) => props.origin?.names[id] ?? id,
+)
 const more = shallowRef<TrashMore | null>(null)
 const error = ref<DisplayText | null>(null)
 const loading = ref(false)
@@ -32,7 +36,10 @@ let latest = 0
 async function reported(): Promise<readonly BulkJobFailure[]> {
   const failures = [...props.result.failures]
   for (let offset = failures.length; offset < props.job.failed; offset += PAGE) {
-    const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: props.job.id }), { query: { limit: PAGE, offset }, background: true })
+    const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: props.job.id }), {
+      query: { limit: PAGE, offset },
+      background: true,
+    })
     failures.push(...page.failures.items)
   }
   return failures
@@ -42,7 +49,9 @@ async function read(): Promise<void> {
   const mine = ++latest
   loading.value = true
   try {
-    const skip = new Set((await reported()).flatMap((failure) => [failure.id, ...(failure.translations ?? []).map((part) => part.id)]))
+    const skip = new Set(
+      (await reported()).flatMap((failure) => [failure.id, ...(failure.translations ?? []).map((part) => part.id)]),
+    )
     const found = await followUp.leftOfJob(props.result.restored, (id) => props.origin?.names[id], skip)
     if (mine !== latest) return
     more.value = found
@@ -59,7 +68,14 @@ async function read(): Promise<void> {
   }
 }
 
-const stop = watch(() => [props.job.id, ...props.result.restored.map(({ id }) => id), ...props.result.failures.map(({ id }) => id)].join(), () => { void read() }, { immediate: true })
+const stop = watch(
+  () =>
+    [props.job.id, ...props.result.restored.map(({ id }) => id), ...props.result.failures.map(({ id }) => id)].join(),
+  () => {
+    void read()
+  },
+  { immediate: true },
+)
 onUnmounted(() => {
   latest += 1
   stop()
@@ -69,7 +85,17 @@ onUnmounted(() => {
 <template>
   <KestrelUiAlert v-if="error" variant="error" data-test="trash-left-unread">
     <KestrelUiMessageLines :text="error" />
-    <template #actions><KestrelUiButton size="sm" icon="rotate-cw" :loading="loading" @click="read">{{ t('common.retry') }}</KestrelUiButton></template>
+    <template #actions
+      ><KestrelUiButton size="sm" icon="rotate-cw" :loading="loading" @click="read">{{
+        t('common.retry')
+      }}</KestrelUiButton></template
+    >
   </KestrelUiAlert>
-  <KestrelBulkRestoreOffer v-else-if="more" :collection="job.collection" :more="more" @settled="read" @offer="emit('offer', $event)" />
+  <KestrelBulkRestoreOffer
+    v-else-if="more"
+    :collection="job.collection"
+    :more="more"
+    @settled="read"
+    @offer="emit('offer', $event)"
+  />
 </template>

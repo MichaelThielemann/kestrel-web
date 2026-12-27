@@ -1,163 +1,199 @@
-import { HIDDEN_BLOCK_KEY } from "@michaelthielemann/kestrel-contracts/helpers/blocks";
-import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
-import { boundaryCast } from "./app/utils/cast";
-import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
-import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
-import { blockList, blockNode, closedObject, linkValueSchema, serializedFields } from "./block-shape";
-import { declaredPart, declaredSchema, orNull } from "./declared-schema";
-import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
-import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
-import { itemsBounds, numberBounds, rulesKeyword, textBounds } from "./bound-keywords";
-import { defaultFillsRequired } from "./prop-default";
+import { HIDDEN_BLOCK_KEY } from '@michaelthielemann/kestrel-contracts/helpers/blocks'
+import { ACCEPT_KEYWORD, REF_KEYWORD } from '@michaelthielemann/kestrel-references-default/impl'
+import { boundaryCast } from './app/utils/cast'
+import { mediaAcceptPatterns, type MediaAccept } from './app/utils/media-accept'
+import type { SerializedBlock, SerializedField } from './app/types/kestrel'
+import { blockList, blockNode, closedObject, linkValueSchema, serializedFields } from './block-shape'
+import { declaredPart, declaredSchema, orNull } from './declared-schema'
+import {
+  dateRangeMode,
+  dateRangeSchema,
+  TIME_OF_DAY_PATTERN,
+  TIME_PRECISION_REMOVED,
+  TIME_ZONE_FORMAT,
+  zoneFieldProblems,
+  type FieldTypes,
+  type ZoneFieldProblem,
+} from './field-types'
+import { ConditionSchemaError, checkCondition, conditionSchema } from './condition-schema'
+import { itemsBounds, numberBounds, rulesKeyword, textBounds } from './bound-keywords'
+import { defaultFillsRequired } from './prop-default'
 
-type Schema = Record<string, unknown>;
+type Schema = Record<string, unknown>
 
-const FILLED = "x-kestrel-filled";
-const CHOICE = "x-kestrel-choice";
+const FILLED = 'x-kestrel-filled'
+const CHOICE = 'x-kestrel-choice'
 
 /** Where a set of fields stands: the props of a block, or the rows of a collection field shown as a repeater. */
-export type FieldsPlace = "block" | "collection rows";
+export type FieldsPlace = 'block' | 'collection rows'
 
 /** Whether `value` has the form of a media field's `accept`: one string or a list of strings. */
 export function isMediaAccept(value: unknown): value is MediaAccept {
-  return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
+  return typeof value === 'string' || (Array.isArray(value) && value.every((entry) => typeof entry === 'string'))
 }
 
 function acceptKeyword(field: SerializedField): Schema {
-  const declared: unknown = field.options?.accept;
-  const patterns = mediaAcceptPatterns(isMediaAccept(declared) ? declared : undefined);
-  return patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns };
+  const declared: unknown = field.options?.accept
+  const patterns = mediaAcceptPatterns(isMediaAccept(declared) ? declared : undefined)
+  return patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns }
 }
 
 function referenceKeywords(field: SerializedField): Schema {
-  const target = field.type === "media" ? "media" : field.relation?.collection;
-  return target === undefined ? {} : { [REF_KEYWORD]: target, ...(field.type === "media" ? acceptKeyword(field) : {}) };
+  const target = field.type === 'media' ? 'media' : field.relation?.collection
+  return target === undefined ? {} : { [REF_KEYWORD]: target, ...(field.type === 'media' ? acceptKeyword(field) : {}) }
 }
 
 /** The bounds `field` declares for its value, whether it is a block prop or a row field: the length of a text, the range and the decimal places of a number with its type, and the entries of a list. */
 export function fieldBounds({ type, options, relation }: SerializedField): Schema {
-  if (type === "text") return textBounds(options);
-  if (type === "number") return numberBounds(options);
-  const list = type === "repeater" || (type === "relation" ? relation?.many : (type === "media" || type === "choice") && options?.multiple);
-  return list ? itemsBounds(options) : {};
+  if (type === 'text') return textBounds(options)
+  if (type === 'number') return numberBounds(options)
+  const list =
+    type === 'repeater' ||
+    (type === 'relation' ? relation?.many : (type === 'media' || type === 'choice') && options?.multiple)
+  return list ? itemsBounds(options) : {}
 }
 
 /** What a choice field with `options` holds, whether it is a block prop, a row field or a collection field: one of its `choices` or, with `multiple`, a list of them with its bounds. Without `choices` no value is one. */
-export function choiceSchema(options: SerializedField["options"]): Schema {
-  const choices = boundaryCast<{ value: string }[] | undefined>(options?.choices, "json") ?? [];
-  const value: Schema = { type: "string", enum: choices.length === 0 ? [null] : choices.map((choice) => choice.value), [CHOICE]: true };
-  return options?.multiple ? { type: "array", items: value, ...itemsBounds(options) } : value;
+export function choiceSchema(options: SerializedField['options']): Schema {
+  const choices = boundaryCast<{ value: string }[] | undefined>(options?.choices, 'json') ?? []
+  const value: Schema = {
+    type: 'string',
+    enum: choices.length === 0 ? [null] : choices.map((choice) => choice.value),
+    [CHOICE]: true,
+  }
+  return options?.multiple ? { type: 'array', items: value, ...itemsBounds(options) } : value
 }
 
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, place: FieldsPlace): Schema {
   switch (field.type) {
-    case "richtext":
-      return orNull({ type: "string", format: "html", ...rulesKeyword(field.options) });
-    case "text":
-      return orNull({ type: "string", ...fieldBounds(field) });
-    case "media":
-    case "relation": {
-      const multiple = field.type === "media" ? field.options?.multiple : field.relation?.many;
-      const id: Schema = { type: "string", ...referenceKeywords(field) };
-      return orNull(multiple ? { type: "array", items: id, ...fieldBounds(field) } : id);
+    case 'richtext':
+      return orNull({ type: 'string', format: 'html', ...rulesKeyword(field.options) })
+    case 'text':
+      return orNull({ type: 'string', ...fieldBounds(field) })
+    case 'media':
+    case 'relation': {
+      const multiple = field.type === 'media' ? field.options?.multiple : field.relation?.many
+      const id: Schema = { type: 'string', ...referenceKeywords(field) }
+      return orNull(multiple ? { type: 'array', items: id, ...fieldBounds(field) } : id)
     }
-    case "slug":
-      return orNull({ type: "string", pattern: "^([a-z0-9]+(-[a-z0-9]+)*)?$" });
-    case "number":
-      return orNull(fieldBounds(field));
-    case "datetime":
-      if (field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
-      return orNull({ type: "number" });
-    case "time":
-      return orNull({ type: "string", pattern: TIME_OF_DAY_PATTERN });
-    case "timeZone":
-      return orNull({ type: "string", format: TIME_ZONE_FORMAT });
-    case "dateRange":
-      return orNull({ ...dateRangeSchema(false, dateRangeMode(field.options)), ...(field.required ? { [FILLED]: ["from", "to"] } : {}) });
-    case "boolean":
-      return orNull({ type: "boolean" });
-    case "choice":
-      return orNull(choiceSchema(field.options));
-    case "link":
-      return orNull(linkValueSchema());
-    case "repeater":
-      return orNull({ type: "array", items: fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, place), ...fieldBounds(field) });
+    case 'slug':
+      return orNull({ type: 'string', pattern: '^([a-z0-9]+(-[a-z0-9]+)*)?$' })
+    case 'number':
+      return orNull(fieldBounds(field))
+    case 'datetime':
+      if (field.options?.precision === 'time') throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`)
+      return orNull({ type: 'number' })
+    case 'time':
+      return orNull({ type: 'string', pattern: TIME_OF_DAY_PATTERN })
+    case 'timeZone':
+      return orNull({ type: 'string', format: TIME_ZONE_FORMAT })
+    case 'dateRange':
+      return orNull({
+        ...dateRangeSchema(false, dateRangeMode(field.options)),
+        ...(field.required ? { [FILLED]: ['from', 'to'] } : {}),
+      })
+    case 'boolean':
+      return orNull({ type: 'boolean' })
+    case 'choice':
+      return orNull(choiceSchema(field.options))
+    case 'link':
+      return orNull(linkValueSchema())
+    case 'repeater':
+      return orNull({
+        type: 'array',
+        items: fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, place),
+        ...fieldBounds(field),
+      })
     default: {
-      const definition = fieldTypes[field.type];
-      if (definition === undefined) return {};
-      return place === "block" ? orNull(declaredSchema(definition)) : declaredPart(field.type, definition, where, "row");
+      const definition = fieldTypes[field.type]
+      if (definition === undefined) return {}
+      return place === 'block' ? orNull(declaredSchema(definition)) : declaredPart(field.type, definition, where, 'row')
     }
   }
 }
 
 function conditionProblem(name: string, field: SerializedField, where: string): string | undefined {
-  if (field.condition === undefined) return undefined;
+  if (field.condition === undefined) return undefined
   try {
-    checkCondition(field.condition);
+    checkCondition(field.condition)
   } catch (error) {
-    if (!(error instanceof ConditionSchemaError)) throw error;
-    const remedy = error.remedy === undefined ? "" : ` ${error.remedy.charAt(0).toUpperCase()}${error.remedy.slice(1)}.`;
-    return `${where}: the field "${name}" cannot be shown, because ${error.message}.${remedy}`;
+    if (!(error instanceof ConditionSchemaError)) throw error
+    const remedy = error.remedy === undefined ? '' : ` ${error.remedy.charAt(0).toUpperCase()}${error.remedy.slice(1)}.`
+    return `${where}: the field "${name}" cannot be shown, because ${error.message}.${remedy}`
   }
-  if (!field.required) return undefined;
+  if (!field.required) return undefined
   try {
-    conditionSchema(field.condition);
+    conditionSchema(field.condition)
   } catch (error) {
-    if (!(error instanceof ConditionSchemaError)) throw error;
-    return `${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the schema can state, or make the field optional.`;
+    if (!(error instanceof ConditionSchemaError)) throw error
+    return `${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the schema can state, or make the field optional.`
   }
-  return undefined;
+  return undefined
 }
 
 function repeaterFields(field: SerializedField): Record<string, SerializedField> | undefined {
-  return field.type === "repeater" ? serializedFields(field.options?.fields) : undefined;
+  return field.type === 'repeater' ? serializedFields(field.options?.fields) : undefined
 }
 
 /** A prop condition of a block that `blockSchema()` refuses: the block, the prop (a repeater's prop as `rows.url`) and the message the build fails with. */
 export interface BlockConditionProblem {
-  block: string;
-  field: string;
-  message: string;
+  block: string
+  field: string
+  message: string
 }
 
-function collectProblems(fields: Record<string, SerializedField>, block: string, where: string, prefix: string, into: BlockConditionProblem[]): void {
+function collectProblems(
+  fields: Record<string, SerializedField>,
+  block: string,
+  where: string,
+  prefix: string,
+  into: BlockConditionProblem[],
+): void {
   for (const [name, field] of Object.entries(fields)) {
-    const message = conditionProblem(name, field, where);
-    if (message !== undefined) into.push({ block, field: `${prefix}${name}`, message });
-    const nested = repeaterFields(field);
-    if (nested !== undefined) collectProblems(nested, block, `${where}, field "${name}"`, `${prefix}${name}.`, into);
+    const message = conditionProblem(name, field, where)
+    if (message !== undefined) into.push({ block, field: `${prefix}${name}`, message })
+    const nested = repeaterFields(field)
+    if (nested !== undefined) collectProblems(nested, block, `${where}, field "${name}"`, `${prefix}${name}.`, into)
   }
 }
 
 /** Every prop condition of `blocks` that `blockSchema()` refuses, one entry per block and prop, in the words the build fails with. */
 export function blockConditionProblems(blocks: readonly SerializedBlock[]): BlockConditionProblem[] {
-  const problems: BlockConditionProblem[] = [];
-  for (const block of blocks) collectProblems(block.fields, block.name, `Block "${block.name}"`, "", problems);
-  return problems;
+  const problems: BlockConditionProblem[] = []
+  for (const block of blocks) collectProblems(block.fields, block.name, `Block "${block.name}"`, '', problems)
+  return problems
 }
 
 /** A `zoneField` of a block that `blockSchema()` refuses: the block, the prop (a repeater's prop as `rows.start`), the problem code and the message the build fails with. */
 export interface BlockZoneFieldProblem extends ZoneFieldProblem {
-  block: string;
+  block: string
 }
 
-function collectZoneProblems(fields: Record<string, SerializedField>, block: string, where: string, prefix: string, into: BlockZoneFieldProblem[]): void {
-  for (const problem of zoneFieldProblems(fields, where, prefix)) into.push({ ...problem, block });
+function collectZoneProblems(
+  fields: Record<string, SerializedField>,
+  block: string,
+  where: string,
+  prefix: string,
+  into: BlockZoneFieldProblem[],
+): void {
+  for (const problem of zoneFieldProblems(fields, where, prefix)) into.push({ ...problem, block })
   for (const [name, field] of Object.entries(fields)) {
-    const nested = repeaterFields(field);
-    if (nested !== undefined) collectZoneProblems(nested, block, `${where}, field "${name}"`, `${prefix}${name}.`, into);
+    const nested = repeaterFields(field)
+    if (nested !== undefined) collectZoneProblems(nested, block, `${where}, field "${name}"`, `${prefix}${name}.`, into)
   }
 }
 
 /** Every `zoneField` of `blocks` that names no usable field, one entry per block and prop, in the words the build fails with. */
 export function blockZoneFieldProblems(blocks: readonly SerializedBlock[]): BlockZoneFieldProblem[] {
-  const problems: BlockZoneFieldProblem[] = [];
-  for (const block of blocks) collectZoneProblems(block.fields, block.name, `Block "${block.name}"`, "", problems);
-  return problems;
+  const problems: BlockZoneFieldProblem[] = []
+  for (const block of blocks) collectZoneProblems(block.fields, block.name, `Block "${block.name}"`, '', problems)
+  return problems
 }
 
 function propDefaults(fields: Record<string, SerializedField>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(fields).flatMap(([name, field]) => (field.default === undefined ? [] : [[name, field.default]])));
+  return Object.fromEntries(
+    Object.entries(fields).flatMap(([name, field]) => (field.default === undefined ? [] : [[name, field.default]])),
+  )
 }
 
 /**
@@ -167,17 +203,28 @@ function propDefaults(fields: Record<string, SerializedField>): Record<string, u
  * schema cannot state and for a `zoneField` that names no usable field; in a block also for any other condition the
  * admin cannot evaluate, and in the rows of a collection field also for a declared type whose schema holds a `$ref`.
  */
-export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, place: FieldsPlace, defaults: Record<string, unknown> = {}): Schema {
-  const zone = zoneFieldProblems(fields, where, "")[0];
-  if (zone !== undefined) throw new Error(zone.message);
-  const properties: Record<string, Schema> = {};
+export function fieldsSchema(
+  fields: Record<string, SerializedField>,
+  fieldTypes: FieldTypes,
+  where: string,
+  place: FieldsPlace,
+  defaults: Record<string, unknown> = {},
+): Schema {
+  const zone = zoneFieldProblems(fields, where, '')[0]
+  if (zone !== undefined) throw new Error(zone.message)
+  const properties: Record<string, Schema> = {}
   for (const [name, field] of Object.entries(fields)) {
-    const problem = place === "block" || field.required ? conditionProblem(name, field, where) : undefined;
-    if (problem !== undefined) throw new Error(problem);
-    const conditionalField = field.required && field.condition !== undefined;
-    properties[name] = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`, place);
+    const problem = place === 'block' || field.required ? conditionProblem(name, field, where) : undefined
+    if (problem !== undefined) throw new Error(problem)
+    const conditionalField = field.required && field.condition !== undefined
+    properties[name] = fieldSchema(
+      conditionalField ? { ...field, required: false } : field,
+      fieldTypes,
+      `${where}, field "${name}"`,
+      place,
+    )
   }
-  return { ...closedObject(properties), ...requiredKeywords(fields, defaults) };
+  return { ...closedObject(properties), ...requiredKeywords(fields, defaults) }
 }
 
 /**
@@ -185,38 +232,47 @@ export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes
  * fields, those with a `condition` only where it shows them, and both ends of a conditional date range. Every condition of
  * a required field has to be one {@link conditionSchema} can state.
  */
-export function requiredKeywords(fields: Record<string, SerializedField>, defaults: Record<string, unknown> = {}): Schema {
-  const filled: string[] = [];
-  const conditional: Schema[] = [];
+export function requiredKeywords(
+  fields: Record<string, SerializedField>,
+  defaults: Record<string, unknown> = {},
+): Schema {
+  const filled: string[] = []
+  const conditional: Schema[] = []
   for (const [name, field] of Object.entries(fields)) {
-    if (!field.required) continue;
-    const hasDefault = name in defaults && defaultFillsRequired(field);
-    const when: Schema[] = [...(field.condition === undefined ? [] : [conditionSchema(field.condition, defaults)]), ...(hasDefault ? [{ required: [name] }] : [])];
-    const [first, ...others] = when;
+    if (!field.required) continue
+    const hasDefault = name in defaults && defaultFillsRequired(field)
+    const when: Schema[] = [
+      ...(field.condition === undefined ? [] : [conditionSchema(field.condition, defaults)]),
+      ...(hasDefault ? [{ required: [name] }] : []),
+    ]
+    const [first, ...others] = when
     if (first === undefined) {
-      filled.push(name);
-      continue;
+      filled.push(name)
+      continue
     }
-    const range = field.condition !== undefined && field.type === "dateRange" ? { properties: { [name]: { [FILLED]: ["from", "to"] } } } : {};
-    conditional.push({ if: others.length === 0 ? first : { allOf: when }, then: { [FILLED]: [name], ...range } });
+    const range =
+      field.condition !== undefined && field.type === 'dateRange'
+        ? { properties: { [name]: { [FILLED]: ['from', 'to'] } } }
+        : {}
+    conditional.push({ if: others.length === 0 ? first : { allOf: when }, then: { [FILLED]: [name], ...range } })
   }
-  return { ...(filled.length ? { [FILLED]: filled } : {}), ...(conditional.length ? { allOf: conditional } : {}) };
+  return { ...(filled.length ? { [FILLED]: filled } : {}), ...(conditional.length ? { allOf: conditional } : {}) }
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {
-  const props = fieldsSchema(block.fields, fieldTypes, `Block "${block.name}"`, "block", propDefaults(block.fields));
+  const props = fieldsSchema(block.fields, fieldTypes, `Block "${block.name}"`, 'block', propDefaults(block.fields))
   return {
     ...blockNode(block.name, block.slots ?? [], props),
-    ...(FILLED in props ? { [FILLED]: ["props"] } : {}),
-    "x-kestrel-filled-unless": { properties: { [HIDDEN_BLOCK_KEY]: { const: true } }, required: [HIDDEN_BLOCK_KEY] },
-  };
+    ...(FILLED in props ? { [FILLED]: ['props'] } : {}),
+    'x-kestrel-filled-unless': { properties: { [HIDDEN_BLOCK_KEY]: { const: true } }, required: [HIDDEN_BLOCK_KEY] },
+  }
 }
 
 export function blockSchema(blocks: readonly SerializedBlock[], fieldTypes: FieldTypes = {}): Schema {
   return {
-    $schema: "https://json-schema.org/draft/2020-12/schema",
-    $comment: "Generated by kestrel-web from app/blocks/*.vue on every build - do not edit",
-    $id: "pages.body",
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $comment: 'Generated by kestrel-web from app/blocks/*.vue on every build - do not edit',
+    $id: 'pages.body',
     ...blockList(Object.fromEntries(blocks.map((block) => [block.name, blockNodeSchema(block, fieldTypes)]))),
-  };
+  }
 }

@@ -3,8 +3,8 @@ import type { NewerGeneration } from '#kestrel-admin/actions/system'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ open: boolean, newer: NewerGeneration | null, refusals: number, busy: boolean }>()
-const emit = defineEmits<{ cancel: [], confirm: [] }>()
+const props = defineProps<{ open: boolean; newer: NewerGeneration | null; refusals: number; busy: boolean }>()
+const emit = defineEmits<{ cancel: []; confirm: [] }>()
 
 const { t } = useT()
 const { formatDateTimeZone } = useAdminFormat()
@@ -25,14 +25,20 @@ const locked = ref(false)
 const cancelButton = ref<{ focus: () => void } | null>(null)
 let unlockTimer: ReturnType<typeof setTimeout> | undefined
 
-watch(() => [props.open, props.refusals] as const, async ([open, refusals]) => {
-  clearTimeout(unlockTimer)
-  locked.value = open && refusals > 0
-  if (!locked.value) return
-  unlockTimer = setTimeout(() => { locked.value = false }, UNREAD_MS)
-  await nextTick()
-  cancelButton.value?.focus()
-}, { immediate: true })
+watch(
+  () => [props.open, props.refusals] as const,
+  async ([open, refusals]) => {
+    clearTimeout(unlockTimer)
+    locked.value = open && refusals > 0
+    if (!locked.value) return
+    unlockTimer = setTimeout(() => {
+      locked.value = false
+    }, UNREAD_MS)
+    await nextTick()
+    cancelButton.value?.focus()
+  },
+  { immediate: true },
+)
 onUnmounted(() => clearTimeout(unlockTimer))
 
 function onOpenAutoFocus(e: Event) {
@@ -43,7 +49,18 @@ function onOpenAutoFocus(e: Event) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('replication.snapshotConfirmTitle')" :locked="busy" ignore-double-click @open-auto-focus="onOpenAutoFocus" @update:open="(v) => { if (!v) emit('cancel') }">
+  <KestrelUiDialog
+    :open="open"
+    :title="t('replication.snapshotConfirmTitle')"
+    :locked="busy"
+    ignore-double-click
+    @open-auto-focus="onOpenAutoFocus"
+    @update:open="
+      (v) => {
+        if (!v) emit('cancel')
+      }
+    "
+  >
     <template v-if="newer">
       <p v-if="refusals > 0">{{ t('replication.snapshotArrived') }}</p>
       <p>{{ t(texts[0], { at: formatDateTimeZone(newer.at) }) }}</p>
@@ -60,5 +77,7 @@ function onOpenAutoFocus(e: Event) {
 </template>
 
 <style scoped lang="scss">
-p + p { margin-block-start: var(--k-space-6); }
+p + p {
+  margin-block-start: var(--k-space-6);
+}
 </style>

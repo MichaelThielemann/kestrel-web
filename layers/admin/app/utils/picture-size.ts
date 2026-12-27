@@ -24,7 +24,10 @@ export interface PictureSize {
 }
 
 /** The sizes among `sizes` that `names` asks for, `null` where it asks for none that is declared. */
-export function meantSizes(names: readonly string[], sizes: readonly (ShowingSize & { name: string })[]): ShowingSize[] | null {
+export function meantSizes(
+  names: readonly string[],
+  sizes: readonly (ShowingSize & { name: string })[],
+): ShowingSize[] | null {
   const meant = sizes.filter((size) => names.includes(size.name))
   return meant.length ? meant : null
 }
@@ -36,14 +39,18 @@ function shownIn(picture: PictureSize, box: ShowingSize): NeededSize {
   return { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) }
 }
 
-const reaches = (picture: PictureSize, need: NeededSize): boolean => picture.width >= need.width && (need.height === undefined || picture.height >= need.height)
+const reaches = (picture: PictureSize, need: NeededSize): boolean =>
+  picture.width >= need.width && (need.height === undefined || picture.height >= need.height)
 
 /**
  * How large the sizes that judge a picture show it, `null` while none shows it stretched. A box the picture is fitted
  * into counts only when it does; the other sizes always count.
  */
 export function neededFor(picture: PictureSize, sizes: readonly ShowingSize[]): NeededSize | null {
-  const shown = sizes.map((box) => ({ need: shownIn(picture, box), fitted: box.height !== undefined && box.fit !== 'cover' }))
+  const shown = sizes.map((box) => ({
+    need: shownIn(picture, box),
+    fitted: box.height !== undefined && box.fit !== 'cover',
+  }))
   if (shown.every(({ need }) => reaches(picture, need))) return null
   const needs = shown.filter(({ need, fitted }) => !fitted || !reaches(picture, need)).map(({ need }) => need)
   const width = Math.max(...needs.map((need) => need.width))
@@ -56,17 +63,20 @@ export function neededFor(picture: PictureSize, sizes: readonly ShowingSize[]): 
  * fall short of a box it is fitted into, so such a box counts too.
  */
 export function endingSize(picture: PictureSize, sizes: readonly ShowingSize[], need: NeededSize): NeededSize {
-  const named = { width: need.width, height: need.height ?? Math.round(picture.height * need.width / picture.width) }
+  const named = { width: need.width, height: need.height ?? Math.round((picture.height * need.width) / picture.width) }
   const missed = sizes.map((box) => shownIn(named, box)).filter((shown) => !reaches(named, shown))
   if (!missed.length) return need
   return {
     width: Math.max(need.width, ...missed.map((shown) => shown.width)),
-    height: Math.max(need.height ?? 0, ...missed.flatMap((shown) => (shown.height === undefined ? [] : [shown.height]))),
+    height: Math.max(
+      need.height ?? 0,
+      ...missed.flatMap((shown) => (shown.height === undefined ? [] : [shown.height])),
+    ),
   }
 }
 
 /** The size an item is displayed in: known, to be measured in the browser, or none to judge. */
-export type ShownSize = ({ state: 'known' } & PictureSize) | { state: 'measure', src: string } | { state: 'none' }
+export type ShownSize = ({ state: 'known' } & PictureSize) | { state: 'measure'; src: string } | { state: 'none' }
 
 /**
  * The displayed size is the one of `framing`. The stored `width` and `height` are taken before the orientation, so
@@ -74,28 +84,43 @@ export type ShownSize = ({ state: 'known' } & PictureSize) | { state: 'measure',
  */
 export function shownSize(item: MediaItem, sizes: readonly ShowingSize[]): ShownSize {
   const framing: Partial<MediaItem['framing']> | undefined = item.framing
-  if (!framing || !item.contentType.startsWith('image/') || item.contentType === 'image/svg+xml') return { state: 'none' }
+  if (!framing || !item.contentType.startsWith('image/') || item.contentType === 'image/svg+xml')
+    return { state: 'none' }
   const { width, height } = framing
   if (width && height) return { state: 'known', width, height }
   const stored = item.width && item.height ? { width: item.width, height: item.height } : null
-  if (stored && !neededFor(stored, sizes) && !neededFor({ width: stored.height, height: stored.width }, sizes)) return { state: 'none' }
+  if (stored && !neededFor(stored, sizes) && !neededFor({ width: stored.height, height: stored.width }, sizes))
+    return { state: 'none' }
   return BROWSER_IMAGE_TYPES.has(item.contentType) ? { state: 'measure', src: originalSrc(item) } : { state: 'none' }
 }
 
 /** What a picture's hint says: that it is too small, why, and the size that ends the hint. */
-export function pictureSizeText(t: Translate, size: PictureSize, need: NeededSize, ending: NeededSize, inBlock: boolean): string {
+export function pictureSizeText(
+  t: Translate,
+  size: PictureSize,
+  need: NeededSize,
+  ending: NeededSize,
+  inBlock: boolean,
+): string {
   const params = (to: NeededSize) => ({
-    width: size.width, needWidth: to.width,
+    width: size.width,
+    needWidth: to.width,
     size: formatDimensions(size.width, size.height),
     needSize: to.height === undefined ? '' : formatDimensions(to.width, to.height),
   })
   const shape = (to: NeededSize) => (to.height === undefined ? 'Width' : 'Both')
   const place = inBlock ? 'Block' : 'Site'
-  return causeAndFix(t, t(`mediaSize.cause${place}${shape(need)}`, params(need)), t(`mediaSize.fix${shape(ending)}`, params(ending)))
+  return causeAndFix(
+    t,
+    t(`mediaSize.cause${place}${shape(need)}`, params(need)),
+    t(`mediaSize.fix${shape(ending)}`, params(ending)),
+  )
 }
 
 const takesPictures = (accept: MediaAccept | undefined): boolean =>
-  mediaAcceptPatterns(accept)?.some((pattern) => pattern.startsWith('image/') || /^\.(?:jpe?g|png|gif|webp|avif|tiff?|heic)$/.test(pattern)) ?? true
+  mediaAcceptPatterns(accept)?.some(
+    (pattern) => pattern.startsWith('image/') || /^\.(?:jpe?g|png|gif|webp|avif|tiff?|heic)$/.test(pattern),
+  ) ?? true
 
 /** How many of the fields take pictures, those in the rows of repeaters included. */
 export function pictureFieldCount(fields: Readonly<Record<string, FieldDef>>): number {
@@ -107,7 +132,8 @@ export function pictureFieldCount(fields: Readonly<Record<string, FieldDef>>): n
 }
 
 /** The sizes of the block around a media field, `null` where the block has more than one field that takes pictures. */
-export const singlePictureSizesKey: InjectionKey<{ readonly value: readonly string[] | null }> = Symbol('kestrel-single-picture-sizes')
+export const singlePictureSizesKey: InjectionKey<{ readonly value: readonly string[] | null }> =
+  Symbol('kestrel-single-picture-sizes')
 
 /** Answers for the pictures of one media field and of the library opened from it. */
 export interface PictureJudge {

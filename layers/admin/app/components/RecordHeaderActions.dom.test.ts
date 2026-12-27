@@ -58,7 +58,10 @@ function stubMatchMedia(viewport: Viewport | boolean) {
 
 async function openCompactMenu(props: Record<string, unknown>) {
   stubMatchMedia('compact')
-  const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(RecordHeaderActions, {
+    props: { ...baseProps, ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
   await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
@@ -66,13 +69,17 @@ async function openCompactMenu(props: Record<string, unknown>) {
   return { wrapper, items: Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')) }
 }
 
-const menuIcons = () => Array.from(document.querySelectorAll('.ui-menu__item'), (el) => el.querySelector('svg')?.getAttribute('data-icon'))
+const menuIcons = () =>
+  Array.from(document.querySelectorAll('.ui-menu__item'), (el) => el.querySelector('svg')?.getAttribute('data-icon'))
 
 describe('RecordHeaderActions', () => {
   it('locks the deletion with its reason, in the row and in the menu', async () => {
     const deleteBlocked = 'This account does not see when this was last saved.'
     stubMatchMedia('desktop')
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, deleteBlocked }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, deleteBlocked },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const button = wrapper.find(`button[aria-label="${en['common.delete']}"]`)
@@ -81,26 +88,39 @@ describe('RecordHeaderActions', () => {
     await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(deleteBlocked))
 
     stubMatchMedia(true)
-    const phone = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, deleteBlocked }, attachTo: document.body })
+    const phone = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, deleteBlocked },
+      attachTo: document.body,
+    })
     onTestFinished(() => phone.unmount())
     await nextTick()
     await phone.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.startsWith(en['common.delete']))
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) =>
+      el.textContent?.startsWith(en['common.delete']),
+    )
     expect(item?.hasAttribute('data-disabled')).toBe(true)
     expect(item?.querySelector('.ui-menu__hint')?.textContent).toBe(deleteBlocked)
   })
 
-  it.each([['desktop', ['record-actions__status', 'record-actions__main']], ['wrapping', ['record-actions__main', 'record-actions__status']]] as const)('holds status and buttons in the document in the order a %s window shows them', async (viewport, order) => {
-    stubMatchMedia(viewport)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
-    onTestFinished(() => wrapper.unmount())
-    await nextTick()
+  it.each([
+    ['desktop', ['record-actions__status', 'record-actions__main']],
+    ['wrapping', ['record-actions__main', 'record-actions__status']],
+  ] as const)(
+    'holds status and buttons in the document in the order a %s window shows them',
+    async (viewport, order) => {
+      stubMatchMedia(viewport)
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
 
-    const shown = Array.from(wrapper.get('.record-actions').element.children, (child) => child.className).filter((name) => name === 'record-actions__status' || name === 'record-actions__main')
+      const shown = Array.from(wrapper.get('.record-actions').element.children, (child) => child.className).filter(
+        (name) => name === 'record-actions__status' || name === 'record-actions__main',
+      )
 
-    expect(shown).toEqual(order)
-  })
+      expect(shown).toEqual(order)
+    },
+  )
 
   it('shows every action inline on a desktop viewport, with the delivery lamp and its text label', async () => {
     stubMatchMedia(false)
@@ -116,7 +136,9 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.text()).toContain(en['common.cancel'])
     const remove = wrapper.get(`button[aria-label="${en['common.delete']}"]`)
     expect(remove.text()).toBe('')
-    expect(remove.classes()).toEqual(expect.arrayContaining(['ui-button--icon', 'ui-button--icon-md', 'ui-button--icon-danger']))
+    expect(remove.classes()).toEqual(
+      expect.arrayContaining(['ui-button--icon', 'ui-button--icon-md', 'ui-button--icon-danger']),
+    )
     expect(wrapper.text()).toContain(en['common.save'])
     expect(wrapper.text()).toContain(en['common.publish'])
 
@@ -148,7 +170,13 @@ describe('RecordHeaderActions', () => {
     await trigger.trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)
-    expect(items).toEqual([en['common.publish'], en['revisions.open'], en['history.undo'], en['history.redo'], en['common.delete']])
+    expect(items).toEqual([
+      en['common.publish'],
+      en['revisions.open'],
+      en['history.undo'],
+      en['history.redo'],
+      en['common.delete'],
+    ])
     expect(menuIcons()).toEqual(['upload', 'history', 'undo', 'redo', 'trash'])
   })
 
@@ -159,23 +187,35 @@ describe('RecordHeaderActions', () => {
     await nextTick()
 
     const main = wrapper.get('.record-actions__main')
-    expect(main.findAll('button').map((el) => el.attributes('aria-label') ?? el.text())).toEqual([en['common.cancel'], en['common.save'], en['editor.moreActions']])
+    expect(main.findAll('button').map((el) => el.attributes('aria-label') ?? el.text())).toEqual([
+      en['common.cancel'],
+      en['common.save'],
+      en['editor.moreActions'],
+    ])
     expect(main.element.nextElementSibling).toBe(wrapper.get('.record-actions__status').element)
   })
 
   it('disables delete while the record saves', async () => {
     stubMatchMedia('desktop')
-    const wide = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, saving: true }, attachTo: document.body })
+    const wide = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, saving: true },
+      attachTo: document.body,
+    })
     expect(wide.get(`button[aria-label="${en['common.delete']}"]`).attributes('disabled')).toBeDefined()
     wide.unmount()
 
     stubMatchMedia('phone')
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, saving: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, saving: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    const remove = Array.from(document.querySelectorAll('.ui-menu__item')).find((el) => el.textContent === en['common.delete'])
+    const remove = Array.from(document.querySelectorAll('.ui-menu__item')).find(
+      (el) => el.textContent === en['common.delete'],
+    )
     expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()
   })
 
@@ -191,7 +231,10 @@ describe('RecordHeaderActions', () => {
 
   it('describes a blocked publish button by its reason and leaves an enabled one without a description', async () => {
     stubMatchMedia(false)
-    const blocked = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, publishBlocked: true }, attachTo: document.body })
+    const blocked = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, publishBlocked: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => blocked.unmount())
     await nextTick()
     const publish = blocked.findAll('button').find((b) => b.text() === en['common.publish'])!
@@ -202,19 +245,28 @@ describe('RecordHeaderActions', () => {
     const open = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
     onTestFinished(() => open.unmount())
     await nextTick()
-    expect(open.findAll('button').find((b) => b.text() === en['common.publish'])!.attributes('aria-describedby')).toBeUndefined()
+    expect(
+      open
+        .findAll('button')
+        .find((b) => b.text() === en['common.publish'])!
+        .attributes('aria-describedby'),
+    ).toBeUndefined()
   })
 
   it('shows Publish and no Unpublish for a draft, and keeps Unpublish for a published record whose publish is blocked', async () => {
     stubMatchMedia(false)
-    const buttonTexts = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) => wrapper.findAll('button').map((b) => b.text())
+    const buttonTexts = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) =>
+      wrapper.findAll('button').map((b) => b.text())
     const draft = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
     onTestFinished(() => draft.unmount())
     await nextTick()
     expect(buttonTexts(draft)).toContain(en['common.publish'])
     expect(buttonTexts(draft)).not.toContain(en['common.unpublish'])
 
-    const live = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, published: true, publishBlocked: true }, attachTo: document.body })
+    const live = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, published: true, publishBlocked: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => live.unmount())
     await nextTick()
     expect(buttonTexts(live)).toContain(en['common.unpublish'])
@@ -223,13 +275,25 @@ describe('RecordHeaderActions', () => {
 
   it('has one icon for withdrawing, on the button and in the menu, and another for undoing', async () => {
     stubMatchMedia(false)
-    const wide = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, published: true }, attachTo: document.body })
+    const wide = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, published: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wide.unmount())
     await nextTick()
-    expect(wide.findAll('button').find((b) => b.text() === en['common.unpublish'])?.get('svg').attributes('data-icon')).toBe('globe-off')
+    expect(
+      wide
+        .findAll('button')
+        .find((b) => b.text() === en['common.unpublish'])
+        ?.get('svg')
+        .attributes('data-icon'),
+    ).toBe('globe-off')
 
     stubMatchMedia(true)
-    const phone = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, published: true }, attachTo: document.body })
+    const phone = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, published: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => phone.unmount())
     await nextTick()
     await phone.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
@@ -241,7 +305,10 @@ describe('RecordHeaderActions', () => {
 
   it('hides save, and its "no changes" hint, without the write verb', async () => {
     stubMatchMedia(false)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, canWrite: false, canSave: false },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -251,7 +318,10 @@ describe('RecordHeaderActions', () => {
 
   it('offers no undo or redo without the write verb, on a desktop viewport', async () => {
     stubMatchMedia(false)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, canWrite: false, canSave: false },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -262,7 +332,10 @@ describe('RecordHeaderActions', () => {
 
   it('shows the history entry directly on a phone when the menu would hold nothing else without the write verb', async () => {
     stubMatchMedia(true)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false, canDelete: false, workflow: undefined }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, canWrite: false, canSave: false, canDelete: false, workflow: undefined },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -277,7 +350,10 @@ describe('RecordHeaderActions', () => {
     expect(without.find(`[aria-label="${en['editor.duplicate']}"]`).exists()).toBe(false)
     without.unmount()
 
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canDuplicate: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, canDuplicate: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const button = wrapper.get(`[aria-label="${en['editor.duplicate']}"]`)
@@ -287,7 +363,10 @@ describe('RecordHeaderActions', () => {
 
   it('disables duplicate while the record saves', async () => {
     stubMatchMedia(false)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canDuplicate: true, saving: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, canDuplicate: true, saving: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     expect(wrapper.get(`[aria-label="${en['editor.duplicate']}"]`).attributes('disabled')).toBeDefined()
@@ -295,21 +374,36 @@ describe('RecordHeaderActions', () => {
 
   it('lists duplicate in the overflow menu on a phone viewport and asks the page to duplicate', async () => {
     stubMatchMedia(true)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canDuplicate: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, canDuplicate: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item'))
-    expect(items.map((el) => el.textContent)).toEqual([en['common.publish'], en['revisions.open'], en['history.undo'], en['history.redo'], en['editor.duplicate'], en['common.delete']])
-    items.find((el) => el.textContent === en['editor.duplicate'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(items.map((el) => el.textContent)).toEqual([
+      en['common.publish'],
+      en['revisions.open'],
+      en['history.undo'],
+      en['history.redo'],
+      en['editor.duplicate'],
+      en['common.delete'],
+    ])
+    items
+      .find((el) => el.textContent === en['editor.duplicate'])!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await vi.waitFor(() => expect(wrapper.emitted('duplicate')).toEqual([[]]))
   })
 
   it('turns save into creating the record again and takes delete and publish away from a record deleted meanwhile', async () => {
     stubMatchMedia(false)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, gone: true, canRecreate: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, gone: true, canRecreate: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -323,11 +417,18 @@ describe('RecordHeaderActions', () => {
   describe('between phone and wide desktop', () => {
     it('moves history, duplicate, cancel and delete into the menu, with a rule above delete', async () => {
       const { wrapper, items } = await openCompactMenu({ canDuplicate: true })
-      expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['editor.duplicate'], en['common.cancel'], en['common.delete']])
+      expect(items.map((el) => el.textContent)).toEqual([
+        en['revisions.open'],
+        en['editor.duplicate'],
+        en['common.cancel'],
+        en['common.delete'],
+      ])
       expect(menuIcons()).toEqual(['history', 'copy', 'x', 'trash'])
       expect(document.querySelectorAll('.ui-menu__sep')).toHaveLength(1)
       expect(document.querySelector('.ui-menu__sep')?.nextElementSibling?.textContent).toBe(en['common.delete'])
-      items.find((el) => el.textContent === en['common.cancel'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      items
+        .find((el) => el.textContent === en['common.cancel'])!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
       await vi.waitFor(() => expect(wrapper.emitted('cancel')).toEqual([[]]))
     })
 
@@ -341,26 +442,40 @@ describe('RecordHeaderActions', () => {
       expect(more.text()).toBe('')
       expect(more.attributes('aria-label')).toBe(en['editor.moreActions'])
       expect(wrapper.get('.record-actions').element.querySelector('button')).toBe(more.element)
-      const labels = wrapper.get('.record-actions__main').findAll('button').map((el) => el.attributes('aria-label') ?? el.text())
+      const labels = wrapper
+        .get('.record-actions__main')
+        .findAll('button')
+        .map((el) => el.attributes('aria-label') ?? el.text())
       expect(labels).toEqual([en['common.save'], en['common.publish']])
     })
 
     it('asks the page to delete from the menu', async () => {
       const { wrapper, items } = await openCompactMenu({})
-      items.find((el) => el.textContent === en['common.delete'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      items
+        .find((el) => el.textContent === en['common.delete'])!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
       await vi.waitFor(() => expect(wrapper.emitted('delete')).toEqual([[]]))
     })
 
-    it.each([['gone', { gone: true }], ['saving', { saving: true }]])('disables delete in the menu while the record is %s', async (_state, props) => {
+    it.each([
+      ['gone', { gone: true }],
+      ['saving', { saving: true }],
+    ])('disables delete in the menu while the record is %s', async (_state, props) => {
       const { items } = await openCompactMenu(props)
       const remove = items.find((el) => el.textContent === en['common.delete'])
       expect(remove?.getAttribute('data-disabled') ?? remove?.getAttribute('aria-disabled')).not.toBeNull()
     })
   })
 
-  it.each([['duplicating', { duplicating: true }], ['deleting', { deleting: true }]])('marks the menu button busy while the record is %s', async (_state, props) => {
+  it.each([
+    ['duplicating', { duplicating: true }],
+    ['deleting', { deleting: true }],
+  ])('marks the menu button busy while the record is %s', async (_state, props) => {
     stubMatchMedia('compact')
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, ...props },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const trigger = wrapper.get(`[aria-label="${en['editor.moreActions']}"]`)
@@ -368,9 +483,17 @@ describe('RecordHeaderActions', () => {
     expect(trigger.text()).toBe('')
   })
 
-  it.each<[Viewport, Record<string, unknown>]>([['compact', { duplicating: true }], ['compact', { deleting: true }], ['phone', { deleting: true }], ['phone', { stepping: 'publish' as const }]])('keeps the menu closed at %s width while the record is busy: %o', async (width, props) => {
+  it.each<[Viewport, Record<string, unknown>]>([
+    ['compact', { duplicating: true }],
+    ['compact', { deleting: true }],
+    ['phone', { deleting: true }],
+    ['phone', { stepping: 'publish' as const }],
+  ])('keeps the menu closed at %s width while the record is busy: %o', async (width, props) => {
     stubMatchMedia(width)
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, ...props },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const more = wrapper.get(`[aria-label="${en['editor.moreActions']}"]`)
@@ -384,7 +507,10 @@ describe('RecordHeaderActions', () => {
 
   it('keeps Cancel inline and shows no menu when Cancel would be its only entry', async () => {
     stubMatchMedia('compact')
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, showHistory: false, canDuplicate: false, canDelete: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, showHistory: false, canDuplicate: false, canDelete: false },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     expect(wrapper.find(`[aria-label="${en['editor.moreActions']}"]`).exists()).toBe(false)
@@ -393,7 +519,10 @@ describe('RecordHeaderActions', () => {
 
   it('shows no separator before undo and redo when no action stands before them', async () => {
     stubMatchMedia('desktop')
-    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, showHistory: false, canDelete: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(RecordHeaderActions, {
+      props: { ...baseProps, showHistory: false, canDelete: false },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     expect(wrapper.findAll('.record-actions__sep')).toHaveLength(1)
@@ -411,7 +540,10 @@ describe('RecordHeaderActions', () => {
 
     it('replaces the publish button by the main step and keeps the other steps in a menu', async () => {
       stubMatchMedia(false)
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: steps }, attachTo: document.body })
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: steps },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
@@ -423,13 +555,18 @@ describe('RecordHeaderActions', () => {
       expect(triggers[0]?.text()).toBe(en['editor.moreShort'])
       await triggers[0]?.trigger('keydown', { key: 'ArrowDown' })
       await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-      expect(Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)).toEqual(['Mark as finished'])
+      expect(Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)).toEqual([
+        'Mark as finished',
+      ])
     })
 
     it('makes the main forward step of every state the primary button, and the step that takes an entry offline a secondary one', async () => {
       stubMatchMedia(false)
       const mainOf = async (views: TransitionView[]) => {
-        const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, workflow: { field: 'status', live: 'live', draft: 'draft' }, transitions: views }, attachTo: document.body })
+        const wrapper = await mountSuspended(RecordHeaderActions, {
+          props: { ...baseProps, workflow: { field: 'status', live: 'live', draft: 'draft' }, transitions: views },
+          attachTo: document.body,
+        })
         onTestFinished(() => wrapper.unmount())
         await nextTick()
         return wrapper.get('.record-transitions button').classes()
@@ -443,7 +580,10 @@ describe('RecordHeaderActions', () => {
 
     it('folds the other actions and the steps into the one menu on a narrow screen', async () => {
       stubMatchMedia('compact')
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: steps }, attachTo: document.body })
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: steps },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
@@ -458,7 +598,10 @@ describe('RecordHeaderActions', () => {
 
     it('emits the name of the step that was chosen', async () => {
       stubMatchMedia(false)
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: steps }, attachTo: document.body })
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: steps },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
@@ -469,8 +612,13 @@ describe('RecordHeaderActions', () => {
 
     it('disables a blocked step and names the reason for assistive technology', async () => {
       stubMatchMedia(false)
-      const blocked = [view('publish', 'Publish', 'live', { available: false, reason: 'Another person has to do this step.' })]
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: blocked }, attachTo: document.body })
+      const blocked = [
+        view('publish', 'Publish', 'live', { available: false, reason: 'Another person has to do this step.' }),
+      ]
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: blocked },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
@@ -483,8 +631,23 @@ describe('RecordHeaderActions', () => {
 
     it('offers the steps and the planning in the menu on a phone', async () => {
       stubMatchMedia(true)
-      const planned = [{ ...view('publish', 'Publish', 'live'), transition: { name: 'publish', from: ['draft'], to: 'live', comment: 'none' as const, run: { method: 'POST' as const, path: '/x' }, schedule: { method: 'PUT' as const, path: '/y' } } }]
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: planned }, attachTo: document.body })
+      const planned = [
+        {
+          ...view('publish', 'Publish', 'live'),
+          transition: {
+            name: 'publish',
+            from: ['draft'],
+            to: 'live',
+            comment: 'none' as const,
+            run: { method: 'POST' as const, path: '/x' },
+            schedule: { method: 'PUT' as const, path: '/y' },
+          },
+        },
+      ]
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: planned },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
@@ -501,14 +664,21 @@ describe('RecordHeaderActions', () => {
 
     it('writes the reason under a blocked step in the menu on a phone', async () => {
       stubMatchMedia(true)
-      const blocked = [view('publish', 'Publish', 'live', { available: false, reason: 'Another person has to do this step.' })]
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: blocked }, attachTo: document.body })
+      const blocked = [
+        view('publish', 'Publish', 'live', { available: false, reason: 'Another person has to do this step.' }),
+      ]
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: blocked },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
       await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
       await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-      const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.startsWith('Publish'))
+      const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) =>
+        el.textContent?.startsWith('Publish'),
+      )
       expect(item?.getAttribute('data-disabled')).not.toBeNull()
       expect(item?.querySelector('.ui-menu__hint')?.textContent).toBe('Another person has to do this step.')
     })
@@ -516,16 +686,32 @@ describe('RecordHeaderActions', () => {
     it('writes a reason that locks several entries of the menu once, under the first of them', async () => {
       stubMatchMedia(true)
       const reason = 'This account does not see when this was last saved.'
-      const blocked = [view('publish', 'Publish', 'live', { available: false, reason }), view('reject', 'Reject', 'rejected', { available: false, reason })]
-      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: blocked, deleteBlocked: reason }, attachTo: document.body })
+      const blocked = [
+        view('publish', 'Publish', 'live', { available: false, reason }),
+        view('reject', 'Reject', 'rejected', { available: false, reason }),
+      ]
+      const wrapper = await mountSuspended(RecordHeaderActions, {
+        props: { ...baseProps, transitions: blocked, deleteBlocked: reason },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
       await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
       await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-      const locked = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).filter((el) => /^(Publish|Reject|Delete)/.test(el.textContent ?? ''))
-      expect(locked.map((el) => [el.querySelector('.ui-menu__label')?.firstChild?.textContent, el.hasAttribute('data-disabled'), el.querySelector('.ui-menu__hint')?.textContent])).toEqual([
-        ['Publish', true, reason], ['Reject', true, undefined], [en['common.delete'], true, undefined],
+      const locked = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).filter((el) =>
+        /^(Publish|Reject|Delete)/.test(el.textContent ?? ''),
+      )
+      expect(
+        locked.map((el) => [
+          el.querySelector('.ui-menu__label')?.firstChild?.textContent,
+          el.hasAttribute('data-disabled'),
+          el.querySelector('.ui-menu__hint')?.textContent,
+        ]),
+      ).toEqual([
+        ['Publish', true, reason],
+        ['Reject', true, undefined],
+        [en['common.delete'], true, undefined],
       ])
     })
   })

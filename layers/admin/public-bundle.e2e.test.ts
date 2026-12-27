@@ -54,12 +54,18 @@ function isManifest(value: unknown): value is Record<string, ManifestChunk> {
 }
 
 function productionEnv(): NodeJS.ProcessEnv {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('VITEST') && name !== 'TEST' && name !== 'NODE_ENV'))
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !name.startsWith('VITEST') && name !== 'TEST' && name !== 'NODE_ENV',
+    ),
+  )
   return { ...env, NODE_ENV: 'production' }
 }
 
 async function precomputed(): Promise<Precomputed> {
-  const loaded: unknown = await import(pathToFileURL(join(OUTPUT, 'server', 'chunks', 'virtual', 'precomputed.mjs')).href)
+  const loaded: unknown = await import(
+    pathToFileURL(join(OUTPUT, 'server', 'chunks', 'virtual', 'precomputed.mjs')).href
+  )
   const value = isRecord(loaded) ? loaded.default : undefined
   if (!isPrecomputed(value)) throw new Error('expected the precomputed client manifest of the build')
   return value
@@ -103,7 +109,14 @@ function adminOnlyKeys(manifest: Record<string, ManifestChunk>): Set<string> {
 }
 
 function prefetchedFiles(manifest: Precomputed, rendered: string[]): string[] {
-  const loaded = new Set(rendered.flatMap((id) => [...Object.values(manifest.dependencies[id]?.preload ?? {}), ...Object.values(manifest.dependencies[id]?.styles ?? {})].map((resource) => resource.file)))
+  const loaded = new Set(
+    rendered.flatMap((id) =>
+      [
+        ...Object.values(manifest.dependencies[id]?.preload ?? {}),
+        ...Object.values(manifest.dependencies[id]?.styles ?? {}),
+      ].map((resource) => resource.file),
+    ),
+  )
   const files = new Set<string>()
   for (const id of rendered) {
     const sources = [manifest.dependencies[id]?.prefetch ?? {}]
@@ -111,7 +124,9 @@ function prefetchedFiles(manifest: Precomputed, rendered: string[]): string[] {
       const dependencies = manifest.dependencies[dynamic]
       if (dependencies) sources.push(dependencies.scripts, dependencies.styles, dependencies.preload)
     }
-    for (const source of sources) for (const resource of Object.values(source)) if (resource.prefetch && !loaded.has(resource.file)) files.add(resource.file)
+    for (const source of sources)
+      for (const resource of Object.values(source))
+        if (resource.prefetch && !loaded.has(resource.file)) files.add(resource.file)
   }
   return [...files]
 }
@@ -120,17 +135,28 @@ const asset = (file: string) => readFileSync(join(OUTPUT, 'public', '_nuxt', fil
 
 describe.skipIf(!ENABLED)('the public entry of a playground build', () => {
   beforeAll(() => {
-    const built = spawnSync('pnpm', ['build'], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: productionEnv() })
+    const built = spawnSync('pnpm', ['build'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      env: productionEnv(),
+    })
     if (built.status !== 0) throw new Error(`nuxt build failed\n${built.stdout}\n${built.stderr}`)
   }, BUILD_TIMEOUT_MS)
 
   it('is built from a playground that registers a field component of its own', () => {
-    expect(readFileSync(join(PLAYGROUND, 'app', 'plugins', 'kestrel-field-types.ts'), 'utf8')).toContain('registerFieldComponent(')
+    expect(readFileSync(join(PLAYGROUND, 'app', 'plugins', 'kestrel-field-types.ts'), 'utf8')).toContain(
+      'registerFieldComponent(',
+    )
   })
 
   it('loads no admin field, admin stylesheet or reka-ui in the browser', async () => {
     const dependencies = await entryDependencies()
-    expect(Object.values(dependencies.styles).map((style) => style.file).filter((file) => !file.startsWith('entry.'))).toEqual([])
+    expect(
+      Object.values(dependencies.styles)
+        .map((style) => style.file)
+        .filter((file) => !file.startsWith('entry.')),
+    ).toEqual([])
     const scripts = Object.values(dependencies.preload).filter((resource) => resource.resourceType === 'script')
     expect(scripts.length).toBeGreaterThan(0)
     const code = scripts.map((script) => asset(script.file)).join('\n')
@@ -165,6 +191,8 @@ describe.skipIf(!ENABLED)('the public entry of a playground build', () => {
     const computed = await precomputed()
     const prefetched = prefetchedFiles(computed, [...computed.entrypoints, ...PUBLIC_MODULES])
     expect(prefetched.filter((file) => adminFiles.has(file))).toEqual([])
-    expect(prefetchedFiles(computed, computed.entrypoints)).toContain(manifest['../../layers/public/app/layouts/default.vue']?.file)
+    expect(prefetchedFiles(computed, computed.entrypoints)).toContain(
+      manifest['../../layers/public/app/layouts/default.vue']?.file,
+    )
   })
 })

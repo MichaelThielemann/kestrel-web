@@ -12,15 +12,31 @@ const calls: string[] = []
 const WritableEditor = defineComponent({
   emits: ['saved'],
   setup(_props, { expose }) {
-    expose({ values: {}, canWrite: true, canUndo: true, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => calls.push('undo'), redo: () => calls.push('redo') })
+    expose({
+      values: {},
+      canWrite: true,
+      canUndo: true,
+      canRedo: false,
+      saving: false,
+      canSave: false,
+      dirty: false,
+      undo: () => calls.push('undo'),
+      redo: () => calls.push('redo'),
+    })
     return () => h('div')
   },
 })
 
 function stubMatchMedia(matches: boolean) {
   window.matchMedia = (media: string) => ({
-    matches, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 }
 
@@ -39,7 +55,10 @@ async function mountWritable(phone: boolean) {
 
 async function mountFor(collection: string) {
   stubMatchMedia(false)
-  return mountSuspended(SingletonEditor, { props: { collection, title: collection }, global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } } })
+  return mountSuspended(SingletonEditor, {
+    props: { collection, title: collection },
+    global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } },
+  })
 }
 
 describe('SingletonEditor', () => {
@@ -88,14 +107,24 @@ describe('SingletonEditor', () => {
     stubMatchMedia(false)
     const ReadOnlyEditor = defineComponent({
       setup(_props, { expose }) {
-        expose({ canWrite: false, canUndo: false, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => {}, redo: () => {} })
+        expose({
+          canWrite: false,
+          canUndo: false,
+          canRedo: false,
+          saving: false,
+          canSave: false,
+          dirty: false,
+          undo: () => {},
+          redo: () => {},
+        })
         return () => h('div')
       },
     })
-    const mountAs = (heading: boolean) => mountSuspended(SingletonEditor, {
-      props: { collection: 'settings', title: 'Settings', heading },
-      global: { stubs: { ...stubs, KestrelCollectionEditor: ReadOnlyEditor } },
-    })
+    const mountAs = (heading: boolean) =>
+      mountSuspended(SingletonEditor, {
+        props: { collection: 'settings', title: 'Settings', heading },
+        global: { stubs: { ...stubs, KestrelCollectionEditor: ReadOnlyEditor } },
+      })
     const untitled = await mountAs(false)
     await nextTick()
     expect(untitled.find('.singleton__bar').exists()).toBe(false)
@@ -112,15 +141,21 @@ describe('SingletonEditor', () => {
     const Page = defineComponent({
       setup() {
         const singleton = ref<{ editor: EditorExpose | null } | null>(null)
-        return () => h('div', [
-          h(SingletonActions, { editor: singleton.value?.editor ?? null }),
-          h(SingletonEditor, { ref: singleton, collection: 'settings', title: 'Settings', bar: false }),
-        ])
+        return () =>
+          h('div', [
+            h(SingletonActions, { editor: singleton.value?.editor ?? null }),
+            h(SingletonEditor, { ref: singleton, collection: 'settings', title: 'Settings', bar: false }),
+          ])
       },
     })
-    const wrapper = await mountSuspended(Page, { global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } }, attachTo: document.body })
+    const wrapper = await mountSuspended(Page, {
+      global: { stubs: { ...stubs, KestrelCollectionEditor: WritableEditor } },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     expect(wrapper.find('.singleton__bar').exists()).toBe(false)
-    await vi.waitFor(() => expect(wrapper.find(`.singleton-actions [aria-label="${en['history.undo']}"]`).exists()).toBe(true))
+    await vi.waitFor(() =>
+      expect(wrapper.find(`.singleton-actions [aria-label="${en['history.undo']}"]`).exists()).toBe(true),
+    )
   })
 })

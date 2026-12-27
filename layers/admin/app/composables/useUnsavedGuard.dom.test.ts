@@ -12,7 +12,9 @@ import { confirmBeforeWrite, useUnsavedGuard, type UnsavedGuardOptions } from '.
 const upload = () => ({ title: 'upload', text: '', confirm: 'leave', keep: 'stay' })
 const changes = () => ({ title: 'changes', text: '', confirm: 'discard', keep: 'stay' })
 
-function guarded(...guards: [() => { title: string, text: string, confirm: string, keep: string }, UnsavedGuardOptions?][]) {
+function guarded(
+  ...guards: [() => { title: string; text: string; confirm: string; keep: string }, UnsavedGuardOptions?][]
+) {
   return defineComponent({
     setup() {
       for (const [question, options] of guards) useUnsavedGuard(() => true, question, options)
@@ -30,13 +32,16 @@ async function answerNoIfAsked(moved: Promise<unknown>): Promise<boolean> {
 }
 
 describe('a change of the query of a guarded page', () => {
-  it.each(['?locale=de', '?tab=users', '?trash=1'])('asks outside the media library before %s takes the input', async (query) => {
-    await mountOnPage(guarded([upload, { updateDrops: leavesContent }]), {}, '/admin/pages/1')
-    const router = useRouter()
+  it.each(['?locale=de', '?tab=users', '?trash=1'])(
+    'asks outside the media library before %s takes the input',
+    async (query) => {
+      await mountOnPage(guarded([upload, { updateDrops: leavesContent }]), {}, '/admin/pages/1')
+      const router = useRouter()
 
-    expect(await answerNoIfAsked(router.push(`/admin/pages/1${query}`))).toBe(true)
-    expect(router.currentRoute.value.fullPath).toBe('/admin/pages/1')
-  })
+      expect(await answerNoIfAsked(router.push(`/admin/pages/1${query}`))).toBe(true)
+      expect(router.currentRoute.value.fullPath).toBe('/admin/pages/1')
+    },
+  )
 
   it('lets a change of the folder of the media library pass', async () => {
     await mountOnPage(guarded([upload, { updateDrops: leavesContent }]), {}, '/admin/media')

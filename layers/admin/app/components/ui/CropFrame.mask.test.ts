@@ -15,7 +15,11 @@ function compiledStyles(): string {
 describe('KestrelUiCropFrame mask styles', () => {
   it('does not clip the window itself but the stage around it', () => {
     const css = compiledStyles()
-    const rules = (selector: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => (m[1] ?? '').trim().endsWith(selector)).map((m) => m[2] ?? '').join('\n')
+    const rules = (selector: string) =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((m) => (m[1] ?? '').trim().endsWith(selector))
+        .map((m) => m[2] ?? '')
+        .join('\n')
     expect(rules('.ui-crop-frame__frame')).not.toContain('overflow')
     expect(rules('.ui-crop-frame__stage')).toContain('overflow: clip')
   })

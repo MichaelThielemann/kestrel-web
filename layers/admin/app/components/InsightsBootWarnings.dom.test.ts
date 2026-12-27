@@ -12,7 +12,9 @@ describe('InsightsBootWarnings', () => {
 
   it('tells an account that may not manage the system how many there are and whom to ask, without the texts', async () => {
     holdSystemManager(false)
-    const warnings: InsightsBootWarning[] = [{ code: 'unemitted-event', message: 'no pipeline emits it', hint: 'set `store.path`' }]
+    const warnings: InsightsBootWarning[] = [
+      { code: 'unemitted-event', message: 'no pipeline emits it', hint: 'set `store.path`' },
+    ]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
 
     expect(wrapper.text()).toContain('1')
@@ -23,13 +25,25 @@ describe('InsightsBootWarnings', () => {
   })
 
   it('shows a condition that is no fault as a note behind the warnings, and to nobody who could not act on it', async () => {
-    const note = boundaryCast<InsightsBootWarning>({ code: 'module-warning', message: 'worth knowing', module: 'authz/roles', note: true }, 'json')
+    const note = boundaryCast<InsightsBootWarning>(
+      { code: 'module-warning', message: 'worth knowing', module: 'authz/roles', note: true },
+      'json',
+    )
     const fault: InsightsBootWarning = { code: 'unemitted-event', message: 'no pipeline emits it' }
     const both = await mountSuspended(InsightsBootWarnings, { props: { warnings: [note, fault] } })
     expect(both.get('.insights-warnings__summary-label').text()).toBe('1 boot warning · 1 boot note')
-    expect(both.findAll('.insights-warnings__message').map((item) => item.text())).toEqual(['no pipeline emits it', 'worth knowing'])
-    expect(both.findAll('li').map((item) => item.text().includes(en['insights.bootWarnings.noteHint']))).toEqual([false, true])
-    expect(both.findAll('.insights-badge').map((badge) => badge.text())).toEqual(['unemitted-event', en['insights.bootWarnings.note']])
+    expect(both.findAll('.insights-warnings__message').map((item) => item.text())).toEqual([
+      'no pipeline emits it',
+      'worth knowing',
+    ])
+    expect(both.findAll('li').map((item) => item.text().includes(en['insights.bootWarnings.noteHint']))).toEqual([
+      false,
+      true,
+    ])
+    expect(both.findAll('.insights-badge').map((badge) => badge.text())).toEqual([
+      'unemitted-event',
+      en['insights.bootWarnings.note'],
+    ])
     expect(both.text()).not.toContain('module-warning')
     expect(both.findAll('dt').map((term) => term.text())).toEqual(['Module'])
     const alone = await mountSuspended(InsightsBootWarnings, { props: { warnings: [note] } })
@@ -46,7 +60,9 @@ describe('InsightsBootWarnings', () => {
   })
 
   it('renders a warning of a known code with its translated field labels', async () => {
-    const warnings: InsightsBootWarning[] = [{ code: 'unemitted-event', message: 'no pipeline emits it', pipeline: 'onBoom', event: 'probe.happened' }]
+    const warnings: InsightsBootWarning[] = [
+      { code: 'unemitted-event', message: 'no pipeline emits it', pipeline: 'onBoom', event: 'probe.happened' },
+    ]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
     expect(wrapper.text()).toContain('unemitted-event')
     expect(wrapper.text()).toContain('no pipeline emits it')
@@ -55,25 +71,40 @@ describe('InsightsBootWarnings', () => {
   })
 
   it('labels the module and the check of a warning', async () => {
-    const warnings: InsightsBootWarning[] = [{ code: 'module-warning', message: 'm', module: 'site/default', check: 'routes' }]
+    const warnings: InsightsBootWarning[] = [
+      { code: 'module-warning', message: 'm', module: 'site/default', check: 'routes' },
+    ]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
     expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['Module', 'Check'])
   })
 
   it('gives two warnings of one check keys of their own', async () => {
     const complaints = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const media = (message: string): InsightsBootWarning => ({ code: 'host-warning', check: 'preset/media-accept-legacy', message })
+    const media = (message: string): InsightsBootWarning => ({
+      code: 'host-warning',
+      check: 'preset/media-accept-legacy',
+      message,
+    })
     const other = (check: string): InsightsBootWarning => ({ code: 'host-warning', check, message: check })
-    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings: [other('first'), media('a'), media('b'), other('last')] } })
+    const wrapper = await mountSuspended(InsightsBootWarnings, {
+      props: { warnings: [other('first'), media('a'), media('b'), other('last')] },
+    })
     await wrapper.setProps({ warnings: [other('last'), media('a'), media('b'), other('first')] })
 
-    expect(wrapper.findAll('.insights-warnings__message').map((item) => item.text())).toEqual(['last', 'a', 'b', 'first'])
+    expect(wrapper.findAll('.insights-warnings__message').map((item) => item.text())).toEqual([
+      'last',
+      'a',
+      'b',
+      'first',
+    ])
     expect(complaints.mock.calls.filter(([text]) => String(text).includes('Duplicate keys'))).toEqual([])
     complaints.mockRestore()
   })
 
   it('renders a warning of an unknown code with its message and raw field labels', async () => {
-    const warnings: InsightsBootWarning[] = [{ code: 'some-future-code', message: 'a new kind of warning', widget: 'thing' }]
+    const warnings: InsightsBootWarning[] = [
+      { code: 'some-future-code', message: 'a new kind of warning', widget: 'thing' },
+    ]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
     expect(wrapper.text()).toContain('some-future-code')
     expect(wrapper.text()).toContain('a new kind of warning')
@@ -82,7 +113,9 @@ describe('InsightsBootWarnings', () => {
   })
 
   it('shows the hint as the fix of the warning, not as a field', async () => {
-    const warnings: InsightsBootWarning[] = [{ code: 'some-code', message: 'something is off', hint: 'set `store.path`' }]
+    const warnings: InsightsBootWarning[] = [
+      { code: 'some-code', message: 'something is off', hint: 'set `store.path`' },
+    ]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
 
     expect(wrapper.get('.fix-line').text()).toBe('Fix: set store.path')

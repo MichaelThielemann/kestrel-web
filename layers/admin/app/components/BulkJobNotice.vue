@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
-import { bulkJobText, hasOutcomeToShow, isUnderWay, jobProgress, retryLabel, severalText, troubleText } from '../utils/bulk-jobs'
+import {
+  bulkJobText,
+  hasOutcomeToShow,
+  isUnderWay,
+  jobProgress,
+  retryLabel,
+  severalText,
+  troubleText,
+} from '../utils/bulk-jobs'
 import { actionLabel } from '../utils/bulk-outcome'
 import { undoLabel } from '../utils/bulk-undo'
 import { useBulkJobFollow } from '#kestrel-admin/composables/useBulkJobFollow'
@@ -15,7 +23,7 @@ const { announcement, trouble } = jobs
 const sessionEnded = useIdleSessionEnded()
 
 const wanted = computed(() => jobs.shown.value.length > 0)
-const listed = computed<readonly BulkJob[]>((before) => (wanted.value ? jobs.shown.value : before ?? []))
+const listed = computed<readonly BulkJob[]>((before) => (wanted.value ? jobs.shown.value : (before ?? [])))
 const only = computed(() => (listed.value.length === 1 ? listed.value[0] : undefined))
 const running = computed(() => listed.value.filter(isUnderWay))
 const away = computed(() => (running.value.length > 0 ? trouble.value : null))
@@ -28,8 +36,12 @@ const line = computed(() => {
   const more = t(rest === 'left' ? 'bulkJob.leftInTrash' : 'bulkJob.trashUnchecked')
   return { tone: 'warning' as const, text: { ...said.text, message: `${said.text.message} ${more}` } }
 })
-const progress = computed(() => (running.value.length > 0 && away.value === null ? jobProgress(t, running.value) : null))
-const progressLabel = computed(() => (only.value === undefined ? t('bulkJob.title.list') : actionLabel(t, jobs.verb(only.value))))
+const progress = computed(() =>
+  running.value.length > 0 && away.value === null ? jobProgress(t, running.value) : null,
+)
+const progressLabel = computed(() =>
+  only.value === undefined ? t('bulkJob.title.list') : actionLabel(t, jobs.verb(only.value)),
+)
 const rerun = computed(() => (only.value !== undefined && only.value.open > 0 ? retryLabel(t, only.value) : undefined))
 
 const dialog = ref(false)
@@ -52,17 +64,63 @@ function dismiss(): void {
 <template>
   <KestrelUiLiveStatus :message="announcement" />
   <KestrelAdminNoticeLine ref="notice" class="bulk-notice" :wanted="wanted" :tone="line.tone" @dismiss="dismiss">
-    <div class="bulk-notice__line" :class="{ 'bulk-notice__line--steady': progress }"><KestrelUiMessageLines :text="line.text" /></div>
-    <KestrelUiProgress v-if="progress" size="sm" class="bulk-notice__progress" :label="progressLabel" :value="progress.value" :value-text="progress.valueText" />
+    <div class="bulk-notice__line" :class="{ 'bulk-notice__line--steady': progress }">
+      <KestrelUiMessageLines :text="line.text" />
+    </div>
+    <KestrelUiProgress
+      v-if="progress"
+      size="sm"
+      class="bulk-notice__progress"
+      :label="progressLabel"
+      :value="progress.value"
+      :value-text="progress.valueText"
+    />
     <template #actions>
-      <KestrelUiButton v-if="away === 'signedOut' && !sessionEnded" to="/admin/login" target="_blank" rel="noopener" size="sm" icon="external-link">{{ t('session.signInNewTab') }}</KestrelUiButton>
-      <KestrelUiButton v-if="only === undefined" size="sm" @click="open(null)">{{ t('bulkJob.showAll') }}</KestrelUiButton>
+      <KestrelUiButton
+        v-if="away === 'signedOut' && !sessionEnded"
+        to="/admin/login"
+        target="_blank"
+        rel="noopener"
+        size="sm"
+        icon="external-link"
+        >{{ t('session.signInNewTab') }}</KestrelUiButton
+      >
+      <KestrelUiButton v-if="only === undefined" size="sm" @click="open(null)">{{
+        t('bulkJob.showAll')
+      }}</KestrelUiButton>
       <template v-else-if="away === null">
-        <KestrelUiButton v-if="hasOutcomeToShow(only) || jobs.corrected(only)" size="sm" @click="open(only.id)">{{ t('bulkJob.showResult') }}</KestrelUiButton>
-        <KestrelUiButton v-else-if="only.failed > jobs.notRun(only)" size="sm" icon="triangle-alert" @click="open(only.id)">{{ t('bulkJob.failedCount', { n: only.failed - jobs.notRun(only) }) }}</KestrelUiButton>
-        <KestrelUiButton v-if="rerun" size="sm" :loading="jobs.requested(only.id) === 'retry'" @click="jobs.retry(only)">{{ rerun }}</KestrelUiButton>
-        <KestrelUiButton v-if="jobs.undo.offered(only)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(only.id)" @click="jobs.undo.run(only)">{{ undoLabel(t, only) }}</KestrelUiButton>
-        <KestrelUiButton v-if="isUnderWay(only)" size="sm" :loading="only.state === 'cancelling' || jobs.requested(only.id) === 'cancel'" @click="jobs.cancel(only)">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiButton v-if="hasOutcomeToShow(only) || jobs.corrected(only)" size="sm" @click="open(only.id)">{{
+          t('bulkJob.showResult')
+        }}</KestrelUiButton>
+        <KestrelUiButton
+          v-else-if="only.failed > jobs.notRun(only)"
+          size="sm"
+          icon="triangle-alert"
+          @click="open(only.id)"
+          >{{ t('bulkJob.failedCount', { n: only.failed - jobs.notRun(only) }) }}</KestrelUiButton
+        >
+        <KestrelUiButton
+          v-if="rerun"
+          size="sm"
+          :loading="jobs.requested(only.id) === 'retry'"
+          @click="jobs.retry(only)"
+          >{{ rerun }}</KestrelUiButton
+        >
+        <KestrelUiButton
+          v-if="jobs.undo.offered(only)"
+          size="sm"
+          icon="rotate-ccw"
+          :loading="jobs.undo.starting(only.id)"
+          @click="jobs.undo.run(only)"
+          >{{ undoLabel(t, only) }}</KestrelUiButton
+        >
+        <KestrelUiButton
+          v-if="isUnderWay(only)"
+          size="sm"
+          :loading="only.state === 'cancelling' || jobs.requested(only.id) === 'cancel'"
+          @click="jobs.cancel(only)"
+          >{{ t('common.cancel') }}</KestrelUiButton
+        >
       </template>
     </template>
   </KestrelAdminNoticeLine>

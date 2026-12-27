@@ -4,7 +4,11 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
 describe('blockDetails', () => {
   it('resolves the localized description in the given language', () => {
-    const block: SerializedBlock = { name: 'hero', description: { en: 'A big banner', de: 'Ein großes Banner' }, fields: {} }
+    const block: SerializedBlock = {
+      name: 'hero',
+      description: { en: 'A big banner', de: 'Ein großes Banner' },
+      fields: {},
+    }
     expect(blockDetails(block, 'de').description).toBe('Ein großes Banner')
   })
 
@@ -22,7 +26,12 @@ describe('blockDetails', () => {
   })
 
   it('resolves a label per slot and leaves an unlabelled default slot null', () => {
-    const block: SerializedBlock = { name: 'columns', slots: ['left', 'right', 'default'], slotLabels: { left: { en: 'Left', de: 'Links' } }, fields: {} }
+    const block: SerializedBlock = {
+      name: 'columns',
+      slots: ['left', 'right', 'default'],
+      slotLabels: { left: { en: 'Left', de: 'Links' } },
+      fields: {},
+    }
     expect(blockDetails(block, 'de').slotLabels).toEqual({ left: 'Links', right: 'Right', default: null })
   })
 

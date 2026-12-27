@@ -1,4 +1,7 @@
-export interface MatchPart { text: string; match: boolean }
+export interface MatchPart {
+  text: string
+  match: boolean
+}
 
 /** Splits `label` around every case-insensitive occurrence of `term`, so the matching parts can be emphasised. */
 export function matchParts(label: string, term: string): MatchPart[] {

@@ -26,17 +26,28 @@ export function useRowRemoval(opts: UseRowRemovalOptions) {
     removed.clear()
   }
   watch(opts.stale, forget)
-  watch(opts.full, (full) => { if (full) forget() })
+  watch(opts.full, (full) => {
+    if (full) forget()
+  })
   onUnmounted(forget)
 
-  function offer(index: number, message: (remaining: number) => string, remove: () => void, restore: (at: number) => void) {
+  function offer(
+    index: number,
+    message: (remaining: number) => string,
+    remove: () => void,
+    restore: (at: number) => void,
+  ) {
     const key = opts.keys()[index]!
     removed.remove(opts.keys(), index)
     remove()
     const id = toast.push('success', message(opts.keys().length), {
       timeout: UNDO_MS,
-      ...(opts.full() ? {} : { action: { label: t('history.undo'), run: () => restore(removed.restore(opts.keys(), key)) } }),
-      onClose: () => { pending.delete(id) },
+      ...(opts.full()
+        ? {}
+        : { action: { label: t('history.undo'), run: () => restore(removed.restore(opts.keys(), key)) } }),
+      onClose: () => {
+        pending.delete(id)
+      },
     })
     pending.add(id)
   }

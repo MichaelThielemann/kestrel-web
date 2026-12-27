@@ -4,9 +4,13 @@ import { translationSourceValues } from './translation-copy'
 
 describe('translationSourceValues', () => {
   it('cuts a longer stored address so the copy fits', () => {
-    const fields: Record<string, SerializedField> = { slug: { type: 'slug', required: false, unique: false, localized: true } }
+    const fields: Record<string, SerializedField> = {
+      slug: { type: 'slug', required: false, unique: false, localized: true },
+    }
 
-    expect(translationSourceValues(fields, { slug: `${'a'.repeat(250)}-bbbbbbbbbb` })).toEqual({ slug: 'a'.repeat(250) })
+    expect(translationSourceValues(fields, { slug: `${'a'.repeat(250)}-bbbbbbbbbb` })).toEqual({
+      slug: 'a'.repeat(250),
+    })
   })
 
   it('picks only the localized fields present in the source', () => {
@@ -74,14 +78,23 @@ describe('translationSourceValues', () => {
     }
 
     expect(translationSourceValues(fields, { slug: 'start' }, { field: 'slug', slug: 'start' })).toEqual({ slug: '' })
-    expect(translationSourceValues(fields, { slug: 'home' }, { field: 'slug', slug: 'start' })).toEqual({ slug: 'home' })
+    expect(translationSourceValues(fields, { slug: 'home' }, { field: 'slug', slug: 'start' })).toEqual({
+      slug: 'home',
+    })
   })
 
   it('keeps block ids as they are', () => {
     const fields: Record<string, SerializedField> = {
       body: { type: 'json', required: false, unique: false, localized: true },
     }
-    const blocks = [{ id: 'b1', type: 'hero', props: { heading: 'Willkommen' }, slots: { items: [{ id: 'b2', type: 'card', props: {} }] } }]
+    const blocks = [
+      {
+        id: 'b1',
+        type: 'hero',
+        props: { heading: 'Willkommen' },
+        slots: { items: [{ id: 'b2', type: 'card', props: {} }] },
+      },
+    ]
 
     expect(translationSourceValues(fields, { body: blocks })).toEqual({ body: blocks })
   })

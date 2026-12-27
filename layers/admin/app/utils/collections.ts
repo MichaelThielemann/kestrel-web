@@ -16,7 +16,8 @@ export interface ContentLocales {
   prefixPrimary: boolean
 }
 
-export const blockTagLabel = (tag: string, lang: string): string => resolveLocalized(blockTags[tag], lang) ?? humanizeFieldName(tag)
+export const blockTagLabel = (tag: string, lang: string): string =>
+  resolveLocalized(blockTags[tag], lang) ?? humanizeFieldName(tag)
 
 export const collections = (schema: AdminSchema | null): AdminCollection[] => schema?.collections ?? []
 
@@ -30,7 +31,8 @@ export const editorOwnedFields = (schema: AdminSchema | null, name: string): str
 }
 
 /** The start page of a collection, `undefined` for one the site serves no document of at a locale's root. */
-export const startPageOf = (schema: AdminSchema | null, name: string): AdminCollection['startPage'] => findCollection(schema, name)?.startPage
+export const startPageOf = (schema: AdminSchema | null, name: string): AdminCollection['startPage'] =>
+  findCollection(schema, name)?.startPage
 
 export const contentLocales = (schema: AdminSchema | null): ContentLocales =>
   schema

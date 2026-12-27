@@ -12,7 +12,9 @@ describe('a transfer limit', () => {
   it('names its setting to who manages the system', () => {
     holdSystemManager(true)
 
-    expect(transferFailureText({ reason: 'limit', limit: 'maxImportEntries' }, t, (area) => area, 'import').fix).toContain('maxImportEntries')
+    expect(
+      transferFailureText({ reason: 'limit', limit: 'maxImportEntries' }, t, (area) => area, 'import').fix,
+    ).toContain('maxImportEntries')
   })
 })
 
@@ -26,14 +28,17 @@ describe('what an administrator is told to do', () => {
     expect(fix).not.toContain('administrator')
   })
 
-  it.each(['maxArchiveBytes', 'maxImportEntries', 'maxParts'])('names the simple way before the setting %s', (limit) => {
-    holdSystemManager(true)
+  it.each(['maxArchiveBytes', 'maxImportEntries', 'maxParts'])(
+    'names the simple way before the setting %s',
+    (limit) => {
+      holdSystemManager(true)
 
-    const { fix } = transferFailureText({ reason: 'limit', limit }, t, (area) => area, 'import')
+      const { fix } = transferFailureText({ reason: 'limit', limit }, t, (area) => area, 'import')
 
-    expect(fix).toContain(t(`transfer.limit.${limit}.fix`).replace(/\.$/, ''))
-    expect(fix).toContain(limit)
-  })
+      expect(fix).toContain(t(`transfer.limit.${limit}.fix`).replace(/\.$/, ''))
+      expect(fix).toContain(limit)
+    },
+  )
 
   it.each(['import', 'export'] as const)('names the %s to start again after a cancel', (kind) => {
     expect(transferRequestText('phase', t, (area) => area, kind, { phase: 'cancelled' }).fix).toContain(kind)
@@ -44,13 +49,23 @@ describe('a file over a limit', () => {
   it('names the area and the line of the entry that is too large', () => {
     holdSystemManager(false)
 
-    const { message } = transferFailureText({ reason: 'limit', limit: 'maxEntryBytes', member: 'content/pages.jsonl', line: 4 }, t, (area) => `<${area}>`, 'import')
+    const { message } = transferFailureText(
+      { reason: 'limit', limit: 'maxEntryBytes', member: 'content/pages.jsonl', line: 4 },
+      t,
+      (area) => `<${area}>`,
+      'import',
+    )
 
     expect(message).toBe(t('transfer.limit.maxEntryBytes.line', { area: '<content.pages>', line: 4 }))
   })
 
   it('names the area alone where no line is given', () => {
-    const { message } = transferFailureText({ reason: 'limit', limit: 'maxEntryBytes', member: 'media.jsonl' }, t, (area) => `<${area}>`, 'import')
+    const { message } = transferFailureText(
+      { reason: 'limit', limit: 'maxEntryBytes', member: 'media.jsonl' },
+      t,
+      (area) => `<${area}>`,
+      'import',
+    )
 
     expect(message).toBe(t('transfer.limit.maxEntryBytes.area', { area: '<media>' }))
   })
@@ -58,11 +73,19 @@ describe('a file over a limit', () => {
   it('says that the limit of the JSON shape is for the whole file, and to send a ZIP file', () => {
     holdSystemManager(false)
 
-    expect(transferFailureText({ reason: 'limit', limit: 'maxJsonBytes' }, t, (area) => area, 'import')).toEqual({ message: 'The file is larger than allowed in the JSON format.', fix: 'Transfer it as a ZIP file.' })
+    expect(transferFailureText({ reason: 'limit', limit: 'maxJsonBytes' }, t, (area) => area, 'import')).toEqual({
+      message: 'The file is larger than allowed in the JSON format.',
+      fix: 'Transfer it as a ZIP file.',
+    })
   })
 
   it('says that reading took too long where an export stopped for it', () => {
-    const { message, fix } = transferFailureText({ reason: 'read', cause: 'scope-timeout' }, t, (area) => area, 'export')
+    const { message, fix } = transferFailureText(
+      { reason: 'read', cause: 'scope-timeout' },
+      t,
+      (area) => area,
+      'export',
+    )
 
     expect(message).toContain('Reading took too long.')
     expect(fix).toBe('Export less at a time.')

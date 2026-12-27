@@ -11,14 +11,33 @@ import { useDeliveredRedirect } from './useDeliveredRedirect'
 
 function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
   return {
-    type: 'pages', docId: 'p1', locale: 'en', state: 'live', path: '/about', error: null, publishedAt: 1,
-    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 1, withheld: null, ...over,
+    type: 'pages',
+    docId: 'p1',
+    locale: 'en',
+    state: 'live',
+    path: '/about',
+    error: null,
+    publishedAt: 1,
+    stale: false,
+    staleSince: null,
+    staleFailed: false,
+    staleError: null,
+    dependencies: 1,
+    withheld: null,
+    ...over,
   }
 }
 
-interface Saved { slug: string, parent?: string | null }
+interface Saved {
+  slug: string
+  parent?: string | null
+}
 
-async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, initiallyCovered: string[] = ['/about']) {
+async function setup(
+  initial: DeliveryEntry | null,
+  saved: Saved | null = null,
+  initiallyCovered: string[] = ['/about'],
+) {
   const asked: unknown[] = []
   const previews: unknown[] = []
   const options: (ApiRequestOptions | undefined)[] = []
@@ -29,24 +48,63 @@ async function setup(initial: DeliveryEntry | null, saved: Saved | null = null, 
     if (route.path.endsWith('/preview-path')) {
       previews.push(init?.body)
       const { slug } = boundaryCast<{ slug: string }>(init?.body, 'json')
-      return Promise.resolve(boundaryCast<T>({ path: `/${slug}`, reachable: true, conflict: null, reason: null }, 'json'))
+      return Promise.resolve(
+        boundaryCast<T>({ path: `/${slug}`, reachable: true, conflict: null, reason: null }, 'json'),
+      )
     }
     if (broken) return Promise.reject(new Error('unavailable'))
     asked.push(init?.body)
     const paths = boundaryCast<{ paths: string[] }>(init?.body, 'json').paths
-    return Promise.resolve(boundaryCast<T>({ matches: paths.map((path) => ({ path, rule: covered.includes(path) ? { row: 1, from: path, to: '/x', status: 301 } : null })), skippedRules: [] }, 'json'))
+    return Promise.resolve(
+      boundaryCast<T>(
+        {
+          matches: paths.map((path) => ({
+            path,
+            rule: covered.includes(path) ? { row: 1, from: path, to: '/x', status: 301 } : null,
+          })),
+          skippedRules: [],
+        },
+        'json',
+      ),
+    )
   }
   const delivered = ref(initial)
   const stored = ref(saved)
   let redirected!: ReturnType<typeof useDeliveredRedirect>
-  await mountSuspended(defineComponent({
-    setup() {
-      redirected = useDeliveredRedirect({ api, capabilities: { ...fullAccessCapabilities, hasVerb: () => true, verbRoute: () => ({ method: 'POST', path: '/pages/preview-path' }) } }, () => delivered.value, () => stored.value && { collection: 'pages', id: 'p1', locale: 'en', ...stored.value })
-      return () => h('div')
-    },
-  }))
+  await mountSuspended(
+    defineComponent({
+      setup() {
+        redirected = useDeliveredRedirect(
+          {
+            api,
+            capabilities: {
+              ...fullAccessCapabilities,
+              hasVerb: () => true,
+              verbRoute: () => ({ method: 'POST', path: '/pages/preview-path' }),
+            },
+          },
+          () => delivered.value,
+          () => stored.value && { collection: 'pages', id: 'p1', locale: 'en', ...stored.value },
+        )
+        return () => h('div')
+      },
+    }),
+  )
   await flushPromises()
-  return { options, asked, previews, delivered, stored, redirected: () => redirected.value, cover: (paths: string[]) => { covered = paths }, fail: () => { broken = true } }
+  return {
+    options,
+    asked,
+    previews,
+    delivered,
+    stored,
+    redirected: () => redirected.value,
+    cover: (paths: string[]) => {
+      covered = paths
+    },
+    fail: () => {
+      broken = true
+    },
+  }
 }
 describe('useDeliveredRedirect', () => {
   it('sends every request as one the page makes by itself', async () => {

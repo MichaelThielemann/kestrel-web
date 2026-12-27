@@ -6,8 +6,19 @@ import type { ReferenceTo, TranslationRefusal } from '../types/api'
 export const NAMED_PAGES = 5
 
 const KNOWN = new Set([
-  'lastTranslation', 'live', 'ownSlugMissing', 'translationIncomplete', 'ownParent', 'parentMissing',
-  'homeHasNoChildren', 'homeHasNoParent', 'cycle', 'tooDeep', 'taken', 'reserved', 'locale',
+  'lastTranslation',
+  'live',
+  'ownSlugMissing',
+  'translationIncomplete',
+  'ownParent',
+  'parentMissing',
+  'homeHasNoChildren',
+  'homeHasNoParent',
+  'cycle',
+  'tooDeep',
+  'taken',
+  'reserved',
+  'locale',
 ])
 
 const BELOW = 'publishedBelowLosePath'
@@ -32,25 +43,45 @@ export function publishedBelowRefs(refusals: readonly TranslationRefusal[]): Ref
 
 function listed(t: Translate, names: readonly string[], rest: number): string {
   const quoted = names.map((name) => t('translationRefusal.title', { name }))
-  if (rest > 0) return t(rest === 1 ? 'translationRefusal.andOneMore' : 'translationRefusal.andMore', { names: quoted.join(', '), n: rest })
+  if (rest > 0)
+    return t(rest === 1 ? 'translationRefusal.andOneMore' : 'translationRefusal.andMore', {
+      names: quoted.join(', '),
+      n: rest,
+    })
   const last = quoted.at(-1) ?? ''
   return quoted.length === 1 ? last : t('translationRefusal.and', { names: quoted.slice(0, -1).join(', '), last })
 }
 
-function belowText(t: Translate, refusals: readonly TranslationRefusal[], locale: string, titleOf: (ref: ReferenceTo) => string | null): { key: string, params: Record<string, unknown> } {
+function belowText(
+  t: Translate,
+  refusals: readonly TranslationRefusal[],
+  locale: string,
+  titleOf: (ref: ReferenceTo) => string | null,
+): { key: string; params: Record<string, unknown> } {
   const total = refusals.reduce((sum, refusal) => sum + (refusal.count ?? refusal.ids?.length ?? 1), 0)
   const names = publishedBelowRefs(refusals).flatMap((ref) => titleOf(ref) ?? [])
   const params = { locale: locale.toUpperCase() }
-  if (names.length === 0) return total === 1 ? { key: 'translationRefusal.belowOne', params } : { key: 'translationRefusal.belowMany', params: { ...params, n: total } }
+  if (names.length === 0)
+    return total === 1
+      ? { key: 'translationRefusal.belowOne', params }
+      : { key: 'translationRefusal.belowMany', params: { ...params, n: total } }
   const rest = total - names.length
-  return { key: total === 1 ? 'translationRefusal.belowNamedOne' : 'translationRefusal.belowNamed', params: { ...params, names: listed(t, names, rest) } }
+  return {
+    key: total === 1 ? 'translationRefusal.belowNamedOne' : 'translationRefusal.belowNamed',
+    params: { ...params, names: listed(t, names, rest) },
+  }
 }
 
 /**
  * One sentence per reason the removal of the `removed` translation is refused for, in the admin language.
  * `titleOf` answers the title of a record the reader may read and `null` otherwise; such a record is only counted.
  */
-export function translationRefusalTexts(t: Translate, refusals: readonly TranslationRefusal[], removed: string, titleOf: (ref: ReferenceTo) => string | null): DisplayText[] {
+export function translationRefusalTexts(
+  t: Translate,
+  refusals: readonly TranslationRefusal[],
+  removed: string,
+  titleOf: (ref: ReferenceTo) => string | null,
+): DisplayText[] {
   const texts = new Map<string, DisplayText>()
   const add = (key: string, params: Record<string, unknown>, message = t(key, params)): void => {
     texts.set(message, key === 'translationRefusal.other' ? message : { message, fix: t(`${key}.fix`, params) })
@@ -59,13 +90,22 @@ export function translationRefusalTexts(t: Translate, refusals: readonly Transla
   for (const refusal of refusals) {
     if (refusal.reason === BELOW) {
       const locale = refusal.locale || removed
-      const said = belowText(t, below.filter((entry) => (entry.locale || removed) === locale), locale, titleOf)
+      const said = belowText(
+        t,
+        below.filter((entry) => (entry.locale || removed) === locale),
+        locale,
+        titleOf,
+      )
       add(said.key, said.params)
       continue
     }
     const stays = refusal.reason === 'ownSlugMissing' || refusal.reason === 'translationIncomplete'
-    const key = stays && refusal.locale === removed ? 'publishedInAll' : KNOWN.has(refusal.reason) ? refusal.reason : 'other'
-    add(`translationRefusal.${key}`, { locale: (refusal.locale || removed).toUpperCase(), removed: removed.toUpperCase() })
+    const key =
+      stays && refusal.locale === removed ? 'publishedInAll' : KNOWN.has(refusal.reason) ? refusal.reason : 'other'
+    add(`translationRefusal.${key}`, {
+      locale: (refusal.locale || removed).toUpperCase(),
+      removed: removed.toUpperCase(),
+    })
   }
   return [...texts.values()]
 }

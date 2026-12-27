@@ -40,9 +40,12 @@ export function parseClipboardPayload(text: string | null | undefined): Clipboar
   return boundaryCast<ClipboardBlockNode[]>(obj.blocks, 'json')
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
-interface CountableNode { slots?: Record<string, unknown> }
+interface CountableNode {
+  slots?: Record<string, unknown>
+}
 
 export function countBlocks(nodes: CountableNode[]): number {
   let n = 0

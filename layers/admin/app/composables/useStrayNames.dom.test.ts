@@ -25,12 +25,15 @@ function collection(name: string, singular: string, readable = true) {
 
 let schema: AdminSchema
 function setSchema(collections: ReturnType<typeof collection>[], media = true) {
-  schema = boundaryCast<AdminSchema>({
-    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections,
-    features: [],
-    capabilities: media ? { listMedia: { method: 'GET', path: '/media' } } : {},
-  }, 'host')
+  schema = boundaryCast<AdminSchema>(
+    {
+      locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+      collections,
+      features: [],
+      capabilities: media ? { listMedia: { method: 'GET', path: '/media' } } : {},
+    },
+    'host',
+  )
 }
 
 mockNuxtImport('useSchema', () => () => ({
@@ -44,7 +47,7 @@ type Rows = Record<string, unknown>[]
 
 describe('the names of what stored values without a field refer to', () => {
   const unregister: (() => void)[] = []
-  let calls: { name: string, query: Record<string, unknown> }[] = []
+  let calls: { name: string; query: Record<string, unknown> }[] = []
 
   beforeEach(async () => {
     calls = []
@@ -57,25 +60,32 @@ describe('the names of what stored values without a field refer to', () => {
   })
 
   function serveMedia(files: Record<string, string> = {}) {
-    unregister.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const items = String(getQuery(event).ids).split(',').filter((id) => id in files).map((id) => ({ id, filename: files[id] }))
-        return { items, total: items.length }
-      },
-    }))
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const items = String(getQuery(event).ids)
+            .split(',')
+            .filter((id) => id in files)
+            .map((id) => ({ id, filename: files[id] }))
+          return { items, total: items.length }
+        },
+      }),
+    )
   }
 
   function serve(name: string, answer: (asked: string[]) => Rows | Promise<Rows>) {
-    unregister.push(registerEndpoint(`/api/admin/${name}`, {
-      method: 'GET',
-      handler: async (event) => {
-        const query = getQuery(event)
-        calls.push({ name, query })
-        const items = await answer(String(query['id[in]']).split(','))
-        return { items, total: items.length }
-      },
-    }))
+    unregister.push(
+      registerEndpoint(`/api/admin/${name}`, {
+        method: 'GET',
+        handler: async (event) => {
+          const query = getQuery(event)
+          calls.push({ name, query })
+          const items = await answer(String(query['id[in]']).split(','))
+          return { items, total: items.length }
+        },
+      }),
+    )
   }
 
   const holding = (rows: Rows) => (asked: string[]) => rows.filter((row) => asked.includes(String(row.id)))
@@ -83,7 +93,16 @@ describe('the names of what stored values without a field refer to', () => {
   async function lookUp(ids: string[]) {
     let names!: ReturnType<typeof useStrayNames>
     let missing = ''
-    await mountSuspended(defineComponent({ setup() { const { t } = useT(); missing = t('stray.referenceMissing'); names = useStrayNames(() => ids); return () => h('div') } }))
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          const { t } = useT()
+          missing = t('stray.referenceMissing')
+          names = useStrayNames(() => ids)
+          return () => h('div')
+        },
+      }),
+    )
     return { names, missing }
   }
 
@@ -117,10 +136,15 @@ describe('the names of what stored values without a field refer to', () => {
 
   it('claims that nothing was found only once every collection has answered', async () => {
     let release: () => void = () => undefined
-    const slow = new Promise<void>((resolve) => { release = resolve })
+    const slow = new Promise<void>((resolve) => {
+      release = resolve
+    })
     serveMedia()
     serve('pages', () => [])
-    serve('news', async () => { await slow; return [] })
+    serve('news', async () => {
+      await slow
+      return []
+    })
     const { names, missing } = await lookUp([GONE])
 
     await vi.waitFor(() => expect(calls).toHaveLength(2))
@@ -145,7 +169,14 @@ describe('the names of what stored values without a field refer to', () => {
   it('does not claim it where a collection fails to answer', async () => {
     serveMedia()
     serve('pages', () => [])
-    unregister.push(registerEndpoint('/api/admin/news', { method: 'GET', handler: () => { throw createError({ statusCode: 500, statusMessage: 'down' }) } }))
+    unregister.push(
+      registerEndpoint('/api/admin/news', {
+        method: 'GET',
+        handler: () => {
+          throw createError({ statusCode: 500, statusMessage: 'down' })
+        },
+      }),
+    )
     const { names } = await lookUp([GONE])
 
     await vi.waitFor(() => expect(calls).toHaveLength(1))
@@ -178,7 +209,13 @@ describe('the names of what stored values without a field refer to', () => {
     serveMedia()
     serve('pages', holding([{ id: PAGE, slug: 'harbour' }]))
     serve('news', () => [])
-    setSchema([{ ...collection('pages', 'Page'), fields: boundaryCast<ReturnType<typeof collection>['fields']>({ slug: { type: 'text' } }, 'host') }, collection('news', 'News item')])
+    setSchema([
+      {
+        ...collection('pages', 'Page'),
+        fields: boundaryCast<ReturnType<typeof collection>['fields']>({ slug: { type: 'text' } }, 'host'),
+      },
+      collection('news', 'News item'),
+    ])
     const { names } = await lookUp([PAGE])
 
     await vi.waitFor(() => expect(names.nameOf(PAGE)).toBe('Page: harbour'))

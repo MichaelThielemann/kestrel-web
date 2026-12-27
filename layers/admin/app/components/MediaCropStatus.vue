@@ -5,7 +5,10 @@ import type { DisplayText } from '../utils/display-text'
 import { fieldText } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{ lines?: readonly StatusLine[], error?: DisplayText, errorTone?: 'warning' | null }>(), { lines: () => [], error: '', errorTone: null })
+const props = withDefaults(
+  defineProps<{ lines?: readonly StatusLine[]; error?: DisplayText; errorTone?: 'warning' | null }>(),
+  { lines: () => [], error: '', errorTone: null },
+)
 
 const { t } = useT()
 const ANNOUNCE_DELAY = 700
@@ -31,7 +34,10 @@ const stopAdvice = watch(advice, (text) => {
   spoken.value = ''
   later(ANNOUNCE_DELAY, () => {
     spoken.value = text
-    if (text) later(CLEAR_DELAY, () => { spoken.value = '' })
+    if (text)
+      later(CLEAR_DELAY, () => {
+        spoken.value = ''
+      })
   })
 })
 const root = ref<HTMLElement | null>(null)
@@ -59,7 +65,14 @@ onUnmounted(() => {
       <KestrelUiMessageLines :text="error" />
     </KestrelUiAlert>
     <slot name="state" />
-    <KestrelUiNoteLine v-for="line in lines" :key="line.id" as="div" :tone="line.tone" class="media-crop-status__line" v-bind="line.attrs">
+    <KestrelUiNoteLine
+      v-for="line in lines"
+      :key="line.id"
+      as="div"
+      :tone="line.tone"
+      class="media-crop-status__line"
+      v-bind="line.attrs"
+    >
       <KestrelUiMessageLines :text="fieldText(t, line.text) ?? ''" />
     </KestrelUiNoteLine>
     <div v-if="$slots.action" class="media-crop-status__action"><slot name="action" /></div>

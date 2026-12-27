@@ -27,7 +27,22 @@ describe('KestrelUiDisclosure', () => {
 
   it('follows its model and reports what the reader does', async () => {
     const open = ref(false)
-    const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(Disclosure, { 'open': open.value, 'onUpdate:open': (value: boolean) => { open.value = value } }, slots) }), { attachTo: document.body })
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup: () => () =>
+          h(
+            Disclosure,
+            {
+              open: open.value,
+              'onUpdate:open': (value: boolean) => {
+                open.value = value
+              },
+            },
+            slots,
+          ),
+      }),
+      { attachTo: document.body },
+    )
     onTestFinished(() => wrapper.unmount())
     await wrapper.get('summary').trigger('click')
     await vi.waitFor(() => expect(open.value).toBe(true))

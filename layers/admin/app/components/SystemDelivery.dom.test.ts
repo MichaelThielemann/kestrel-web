@@ -49,7 +49,10 @@ describe('SystemDelivery repair action', () => {
 
   it('calls repairPublicMedia and reports what it wrote, removed and found missing', async () => {
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
-    const report: MediaRepairPublicReport = { _publicMedia: { written: 2, removed: 1, missing: 3 }, _publicVariants: { written: 0, removed: 0, missing: 0, planned: 0 } }
+    const report: MediaRepairPublicReport = {
+      _publicMedia: { written: 2, removed: 1, missing: 3 },
+      _publicVariants: { written: 0, removed: 0, missing: 0, planned: 0 },
+    }
     const spy = vi.fn().mockResolvedValue(report)
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/media/repair-public', { method: 'POST', handler: spy }))
@@ -60,7 +63,11 @@ describe('SystemDelivery repair action', () => {
     if (!button) throw new Error('expected a repair button')
     await button.trigger('click')
     await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
-    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain('2 copies written, 1 deleted, 3 originals missing.'))
+    await vi.waitFor(() =>
+      expect(useToast().items.map((toast) => toast.message)).toContain(
+        '2 copies written, 1 deleted, 3 originals missing.',
+      ),
+    )
     wrapper.unmount()
   })
 })

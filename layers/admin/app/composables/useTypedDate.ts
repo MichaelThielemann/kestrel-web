@@ -32,7 +32,9 @@ export function useTypedDate(source: TypedDateSource) {
   const left = ref(source.held != null)
   const said = computed<DisplayText | null>(() => (left.value || source.reveal?.() === true ? problem.value : null))
   const refused = ref<string | null>(null)
-  const note = computed<DisplayText | null>(() => (refused.value === null ? null : pasteProblem(refused.value, source.timed(), source.locale(), t)))
+  const note = computed<DisplayText | null>(() =>
+    refused.value === null ? null : pasteProblem(refused.value, source.timed(), source.locale(), t),
+  )
 
   const keyOf = (date: DateValue | undefined) => date?.toString()
   let before = source.date()
@@ -46,11 +48,14 @@ export function useTypedDate(source: TypedDateSource) {
     refused.value = null
   }
 
-  watch(() => keyOf(source.date()), (key) => {
-    if (key === own) return
-    own = key
-    show(source.date())
-  })
+  watch(
+    () => keyOf(source.date()),
+    (key) => {
+      if (key === own) return
+      own = key
+      show(source.date())
+    },
+  )
 
   function type(next: TypedDate): void {
     parts.value = next
@@ -76,5 +81,19 @@ export function useTypedDate(source: TypedDateSource) {
 
   const text = computed(() => (problem.value ? typedDateText(parts.value, source.locale(), t) : null))
 
-  return { parts, problem, said, note, text, type, refuse: (pasted: string) => { refused.value = pasted }, show, reset: () => show(source.date()), onFocusin, onFocusout }
+  return {
+    parts,
+    problem,
+    said,
+    note,
+    text,
+    type,
+    refuse: (pasted: string) => {
+      refused.value = pasted
+    },
+    show,
+    reset: () => show(source.date()),
+    onFocusin,
+    onFocusout,
+  }
 }

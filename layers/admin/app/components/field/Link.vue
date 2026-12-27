@@ -47,14 +47,37 @@ const internalCollections = computed(() => {
   return fieldIs(field, 'link') ? field.options?.collections : undefined
 })
 
-const { currentType, typeModel, url, email, tel, label, collection, recordId, hash, unaddressed, snapshot, restore, reseed } = useLinkField(model, allowed)
+const {
+  currentType,
+  typeModel,
+  url,
+  email,
+  tel,
+  label,
+  collection,
+  recordId,
+  hash,
+  unaddressed,
+  snapshot,
+  restore,
+  reseed,
+} = useLinkField(model, allowed)
 
 const typedUrl = useCorrectedInput(url, linkCorrection('url'))
 const typedEmail = useCorrectedInput(email, linkCorrection('email'))
 const typedTel = useCorrectedInput(tel, linkCorrection('tel'))
-const note = computed(() => ({ external: typedUrl, email: typedEmail, tel: typedTel, internal: null })[currentType.value]?.note.value ?? null)
+const note = computed(
+  () =>
+    ({ external: typedUrl, email: typedEmail, tel: typedTel, internal: null })[currentType.value]?.note.value ?? null,
+)
 
-const { warning: ownWarning, announcement, typed, leave, loss } = useLinkWarning({ type: currentType, email, tel, unaddressed, viewOnly, name: () => props.name })
+const {
+  warning: ownWarning,
+  announcement,
+  typed,
+  leave,
+  loss,
+} = useLinkWarning({ type: currentType, email, tel, unaddressed, viewOnly, name: () => props.name })
 const warning = computed(() => ownWarning.value || props.gap)
 
 function clearAddress(event: MouseEvent, empty: () => void): void {
@@ -76,17 +99,31 @@ function leaveAddress(event: Event, typedInput: { leave: () => void }, address: 
 }
 onUnmounted(() => clearTimeout(refocus))
 
-const hold = useHeldInput<LinkDraft>(() => props.fieldKey, () => props.name, undefined, {
-  passes: true,
-  value: () => model.value,
-  read: () => (unaddressed.value === null ? null : { draft: snapshot(), text: unaddressed.value === 'text' ? label.value : hash.value, loss: loss(), untilSaved: unaddressed.value === 'dropped' }),
-  restore,
-  reset: () => reseed(model.value),
-})
+const hold = useHeldInput<LinkDraft>(
+  () => props.fieldKey,
+  () => props.name,
+  undefined,
+  {
+    passes: true,
+    value: () => model.value,
+    read: () =>
+      unaddressed.value === null
+        ? null
+        : {
+            draft: snapshot(),
+            text: unaddressed.value === 'text' ? label.value : hash.value,
+            loss: loss(),
+            untilSaved: unaddressed.value === 'dropped',
+          },
+    restore,
+    reset: () => reseed(model.value),
+  },
+)
 watch(unaddressed, (lost) => hold(lost !== null))
 
 const openTarget = computed<{ href: string; icon: IconName; newTab?: boolean } | null>(() => {
-  if (currentType.value === 'external' && /^(https?:\/\/|\/(?![/\\]))/i.test(url.value)) return { href: url.value, icon: 'external-link', newTab: true }
+  if (currentType.value === 'external' && /^(https?:\/\/|\/(?![/\\]))/i.test(url.value))
+    return { href: url.value, icon: 'external-link', newTab: true }
   if (currentType.value === 'email' && email.value) return { href: mailtoHref(email.value), icon: 'message-square' }
   if (currentType.value === 'tel' && tel.value) return { href: telHref(tel.value), icon: 'smartphone' }
   return null
@@ -97,7 +134,12 @@ const anchorLabelId = useId()
 const shownAnchor = computed(() => (currentType.value === 'tel' || currentType.value === 'email' ? '' : hash.value))
 
 const hasSettings = computed(() => label.value !== '' || (currentType.value === 'internal' && hash.value !== ''))
-const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value.includes(ltype)).map((ltype) => ({ value: ltype, label: t(TYPE_KEYS[ltype]) })))
+const typeOptions = computed(() =>
+  SEGMENT_ORDER.filter((ltype) => allowed.value.includes(ltype)).map((ltype) => ({
+    value: ltype,
+    label: t(TYPE_KEYS[ltype]),
+  })),
+)
 </script>
 
 <template>
@@ -140,7 +182,8 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
               :disabled="disabled"
               :aria-label="t('field.link.clear')"
               @click="clearAddress($event, () => (url = ''))"
-            ><UiIcon name="x" :size="14" /></UiButton>
+              ><UiIcon name="x" :size="14"
+            /></UiButton>
             <LinkSettings
               v-if="!viewOnly"
               v-model:hash="hash"
@@ -178,7 +221,8 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
               :disabled="disabled"
               :aria-label="t('field.link.clear')"
               @click="clearAddress($event, () => (email = ''))"
-            ><UiIcon name="x" :size="14" /></UiButton>
+              ><UiIcon name="x" :size="14"
+            /></UiButton>
             <LinkSettings
               v-if="!viewOnly"
               v-model:hash="hash"
@@ -213,7 +257,8 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
               :disabled="disabled"
               :aria-label="t('field.link.clear')"
               @click="clearAddress($event, () => (tel = ''))"
-            ><UiIcon name="x" :size="14" /></UiButton>
+              ><UiIcon name="x" :size="14"
+            /></UiButton>
             <LinkSettings
               v-if="!viewOnly"
               v-model:hash="hash"

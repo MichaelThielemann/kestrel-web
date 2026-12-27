@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { storedChoices } from './stored-choices'
 
-const choices = [{ label: 'Red', value: 'red' }, { label: 'Green', value: 'green' }]
-const read = (value: unknown, multiple = true) => storedChoices(value, choices, multiple, (entry) => JSON.stringify(entry))
+const choices = [
+  { label: 'Red', value: 'red' },
+  { label: 'Green', value: 'green' },
+]
+const read = (value: unknown, multiple = true) =>
+  storedChoices(value, choices, multiple, (entry) => JSON.stringify(entry))
 const shown = (value: unknown, multiple = true) => read(value, multiple).map(({ label, gone }) => [label, gone])
 
 describe('storedChoices', () => {
@@ -22,8 +26,14 @@ describe('storedChoices', () => {
 
   it('takes a value of another form for one that is no choice, also where its text is one', () => {
     for (const value of ['red', '', 3, true, {}]) expect(shown(value)).toEqual([[JSON.stringify(value), true]])
-    for (const value of ['', 3, true, {}, ['red'], []]) expect(shown(value, false)).toEqual([[JSON.stringify(value), true]])
-    expect(shown(['red', 3, null, ['red']])).toEqual([['Red', false], ['3', true], ['null', true], ['["red"]', true]])
+    for (const value of ['', 3, true, {}, ['red'], []])
+      expect(shown(value, false)).toEqual([[JSON.stringify(value), true]])
+    expect(shown(['red', 3, null, ['red']])).toEqual([
+      ['Red', false],
+      ['3', true],
+      ['null', true],
+      ['["red"]', true],
+    ])
   })
 
   it('gives every value a key of its own that no choice has', () => {
@@ -33,6 +43,8 @@ describe('storedChoices', () => {
   })
 
   it('takes the empty text for a choice where it is one', () => {
-    expect(storedChoices([''], [{ label: 'None', value: '' }], true, String)).toEqual([{ key: '', label: 'None', value: '', gone: false }])
+    expect(storedChoices([''], [{ label: 'None', value: '' }], true, String)).toEqual([
+      { key: '', label: 'None', value: '', gone: false },
+    ])
   })
 })

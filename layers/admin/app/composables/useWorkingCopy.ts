@@ -20,7 +20,7 @@ export interface UseWorkingCopyOptions {
   /** The status of the record the form was read from. */
   savedStatus: () => unknown
   /** Saves the form like the save button and tells whether it was stored, and what a yes before it covers. */
-  save: () => Promise<{ ok: boolean, agreed?: AgreedParts }>
+  save: () => Promise<{ ok: boolean; agreed?: AgreedParts }>
   /** Reads the entry again in place of what the form holds. */
   reload: () => Promise<void>
   /** Records what is delivered now, before the copy is applied. */
@@ -68,18 +68,33 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   const blocked = ref<'sameActor' | null>(null)
   const rebasing = ref<number | null>(null)
   let unanswered: number | null = null
-  const reads = new WeakMap<object, { page: Document, copy: WorkingCopyView | null }>()
+  const reads = new WeakMap<object, { page: Document; copy: WorkingCopyView | null }>()
   let page: Document | null = null
   let generation = 0
   const pageVersion = ref<number | null>(null)
 
-  const enabled = computed(() => opts.mode.value === 'multi' && id !== 'new' && capabilities.hasVerb(collection, 'saveWorkingCopy'))
-  const live = computed(() => enabled.value && workflow.value !== undefined && opts.savedStatus() === workflow.value.live)
+  const enabled = computed(
+    () => opts.mode.value === 'multi' && id !== 'new' && capabilities.hasVerb(collection, 'saveWorkingCopy'),
+  )
+  const live = computed(
+    () => enabled.value && workflow.value !== undefined && opts.savedStatus() === workflow.value.live,
+  )
   const pending = computed(() => copy.value !== null)
-  const canApply = computed(() => enabled.value && live.value && pending.value && capabilities.hasVerb(collection, 'applyWorkingCopy'))
-  const noRight = computed(() => enabled.value && live.value && pending.value && !capabilities.hasVerb(collection, 'applyWorkingCopy'))
-  const canDiscard = computed(() => enabled.value && pending.value && capabilities.hasVerb(collection, 'discardWorkingCopy'))
-  watch(() => copy.value?.updatedAt, () => { blocked.value = null })
+  const canApply = computed(
+    () => enabled.value && live.value && pending.value && capabilities.hasVerb(collection, 'applyWorkingCopy'),
+  )
+  const noRight = computed(
+    () => enabled.value && live.value && pending.value && !capabilities.hasVerb(collection, 'applyWorkingCopy'),
+  )
+  const canDiscard = computed(
+    () => enabled.value && pending.value && capabilities.hasVerb(collection, 'discardWorkingCopy'),
+  )
+  watch(
+    () => copy.value?.updatedAt,
+    () => {
+      blocked.value = null
+    },
+  )
 
   function statusOf(row: Document): unknown {
     const field = workflow.value?.field
@@ -88,7 +103,10 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
 
   async function readCopy(background: boolean): Promise<WorkingCopyView | null> {
     try {
-      const answer = await api<unknown>(capabilities.verbRoute(collection, 'workingCopy', { id }), { query: { locale: locale.value }, ...(background ? { background } : {}) })
+      const answer = await api<unknown>(capabilities.verbRoute(collection, 'workingCopy', { id }), {
+        query: { locale: locale.value },
+        ...(background ? { background } : {}),
+      })
       return isCopyView(answer) ? answer : null
     } catch (e) {
       if (apiErrorCode(e) !== 'FORBIDDEN') throw e
@@ -108,14 +126,17 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   function commit(record: Document): void {
     const read = reads.get(record)
     page = read?.page ?? record
-    pageVersion.value = read !== undefined && read.page !== record && typeof read.page.updatedAt === 'number' ? read.page.updatedAt : null
+    pageVersion.value =
+      read !== undefined && read.page !== record && typeof read.page.updatedAt === 'number' ? read.page.updatedAt : null
     if (read === undefined) return
     generation += 1
     copy.value = read.copy
   }
 
   async function readWithBase(): Promise<(WorkingCopyView & { base?: Record<string, unknown> | null }) | null> {
-    const answer = await api<unknown>(capabilities.verbRoute(collection, 'workingCopy', { id }), { query: { locale: locale.value, base: true } })
+    const answer = await api<unknown>(capabilities.verbRoute(collection, 'workingCopy', { id }), {
+      query: { locale: locale.value, base: true },
+    })
     return isCopyView(answer) ? answer : null
   }
 
@@ -179,11 +200,18 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       saved = copy.value
       return await opts.hold(async () => {
         await opts.applying()
-        const done = await withConsent((consent) => api<Document & { _events?: EventRelayStatus }>(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt, ...consent } })
-          .catch((e: unknown) => {
-            if (isOutcomeUnknown(toApiError(e))) unanswered = saved.updatedAt
-            throw e
-          }), (parts, again) => opts.agree(parts, again || agreed !== undefined), agreed && opts.agreedNumber(agreed))
+        const done = await withConsent(
+          (consent) =>
+            api<Document & { _events?: EventRelayStatus }>(
+              capabilities.verbRoute(collection, 'applyWorkingCopy', { id }),
+              { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt, ...consent } },
+            ).catch((e: unknown) => {
+              if (isOutcomeUnknown(toApiError(e))) unanswered = saved.updatedAt
+              throw e
+            }),
+          (parts, again) => opts.agree(parts, again || agreed !== undefined),
+          agreed && opts.agreedNumber(agreed),
+        )
         if (done === null) return false
         unanswered = null
         deps.toast.success(t(opts.partial() ? 'workingCopy.appliedPartial' : 'workingCopy.applied'))
@@ -198,7 +226,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
         return false
       }
       if (refusal === null) throw e
-      if (unanswered === saved.updatedAt && await opts.published(saved).catch(() => false)) {
+      if (unanswered === saved.updatedAt && (await opts.published(saved).catch(() => false))) {
         unanswered = null
         try {
           await opts.sync()
@@ -235,7 +263,10 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   async function baseSnapshot(from: WorkingCopyView): Promise<Record<string, unknown> | null> {
     if (from.baseRevisionId === null || !capabilities.hasVerb(collection, 'revision')) return null
     try {
-      const detail = await api<{ snapshot?: Record<string, unknown> | null }>(capabilities.verbRoute(collection, 'revision', { id, revisionId: from.baseRevisionId }), { query: { locale: locale.value } })
+      const detail = await api<{ snapshot?: Record<string, unknown> | null }>(
+        capabilities.verbRoute(collection, 'revision', { id, revisionId: from.baseRevisionId }),
+        { query: { locale: locale.value } },
+      )
       return detail.snapshot ?? null
     } catch (e) {
       if (['NOT_FOUND', 'FORBIDDEN'].includes(apiErrorCode(e) ?? '')) return null
@@ -251,7 +282,9 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     try {
       let outcome: 'discarded' | 'stale' | 'gone' = 'discarded'
       try {
-        await api(capabilities.verbRoute(collection, 'discardWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: current.updatedAt } })
+        await api(capabilities.verbRoute(collection, 'discardWorkingCopy', { id }), {
+          query: { locale: locale.value, expectedUpdatedAt: current.updatedAt },
+        })
       } catch (e) {
         const code = apiErrorCode(e)
         if (code === 'UNAUTHENTICATED') {
@@ -266,7 +299,8 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
         outcome = code === 'CONFLICT' ? 'stale' : 'gone'
       }
       if (outcome === 'discarded') deps.toast.success(t('workingCopy.discarded'))
-      const cause = outcome === 'discarded' ? null : t(outcome === 'stale' ? 'workingCopy.discardStale' : 'workingCopy.discardGone')
+      const cause =
+        outcome === 'discarded' ? null : t(outcome === 'stale' ? 'workingCopy.discardStale' : 'workingCopy.discardGone')
       if (cause !== null) superseded.value = copy.value
       try {
         await opts.reload()
@@ -281,7 +315,10 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       } finally {
         discardOpen.value = false
       }
-      if (cause !== null) opts.warn(currentView(cause, t(outcome === 'stale' ? 'workingCopy.discardStale.fix' : 'workingCopy.applyCopyGone.fix')))
+      if (cause !== null)
+        opts.warn(
+          currentView(cause, t(outcome === 'stale' ? 'workingCopy.discardStale.fix' : 'workingCopy.applyCopyGone.fix')),
+        )
     } finally {
       discarding.value = false
     }
@@ -299,11 +336,19 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     const failure = toApiError(e)
     if (isOutcomeUnknown(failure)) {
       const id = errorIdPart(t, failure)
-      return compactText({ message: t('workingCopy.discardUnknown'), fix: t('workingCopy.discardUnknown.fix'), technical: id ? [id] : [] })
+      return compactText({
+        message: t('workingCopy.discardUnknown'),
+        fix: t('workingCopy.discardUnknown.fix'),
+        technical: id ? [id] : [],
+      })
     }
     const shown = apiErrorDisplay(t, e, t('workingCopy.discardFailed'))
     if (failure.status === 403) return withOwnFix(shown, failure, t('workingCopy.discardFailedRight'))
-    return withOwnFix(shown, failure, [t('workingCopy.discardFailedRetry'), ...(errorIdOf(failure) ? [t('editor.errorIdHint')] : [])].join(' '))
+    return withOwnFix(
+      shown,
+      failure,
+      [t('workingCopy.discardFailedRetry'), ...(errorIdOf(failure) ? [t('editor.errorIdHint')] : [])].join(' '),
+    )
   }
 
   const view = computed<WorkingCopyState>(() => ({
@@ -314,11 +359,46 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     canApply: canApply.value,
     mayApply: capabilities.hasVerb(collection, 'applyWorkingCopy'),
     canDiscard: canDiscard.value,
-    blocked: noRight.value ? 'noRight' : blocked.value ?? (opts.fourEyes() && (copy.value?.mine ?? false) ? 'sameActor' : null),
+    blocked: noRight.value
+      ? 'noRight'
+      : (blocked.value ?? (opts.fourEyes() && (copy.value?.mine ?? false) ? 'sameActor' : null)),
     applying: applying.value,
     discarding: discarding.value,
     discardError: discardError.value,
   }))
 
-  return { enabled, copy, superseded, live, view, page: () => page, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
+  return {
+    enabled,
+    copy,
+    superseded,
+    live,
+    view,
+    page: () => page,
+    pageStamp: (record: Document) => reads.get(record)?.page.updatedAt,
+    rebasing,
+    baseSnapshot,
+    holdsCopy: (record: Document) => reads.get(record)?.copy != null,
+    readWithBase,
+    commit,
+    written,
+    pageVersion,
+    moved,
+    startRebase: (from: WorkingCopyView) => {
+      rebasing.value = from.updatedAt
+    },
+    endRebase: () => {
+      rebasing.value = null
+    },
+    overlay,
+    writesCopy,
+    adopt,
+    drop,
+    apply,
+    discard,
+    discardOpen,
+    askDiscard: () => {
+      discardError.value = ''
+      discardOpen.value = true
+    },
+  }
 }

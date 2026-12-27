@@ -1,5 +1,13 @@
 import { computed } from 'vue'
-import { deliveredOnline, givenUpLamp, knownFailure, retryingLamp, withdrawalLamp, type DeliveryLamp, type LiveTone } from '../utils/delivery-lamp'
+import {
+  deliveredOnline,
+  givenUpLamp,
+  knownFailure,
+  retryingLamp,
+  withdrawalLamp,
+  type DeliveryLamp,
+  type LiveTone,
+} from '../utils/delivery-lamp'
 import { isRetrying } from '../utils/delivery-retry'
 import { overdueText } from '../actions/steps/delivery'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -43,17 +51,28 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   const capabilities = useCapabilities()
   const { formatDateTime } = useAdminFormat()
 
-  const entry = computed<EditedDelivery | null>(() => source().delivery?.find((d) => d.locale === source().locale) ?? null)
+  const entry = computed<EditedDelivery | null>(
+    () => source().delivery?.find((d) => d.locale === source().locale) ?? null,
+  )
   const online = computed(() => deliveredOnline(entry.value))
 
-  const rights = useRenderRights(() => ({ collection: source().collection, id: source().recordId, step: source().repairStep ?? 'save' }))
+  const rights = useRenderRights(() => ({
+    collection: source().collection,
+    id: source().recordId,
+    step: source().repairStep ?? 'save',
+  }))
   const known = (delivered: DeliveryEntry) => knownFailure(t, delivered, rights.value, source().blockName)
 
   function withdrawalFailed(delivered: DeliveryEntry): boolean {
     const { workflow, status, savedAt } = source()
     if (workflow === undefined || status === undefined || status === workflow.live) return false
     if (delivered.state === 'draft' || delivered.state === 'withheld' || !delivered.path) return false
-    return delivered.stale && delivered.staleError !== null && (savedAt ?? null) !== null && (delivered.staleSince ?? 0) >= (savedAt ?? 0)
+    return (
+      delivered.stale &&
+      delivered.staleError !== null &&
+      (savedAt ?? null) !== null &&
+      (delivered.staleSince ?? 0) >= (savedAt ?? 0)
+    )
   }
 
   const publishedAtLabel = computed(() => {
@@ -68,25 +87,46 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     const { deliveryEnabled, deliveryWait, deliveryLoading, delivery, workflow, status, redirected } = source()
     if (deliveryEnabled !== true) return null
     const delivered = entry.value
-    if (deliveryWait === 'pending') return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
-    if (deliveryWait === 'overdue') return { tone: 'amber', word: t('editorStatus.word.waiting'), icon: noticeIcon.warning, detail: overdueText(t, capabilities.has('eventsDeliveryStatus')) }
+    if (deliveryWait === 'pending')
+      return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
+    if (deliveryWait === 'overdue')
+      return {
+        tone: 'amber',
+        word: t('editorStatus.word.waiting'),
+        icon: noticeIcon.warning,
+        detail: overdueText(t, capabilities.has('eventsDeliveryStatus')),
+      }
     if (!delivered) {
-      if (deliveryLoading) return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
+      if (deliveryLoading)
+        return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
       if (!delivery) return null
       return workflow !== undefined && status === workflow.live
         ? { tone: 'neutral', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.firstPending') }
         : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
     }
     if (withdrawalFailed(delivered)) return withdrawalLamp(t, delivered, rights.value)
-    if (!(delivered.state !== 'draft' && redirected) && isRetrying(delivered)) return retryingLamp(t, delivered, known(delivered), rights.value)
+    if (!(delivered.state !== 'draft' && redirected) && isRetrying(delivered))
+      return retryingLamp(t, delivered, known(delivered), rights.value)
     if (delivered.withheld !== null && delivered.state === 'withheld') {
       const waiting = delivered.stale && !delivered.staleFailed
       const { failure } = known(delivered)
-      return { tone: 'amber', ...(waiting ? {} : { icon: noticeIcon.warning }), ...withheldStatus(t, delivered, delivered.withheld), retry: offersRender(delivered, rights.value.retry), ...(failure === undefined ? {} : { failure }) }
+      return {
+        tone: 'amber',
+        ...(waiting ? {} : { icon: noticeIcon.warning }),
+        ...withheldStatus(t, delivered, delivered.withheld),
+        retry: offersRender(delivered, rights.value.retry),
+        ...(failure === undefined ? {} : { failure }),
+      }
     }
     if (delivered.state !== 'draft' && redirected)
-      return { tone: 'amber', word: t('editorStatus.word.redirected'), icon: noticeIcon.warning, detail: t('editorStatus.live.redirected', { path: redirected }) }
-    if ((delivered.state !== 'draft' && delivered.staleFailed) || delivered.state === 'error') return givenUpLamp(t, delivered, known(delivered), rights.value)
+      return {
+        tone: 'amber',
+        word: t('editorStatus.word.redirected'),
+        icon: noticeIcon.warning,
+        detail: t('editorStatus.live.redirected', { path: redirected }),
+      }
+    if ((delivered.state !== 'draft' && delivered.staleFailed) || delivered.state === 'error')
+      return givenUpLamp(t, delivered, known(delivered), rights.value)
     if (delivered.state === 'draft')
       return { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
     if (delivered.stale)
@@ -94,7 +134,9 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     return {
       tone: 'green',
       word: t('editorStatus.word.live'),
-      detail: delivered.path ? t('editorStatus.live.livePath', { path: delivered.path }) : t('editorStatus.live.liveLocal'),
+      detail: delivered.path
+        ? t('editorStatus.live.livePath', { path: delivered.path })
+        : t('editorStatus.live.liveLocal'),
       when: publishedAtLabel.value,
     }
   })
@@ -109,8 +151,12 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     return state.tone === (status === workflow.live ? 'green' : 'blue') ? null : state
   })
 
-  const icon = computed<IconName | undefined>(() => (lamp.value === null ? undefined : lamp.value.icon ?? TONE_ICONS[lamp.value.tone]))
-  const unwordedIcon = computed<IconName | undefined>(() => (lamp.value === null ? undefined : icon.value ?? UNWORDED_ICONS[lamp.value.tone]))
+  const icon = computed<IconName | undefined>(() =>
+    lamp.value === null ? undefined : (lamp.value.icon ?? TONE_ICONS[lamp.value.tone]),
+  )
+  const unwordedIcon = computed<IconName | undefined>(() =>
+    lamp.value === null ? undefined : (icon.value ?? UNWORDED_ICONS[lamp.value.tone]),
+  )
   const failed = computed(() => live.value?.tone === 'red' || entry.value?.staleFailed === true)
 
   return { live, lamp, icon, unwordedIcon, online, loading, failed }

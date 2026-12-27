@@ -4,7 +4,10 @@ import { boundaryCast } from '#kestrel/cast'
 import { emptySiteSettings, metaDescription, toSiteSettings } from './site-settings'
 
 function settings(extra: { [Field in keyof SettingsDocument]?: unknown } = {}): SettingsDocument {
-  return boundaryCast<SettingsDocument>({ id: 'settings', createdAt: 0, updatedAt: 0, title: 'Kestrel', navigation: [], ...extra }, 'json')
+  return boundaryCast<SettingsDocument>(
+    { id: 'settings', createdAt: 0, updatedAt: 0, title: 'Kestrel', navigation: [], ...extra },
+    'json',
+  )
 }
 
 describe('toSiteSettings', () => {
@@ -25,12 +28,14 @@ describe('toSiteSettings', () => {
   })
 
   it('keeps title, separator, position and navigation', () => {
-    const mapped = toSiteSettings(settings({
-      title: 'Site',
-      titleSeparator: ' | ',
-      titlePosition: 'suffix',
-      navigation: [{ label: 'Home', link: { type: 'internal', path: '/' } }],
-    }))
+    const mapped = toSiteSettings(
+      settings({
+        title: 'Site',
+        titleSeparator: ' | ',
+        titlePosition: 'suffix',
+        navigation: [{ label: 'Home', link: { type: 'internal', path: '/' } }],
+      }),
+    )
     expect(mapped).toEqual({
       title: 'Site',
       description: '',

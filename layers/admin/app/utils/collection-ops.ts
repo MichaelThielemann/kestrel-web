@@ -16,7 +16,7 @@ export interface BlockedEntry {
   /** Something refuses for a reason this admin does not know. */
   other: boolean
   /** The delete touches more addresses than one step may. */
-  cascade?: { cost?: number, limit?: number }
+  cascade?: { cost?: number; limit?: number }
   others: ReferenceTo[]
 }
 
@@ -28,7 +28,11 @@ export interface LostAddresses {
 }
 
 /** An entry that is in use, with the entries that use it and how many more of them the account may not read. */
-export interface UsedEntry { id: string; refs: ReferenceTo[]; hidden: number }
+export interface UsedEntry {
+  id: string
+  refs: ReferenceTo[]
+  hidden: number
+}
 
 export interface BatchDeleteReport {
   count: number
@@ -86,7 +90,8 @@ const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])
 
 function countsWithout(gone: readonly DeleteRefusal[], counts: DeleteCounts | undefined): DeleteCounts | undefined {
   if (counts === undefined || gone.length === 0) return counts
-  const less = (n: number | undefined, reason: string) => (n === undefined ? undefined : Math.max(0, n - gone.filter((r) => r.reason === reason).length))
+  const less = (n: number | undefined, reason: string) =>
+    n === undefined ? undefined : Math.max(0, n - gone.filter((r) => r.reason === reason).length)
   return { ...counts, total: less(counts.total, 'reference'), losing: less(counts.losing, 'child') }
 }
 
@@ -105,18 +110,25 @@ export function buildDeleteReport(
   countsById: ReadonlyMap<string, DeleteCounts> = new Map(),
 ): BatchDeleteReport {
   const selected = new Set(ids)
-  const isSelf = (type: string, id: string | undefined, of: string) => collection !== undefined && type === collection && id === of
+  const isSelf = (type: string, id: string | undefined, of: string) =>
+    collection !== undefined && type === collection && id === of
   const referrersOf = (id: string) => (referencesById.get(id) ?? []).filter((r) => !isSelf(r.type, r.id, id))
-  const satisfiable = (r: DeleteRefusal) => (r.reason === 'reference' || r.reason === 'child') && r.type === collection && r.id !== undefined && selected.has(r.id)
+  const satisfiable = (r: DeleteRefusal) =>
+    (r.reason === 'reference' || r.reason === 'child') &&
+    r.type === collection &&
+    r.id !== undefined &&
+    selected.has(r.id)
 
   const going = new Set<string>()
   const goesFirst = (type: string, id: string | undefined) => type === collection && id !== undefined && going.has(id)
   const freed = (id: string): boolean => {
     const refusals = refusalsById.get(id)
-    if (refusals === undefined) return referrersOf(id).every((r) => !(r.type === collection && selected.has(r.id)) || going.has(r.id))
+    if (refusals === undefined)
+      return referrersOf(id).every((r) => !(r.type === collection && selected.has(r.id)) || going.has(r.id))
     return refusals.every((r) => satisfiable(r) && goesFirst(r.type, r.id))
   }
-  const agreeable = (id: string): boolean => refusalsById.get(id)?.every((r) => takesConsent(r) || (satisfiable(r) && goesFirst(r.type, r.id))) === true
+  const agreeable = (id: string): boolean =>
+    refusalsById.get(id)?.every((r) => takesConsent(r) || (satisfiable(r) && goesFirst(r.type, r.id))) === true
   for (let size = -1; size < going.size;) {
     size = going.size
     for (const id of ids) if (!going.has(id) && freed(id)) going.add(id)
@@ -125,7 +137,8 @@ export function buildDeleteReport(
   }
 
   const turn = new Map([...going].map((id, i) => [id, i]))
-  const goneBefore = (r: DeleteRefusal, id: string) => satisfiable(r) && (turn.get(r.id ?? '') ?? Infinity) < (turn.get(id) ?? 0)
+  const goneBefore = (r: DeleteRefusal, id: string) =>
+    satisfiable(r) && (turn.get(r.id ?? '') ?? Infinity) < (turn.get(id) ?? 0)
 
   const blocked: BlockedEntry[] = []
   const broken: ReferenceTo[] = []
@@ -145,7 +158,11 @@ export function buildDeleteReport(
     const mounted = refusals.some((r) => r.reason === 'mount')
     const children = new Set(refusals.flatMap((r) => (r.reason === 'child' && r.id !== undefined ? [r.id] : [])))
     const linkable = referrers.flatMap((r) => {
-      const fields = r.fields.filter((field) => !(mounted && r.type === 'settings' && isMountField(field)) && !(r.type === collection && children.has(r.id) && field === PARENT_FIELD))
+      const fields = r.fields.filter(
+        (field) =>
+          !(mounted && r.type === 'settings' && isMountField(field)) &&
+          !(r.type === collection && children.has(r.id) && field === PARENT_FIELD),
+      )
       return fields.length || !r.fields.length ? [{ ...r, fields }] : []
     })
     if (going.has(id)) {
@@ -154,13 +171,21 @@ export function buildDeleteReport(
       broken.push(...refs)
       brokenHidden += hidden
       if (ids.length > 1 && refs.length + hidden > 0) used.push({ id, refs, hidden })
-      const agreed = consentTo(refusals.filter((r) => !goneBefore(r, id)), countsWithout(refusals.filter((r) => goneBefore(r, id)), countsById.get(id)))
+      const agreed = consentTo(
+        refusals.filter((r) => !goneBefore(r, id)),
+        countsWithout(
+          refusals.filter((r) => goneBefore(r, id)),
+          countsById.get(id),
+        ),
+      )
       if (Object.keys(agreed).length > 0) consent.set(id, agreed)
       for (const r of refusals) {
         if (r.reason === 'mount') losing.mounts.push({ collection: r.collection ?? '', type: r.type })
-        else if (r.reason === 'child' && r.id !== undefined && !goesFirst(r.type, r.id)) losing.children.push({ type: r.type, id: r.id, fields: [] })
+        else if (r.reason === 'child' && r.id !== undefined && !goesFirst(r.type, r.id))
+          losing.children.push({ type: r.type, id: r.id, fields: [] })
       }
-      if (ids.length === 1) brokenByPlace = Math.max(0, (agreed.breakReferences ?? 0) - uniquePages(refs).length - hidden)
+      if (ids.length === 1)
+        brokenByPlace = Math.max(0, (agreed.breakReferences ?? 0) - uniquePages(refs).length - hidden)
       if (ids.length === 1 && agreed.breakAddresses !== undefined) losing.total = agreed.breakAddresses
       continue
     }
@@ -184,5 +209,20 @@ export function buildDeleteReport(
     blocked.push(entry)
   }
   const unverified = verifiable && !checked ? ids.filter((id) => !referencesById.has(id)).length : 0
-  return { count: ids.length, blocked, broken, unknown, ...(brokenHidden > 0 ? { brokenHidden } : {}), ...(brokenByPlace > 0 ? { brokenByPlace } : {}), ...(used.length > 0 ? { used } : {}), ...(consent.size > 0 ? { consent } : {}), ...(losing.children.length + losing.mounts.length > 0 ? { losing } : {}), undecided: ids.some((id) => !refusalsById.has(id)), checked, ...(unverified > 0 ? { unverified } : {}), verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
+  return {
+    count: ids.length,
+    blocked,
+    broken,
+    unknown,
+    ...(brokenHidden > 0 ? { brokenHidden } : {}),
+    ...(brokenByPlace > 0 ? { brokenByPlace } : {}),
+    ...(used.length > 0 ? { used } : {}),
+    ...(consent.size > 0 ? { consent } : {}),
+    ...(losing.children.length + losing.mounts.length > 0 ? { losing } : {}),
+    undecided: ids.some((id) => !refusalsById.has(id)),
+    checked,
+    ...(unverified > 0 ? { unverified } : {}),
+    verifiable,
+    order: [...going, ...ids.filter((id) => !going.has(id))],
+  }
 }

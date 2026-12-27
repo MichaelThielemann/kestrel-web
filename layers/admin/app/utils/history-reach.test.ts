@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { panelChanged } from './history-reach'
 
-const block = (id: string, text: string, slots?: Record<string, unknown>) => ({ id, type: 'text', props: { text }, ...(slots ? { slots } : {}) })
-const state = (over: Record<string, unknown> = {}) => ({ title: 'T', seo: { description: '' }, body: [block('a', 'one'), block('b', 'two')], ...over })
+const block = (id: string, text: string, slots?: Record<string, unknown>) => ({
+  id,
+  type: 'text',
+  props: { text },
+  ...(slots ? { slots } : {}),
+})
+const state = (over: Record<string, unknown> = {}) => ({
+  title: 'T',
+  seo: { description: '' },
+  body: [block('a', 'one'), block('b', 'two')],
+  ...over,
+})
 
 describe('panelChanged', () => {
   it('finds a changed value in the block the panel shows and in no other panel', () => {

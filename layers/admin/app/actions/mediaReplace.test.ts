@@ -10,11 +10,17 @@ import { fakeDeps, fullAccessCapabilities } from './__fixtures__/fake-deps'
 
 function fakeOps() {
   let busy = false
-  return { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy, setError: vi.fn() }
+  return {
+    setBusy: vi.fn((on: boolean) => {
+      busy = on
+    }),
+    busy: () => busy,
+    setError: vi.fn(),
+  }
 }
 
 function fakeTransport(answer: unknown | Error) {
-  const calls: Array<{ route: ApiRoute, body: FormData, options?: UploadRequestOptions }> = []
+  const calls: Array<{ route: ApiRoute; body: FormData; options?: UploadRequestOptions }> = []
   const transport: UploadTransport = <T>(route: ApiRoute, body: FormData, options?: UploadRequestOptions) => {
     calls.push({ route, body, options })
     return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(boundaryCast<T>(answer, 'json'))
@@ -25,9 +31,13 @@ function fakeTransport(answer: unknown | Error) {
 const refusal = (status: number, code: string, message: string, details?: Record<string, unknown>) =>
   new ApiError(status, message, code, false, undefined, undefined, details)
 
-const busy = refusal(503, 'TRANSIENT', 'request body not accepted', { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 })
+const busy = refusal(503, 'TRANSIENT', 'request body not accepted', {
+  reason: 'body-budget',
+  pot: 'files',
+  retryAfterSeconds: 5,
+})
 
-const input = (extra: { transport: UploadTransport, ops: ReturnType<typeof fakeOps> }) => ({
+const input = (extra: { transport: UploadTransport; ops: ReturnType<typeof fakeOps> }) => ({
   id: 'm1',
   stored: { updatedAt: 1, size: 10 },
   file: new File(['new'], 'new.png', { type: 'image/png' }),
@@ -75,19 +85,26 @@ describe('replaceMedia', () => {
     await runAction(replaceMedia, { deps, ...input({ transport, ops }), onBusy })
 
     expect(calls[0]?.options?.onBusy).toBe(onBusy)
-    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'mediaReplace.busyFailed', fix: 'upload.busy.fix' })
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({
+      message: 'mediaReplace.busyFailed',
+      fix: 'upload.busy.fix',
+    })
   })
 
   it('names the stored type when the new file is of another type', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport(refusal(415, 'UNSUPPORTED', 'type', { reason: 'type-mismatch', expected: 'image/png' }))
+    const { transport } = fakeTransport(
+      refusal(415, 'UNSUPPORTED', 'type', { reason: 'type-mismatch', expected: 'image/png' }),
+    )
     const ops = fakeOps()
 
     const result = await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
 
     expect(result.ok).toBe(false)
     expect(String(ops.setError.mock.calls.at(-1)?.[0])).toContain('mediaReplace.typeMismatch:{"type":"PNG"}')
-    expect(String(ops.setError.mock.calls.at(-1)?.[0])).toContain('mediaReplace.notOfType:{"name":"new.png","type":"PNG"}')
+    expect(String(ops.setError.mock.calls.at(-1)?.[0])).toContain(
+      'mediaReplace.notOfType:{"name":"new.png","type":"PNG"}',
+    )
     expect(ops.setError.mock.calls.at(-1)?.[1]).toBe('warning')
   })
 
@@ -116,7 +133,9 @@ describe('replaceMedia', () => {
 
   it('shows an image above the pixel limit as a refusal as well', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport(refusal(400, 'VALIDATION', 'pixels', { reason: 'too-many-pixels', width: 9000, height: 9000, maxPixels: 1000 }))
+    const { transport } = fakeTransport(
+      refusal(400, 'VALIDATION', 'pixels', { reason: 'too-many-pixels', width: 9000, height: 9000, maxPixels: 1000 }),
+    )
     const ops = fakeOps()
 
     await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
@@ -147,7 +166,11 @@ describe('replaceMedia', () => {
 
   it('stays silent when the upload is cancelled', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport(new UploadTransportError(0, 'Upload aborted', 'ABORTED', false, undefined, undefined, undefined, { requestId: 'r' }))
+    const { transport } = fakeTransport(
+      new UploadTransportError(0, 'Upload aborted', 'ABORTED', false, undefined, undefined, undefined, {
+        requestId: 'r',
+      }),
+    )
     const ops = fakeOps()
 
     const result = await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
@@ -159,18 +182,21 @@ describe('replaceMedia', () => {
 })
 
 describe('replaceMedia of an item that changes under it', () => {
-  it.each(['stale', 'replace-in-progress'])('says the cause and the fix of a %s conflict, not the text of the server', async (reason) => {
-    const { deps } = fakeDeps()
-    const ops = fakeOps()
-    const { transport } = fakeTransport(refusal(409, 'CONFLICT', 'media/default: m1 changed', { reason }))
+  it.each(['stale', 'replace-in-progress'])(
+    'says the cause and the fix of a %s conflict, not the text of the server',
+    async (reason) => {
+      const { deps } = fakeDeps()
+      const ops = fakeOps()
+      const { transport } = fakeTransport(refusal(409, 'CONFLICT', 'media/default: m1 changed', { reason }))
 
-    await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
+      await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
 
-    const said = JSON.stringify(ops.setError.mock.calls.at(-1))
-    expect(said).toContain(`reason.media.${reason}`)
-    expect(said).toContain(`reason.media.${reason}.fix`)
-    expect(said).not.toContain('media/default')
-  })
+      const said = JSON.stringify(ops.setError.mock.calls.at(-1))
+      expect(said).toContain(`reason.media.${reason}`)
+      expect(said).toContain(`reason.media.${reason}.fix`)
+      expect(said).not.toContain('media/default')
+    },
+  )
 })
 
 describe('replaceMedia before it repeats a refused upload', () => {
@@ -196,7 +222,10 @@ describe('replaceMedia before it repeats a refused upload', () => {
     expect(sent).toEqual(['first', 'repeat'])
   })
 
-  it.each([['the time it was changed', { updatedAt: 2, size: 10 }], ['its size', { updatedAt: 1, size: 11 }]])('stops when %s differs, with what failed, why and what to do', async (_what, changed) => {
+  it.each([
+    ['the time it was changed', { updatedAt: 2, size: 10 }],
+    ['its size', { updatedAt: 1, size: 11 }],
+  ])('stops when %s differs, with what failed, why and what to do', async (_what, changed) => {
     const { deps } = fakeDeps([{ id: 'm1', ...changed }])
     const { transport, sent } = repeating()
     const ops = fakeOps()
@@ -205,17 +234,29 @@ describe('replaceMedia before it repeats a refused upload', () => {
 
     expect(result).toMatchObject({ ok: false, meta: { code: 'CHANGED' } })
     expect(sent).toEqual(['first'])
-    expect(ops.setError.mock.calls.at(-1)).toEqual([{ message: 'mediaReplace.changed', fix: 'mediaReplace.changed.fix' }, 'warning'])
+    expect(ops.setError.mock.calls.at(-1)).toEqual([
+      { message: 'mediaReplace.changed', fix: 'mediaReplace.changed.fix' },
+      'warning',
+    ])
   })
 
   it('stops when the item cannot be read, and says so when it is gone', async () => {
     const { transport, sent } = repeating()
     const ops = fakeOps()
-    await runAction(replaceMedia, { deps: fakeDeps([refusal(404, 'NOT_FOUND', 'gone')]).deps, ...input({ transport, ops }) })
+    await runAction(replaceMedia, {
+      deps: fakeDeps([refusal(404, 'NOT_FOUND', 'gone')]).deps,
+      ...input({ transport, ops }),
+    })
     expect(JSON.stringify(ops.setError.mock.calls.at(-1))).toContain('mediaReplace.gone')
 
-    await runAction(replaceMedia, { deps: fakeDeps([refusal(500, 'INTERNAL', 'boom')]).deps, ...input({ transport, ops }) })
-    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'mediaReplace.unchecked', fix: 'upload.busy.fix' })
+    await runAction(replaceMedia, {
+      deps: fakeDeps([refusal(500, 'INTERNAL', 'boom')]).deps,
+      ...input({ transport, ops }),
+    })
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({
+      message: 'mediaReplace.unchecked',
+      fix: 'upload.busy.fix',
+    })
     expect(sent).toEqual(['first', 'first'])
   })
 

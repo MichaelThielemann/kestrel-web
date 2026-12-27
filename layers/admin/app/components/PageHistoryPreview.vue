@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import type { PageSeo } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
-import { buildPreviewDocument, previewKey, previewStorageKey, previewTabPath, publishPreview } from '#kestrel-core/app/utils/preview-channel'
+import {
+  buildPreviewDocument,
+  previewKey,
+  previewStorageKey,
+  previewTabPath,
+  publishPreview,
+} from '#kestrel-core/app/utils/preview-channel'
 import { usePreviewBlockNames } from '#kestrel-admin/composables/usePreviewBlockNames'
 import { asBlocks } from '../utils/revision-normalize'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -38,7 +44,13 @@ function publish(): void {
     [...props.fieldKeys],
     values,
   )
-  publishPreview(key.value, { document, locale: props.locale, collection: props.collection, readOnly: true, blockNames: blockNamesOf(document.body ?? []) })
+  publishPreview(key.value, {
+    document,
+    locale: props.locale,
+    collection: props.collection,
+    readOnly: true,
+    blockNames: blockNamesOf(document.body ?? []),
+  })
   ready.value = true
 }
 
@@ -71,10 +83,14 @@ function onLoad(): void {
   frameDocument?.addEventListener('submit', stopNavigation, true)
 }
 
-const stopWatch = watch(() => [key.value, props.snapshot] as const, () => {
-  loaded.value = false
-  publish()
-}, { immediate: true })
+const stopWatch = watch(
+  () => [key.value, props.snapshot] as const,
+  () => {
+    loaded.value = false
+    publish()
+  },
+  { immediate: true },
+)
 
 onUnmounted(() => {
   stopWatch()
@@ -89,7 +105,9 @@ onUnmounted(() => {
     <template v-else>
       <p class="history-preview__muted">{{ t('revisions.previewNote') }}</p>
       <div class="history-preview__stage" :aria-busy="!loaded">
-        <KestrelUiLoadingText v-if="!loaded" class="history-preview__loading">{{ t('revisions.previewLoading') }}</KestrelUiLoadingText>
+        <KestrelUiLoadingText v-if="!loaded" class="history-preview__loading">{{
+          t('revisions.previewLoading')
+        }}</KestrelUiLoadingText>
         <iframe
           v-if="ready"
           :key="key"

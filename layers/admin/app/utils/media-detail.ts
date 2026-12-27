@@ -14,9 +14,13 @@ export interface MediaDetailDraft {
 
 export const emptyDraft = (): MediaDetailDraft => ({ filename: '', alt: '' })
 
-export const draftOf = (file: Pick<MediaItem, 'filename' | 'alt'>): MediaDetailDraft => ({ filename: file.filename, alt: file.alt ?? '' })
+export const draftOf = (file: Pick<MediaItem, 'filename' | 'alt'>): MediaDetailDraft => ({
+  filename: file.filename,
+  alt: file.alt ?? '',
+})
 
-const sentName = (base: MediaDetailDraft, draft: MediaDetailDraft): string => correctTypedFileName(draft.filename, base.filename).value
+const sentName = (base: MediaDetailDraft, draft: MediaDetailDraft): string =>
+  correctTypedFileName(draft.filename, base.filename).value
 
 export function draftChanged(base: MediaDetailDraft, draft: MediaDetailDraft): boolean {
   return sentName(base, draft) !== base.filename || draft.alt !== base.alt
@@ -36,8 +40,15 @@ export function draftSave(base: MediaDetailDraft, draft: MediaDetailDraft): Medi
  * text keeps the version it began on, unless `stored` holds that alt text or the edited one, so its save notices that
  * somebody else changed it.
  */
-export function followStored<T extends MediaDetailDraft>(base: T, draft: MediaDetailDraft, stored: T): { base: T, draft: MediaDetailDraft } {
+export function followStored<T extends MediaDetailDraft>(
+  base: T,
+  draft: MediaDetailDraft,
+  stored: T,
+): { base: T; draft: MediaDetailDraft } {
   const filename = sentName(base, draft) === base.filename ? stored.filename : draft.filename
   if (draft.alt === base.alt) return { base: stored, draft: { filename, alt: stored.alt } }
-  return { base: stored.alt === base.alt || stored.alt === draft.alt ? stored : { ...base, filename: stored.filename }, draft: { filename, alt: draft.alt } }
+  return {
+    base: stored.alt === base.alt || stored.alt === draft.alt ? stored : { ...base, filename: stored.filename },
+    draft: { filename, alt: draft.alt },
+  }
 }

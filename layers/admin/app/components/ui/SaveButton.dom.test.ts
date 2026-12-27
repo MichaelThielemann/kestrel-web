@@ -62,7 +62,10 @@ describe('SaveButton', () => {
   it('names why it cannot save', async () => {
     const { button } = await mount({ off: true, reason: 'Nothing to do' })
 
-    const described = button.attributes('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent)
+    const described = button
+      .attributes('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
     expect(described).toContain('Nothing to do')
   })
 
@@ -70,7 +73,9 @@ describe('SaveButton', () => {
     const { button } = await mount({ state: 'saved', savedAt: Date.now() - 5 * 60_000 - 5_000 })
 
     const id = button.attributes('aria-describedby')!.split(' ')[0]!
-    expect(document.getElementById(id)?.textContent).toBe(en['editorStatus.word.savedAgo'].replace('{time}', '5 min. ago'))
+    expect(document.getElementById(id)?.textContent).toBe(
+      en['editorStatus.word.savedAgo'].replace('{time}', '5 min. ago'),
+    )
   })
 
   it('keeps room for every word it can show, out of the reach of assistive technology', async () => {

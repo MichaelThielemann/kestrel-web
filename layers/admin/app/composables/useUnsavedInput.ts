@@ -17,7 +17,9 @@ export interface UnsavedInputOptions extends Pick<UnsavedGuardOptions, 'updateDr
 export function useUnsavedInput(isUnsaved: () => boolean, options: UnsavedInputOptions = {}): () => Promise<boolean> {
   const { t } = useT()
   const ask = useConfirmQuestion()
-  const stop = beforeAccountLeave(() => Promise.resolve(isUnsaved() ? [{ kind: 'lost' as const, what: t('account.change.unsaved') }] : []))
+  const stop = beforeAccountLeave(() =>
+    Promise.resolve(isUnsaved() ? [{ kind: 'lost' as const, what: t('account.change.unsaved') }] : []),
+  )
   if (getCurrentScope()) onScopeDispose(stop)
   if (options.guard) useUnsavedGuard(isUnsaved, () => inputQuestion(t), { updateDrops: options.updateDrops })
   return async () => !isUnsaved() || ask(inputQuestion(t))

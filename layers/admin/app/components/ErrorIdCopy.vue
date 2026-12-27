@@ -2,7 +2,10 @@
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
-withDefaults(defineProps<{ id: string; variant?: 'icon' | 'ghost'; size?: 'sm' | 'md' }>(), { variant: 'icon', size: 'md' })
+withDefaults(defineProps<{ id: string; variant?: 'icon' | 'ghost'; size?: 'sm' | 'md' }>(), {
+  variant: 'icon',
+  size: 'md',
+})
 
 const { t } = useT()
 const { copy } = useClipboardCopy('error.idCopied', 'error.idCopyFailed')

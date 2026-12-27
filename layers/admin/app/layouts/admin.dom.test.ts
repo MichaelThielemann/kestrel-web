@@ -28,7 +28,12 @@ const { rawSchemaState } = vi.hoisted(() => {
 const schemaState = reactive(rawSchemaState)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: schemaState.capabilities })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: schemaState.capabilities,
+  })),
   error: computed(() => null),
   forbidden: computed(() => false),
   load: () => Promise.resolve('ok' as const),
@@ -159,8 +164,21 @@ describe('the admin rail system mark', () => {
     images.variants = 0
     schemaState.capabilities = { eventsDeliveryStatus: EVENTS, imagesStatus: IMAGES }
     unregisterAll.push(registerEndpoint('/api/ready', { method: 'GET', handler: () => ({}) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => { delivery.calls += 1; return delivery.status } }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => ({ failed: { variants: images.variants, recent: [] } }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: () => {
+          delivery.calls += 1
+          return delivery.status
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: () => ({ failed: { variants: images.variants, recent: [] } }),
+      }),
+    )
   })
 
   afterEach(() => {
@@ -208,7 +226,9 @@ describe('the admin rail system mark', () => {
   it('names the areas in the tooltip of the wide rail too', async () => {
     const wrapper = await mountRail()
     await keyboardFocus(wrapper.get('a[href="/admin/system"]'))
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])),
+    )
     wrapper.unmount()
   })
 
@@ -225,7 +245,9 @@ describe('the admin rail system mark', () => {
       const link = wrapper.get('a[href="/admin/system"]')
       expect(accessibleName(link.element)).toBe(`System ${needs(en['system.tabs.events'])}`)
       await keyboardFocus(link)
-      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])))
+      await vi.waitFor(() =>
+        expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])),
+      )
       wrapper.unmount()
     } finally {
       document.cookie = 'kestrel-rail-collapsed=; path=/; max-age=0'
@@ -339,7 +361,10 @@ describe('resizing the admin rail', () => {
 
   async function mountRail(options: { phone?: boolean } = {}) {
     const media = window.matchMedia
-    window.matchMedia = (query: string): MediaQueryList => ({ ...media(query), matches: options.phone === true && query === '(max-width: 640px)' })
+    window.matchMedia = (query: string): MediaQueryList => ({
+      ...media(query),
+      matches: options.phone === true && query === '(max-width: 640px)',
+    })
     unregisterAll.push(registerEndpoint('/api/ready', { method: 'GET', handler: () => ({}) }))
     const wrapper = await mountSuspended(AdminLayout, { attachTo: document.body, slots: { default: () => 'content' } })
     wrappers.push(wrapper)
@@ -356,7 +381,15 @@ describe('resizing the admin rail', () => {
     const wrapper = await mountRail()
     const attributes = handle(wrapper).attributes()
 
-    expect(attributes).toMatchObject({ tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': en['a11y.railResize'], 'aria-controls': 'admin-rail', 'aria-valuemin': '176', 'aria-valuemax': '320', 'aria-valuenow': '208' })
+    expect(attributes).toMatchObject({
+      tabindex: '0',
+      'aria-orientation': 'vertical',
+      'aria-label': en['a11y.railResize'],
+      'aria-controls': 'admin-rail',
+      'aria-valuemin': '176',
+      'aria-valuemax': '320',
+      'aria-valuenow': '208',
+    })
     expect(railStyle(wrapper)).not.toContain('--admin-rail-width')
   })
 
@@ -464,7 +497,12 @@ describe('resizing the admin rail', () => {
     await vi.waitFor(() => expect(document.cookie).toContain('kestrel-rail-width=224'))
   })
 
-  it.each([['240', '240'], ['90', '176'], ['4000', '320'], ['wide', '208']])('reads a remembered width of %s as %s', async (stored, shown) => {
+  it.each([
+    ['240', '240'],
+    ['90', '176'],
+    ['4000', '320'],
+    ['wide', '208'],
+  ])('reads a remembered width of %s as %s', async (stored, shown) => {
     document.cookie = `kestrel-rail-width=${stored}; path=/`
     const wrapper = await mountRail()
 

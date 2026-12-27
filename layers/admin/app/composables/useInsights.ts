@@ -27,7 +27,15 @@ export function availabilityOf(status: number, code: string): InsightsAvailabili
 const INSIGHTS_STATE_KEY = 'kestrel-insights'
 
 function emptyInsightsState(): InsightsState {
-  return { manifest: null, stats: null, load: null, availability: 'unknown', error: null, statsError: null, loadError: null }
+  return {
+    manifest: null,
+    stats: null,
+    load: null,
+    availability: 'unknown',
+    error: null,
+    statsError: null,
+    loadError: null,
+  }
 }
 
 /** Called on login/logout/identity change: a second user in the same tab must not see the previous one's cached manifest. */
@@ -66,7 +74,9 @@ export function useInsights() {
     if (!capabilities.has('insightsStats')) return null
     const asked = state.value
     try {
-      const s = await api<InsightsStats>(capabilities.route('insightsStats'), { background: options.background === true })
+      const s = await api<InsightsStats>(capabilities.route('insightsStats'), {
+        background: options.background === true,
+      })
       if (state.value !== asked) return null
       state.value.stats = s
       state.value.statsError = null
@@ -86,7 +96,9 @@ export function useInsights() {
     if (!capabilities.has('insightsLoad')) return null
     const asked = state.value
     try {
-      const load = await api<InsightsLoad>(capabilities.route('insightsLoad'), { background: options.background === true })
+      const load = await api<InsightsLoad>(capabilities.route('insightsLoad'), {
+        background: options.background === true,
+      })
       if (state.value !== asked) return null
       state.value.load = load
       state.value.loadError = null

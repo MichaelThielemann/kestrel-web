@@ -22,9 +22,13 @@ const missingBlobs = computed(() => report.value?.rowsWithoutBlob ?? [])
 const clean = computed(() => report.value !== null && !orphanBlobs.value.length && !missingBlobs.value.length)
 
 const ops = {
-  setBusy: (on: boolean) => { busy.value = on },
+  setBusy: (on: boolean) => {
+    busy.value = on
+  },
   busy: () => busy.value,
-  setError: (message: DisplayText | null) => { error.value = message },
+  setError: (message: DisplayText | null) => {
+    error.value = message
+  },
 }
 
 async function runCheck() {
@@ -49,11 +53,31 @@ async function onConfirmDelete() {
   <KestrelUiPanel :title="t('media.reconcile.title')">
     <template #help>{{ t('media.reconcile.desc') }}</template>
     <template v-if="report" #status>
-      <KestrelUiBadge :variant="clean ? 'success' : 'warning'">{{ clean ? t('media.reconcile.pillClean') : t('media.reconcile.pillFindings') }}</KestrelUiBadge>
+      <KestrelUiBadge :variant="clean ? 'success' : 'warning'">{{
+        clean ? t('media.reconcile.pillClean') : t('media.reconcile.pillFindings')
+      }}</KestrelUiBadge>
     </template>
     <template v-if="canReport || canDelete" #actions>
-      <KestrelUiButton v-if="canReport" type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="busy" @click="runCheck">{{ t('media.reconcile.check') }}</KestrelUiButton>
-      <KestrelUiButton v-if="canDelete" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanBlobs.length" @click="confirmOpen = true">{{ t('media.reconcile.delete') }}</KestrelUiButton>
+      <KestrelUiButton
+        v-if="canReport"
+        type="button"
+        size="sm"
+        variant="secondary"
+        icon="rotate-cw"
+        :loading="busy"
+        @click="runCheck"
+        >{{ t('media.reconcile.check') }}</KestrelUiButton
+      >
+      <KestrelUiButton
+        v-if="canDelete"
+        type="button"
+        size="sm"
+        variant="secondary"
+        icon="trash"
+        :disabled="!orphanBlobs.length"
+        @click="confirmOpen = true"
+        >{{ t('media.reconcile.delete') }}</KestrelUiButton
+      >
     </template>
     <p v-if="canDelete" class="reconcile__desc">{{ t('media.reconcile.deleteEffect') }}</p>
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
@@ -61,15 +85,37 @@ async function onConfirmDelete() {
       <p v-if="clean" class="reconcile__desc">{{ t('media.reconcile.clean') }}</p>
       <template v-else>
         <div v-if="orphanBlobs.length" class="reconcile__group">
-          <p class="reconcile__desc">{{ t(orphanBlobs.length === 1 ? 'media.reconcile.blobsWithoutRow_one' : 'media.reconcile.blobsWithoutRow_other', { count: orphanBlobs.length }) }}</p>
+          <p class="reconcile__desc">
+            {{
+              t(
+                orphanBlobs.length === 1
+                  ? 'media.reconcile.blobsWithoutRow_one'
+                  : 'media.reconcile.blobsWithoutRow_other',
+                { count: orphanBlobs.length },
+              )
+            }}
+          </p>
           <ul class="reconcile__keys">
-            <li v-for="key in orphanBlobs" :key="key"><template v-for="(part, n) in breakParts(key)" :key="n">{{ part }}<wbr></template></li>
+            <li v-for="key in orphanBlobs" :key="key">
+              <template v-for="(part, n) in breakParts(key)" :key="n">{{ part }}<wbr /></template>
+            </li>
           </ul>
         </div>
         <div v-if="missingBlobs.length" class="reconcile__group">
-          <p class="reconcile__desc">{{ t(missingBlobs.length === 1 ? 'media.reconcile.rowsWithoutBlob_one' : 'media.reconcile.rowsWithoutBlob_other', { count: missingBlobs.length }) }}</p>
+          <p class="reconcile__desc">
+            {{
+              t(
+                missingBlobs.length === 1
+                  ? 'media.reconcile.rowsWithoutBlob_one'
+                  : 'media.reconcile.rowsWithoutBlob_other',
+                { count: missingBlobs.length },
+              )
+            }}
+          </p>
           <ul class="reconcile__keys">
-            <li v-for="key in missingBlobs" :key="key"><template v-for="(part, n) in breakParts(key)" :key="n">{{ part }}<wbr></template></li>
+            <li v-for="key in missingBlobs" :key="key">
+              <template v-for="(part, n) in breakParts(key)" :key="n">{{ part }}<wbr /></template>
+            </li>
           </ul>
           <p class="reconcile__desc">{{ t('media.reconcile.rowsHint') }}</p>
         </div>
@@ -77,11 +123,34 @@ async function onConfirmDelete() {
     </template>
   </KestrelUiPanel>
 
-  <KestrelUiDialog :open="confirmOpen" :title="t(orphanBlobs.length === 1 ? 'media.reconcile.deleteTitle_one' : 'media.reconcile.deleteTitle_other', { count: orphanBlobs.length })" :locked="busy" @update:open="(v) => { confirmOpen = v }">
-    <p>{{ t(orphanBlobs.length === 1 ? 'media.reconcile.deleteConfirm_one' : 'media.reconcile.deleteConfirm_other', { count: orphanBlobs.length }) }}</p>
+  <KestrelUiDialog
+    :open="confirmOpen"
+    :title="
+      t(orphanBlobs.length === 1 ? 'media.reconcile.deleteTitle_one' : 'media.reconcile.deleteTitle_other', {
+        count: orphanBlobs.length,
+      })
+    "
+    :locked="busy"
+    @update:open="
+      (v) => {
+        confirmOpen = v
+      }
+    "
+  >
+    <p>
+      {{
+        t(orphanBlobs.length === 1 ? 'media.reconcile.deleteConfirm_one' : 'media.reconcile.deleteConfirm_other', {
+          count: orphanBlobs.length,
+        })
+      }}
+    </p>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="confirmOpen = false" />
-      <KestrelUiButton variant="danger-primary" :loading="busy" @click="onConfirmDelete">{{ orphanBlobs.length === 1 ? t('trash.purge') : t('media.reconcile.deleteConfirmAction', { count: orphanBlobs.length }) }}</KestrelUiButton>
+      <KestrelUiButton variant="danger-primary" :loading="busy" @click="onConfirmDelete">{{
+        orphanBlobs.length === 1
+          ? t('trash.purge')
+          : t('media.reconcile.deleteConfirmAction', { count: orphanBlobs.length })
+      }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

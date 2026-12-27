@@ -29,7 +29,13 @@ export function useRowReorder(opts: UseRowReorderOptions) {
     commit: opts.dragged,
     keys: () => opts.keys.value,
   })
-  watch(opts.list, (el) => { drag.listEl.value = el }, { immediate: true })
+  watch(
+    opts.list,
+    (el) => {
+      drag.listEl.value = el
+    },
+    { immediate: true },
+  )
   const shown = computed(() => lift.order.value.map((key) => opts.keys.value.indexOf(key)).filter((i) => i >= 0))
 
   return { lift, drag, shown }

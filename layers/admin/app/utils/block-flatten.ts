@@ -38,7 +38,16 @@ export function flattenBlockTree(blocks: unknown): FlatBlock[] | null {
         return
       }
       seen.add(node.id)
-      flat.push({ id: node.id, type: node.type, node, parent, slot, container: blockContainerKey(parent, slot), props: node.props ?? {}, hidden: node.hidden === true })
+      flat.push({
+        id: node.id,
+        type: node.type,
+        node,
+        parent,
+        slot,
+        container: blockContainerKey(parent, slot),
+        props: node.props ?? {},
+        hidden: node.hidden === true,
+      })
       for (const [name, children] of Object.entries(node.slots ?? {})) walk(asBlocks(children), node.id, name)
       if (!valid) return
     }

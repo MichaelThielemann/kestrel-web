@@ -5,18 +5,19 @@
  */
 export function textOf(value: unknown): string {
   switch (typeof value) {
-    case "string":
-      return value;
-    case "number":
-    case "bigint":
-    case "boolean":
-      return String(value);
-    case "undefined":
-      return "undefined";
+    case 'string':
+      return value
+    case 'number':
+    case 'bigint':
+    case 'boolean':
+      return String(value)
+    case 'undefined':
+      return 'undefined'
     default:
-      if (value === null) return "null";
-      if (value instanceof Date) return value.toString();
-      if (Array.isArray(value)) return value.map((item: unknown) => (item === null || item === undefined ? "" : textOf(item))).join(",");
-      return JSON.stringify(value) ?? "";
+      if (value === null) return 'null'
+      if (value instanceof Date) return value.toString()
+      if (Array.isArray(value))
+        return value.map((item: unknown) => (item === null || item === undefined ? '' : textOf(item))).join(',')
+      return JSON.stringify(value) ?? ''
   }
 }

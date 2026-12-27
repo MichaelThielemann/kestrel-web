@@ -21,7 +21,9 @@ describe('ServerMessage', () => {
     await button.trigger('click')
 
     expect(write).toHaveBeenCalledWith('EACCES: sitemap.xml')
-    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['reason.serverMessageCopied']))
+    await vi.waitFor(() =>
+      expect(useToast().items.map((toast) => toast.message)).toContain(en['reason.serverMessageCopied']),
+    )
   })
 
   it('names what the message is about for who hears the toggle alone', async () => {

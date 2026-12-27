@@ -31,7 +31,11 @@ export interface Candidate {
  * their words are, 0 to 1, and answers null for two that do not; the best rated go together, of equal ones the nearest,
  * and each is taken once.
  */
-export function pairedByWords<From extends Candidate, To extends Candidate>(before: readonly From[], after: readonly To[], score: (one: From, other: To, like: number) => number | null): [From, To][] {
+export function pairedByWords<From extends Candidate, To extends Candidate>(
+  before: readonly From[],
+  after: readonly To[],
+  score: (one: From, other: To, like: number) => number | null,
+): [From, To][] {
   const rated = (one: From, other: To, like: number) => {
     const rate = score(one, other, like)
     return rate === null ? [] : [{ one, other, rate }]
@@ -39,10 +43,15 @@ export function pairedByWords<From extends Candidate, To extends Candidate>(befo
   const few = before.length * after.length <= COMPARED
   const now = few ? after.map((other) => ({ other, words: wordsOf(other.value) })) : []
   const ranked = few
-    ? before.flatMap((one) => {
-        const words = wordsOf(one.value)
-        return now.flatMap(({ other, words: found }) => rated(one, other, likeness(words, found)))
-      }).sort((a, b) => b.rate - a.rate || Math.abs(a.one.at - a.other.at) - Math.abs(b.one.at - b.other.at) || a.one.at - b.one.at)
+    ? before
+        .flatMap((one) => {
+          const words = wordsOf(one.value)
+          return now.flatMap(({ other, words: found }) => rated(one, other, likeness(words, found)))
+        })
+        .sort(
+          (a, b) =>
+            b.rate - a.rate || Math.abs(a.one.at - a.other.at) - Math.abs(b.one.at - b.other.at) || a.one.at - b.one.at,
+        )
     : before.flatMap((one, i) => (after[i] ? rated(one, after[i], 1) : []))
   const taken = new Set<Candidate>()
   return ranked.flatMap(({ one, other }) => {
@@ -53,7 +62,11 @@ export function pairedByWords<From extends Candidate, To extends Candidate>(befo
 }
 
 /** The first of `stored` that `name` goes back to through `copies`, null when it began as a new one, undefined when that is not known. */
-export function copySource<Name>(name: Name, copies: ReadonlyMap<Name, Name | null>, stored: { has: (name: Name) => boolean }): Name | null | undefined {
+export function copySource<Name>(
+  name: Name,
+  copies: ReadonlyMap<Name, Name | null>,
+  stored: { has: (name: Name) => boolean },
+): Name | null | undefined {
   let from = copies.get(name)
   while (from !== undefined && from !== null && !stored.has(from)) from = copies.get(from)
   return from
@@ -74,14 +87,29 @@ interface KeyedRow extends Candidate {
   copyOf?: number | null
 }
 
-function keyedRows(rows: readonly unknown[], known: Pick<RowMemory, 'rows' | 'keys' | 'guessed' | 'brought' | 'copies' | 'stored'> | undefined): KeyedRow[] {
+function keyedRows(
+  rows: readonly unknown[],
+  known: Pick<RowMemory, 'rows' | 'keys' | 'guessed' | 'brought' | 'copies' | 'stored'> | undefined,
+): KeyedRow[] {
   if (!known) return rows.map((value, at) => ({ at, value, key: undefined, sure: false, own: false }))
-  const { keys, changed } = reconcileKeys(toRaw(known.rows), known.keys, rows, ((next) => () => next--)(-1))
-  const guessed = new Set([...known.guessed ?? [], ...changed])
+  const { keys, changed } = reconcileKeys(
+    toRaw(known.rows),
+    known.keys,
+    rows,
+    (
+      (next) => () =>
+        next--
+    )(-1),
+  )
+  const guessed = new Set([...(known.guessed ?? []), ...changed])
   const stored = new Set(known.stored?.keys)
   const brought = new Set(known.brought)
   return keys.map((key, at) => ({
-    at, value: rows[at], key: key < 0 ? undefined : key, sure: !guessed.has(key), own: key >= 0 && !stored.has(key) && !brought.has(key),
+    at,
+    value: rows[at],
+    key: key < 0 ? undefined : key,
+    sure: !guessed.has(key),
+    own: key >= 0 && !stored.has(key) && !brought.has(key),
     copyOf: known.copies && copySource(key, known.copies, stored),
   }))
 }
@@ -102,10 +130,14 @@ function rowScore(one: KeyedRow, other: KeyedRow, like: number): number | null {
  */
 export function rowHeirs(before: readonly unknown[], after: readonly unknown[], memory?: RowMemory): RowHeir[][] {
   const texts = after.map((row) => JSON.stringify(row))
-  const old = keyedRows(before, memory?.stored).map((row) => ({ ...row, text: JSON.stringify(row.value), heirs: new Set<KeyedRow>() }))
+  const old = keyedRows(before, memory?.stored).map((row) => ({
+    ...row,
+    text: JSON.stringify(row.value),
+    heirs: new Set<KeyedRow>(),
+  }))
   const now = keyedRows(after, memory)
   const used = new Set<KeyedRow>()
-  const take = (one: typeof old[number], other: KeyedRow): void => {
+  const take = (one: (typeof old)[number], other: KeyedRow): void => {
     one.heirs.add(other)
     used.add(other)
   }
@@ -119,11 +151,23 @@ export function rowHeirs(before: readonly unknown[], after: readonly unknown[], 
   lineage(false)
   lineage(true)
   const equal = new Map<string, KeyedRow[]>()
-  for (const other of now) if (!used.has(other)) equal.set(texts[other.at] ?? '', [...equal.get(texts[other.at] ?? '') ?? [], other])
+  for (const other of now)
+    if (!used.has(other)) equal.set(texts[other.at] ?? '', [...(equal.get(texts[other.at] ?? '') ?? []), other])
   for (const one of old) {
     const same = one.heirs.size === 0 ? equal.get(one.text)?.shift() : undefined
     if (same) take(one, same)
   }
-  for (const [one, other] of pairedByWords(old.filter(({ heirs }) => heirs.size === 0), now.filter((row) => !used.has(row)), rowScore)) take(one, other)
-  return old.map(({ heirs, text }) => [...heirs].map(({ at, key }) => ({ at, changed: texts[at] !== text, ...(key === undefined || key < 0 ? {} : { key }) })))
+  for (const [one, other] of pairedByWords(
+    old.filter(({ heirs }) => heirs.size === 0),
+    now.filter((row) => !used.has(row)),
+    rowScore,
+  ))
+    take(one, other)
+  return old.map(({ heirs, text }) =>
+    [...heirs].map(({ at, key }) => ({
+      at,
+      changed: texts[at] !== text,
+      ...(key === undefined || key < 0 ? {} : { key }),
+    })),
+  )
 }

@@ -55,7 +55,12 @@ function walk(container: Row, at: string, steps: readonly string[], memory: Map<
   const [step = '', ...rest] = steps
   const [name = '', key] = step.split('#')
   if (key === undefined) {
-    return { value: container[name], path: [name], replaced: (next) => ({ ...container, [name]: next }), remember: () => {} }
+    return {
+      value: container[name],
+      path: [name],
+      replaced: (next) => ({ ...container, [name]: next }),
+      remember: () => {},
+    }
   }
   const list = `${at}/${name}`
   const known = memory.get(list)
@@ -66,7 +71,8 @@ function walk(container: Row, at: string, steps: readonly string[], memory: Map<
   if (index < 0) return null
   const inner = walk(typed[index]!, `${list}#${key}`, rest, memory)
   if (!inner) return null
-  const rowsWith = (next: unknown) => typed.map((row, i) => (i === index ? boundaryCast<Row>(inner.replaced(next), 'json') : row))
+  const rowsWith = (next: unknown) =>
+    typed.map((row, i) => (i === index ? boundaryCast<Row>(inner.replaced(next), 'json') : row))
   return {
     value: inner.value,
     path: [name, String(index), ...inner.path],
@@ -97,7 +103,9 @@ export function uploadPlace({ values, blocksField, address, memory, propsOf }: U
       root: blocksField,
       step: `content:prop:${id}:${first}`,
       value: walked.value,
-      pointer: ['', `${blocksField}${blockPointers(blocks, new Set([id]))[0] ?? ''}`, 'props', ...walked.path].join('/'),
+      pointer: ['', `${blocksField}${blockPointers(blocks, new Set([id]))[0] ?? ''}`, 'props', ...walked.path].join(
+        '/',
+      ),
       replaced: (next) => updatePropById(blocks, id, first, boundaryCast<Row>(walked.replaced(next), 'json')[first]),
       remember: walked.remember,
     }

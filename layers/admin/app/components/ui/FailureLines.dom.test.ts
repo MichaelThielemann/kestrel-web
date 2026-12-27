@@ -4,7 +4,9 @@ import FailureLines from './FailureLines.vue'
 
 describe('FailureLines', () => {
   it('sets the cause, the fix line and the folded server message apart in one block', async () => {
-    const wrapper = await mountSuspended(FailureLines, { props: { cause: 'The disk is full.', fix: 'Free space.', server: 'ENOSPC' } })
+    const wrapper = await mountSuspended(FailureLines, {
+      props: { cause: 'The disk is full.', fix: 'Free space.', server: 'ENOSPC' },
+    })
 
     expect(wrapper.findAll('.ui-failure-lines')).toHaveLength(1)
     expect(wrapper.get('.ui-failure-lines__cause').text()).toBe('The disk is full.')
@@ -13,7 +15,9 @@ describe('FailureLines', () => {
   })
 
   it('can be a span, for a place inside a button', async () => {
-    const wrapper = await mountSuspended(FailureLines, { props: { as: 'span', cause: 'The disk is full.', fix: 'Free space.' } })
+    const wrapper = await mountSuspended(FailureLines, {
+      props: { as: 'span', cause: 'The disk is full.', fix: 'Free space.' },
+    })
 
     expect(wrapper.element).toBeInstanceOf(HTMLSpanElement)
     expect(wrapper.findAll('div, p')).toHaveLength(0)

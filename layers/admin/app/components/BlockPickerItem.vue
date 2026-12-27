@@ -37,8 +37,10 @@ const detailsOpen = ref(false)
       :aria-label="t('blocks.addOfType', { type: label })"
       @click="emit('pick', type.name)"
     >
-      <img v-if="type.image" :src="type.image" alt="" loading="lazy" class="block-picker-item__img" >
-      <span v-else class="block-picker-item__media"><KestrelUiIcon :name="type.icon ?? 'layout-grid'" :size="iconSize" class="block-picker-item__icon" /></span>
+      <img v-if="type.image" :src="type.image" alt="" loading="lazy" class="block-picker-item__img" />
+      <span v-else class="block-picker-item__media"
+        ><KestrelUiIcon :name="type.icon ?? 'layout-grid'" :size="iconSize" class="block-picker-item__icon"
+      /></span>
       <span class="block-picker-item__text">
         <span class="block-picker-item__label">{{ label }}</span>
         <span v-if="view === 'list' && description" class="block-picker-item__meta">{{ description }}</span>
@@ -57,7 +59,12 @@ const detailsOpen = ref(false)
 
     <KestrelUiPopover v-model:open="detailsOpen" :side="isPhone ? 'bottom' : 'right'" align="start">
       <template #trigger>
-        <KestrelUiButton variant="icon" class="block-picker-item__info" :aria-label="t('blocks.pickerDetailsFor', { type: label })" @click.stop>
+        <KestrelUiButton
+          variant="icon"
+          class="block-picker-item__info"
+          :aria-label="t('blocks.pickerDetailsFor', { type: label })"
+          @click.stop
+        >
           <KestrelUiIcon name="info" :size="16" />
         </KestrelUiButton>
       </template>

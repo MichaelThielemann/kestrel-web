@@ -2,8 +2,18 @@ import { computed } from 'vue'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 
-export const SYSTEM_FEATURE_TAB_IDS = ['users', 'transfer', 'references', 'delivery', 'paths', 'replication', 'migrations', 'events', 'images'] as const
-export type SystemFeatureTabId = typeof SYSTEM_FEATURE_TAB_IDS[number]
+export const SYSTEM_FEATURE_TAB_IDS = [
+  'users',
+  'transfer',
+  'references',
+  'delivery',
+  'paths',
+  'replication',
+  'migrations',
+  'events',
+  'images',
+] as const
+export type SystemFeatureTabId = (typeof SYSTEM_FEATURE_TAB_IDS)[number]
 
 export function isSystemFeatureTab(id: string): id is SystemFeatureTabId {
   return (SYSTEM_FEATURE_TAB_IDS as readonly string[]).includes(id)
@@ -21,9 +31,13 @@ export function useSystemTabs() {
   const canEventsQueue = computed(() => capabilities.has('eventsQueueStatus'))
   const canImages = computed(() => capabilities.has('imagesStatus'))
   const canPaths = computed(() => capabilities.has('rebuildPaths'))
-  const canTransfer = computed(() => capabilities.has('startTransferExport') || capabilities.has('createTransferUpload'))
+  const canTransfer = computed(
+    () => capabilities.has('startTransferExport') || capabilities.has('createTransferUpload'),
+  )
 
-  const systemCollections = computed(() => collections.value.filter((entry) => entry.mode === 'single' && entry.placement === 'system'))
+  const systemCollections = computed(() =>
+    collections.value.filter((entry) => entry.mode === 'single' && entry.placement === 'system'),
+  )
   const collectionTabIds = computed(() => {
     const names = systemCollections.value.map((entry) => entry.name)
     const rest = names.filter((name) => name !== 'settings')
@@ -36,18 +50,20 @@ export function useSystemTabs() {
 
   const tabIds = computed(() => [...collectionTabIds.value, ...SYSTEM_FEATURE_TAB_IDS])
 
-  const visibleTabs = computed<string[]>(() => tabIds.value.filter((id) => {
-    if (id === 'users') return capabilities.has('listUsers')
-    if (id === 'transfer') return canTransfer.value
-    if (id === 'references') return hasReferences.value
-    if (id === 'delivery') return canDeliver.value
-    if (id === 'paths') return canPaths.value
-    if (id === 'replication') return canReplication.value
-    if (id === 'migrations') return canMigrations.value
-    if (id === 'events') return canEvents.value
-    if (id === 'images') return canImages.value
-    return collectionVisible(id)
-  }))
+  const visibleTabs = computed<string[]>(() =>
+    tabIds.value.filter((id) => {
+      if (id === 'users') return capabilities.has('listUsers')
+      if (id === 'transfer') return canTransfer.value
+      if (id === 'references') return hasReferences.value
+      if (id === 'delivery') return canDeliver.value
+      if (id === 'paths') return canPaths.value
+      if (id === 'replication') return canReplication.value
+      if (id === 'migrations') return canMigrations.value
+      if (id === 'events') return canEvents.value
+      if (id === 'images') return canImages.value
+      return collectionVisible(id)
+    }),
+  )
 
   const hasAccess = computed(() => visibleTabs.value.length > 0)
 

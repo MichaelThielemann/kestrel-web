@@ -4,7 +4,12 @@ import InsightsStepCard from './InsightsStepCard.vue'
 
 describe('InsightsStepCard', () => {
   it('folds as a kit disclosure with its chevron, closed at first, named in its summary', async () => {
-    const step = { name: 'media.upload', module: 'media/default', factory: false, description: { summary: 'Uploads.', reads: [], writes: [] } }
+    const step = {
+      name: 'media.upload',
+      module: 'media/default',
+      factory: false,
+      description: { summary: 'Uploads.', reads: [], writes: [] },
+    }
     const wrapper = await mountSuspended(InsightsStepCard, { props: { step } })
     const card = wrapper.get('details')
 

@@ -8,7 +8,13 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 
-interface Loaded { label: string, withCollection: boolean, doc: Record<string, unknown> | null, canOpen: boolean, gone: boolean }
+interface Loaded {
+  label: string
+  withCollection: boolean
+  doc: Record<string, unknown> | null
+  canOpen: boolean
+  gone: boolean
+}
 
 const refusedOrGone = (e: unknown): boolean => e instanceof ApiError && (e.status === 403 || e.status === 404)
 
@@ -71,8 +77,15 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
 
   function settle(r: RecordRef, doc: Record<string, unknown> | null, canOpen: boolean, notThere = false): void {
     const single = isSingle(r)
-    const label = referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, { single, label: collectionName(r), untitled: t('common.untitled') })
-    loaded.value = { ...loaded.value, [referrerKey(r)]: { label, withCollection: !single && doc !== null, doc, canOpen, gone: notThere } }
+    const label = referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, {
+      single,
+      label: collectionName(r),
+      untitled: t('common.untitled'),
+    })
+    loaded.value = {
+      ...loaded.value,
+      [referrerKey(r)]: { label, withCollection: !single && doc !== null, doc, canOpen, gone: notThere },
+    }
   }
 
   function end(controller: AbortController): void {
@@ -84,11 +97,18 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
   async function read(r: RecordRef, background: boolean): Promise<void> {
     const controller = new AbortController()
     const late = new Promise<never>((_, reject) => {
-      running.set(controller, setTimeout(() => reject(new Error(`no answer within ${READ_LIMIT_MS} ms`)), READ_LIMIT_MS))
+      running.set(
+        controller,
+        setTimeout(() => reject(new Error(`no answer within ${READ_LIMIT_MS} ms`)), READ_LIMIT_MS),
+      )
     })
     try {
       const query = r.locale === undefined ? {} : { query: { locale: r.locale } }
-      const answer = api<Record<string, unknown>>(capabilities.verbRoute(r.type, 'readAny', { id: r.id }), { ...query, background, signal: controller.signal })
+      const answer = api<Record<string, unknown>>(capabilities.verbRoute(r.type, 'readAny', { id: r.id }), {
+        ...query,
+        background,
+        signal: controller.signal,
+      })
       settle(r, await Promise.race([answer, late]), true)
     } catch (e) {
       if (gone) return
@@ -100,18 +120,22 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
     }
   }
 
-  watch(refs, (list) => {
-    for (const record of list) {
-      if (asked.has(referrerKey(record))) continue
-      asked.add(referrerKey(record))
-      if (!isRead(record)) {
-        settle(record, null, isSingle(record))
-        continue
+  watch(
+    refs,
+    (list) => {
+      for (const record of list) {
+        if (asked.has(referrerKey(record))) continue
+        asked.add(referrerKey(record))
+        if (!isRead(record)) {
+          settle(record, null, isSingle(record))
+          continue
+        }
+        const background = inBackground()
+        enqueue(() => (gone ? Promise.resolve() : read(record, background)))
       }
-      const background = inBackground()
-      enqueue(() => (gone ? Promise.resolve() : read(record, background)))
-    }
-  }, { immediate: true })
+    },
+    { immediate: true },
+  )
 
   onScopeDispose(() => {
     gone = true
@@ -120,7 +144,8 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
 
   const labelOf = (r: RecordRef) => loaded.value[referrerKey(r)]?.label ?? collectionName(r)
 
-  const displayOf = (r: RecordRef) => (loaded.value[referrerKey(r)]?.withCollection === true ? `${collectionName(r)} · ${labelOf(r)}` : labelOf(r))
+  const displayOf = (r: RecordRef) =>
+    loaded.value[referrerKey(r)]?.withCollection === true ? `${collectionName(r)} · ${labelOf(r)}` : labelOf(r)
 
   const docOf = (r: RecordRef) => loaded.value[referrerKey(r)]?.doc ?? null
   const isLoading = (r: RecordRef) => isRead(r) && loaded.value[referrerKey(r)] === undefined

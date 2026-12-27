@@ -24,7 +24,11 @@ export function useRestoreBaseline(collection: string, editor: Ref<EditorExpose 
       blocksField: editor.value?.blocksField ?? '',
       workflow: workflow ? { field: workflow.field, live: workflow.live } : undefined,
       startPage: startPageOf(schema.value, def?.name ?? ''),
-      sharedFields: sharedAcrossLocales ? Object.entries(def.fields).filter(([, field]) => field.localized !== true).map(([name]) => name) : [],
+      sharedFields: sharedAcrossLocales
+        ? Object.entries(def.fields)
+            .filter(([, field]) => field.localized !== true)
+            .map(([name]) => name)
+        : [],
       redirects: features.has('redirects'),
       delivery: features.has('delivery'),
     }

@@ -36,12 +36,17 @@ export function useRailOverlay(options: RailOverlayOptions) {
     toggleCollapsed()
   }
 
-  watch(isPhone, (phone) => { if (!phone) closeRailOverlay() })
+  watch(isPhone, (phone) => {
+    if (!phone) closeRailOverlay()
+  })
   watch(routePath, () => {
     closeRailOverlay()
     widened.value = false
   })
-  if (autoCollapse) watch(autoCollapse, () => { widened.value = false })
+  if (autoCollapse)
+    watch(autoCollapse, () => {
+      widened.value = false
+    })
 
   let escapeListener: ((event: KeyboardEvent) => void) | null = null
 

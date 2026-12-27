@@ -21,7 +21,9 @@ export function useCropRendering(settled: (outcome: CropRenderingOutcome) => voi
   const text = computed(() => {
     const current = counts.value
     const total = current ? variantTotal(current) : 0
-    return current && total > 0 ? t('media.upload.variantsProgress', { done: current.done, total }) : t('mediaCrop.generating')
+    return current && total > 0
+      ? t('media.upload.variantsProgress', { done: current.done, total })
+      : t('mediaCrop.generating')
   })
 
   function finish(outcome: CropRenderingOutcome): void {
@@ -32,7 +34,8 @@ export function useCropRendering(settled: (outcome: CropRenderingOutcome) => voi
   }
 
   function follow(item: MediaItem): boolean {
-    if (!has('images') || !item.variantCounts || variantChipState(item.variantCounts, item.available) !== 'pending') return false
+    if (!has('images') || !item.variantCounts || variantChipState(item.variantCounts, item.available) !== 'pending')
+      return false
     if (id.value !== null && id.value !== item.id) watcher.release(id.value)
     id.value = item.id
     answered.value = item.variantCounts
@@ -40,7 +43,9 @@ export function useCropRendering(settled: (outcome: CropRenderingOutcome) => voi
     return true
   }
 
-  const stopStalled = watch(stalled, (isStalled) => { if (isStalled) finish('stalled') })
+  const stopStalled = watch(stalled, (isStalled) => {
+    if (isStalled) finish('stalled')
+  })
 
   function reset(): void {
     if (id.value !== null) watcher.release(id.value)

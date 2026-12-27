@@ -42,11 +42,24 @@ const pinnedTools = useMediaQuery('(min-width: 1000px) and (max-width: 1099px)')
 const actionsBelow = ref(false)
 
 const tabsLast = computed(() => props.tabbed === true && (stacked.value || isPhone.value))
-const toolsFirst = computed(() => wrapped.value || stacked.value || (recordHead.value && (belowRecordRow.value || (pinnedTools.value && actionsBelow.value))))
+const toolsFirst = computed(
+  () =>
+    wrapped.value ||
+    stacked.value ||
+    (recordHead.value && (belowRecordRow.value || (pinnedTools.value && actionsBelow.value))),
+)
 const primaryFirst = computed(() => wrapped.value || (props.tabbed === true && isPhone.value))
-const sections = computed(() => (tabsLast.value ? ['head', 'end', 'tabs'] as const : ['head', 'tabs', 'end'] as const))
-const endParts = computed(() => (toolsFirst.value ? ['context', 'tools', 'actions', 'divider'] as const : ['context', 'actions', 'divider', 'tools'] as const))
-const fitParts = computed(() => (primaryFirst.value ? ['primary', 'secondary', 'more'] as const : ['secondary', 'more', 'primary'] as const))
+const sections = computed(() =>
+  tabsLast.value ? (['head', 'end', 'tabs'] as const) : (['head', 'tabs', 'end'] as const),
+)
+const endParts = computed(() =>
+  toolsFirst.value
+    ? (['context', 'tools', 'actions', 'divider'] as const)
+    : (['context', 'actions', 'divider', 'tools'] as const),
+)
+const fitParts = computed(() =>
+  primaryFirst.value ? (['primary', 'secondary', 'more'] as const) : (['secondary', 'more', 'primary'] as const),
+)
 useKeptFocus([tabsLast, toolsFirst, primaryFirst])
 
 function setRoom(element: unknown) {
@@ -82,10 +95,14 @@ function needsRows(actions: number): boolean {
   const title = titleElement()
   if (!bar || !title) return false
   const style = getComputedStyle(bar)
-  const inner = bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
+  const inner =
+    bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
   const gap = Number.parseFloat(style.columnGap) || 0
   const control = widthOf('.admin-bar__tools > :last-child')
-  return overflows(title.scrollWidth + gap + MENU_MIN_PX + gap + control + gap + actions + gap + widthOf('.admin-bar__tools'), inner)
+  return overflows(
+    title.scrollWidth + gap + MENU_MIN_PX + gap + control + gap + actions + gap + widthOf('.admin-bar__tools'),
+    inner,
+  )
 }
 
 function naturalTitleWidth(): number {
@@ -103,7 +120,8 @@ function needsSecondRow(): boolean {
   if (!bar || !actions || actions.querySelector('.record-actions')) return false
   if (fitting.value) return stacked.value
   const style = getComputedStyle(bar)
-  const inner = bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
+  const inner =
+    bar.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0)
   const gap = Number.parseFloat(style.columnGap) || 0
   const tools = bar.querySelector<HTMLElement>('.admin-bar__tools')
   const separator = bar.querySelector('.admin-bar__divider') ? gap + 1 : 0
@@ -125,7 +143,9 @@ function measureTabsRoom() {
   }
   const rtl = getComputedStyle(bar).direction === 'rtl'
   const start = tabs.getBoundingClientRect()
-  const after = bar.querySelectorAll<HTMLElement>('.admin-bar__context--end, .admin-bar__actions:not([data-collapsed]) > .admin-bar__secondary, .admin-bar__more, .admin-bar__primary, .admin-bar__tools')
+  const after = bar.querySelectorAll<HTMLElement>(
+    '.admin-bar__context--end, .admin-bar__actions:not([data-collapsed]) > .admin-bar__secondary, .admin-bar__more, .admin-bar__primary, .admin-bar__tools',
+  )
   const distances = Array.from(after, (el) => el.getBoundingClientRect())
     .filter((box) => box.width > 0)
     .map((box) => (rtl ? start.right - box.right : box.left - start.left))
@@ -177,7 +197,17 @@ function observe() {
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
   const tools = header.value?.querySelector<HTMLElement>('.admin-bar__tools') ?? null
-  for (const el of [header.value, titleElement(), actions, tools, room.value, secondary.value, primary.value, reserve.value]) if (el) observer.observe(el)
+  for (const el of [
+    header.value,
+    titleElement(),
+    actions,
+    tools,
+    room.value,
+    secondary.value,
+    primary.value,
+    reserve.value,
+  ])
+    if (el) observer.observe(el)
 }
 
 onMounted(() => {
@@ -196,7 +226,13 @@ onUnmounted(stopFit)
 </script>
 
 <template>
-  <header class="admin-bar" :class="{ 'admin-bar--tabbed': tabbed }" :data-stacked="stacked || undefined" :data-wrapped="wrapped || undefined" ref="header">
+  <header
+    class="admin-bar"
+    :class="{ 'admin-bar--tabbed': tabbed }"
+    :data-stacked="stacked || undefined"
+    :data-wrapped="wrapped || undefined"
+    ref="header"
+  >
     <template v-for="section in sections" :key="section">
       <div v-if="section === 'head'" class="admin-bar__head">
         <slot name="title">
@@ -212,22 +248,42 @@ onUnmounted(stopFit)
       <div v-else class="admin-bar__end">
         <template v-for="part in endParts" :key="part">
           <template v-if="part === 'context'">
-            <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" :end="true" /></p>
+            <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end">
+              <slot name="context" :end="true" />
+            </p>
             <div v-if="$slots.reserve && fitting" :ref="setReserve" class="admin-bar__reserve" aria-hidden="true" inert>
               <slot name="reserve" />
             </div>
           </template>
           <template v-else-if="part === 'actions'">
-            <div v-if="$slots.default && tabbed" :ref="setRoom" class="admin-bar__actions admin-bar__actions--fit" :data-collapsed="collapsed || undefined" :data-primary-first="primaryFirst || undefined">
+            <div
+              v-if="$slots.default && tabbed"
+              :ref="setRoom"
+              class="admin-bar__actions admin-bar__actions--fit"
+              :data-collapsed="collapsed || undefined"
+              :data-primary-first="primaryFirst || undefined"
+            >
               <template v-for="fit in fitParts" :key="fit">
                 <template v-if="fit === 'secondary'">
-                  <div v-if="$slots.secondary" :ref="setSecondary" class="admin-bar__secondary" :inert="collapsed || undefined" :aria-hidden="collapsed || undefined">
+                  <div
+                    v-if="$slots.secondary"
+                    :ref="setSecondary"
+                    class="admin-bar__secondary"
+                    :inert="collapsed || undefined"
+                    :aria-hidden="collapsed || undefined"
+                  >
                     <slot name="secondary" />
                   </div>
                 </template>
                 <template v-else-if="fit === 'more'">
                   <span v-if="collapsed" class="admin-bar__more">
-                    <KestrelUiActionMenu size="md" :items="moreItems ?? []" :disabled="nothingToChoose(moreItems)" :label="t('common.moreActions')" @select="emit('moreSelect', $event)" />
+                    <KestrelUiActionMenu
+                      size="md"
+                      :items="moreItems ?? []"
+                      :disabled="nothingToChoose(moreItems)"
+                      :label="t('common.moreActions')"
+                      @select="emit('moreSelect', $event)"
+                    />
                   </span>
                 </template>
                 <div v-else :ref="setPrimary" class="admin-bar__primary">
@@ -235,7 +291,12 @@ onUnmounted(stopFit)
                 </div>
               </template>
             </div>
-            <div v-else-if="$slots.default" :ref="setPlain" class="admin-bar__actions" :data-primary-first="primaryFirst || undefined">
+            <div
+              v-else-if="$slots.default"
+              :ref="setPlain"
+              class="admin-bar__actions"
+              :data-primary-first="primaryFirst || undefined"
+            >
               <slot :primary-first="primaryFirst" />
             </div>
           </template>

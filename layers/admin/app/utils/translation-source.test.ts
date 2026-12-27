@@ -4,12 +4,16 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { htmlToText, sourceText } from './translation-source'
 
-const t = (key: string, params?: Record<string, unknown>) => (en as Record<string, string>)[key]?.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? '')) ?? key
-const field = (type: string, options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type, required: false, unique: false, ...(options ? { options } : {}) }, 'json')
+const t = (key: string, params?: Record<string, unknown>) =>
+  (en as Record<string, string>)[key]?.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? '')) ?? key
+const field = (type: string, options?: Record<string, unknown>) =>
+  boundaryCast<SerializedField>({ type, required: false, unique: false, ...(options ? { options } : {}) }, 'json')
 
 describe('htmlToText', () => {
   it('keeps the line breaks of paragraphs, headings and list items and drops the markup', () => {
-    expect(htmlToText('<h2>Title</h2><p>One &amp; two</p><ul><li>a</li><li>b</li></ul><p>Line<br>break</p>')).toBe('Title\nOne & two\na\nb\nLine\nbreak')
+    expect(htmlToText('<h2>Title</h2><p>One &amp; two</p><ul><li>a</li><li>b</li></ul><p>Line<br>break</p>')).toBe(
+      'Title\nOne & two\na\nb\nLine\nbreak',
+    )
   })
 })
 

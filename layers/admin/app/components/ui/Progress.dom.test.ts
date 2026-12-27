@@ -4,7 +4,9 @@ import Progress from './Progress.vue'
 
 describe('KestrelUiProgress', () => {
   it('reports the given percent when determinate', async () => {
-    const wrapper = await mountSuspended(Progress, { props: { value: 42, label: 'Uploading: a.png', valueText: '42 %' } })
+    const wrapper = await mountSuspended(Progress, {
+      props: { value: 42, label: 'Uploading: a.png', valueText: '42 %' },
+    })
 
     const bar = wrapper.get('[role="progressbar"]')
     expect(bar.attributes('aria-valuenow')).toBe('42')
@@ -45,7 +47,9 @@ describe('KestrelUiProgress', () => {
   })
 
   it('keeps an indeterminate bar labelled in a tone', async () => {
-    const wrapper = await mountSuspended(Progress, { props: { label: 'Variants', valueText: '3 of 8 variants generated', tone: 'default', size: 'sm' } })
+    const wrapper = await mountSuspended(Progress, {
+      props: { label: 'Variants', valueText: '3 of 8 variants generated', tone: 'default', size: 'sm' },
+    })
 
     const bar = wrapper.get('[role="progressbar"]')
     expect(bar.attributes('aria-valuenow')).toBeUndefined()
@@ -54,10 +58,16 @@ describe('KestrelUiProgress', () => {
   })
 
   it('renders the small size and a success or danger tone', async () => {
-    const success = await mountSuspended(Progress, { props: { value: 100, label: 'Done', size: 'sm', tone: 'success' } })
+    const success = await mountSuspended(Progress, {
+      props: { value: 100, label: 'Done', size: 'sm', tone: 'success' },
+    })
     const danger = await mountSuspended(Progress, { props: { value: 30, label: 'Failed', size: 'sm', tone: 'danger' } })
 
-    expect(success.get('[role="progressbar"]').classes()).toEqual(expect.arrayContaining(['ui-progress--sm', 'ui-progress--success']))
-    expect(danger.get('[role="progressbar"]').classes()).toEqual(expect.arrayContaining(['ui-progress--sm', 'ui-progress--danger']))
+    expect(success.get('[role="progressbar"]').classes()).toEqual(
+      expect.arrayContaining(['ui-progress--sm', 'ui-progress--success']),
+    )
+    expect(danger.get('[role="progressbar"]').classes()).toEqual(
+      expect.arrayContaining(['ui-progress--sm', 'ui-progress--danger']),
+    )
   })
 })

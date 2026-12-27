@@ -7,9 +7,12 @@ import { fieldCell, leftField, type LeftField } from '../utils/field-leave'
  * target. A focus that goes nowhere, as from a button that disappears when it is pressed, has left the field only if it
  * is not back in it right after.
  */
-export function useFieldLeave(form: Readonly<Ref<HTMLElement | null>>, left: (field: LeftField) => void): (event: FocusEvent) => void {
+export function useFieldLeave(
+  form: Readonly<Ref<HTMLElement | null>>,
+  left: (field: LeftField) => void,
+): (event: FocusEvent) => void {
   let pressed = false
-  let waiting: { field: LeftField, cell: HTMLElement | null }[] = []
+  let waiting: { field: LeftField; cell: HTMLElement | null }[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function tellWaiting() {
@@ -23,7 +26,9 @@ export function useFieldLeave(form: Readonly<Ref<HTMLElement | null>>, left: (fi
     timer = setTimeout(tellWaiting)
   }
 
-  const onPress = (event: MouseEvent) => { pressed = event.button === 0 }
+  const onPress = (event: MouseEvent) => {
+    pressed = event.button === 0
+  }
   function onRelease() {
     pressed = false
     if (waiting.length) tellLater()

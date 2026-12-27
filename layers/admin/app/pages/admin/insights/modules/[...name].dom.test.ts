@@ -18,13 +18,23 @@ const { rawSchemaState } = vi.hoisted(() => {
 const schemaState = reactive(rawSchemaState)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: schemaState.capabilities })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: schemaState.capabilities,
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
 
-mockNuxtImport('useRoute', () => () => ({ params: { name: ['authn', 'multi'] }, query: {}, path: '/admin/insights/modules', fullPath: '/admin/insights/modules' }))
+mockNuxtImport('useRoute', () => () => ({
+  params: { name: ['authn', 'multi'] },
+  query: {},
+  path: '/admin/insights/modules',
+  fullPath: '/admin/insights/modules',
+}))
 
 describe('the insights module page without the manifest capability', () => {
   afterEach(() => {
@@ -87,10 +97,22 @@ describe('the insights module page opened directly', () => {
     const app = useNuxtApp()
     const before = app.isHydrating
     app.isHydrating = true
-    onTestFinished(() => { app.isHydrating = before })
+    onTestFinished(() => {
+      app.isHydrating = before
+    })
     let release = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    onTestFinished(registerEndpoint('/api/admin/insights/manifest', { method: 'GET', handler: async () => { await gate; return manifest } }))
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    onTestFinished(
+      registerEndpoint('/api/admin/insights/manifest', {
+        method: 'GET',
+        handler: async () => {
+          await gate
+          return manifest
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(ModulePage, { route: { path: '/admin/insights/modules/authn/multi' } })
     onTestFinished(() => wrapper.unmount())
@@ -116,7 +138,11 @@ describe('the insights module page', () => {
     const wrapper = await mountSuspended(ModulePage)
 
     const panels = wrapper.findAll('.ui-panel')
-    expect(panels.map((panel) => panel.get('.ui-panel__head h2').text())).toEqual([en['insights.tabs.config'], en['insights.stepsTitle'], en['insights.pipelinesUsingModule']])
+    expect(panels.map((panel) => panel.get('.ui-panel__head h2').text())).toEqual([
+      en['insights.tabs.config'],
+      en['insights.stepsTitle'],
+      en['insights.pipelinesUsingModule'],
+    ])
     expect(panels.map((panel) => panel.find('.ui-panel__body--flush').exists())).toEqual([true, false, true])
     wrapper.unmount()
     unregister()
@@ -124,11 +150,20 @@ describe('the insights module page', () => {
 
   it('shows the empty state where the module has no variables, no steps and no pipeline', async () => {
     schemaState.capabilities = { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } }
-    const bare = { ...manifest, steps: [], pipelines: [], modules: manifest.modules.map((module) => ({ ...module, config: { ...module.config, variables: [] } })) }
+    const bare = {
+      ...manifest,
+      steps: [],
+      pipelines: [],
+      modules: manifest.modules.map((module) => ({ ...module, config: { ...module.config, variables: [] } })),
+    }
     const unregister = registerEndpoint('/api/admin/insights/manifest', { method: 'GET', handler: () => bare })
     const wrapper = await mountSuspended(ModulePage)
 
-    expect(wrapper.findAll('.ui-panel .ui-empty .ui-empty__title').map((title) => title.text())).toEqual([en['insights.noVariables'], en['insights.noSteps'], en['insights.noPipelines']])
+    expect(wrapper.findAll('.ui-panel .ui-empty .ui-empty__title').map((title) => title.text())).toEqual([
+      en['insights.noVariables'],
+      en['insights.noSteps'],
+      en['insights.noPipelines'],
+    ])
     wrapper.unmount()
     unregister()
   })

@@ -1,18 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import StatusDot from "#kestrel-admin/components/ui/StatusDot.vue";
-import { labelStyle, matrixStyle } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import StatusDot from '#kestrel-admin/components/ui/StatusDot.vue'
+import { labelStyle, matrixStyle } from '../../support/states'
 
 const meta = {
-  title: "Admin/UI/StatusDot",
+  title: 'Admin/UI/StatusDot',
   component: StatusDot,
-  args: { tone: "neutral" },
-  argTypes: { tone: { control: "inline-radio", options: ["neutral", "accent", "info", "success", "warning", "danger"] } },
-} satisfies Meta<typeof StatusDot>;
+  args: { tone: 'neutral' },
+  argTypes: {
+    tone: { control: 'inline-radio', options: ['neutral', 'accent', 'info', 'success', 'warning', 'danger'] },
+  },
+} satisfies Meta<typeof StatusDot>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
+export const Normal: Story = {}
 export const Matrix: Story = {
   render: () => ({
     components: { StatusDot },
@@ -26,4 +28,4 @@ export const Matrix: Story = {
       <span :style="labelStyle">danger</span><div><StatusDot tone="danger" /></div>
     </div>`,
   }),
-};
+}

@@ -1,7 +1,15 @@
 import { reactive } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { loadImageSize } from '../utils/media-src'
-import { endingSize, neededFor, pictureSizeText, shownSize, type PictureJudge, type PictureSize, type ShowingSize } from '../utils/picture-size'
+import {
+  endingSize,
+  neededFor,
+  pictureSizeText,
+  shownSize,
+  type PictureJudge,
+  type PictureSize,
+  type ShowingSize,
+} from '../utils/picture-size'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const PARALLEL_LOADS = 3
@@ -29,7 +37,9 @@ export function usePictureJudge(sizes: () => readonly ShowingSize[] | null, inBl
   function measure(src: string): void {
     if (!import.meta.client || measuring.has(src)) return
     measuring.add(src)
-    void loadLimited(src).then((size) => { measured.set(src, size) })
+    void loadLimited(src).then((size) => {
+      measured.set(src, size)
+    })
   }
 
   function see(items: readonly (MediaItem | null)[]): void {

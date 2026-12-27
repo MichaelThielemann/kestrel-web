@@ -3,7 +3,9 @@ defineProps<{ kind: 'gap' | 'bound' | 'limit' }>()
 </script>
 
 <template>
-  <p class="ui-trend-key"><span class="ui-trend-key__swatch" :data-kind="kind" aria-hidden="true" /><span><slot /></span></p>
+  <p class="ui-trend-key">
+    <span class="ui-trend-key__swatch" :data-kind="kind" aria-hidden="true" /><span><slot /></span>
+  </p>
 </template>
 
 <style lang="scss">

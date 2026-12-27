@@ -24,7 +24,9 @@ const message = computed(() => {
     <KestrelAdminBar :title="barTitle" />
     <KestrelBlockedView :icon="unavailable ? 'lock' : 'search'" :title="message">
       <template #action>
-        <KestrelUiButton :to="backPath" variant="secondary" icon="arrow-left">{{ unknownCollection ? t('editor.notFoundBackDashboard') : t('editor.notFoundBack', { list: backLabel }) }}</KestrelUiButton>
+        <KestrelUiButton :to="backPath" variant="secondary" icon="arrow-left">{{
+          unknownCollection ? t('editor.notFoundBackDashboard') : t('editor.notFoundBack', { list: backLabel })
+        }}</KestrelUiButton>
       </template>
     </KestrelBlockedView>
   </div>

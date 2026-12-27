@@ -11,7 +11,7 @@ import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectio
 import { useT } from '#kestrel-admin/composables/useT'
 import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
 
-const props = defineProps<{ collection: string, plural: string, locale?: string, schema?: AdminCollection }>()
+const props = defineProps<{ collection: string; plural: string; locale?: string; schema?: AdminCollection }>()
 
 const { t } = useT()
 const root = ref<HTMLElement | null>(null)
@@ -19,21 +19,31 @@ const title = ref<{ element: HTMLElement | null } | null>(null)
 const heading = computed(() => title.value?.element ?? null)
 const workflow = computed(() => props.schema?.workflow)
 const choices = computed(() => (props.schema === undefined ? [] : statusChoices(props.schema, t)))
-const trash = useCollectionTrash(computed(() => props.collection), {
-  fields: computed(() => props.schema?.fields),
-  workflow,
-  comesBack: computed(() => trashComesBack(props.schema?.transitions, props.schema?.workflow)),
-  onSettled: () => focus.settle(),
-})
-const { items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection } = trash
+const trash = useCollectionTrash(
+  computed(() => props.collection),
+  {
+    fields: computed(() => props.schema?.fields),
+    workflow,
+    comesBack: computed(() => trashComesBack(props.schema?.transitions, props.schema?.workflow)),
+    onSettled: () => focus.settle(),
+  },
+)
+const { items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection } =
+  trash
 
 const now = ref(Date.now())
-const clock = setInterval(() => { now.value = Date.now() }, 60_000)
+const clock = setInterval(() => {
+  now.value = Date.now()
+}, 60_000)
 onUnmounted(() => clearInterval(clock))
 
 const back = computed(() => `/admin/${props.collection}${props.locale ? `?locale=${props.locale}` : ''}`)
 const selectedIds = computed(() => items.value.map((item) => item.id).filter((id) => selection.selected.has(id)))
-const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'selection.count', n), () => t('media.selection.cleared'))
+const status = useSelectionAnnouncement(
+  () => selectedIds.value.length,
+  (n) => countMessage(t, 'selection.count', n),
+  () => t('media.selection.cleared'),
+)
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
 
 const focus = useListFocusReturn({
@@ -43,16 +53,42 @@ const focus = useListFocusReturn({
   holding: () => busy.value || !!dialog.value,
   heading: () => heading.value,
 })
-function onRestore(ids: string[]) { focus.acted(ids); void trash.restore(ids) }
-function onPurge(ids: string[]) { focus.acted(ids); void trash.askPurge(ids) }
+function onRestore(ids: string[]) {
+  focus.acted(ids)
+  void trash.restore(ids)
+}
+function onPurge(ids: string[]) {
+  focus.acted(ids)
+  void trash.askPurge(ids)
+}
 function onClear() {
   selection.clear()
   focus.cleared()
 }
 
 const actions = computed<BulkAction[]>(() => [
-  ...(trash.canRestore.value ? [{ key: 'restore', label: t('trash.restore'), icon: 'rotate-ccw' as const, loading: trash.restoring.value, run: () => onRestore(selectedIds.value) }] : []),
-  ...(trash.canPurge.value ? [{ key: 'purge', label: t('trash.purge'), icon: 'trash' as const, danger: true, run: () => onPurge(selectedIds.value) }] : []),
+  ...(trash.canRestore.value
+    ? [
+        {
+          key: 'restore',
+          label: t('trash.restore'),
+          icon: 'rotate-ccw' as const,
+          loading: trash.restoring.value,
+          run: () => onRestore(selectedIds.value),
+        },
+      ]
+    : []),
+  ...(trash.canPurge.value
+    ? [
+        {
+          key: 'purge',
+          label: t('trash.purge'),
+          icon: 'trash' as const,
+          danger: true,
+          run: () => onPurge(selectedIds.value),
+        },
+      ]
+    : []),
 ])
 
 useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onClear)
@@ -66,25 +102,66 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       </template>
     </KestrelAdminBar>
     <KestrelTrashBar
-      class="collection-trash__bar" :name="t('trash.title')" :text="t('trash.lede')" :help="t('trash.help')"
-      :empty-label="t('trash.emptyAll')" :can-empty="total > 0 && trash.canEmpty.value" :busy="busy" @empty="trash.askEmpty()"
+      class="collection-trash__bar"
+      :name="t('trash.title')"
+      :text="t('trash.lede')"
+      :help="t('trash.help')"
+      :empty-label="t('trash.emptyAll')"
+      :can-empty="total > 0 && trash.canEmpty.value"
+      :busy="busy"
+      @empty="trash.askEmpty()"
     />
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="trash.load()">{{ t('common.retry') }}</KestrelUiButton></template>
+      <template #actions
+        ><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="trash.load()">{{
+          t('common.retry')
+        }}</KestrelUiButton></template
+      >
     </KestrelUiAlert>
-    <KestrelUiLoadingText v-else-if="loading && !items.length" class="collection-trash__loading">{{ t('trash.loading') }}</KestrelUiLoadingText>
+    <KestrelUiLoadingText v-else-if="loading && !items.length" class="collection-trash__loading">{{
+      t('trash.loading')
+    }}</KestrelUiLoadingText>
     <KestrelUiEmptyState v-else-if="!items.length" icon="trash" :title="t('trash.empty')" />
     <KestrelUiTableScroll v-else class="collection-trash__table" :label="t('trash.title')">
       <KestrelCollectionTrashTable
-        :items="items" :selected="selection.selected" :all-selected="selection.allSelected.value" :header-indeterminate="selection.headerIndeterminate.value"
-        :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now" :fields="schema?.fields"
-        :workflow="workflow" :status-choices="choices" :records-actor="recordsActor" :in-use="trash.inUse.value"
-        @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
+        :items="items"
+        :selected="selection.selected"
+        :all-selected="selection.allSelected.value"
+        :header-indeterminate="selection.headerIndeterminate.value"
+        :busy="busy"
+        :can-restore="trash.canRestore.value"
+        :can-purge="trash.canPurge.value"
+        :now="now"
+        :fields="schema?.fields"
+        :workflow="workflow"
+        :status-choices="choices"
+        :records-actor="recordsActor"
+        :in-use="trash.inUse.value"
+        @toggle-row="selection.toggleRow"
+        @toggle-all="selection.toggleAll"
+        @restore="onRestore"
+        @purge="onPurge"
       />
     </KestrelUiTableScroll>
-    <KestrelUiBulkBar v-if="selectedIds.length" :count="selectedIds.length" :clear-shortcut="clearShortcut" :busy="busy" :actions="actions" @clear="onClear" />
-    <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
+    <KestrelUiBulkBar
+      v-if="selectedIds.length"
+      :count="selectedIds.length"
+      :clear-shortcut="clearShortcut"
+      :busy="busy"
+      :actions="actions"
+      @clear="onClear"
+    />
+    <KestrelCollectionListPager
+      v-if="total > 0"
+      :page="page"
+      :total-pages="totalPages"
+      :total="total"
+      :per-page="perPage"
+      :max-limit="maxLimit"
+      @update:page="trash.setPage"
+      @update:per-page="trash.setPerPage"
+    />
     <KestrelUiLiveStatus :message="status" />
     <KestrelCollectionTrashDialog :state="dialog" :busy="busy" @confirm="trash.confirm" @cancel="trash.cancel" />
   </section>

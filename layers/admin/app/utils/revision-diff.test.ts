@@ -5,8 +5,21 @@ import type { StraySchema } from './stray-values'
 
 const FIELDS_BY_TYPE = { teaser: { title: {}, image: {} }, text: { body: {} } }
 
-function bodyDiff(before: unknown[], after: unknown[], fieldsByType?: Record<string, Record<string, { default?: unknown }>>) {
-  const schema = fieldsByType && boundaryCast<StraySchema>({ fields: {}, blocks: Object.entries(fieldsByType).map(([name, fields]) => ({ name, fields, slots: ['default', 'items'] })), fieldTypes: {} }, 'json')
+function bodyDiff(
+  before: unknown[],
+  after: unknown[],
+  fieldsByType?: Record<string, Record<string, { default?: unknown }>>,
+) {
+  const schema =
+    fieldsByType &&
+    boundaryCast<StraySchema>(
+      {
+        fields: {},
+        blocks: Object.entries(fieldsByType).map(([name, fields]) => ({ name, fields, slots: ['default', 'items'] })),
+        fieldTypes: {},
+      },
+      'json',
+    )
   return diffRevision({ body: before }, { body: after }, KEYS, 'body', schema)
 }
 
@@ -16,7 +29,16 @@ describe('countRevisionBlocks', () => {
   it('counts nested blocks by type', () => {
     const blocks = [
       { id: '1', type: 'hero' },
-      { id: '2', type: 'section', slots: { default: [{ id: '3', type: 'text' }, { id: '4', type: 'text' }] } },
+      {
+        id: '2',
+        type: 'section',
+        slots: {
+          default: [
+            { id: '3', type: 'text' },
+            { id: '4', type: 'text' },
+          ],
+        },
+      },
     ]
     expect(countRevisionBlocks(blocks)).toEqual({ total: 4, byType: { hero: 1, section: 1, text: 2 } })
   })
@@ -24,13 +46,23 @@ describe('countRevisionBlocks', () => {
 
 describe('diffRevision', () => {
   it('names the top-level fields that differ', () => {
-    const diff = diffRevision({ title: 'Old', slug: 'a', status: 'draft' }, { title: 'New', slug: 'a', status: 'draft', body: [] }, KEYS, 'body')
+    const diff = diffRevision(
+      { title: 'Old', slug: 'a', status: 'draft' },
+      { title: 'New', slug: 'a', status: 'draft', body: [] },
+      KEYS,
+      'body',
+    )
     expect(diff.fields).toEqual(['title'])
     expect(diff.equal).toBe(false)
   })
 
   it('treats null, undefined and an empty string as the same absence', () => {
-    const diff = diffRevision({ title: 'T', slug: null }, { title: 'T', slug: '', status: undefined, body: [] }, KEYS, 'body')
+    const diff = diffRevision(
+      { title: 'T', slug: null },
+      { title: 'T', slug: '', status: undefined, body: [] },
+      KEYS,
+      'body',
+    )
     expect(diff.fields).toEqual([])
     expect(diff.equal).toBe(true)
   })
@@ -40,7 +72,10 @@ describe('diffRevision', () => {
     expect(later).toMatchObject({ fields: [], notInVersion: ['status'], notInCurrent: [], equal: true })
     const earlier = diffRevision({ title: 'T', status: 'draft' }, { title: 'T' }, KEYS, 'body')
     expect(earlier).toMatchObject({ fields: [], notInVersion: [], notInCurrent: ['status'], equal: true })
-    expect(diffRevision({ title: 'T', status: null }, { title: 'T', status: 'draft' }, KEYS, 'body')).toMatchObject({ fields: ['status'], notInVersion: [] })
+    expect(diffRevision({ title: 'T', status: null }, { title: 'T', status: 'draft' }, KEYS, 'body')).toMatchObject({
+      fields: ['status'],
+      notInVersion: [],
+    })
   })
 
   it('ignores key order inside an object field', () => {
@@ -49,13 +84,27 @@ describe('diffRevision', () => {
   })
 
   it('reports the block count and the types whose count changed', () => {
-    const snapshot = { body: [{ id: '1', type: 'hero' }, { id: '2', type: 'text' }] }
-    const current = { body: [{ id: '1', type: 'hero' }, { id: '3', type: 'gallery' }, { id: '4', type: 'gallery' }] }
+    const snapshot = {
+      body: [
+        { id: '1', type: 'hero' },
+        { id: '2', type: 'text' },
+      ],
+    }
+    const current = {
+      body: [
+        { id: '1', type: 'hero' },
+        { id: '3', type: 'gallery' },
+        { id: '4', type: 'gallery' },
+      ],
+    }
     const diff = diffRevision(snapshot, current, KEYS, 'body')
 
     expect(diff.blocksBefore).toBe(2)
     expect(diff.blocksAfter).toBe(3)
-    expect(diff.blocks).toEqual([{ type: 'gallery', before: 0, after: 2 }, { type: 'text', before: 1, after: 0 }])
+    expect(diff.blocks).toEqual([
+      { type: 'gallery', before: 0, after: 2 },
+      { type: 'text', before: 1, after: 0 },
+    ])
   })
 
   it('leaves the blocks field out of the field list', () => {
@@ -101,18 +150,12 @@ describe('diffRevision block content', () => {
   })
 
   it('treats props that are all empty like a missing props object', () => {
-    const diff = bodyDiff(
-      [{ id: 'a', type: 'teaser', props: { title: '' }, slots: {} }],
-      [{ id: 'a', type: 'teaser' }],
-    )
+    const diff = bodyDiff([{ id: 'a', type: 'teaser', props: { title: '' }, slots: {} }], [{ id: 'a', type: 'teaser' }])
     expect(diff.equal).toBe(true)
   })
 
   it('treats empty slots like missing slots', () => {
-    const diff = bodyDiff(
-      [{ id: 'a', type: 'section', slots: { default: [] } }],
-      [{ id: 'a', type: 'section' }],
-    )
+    const diff = bodyDiff([{ id: 'a', type: 'section', slots: { default: [] } }], [{ id: 'a', type: 'section' }])
     expect(diff.equal).toBe(true)
   })
 
@@ -193,12 +236,16 @@ describe('diffRevision block list', () => {
       [{ id: 'a', type: 'teaser', props: { title: 'T', image: 'x' } }],
       [{ id: 'a', type: 'teaser', props: { title: 'U', link: 'l' } }],
     )
-    expect(diff.blockList).toEqual([{ id: 'a', type: 'teaser', position: 1, kinds: ['changed'], props: ['image', 'link', 'title'] }])
+    expect(diff.blockList).toEqual([
+      { id: 'a', type: 'teaser', position: 1, kinds: ['changed'], props: ['image', 'link', 'title'] },
+    ])
   })
 
   it('gives a block that moved and changed one entry with both kinds', () => {
     const diff = bodyDiff([text('A'), text('B'), text('C')], [text('B'), text('C'), text('A', 'edited')])
-    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 3, kinds: ['moved', 'changed'], props: ['body'] }])
+    expect(diff.blockList).toEqual([
+      { id: 'A', type: 'text', position: 3, kinds: ['moved', 'changed'], props: ['body'] },
+    ])
   })
 
   it('orders the entries by place in the editor, removed blocks by place in the version', () => {
@@ -256,22 +303,35 @@ describe('diffRevision fields the record never had', () => {
   const keys = ['title', 'accent']
 
   it('does not list a field the version leaves empty while the editor shows its placeholder value', () => {
-    const diff = diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '', undefined, { accent: '#2266cc' })
+    const diff = diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '', undefined, {
+      accent: '#2266cc',
+    })
     expect(diff.fields).toEqual([])
     expect(diff.equal).toBe(true)
   })
 
   it('lists it once the editor holds another value', () => {
-    expect(diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#aa0000' }, keys, '', undefined, { accent: '#2266cc' }).fields).toEqual(['accent'])
+    expect(
+      diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#aa0000' }, keys, '', undefined, {
+        accent: '#2266cc',
+      }).fields,
+    ).toEqual(['accent'])
   })
 
   it('lists it without the placeholder values', () => {
-    expect(diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '').fields).toEqual(['accent'])
+    expect(diffRevision({ title: 'T', accent: null }, { title: 'T', accent: '#2266cc' }, keys, '').fields).toEqual([
+      'accent',
+    ])
   })
 })
 
 describe('diffRevision hidden blocks', () => {
-  const text = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'text', props: { body: id }, ...extra })
+  const text = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    type: 'text',
+    props: { body: id },
+    ...extra,
+  })
 
   it('names a block hidden or shown in the editor', () => {
     const diff = bodyDiff([text('A'), text('B', { hidden: true })], [text('A', { hidden: true }), text('B')])
@@ -284,7 +344,9 @@ describe('diffRevision hidden blocks', () => {
 
   it('names a block that changed and was hidden with both kinds', () => {
     const diff = bodyDiff([text('A')], [{ id: 'A', type: 'text', props: { body: 'new' }, hidden: true }])
-    expect(diff.blockList).toEqual([{ id: 'A', type: 'text', position: 1, kinds: ['changed', 'hidden'], props: ['body'] }])
+    expect(diff.blockList).toEqual([
+      { id: 'A', type: 'text', position: 1, kinds: ['changed', 'hidden'], props: ['body'] },
+    ])
   })
 })
 

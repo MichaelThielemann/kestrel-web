@@ -21,7 +21,10 @@ export interface UnreadText {
 const unescaped = (part: string): string => part.replaceAll('~1', '/').replaceAll('~0', '~')
 
 /** The place, the cause and the fix of the text `details` say is not read; `undefined` for any other refusal. */
-export function unreadText(t: Translate, details: Pick<ApiErrorDetails, 'reason' | 'path' | 'locale'> | undefined): UnreadText | undefined {
+export function unreadText(
+  t: Translate,
+  details: Pick<ApiErrorDetails, 'reason' | 'path' | 'locale'> | undefined,
+): UnreadText | undefined {
   const { reason, path: pointer, locale } = details ?? {}
   if (reason === undefined || !isMarkupReason(reason)) return undefined
   const { message: cause = '', fix = '' } = reasonText(t, { details: { reason } }) ?? {}

@@ -19,7 +19,14 @@ const { reload, navigate } = vi.hoisted(() => ({ reload: vi.fn(), navigate: vi.f
 mockNuxtImport('reloadNuxtApp', () => reload)
 mockNuxtImport('navigateTo', () => navigate)
 
-const server = { account: 'u1', seen: [] as [string, string | undefined][], logouts: 0, refuse: 0, me: 200, onMe: undefined as (() => void) | undefined }
+const server = {
+  account: 'u1',
+  seen: [] as [string, string | undefined][],
+  logouts: 0,
+  refuse: 0,
+  me: 200,
+  onMe: undefined as (() => void) | undefined,
+}
 const unregister: (() => void)[] = []
 const stops: (() => void)[] = []
 
@@ -44,11 +51,17 @@ function answered<T>(event: H3Event, name: string, body: () => T) {
 
 function serve() {
   const identity = () => ({ id: server.account, claims: { username: server.account, roles: ['admin'] } })
-  const on = (path: string, method: 'GET' | 'POST', name: string, body: () => unknown) => unregister.push(registerEndpoint(path, { method, handler: (event) => answered(event, name, body) }))
+  const on = (path: string, method: 'GET' | 'POST', name: string, body: () => unknown) =>
+    unregister.push(registerEndpoint(path, { method, handler: (event) => answered(event, name, body) }))
   on('/api/me', 'GET', 'me', identity)
   on('/api/login', 'POST', 'login', () => ({ token: 't', identity: identity() }))
   on('/api/logout', 'POST', 'logout', () => ({ n: ++server.logouts }))
-  on('/api/admin/schema', 'GET', 'schema', () => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {} }))
+  on('/api/admin/schema', 'GET', 'schema', () => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: {},
+  }))
   on('/api/things', 'GET', 'read', () => [])
   on('/api/things', 'POST', 'write', () => ({}))
 }
@@ -63,13 +76,21 @@ class FakeXhr {
   onload: (() => void) | null = null
   private headers: Record<string, string> = {}
   open() {}
-  setRequestHeader(name: string, value: string) { this.headers[name.toLowerCase()] = value }
-  getResponseHeader() { return null }
+  setRequestHeader(name: string, value: string) {
+    this.headers[name.toLowerCase()] = value
+  }
+  getResponseHeader() {
+    return null
+  }
   send() {
     FakeXhr.headers.push(this.headers)
     const refused = decodeURIComponent(this.headers[ACCOUNT_HEADER] ?? server.account) !== server.account
     this.status = refused ? 409 : 201
-    this.responseText = JSON.stringify(refused ? { error: 'another account', code: 'CONFLICT', retryable: false, details: { reason: OTHER_ACCOUNT_REASON } } : { id: 'f' })
+    this.responseText = JSON.stringify(
+      refused
+        ? { error: 'another account', code: 'CONFLICT', retryable: false, details: { reason: OTHER_ACCOUNT_REASON } }
+        : { id: 'f' },
+    )
     queueMicrotask(() => this.onload?.())
   }
 }
@@ -91,7 +112,15 @@ async function page(account = 'u1') {
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
   let api!: ReturnType<typeof useAdminApi>
   let upload!: ReturnType<typeof useUploadTransport>
-  const host = await mountSuspended(defineComponent({ setup: () => { api = useAdminApi(); upload = useUploadTransport(); return () => h('div') } }))
+  const host = await mountSuspended(
+    defineComponent({
+      setup: () => {
+        api = useAdminApi()
+        upload = useUploadTransport()
+        return () => h('div')
+      },
+    }),
+  )
   stops.push(() => host.unmount())
   server.account = account
   await useAuth().login(account, 'secret')
@@ -104,7 +133,11 @@ async function page(account = 'u1') {
   }
 }
 
-const codeOf = (run: Promise<unknown>) => run.then(() => 'sent', (e: unknown) => apiErrorCode(e))
+const codeOf = (run: Promise<unknown>) =>
+  run.then(
+    () => 'sent',
+    (e: unknown) => apiErrorCode(e),
+  )
 const sentFor = (name: string) => server.seen.filter(([sent]) => sent === name).map(([, header]) => header)
 
 describe('the account a request is sent for', () => {
@@ -118,7 +151,13 @@ describe('the account a request is sent for', () => {
     await useSchema().load()
     await useAuth().logout()
 
-    expect([...sentFor('read'), ...sentFor('write'), ...sentFor('schema'), ...sentFor('logout')]).toEqual(['u1', 'u1', 'u1', 'u1', 'u1'])
+    expect([...sentFor('read'), ...sentFor('write'), ...sentFor('schema'), ...sentFor('logout')]).toEqual([
+      'u1',
+      'u1',
+      'u1',
+      'u1',
+      'u1',
+    ])
     expect(FakeXhr.headers[0]?.[ACCOUNT_HEADER]).toBe('u1')
   })
 
@@ -153,15 +192,18 @@ describe('the account a request is sent for', () => {
   })
 })
 
-describe('a request the server refuses because the session is another account\'s', () => {
-  it.each(['read', 'write', 'upload', 'poll'] as const)('opens the dialog of another account for a %s', async (kind) => {
-    const requests = await page()
-    server.account = 'u2'
+describe("a request the server refuses because the session is another account's", () => {
+  it.each(['read', 'write', 'upload', 'poll'] as const)(
+    'opens the dialog of another account for a %s',
+    async (kind) => {
+      const requests = await page()
+      server.account = 'u2'
 
-    await expect(codeOf(requests[kind]())).resolves.toBe('ACCOUNT_CHANGED')
+      await expect(codeOf(requests[kind]())).resolves.toBe('ACCOUNT_CHANGED')
 
-    expect(useAccountChange().pending.value).toMatchObject({ name: 'u2', open: true })
-  })
+      expect(useAccountChange().pending.value).toMatchObject({ name: 'u2', open: true })
+    },
+  )
 
   it('raises no toast', async () => {
     const { write } = await page()
@@ -255,7 +297,9 @@ describe('a refusal that no other account explains', () => {
     server.refuse = 1
     server.onMe = () => {
       server.onMe = () => undefined
-      queueMicrotask(() => { server.account = 'u2' })
+      queueMicrotask(() => {
+        server.account = 'u2'
+      })
     }
 
     await expect(codeOf(write())).resolves.toBe('ACCOUNT_CHANGED')

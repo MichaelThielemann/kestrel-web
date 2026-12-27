@@ -7,10 +7,17 @@ import { de } from '#kestrel-admin/i18n/de'
 import { en } from '#kestrel-admin/i18n/en'
 import DashImagesFailedAlert from './DashImagesFailedAlert.vue'
 
-const state = vi.hoisted((): { capabilities: Record<string, { method: string, path: string }> } => ({ capabilities: {} }))
+const state = vi.hoisted((): { capabilities: Record<string, { method: string; path: string }> } => ({
+  capabilities: {},
+}))
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed((): AdminSchema => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: boundaryCast<AdminSchema['capabilities']>(state.capabilities, 'json') })),
+  schema: computed((): AdminSchema => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: boundaryCast<AdminSchema['capabilities']>(state.capabilities, 'json'),
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -21,9 +28,22 @@ const MANAGE = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/del
 
 type Failed = ImagesStatus['failed']['recent'][number]
 
-const failed = (code: Failed['code'], size: string): Failed => ({ mediaId: 'med-1', size, attempts: 3, error: 'x', code, updatedAt: 1 })
+const failed = (code: Failed['code'], size: string): Failed => ({
+  mediaId: 'med-1',
+  size,
+  attempts: 3,
+  error: 'x',
+  code,
+  updatedAt: 1,
+})
 
-const status = (variants: number, recent: Failed[]): ImagesStatus => ({ sizes: [], job: null, orphaned: { sizes: [], variants: 0 }, registrySeen: true, failed: { variants, recent } })
+const status = (variants: number, recent: Failed[]): ImagesStatus => ({
+  sizes: [],
+  job: null,
+  orphaned: { sizes: [], variants: 0 },
+  registrySeen: true,
+  failed: { variants, recent },
+})
 
 const plain = (text: string) => text.replaceAll('`', '')
 
@@ -36,7 +56,15 @@ describe('DashImagesFailedAlert', () => {
   const unregisterAll: (() => void)[] = []
 
   function answer(body: ImagesStatus, onRequest = () => {}) {
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => { onRequest(); return body } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: () => {
+          onRequest()
+          return body
+        },
+      }),
+    )
   }
 
   afterEach(() => {
@@ -46,7 +74,9 @@ describe('DashImagesFailedAlert', () => {
 
   it('links the count to System › Images and names the most frequent cause with its fix for who may change the system', async () => {
     state.capabilities = { ...IMAGES, ...MANAGE }
-    answer(status(30, [failed('render-timeout', 'a'), failed('render-over-memory', 'b'), failed('render-over-memory', 'c')]))
+    answer(
+      status(30, [failed('render-timeout', 'a'), failed('render-over-memory', 'b'), failed('render-over-memory', 'c')]),
+    )
 
     const wrapper = await mountSuspended(DashImagesFailedAlert)
     const link = wrapper.get('a')
@@ -82,19 +112,49 @@ describe('DashImagesFailedAlert', () => {
   })
 
   it.each([
-    ['all of them among the newest', 2, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCause'].replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
-    ['more failed than were sent', 30, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCauseRecent'].replace('{n}', '2').replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
-    ['one recent entry of several', 30, ['render-crashed'] as const, () => en['images.dashCauseNewest'].replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
+    [
+      'all of them among the newest',
+      2,
+      ['render-crashed', 'render-crashed'] as const,
+      () => en['images.dashCause'].replace('{text}', `${en['images.failureEditor.render-crashed']}`),
+    ],
+    [
+      'more failed than were sent',
+      30,
+      ['render-crashed', 'render-crashed'] as const,
+      () =>
+        en['images.dashCauseRecent']
+          .replace('{n}', '2')
+          .replace('{text}', `${en['images.failureEditor.render-crashed']}`),
+    ],
+    [
+      'one recent entry of several',
+      30,
+      ['render-crashed'] as const,
+      () => en['images.dashCauseNewest'].replace('{text}', `${en['images.failureEditor.render-crashed']}`),
+    ],
     ['one unknown entry of several', 30, ['unknown'] as const, () => en['images.dashCauseNewestUnknown']],
     ['an unknown cause', 2, ['unknown', 'unknown'] as const, () => en['images.dashCauseUnknown']],
-    ['an unknown cause among more than were sent', 30, ['unknown', 'unknown'] as const, () => en['images.dashCauseUnknownRecent'].replace('{n}', '2')],
+    [
+      'an unknown cause among more than were sent',
+      30,
+      ['unknown', 'unknown'] as const,
+      () => en['images.dashCauseUnknownRecent'].replace('{n}', '2'),
+    ],
   ])('says what the most frequent cause was counted over: %s', async (_name, variants, codes, sentence) => {
     state.capabilities = IMAGES
-    answer(status(variants, codes.map((code, i) => failed(code, String(i)))))
+    answer(
+      status(
+        variants,
+        codes.map((code, i) => failed(code, String(i))),
+      ),
+    )
 
     const wrapper = await mountSuspended(DashImagesFailedAlert)
     expect(wrapper.get('.dash-images__cause').text()).toBe(sentence())
-    expect(wrapper.find('.fix-line').exists() ? wrapper.get('.fix-line').text() : '').toBe(`${en['fix.label']}: ${codes[0] === 'unknown' ? en['images.fixUpload'] : en['images.fixAsk']}`)
+    expect(wrapper.find('.fix-line').exists() ? wrapper.get('.fix-line').text() : '').toBe(
+      `${en['fix.label']}: ${codes[0] === 'unknown' ? en['images.fixUpload'] : en['images.fixAsk']}`,
+    )
     wrapper.unmount()
   })
 
@@ -111,7 +171,9 @@ describe('DashImagesFailedAlert', () => {
   it('sends no request without the right to open the images of the system area', async () => {
     state.capabilities = {}
     let requests = 0
-    answer(status(3, [failed('render-crashed', 'a')]), () => { requests += 1 })
+    answer(status(3, [failed('render-crashed', 'a')]), () => {
+      requests += 1
+    })
 
     const wrapper = await mountSuspended(DashImagesFailedAlert)
     expect(requests).toBe(0)
@@ -124,17 +186,22 @@ describe('DashImagesFailedAlert', () => {
     [500, true],
   ])('answers a %s with an alert: %s', async (code, shown) => {
     state.capabilities = IMAGES
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = code
-        return { error: 'x', code: code === 404 ? 'NOT_FOUND' : 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = code
+          return { error: 'x', code: code === 404 ? 'NOT_FOUND' : 'INTERNAL', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(DashImagesFailedAlert)
     expect(wrapper.find('[role="alert"]').exists()).toBe(shown)
-    if (shown) expect(wrapper.get('[role="alert"]').classes()).toEqual(expect.arrayContaining(['ui-alert--error', 'ui-alert--band']))
+    if (shown)
+      expect(wrapper.get('[role="alert"]').classes()).toEqual(
+        expect.arrayContaining(['ui-alert--error', 'ui-alert--band']),
+      )
     expect(wrapper.find('a').exists()).toBe(false)
     wrapper.unmount()
   })

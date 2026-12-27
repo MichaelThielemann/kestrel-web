@@ -4,7 +4,13 @@ import { en } from '#kestrel-admin/i18n/en'
 import MessageLines from './MessageLines.vue'
 import PlaceList from './PlaceList.vue'
 
-const text = { message: 'Required fields are empty: Title, Rules › Row 2 › To.', places: [{ label: 'Title', pointer: '/title' }, { label: 'Rules › Row 2 › To', pointer: '/rules/1/to' }] }
+const text = {
+  message: 'Required fields are empty: Title, Rules › Row 2 › To.',
+  places: [
+    { label: 'Title', pointer: '/title' },
+    { label: 'Rules › Row 2 › To', pointer: '/rules/1/to' },
+  ],
+}
 
 describe('message lines with places', () => {
   it('leads to each place from its name in the sentence', async () => {
@@ -30,7 +36,9 @@ describe('a place that lies in another language', () => {
   const other = { message: 'Required field is empty: Title (EN).', places: [{ label: 'Title (EN)', locale: 'en' }] }
 
   it('is a link that opens that language in a new tab and says so', async () => {
-    const wrapper = await mountSuspended(MessageLines, { props: { text: other, linkPlaces: true, localeHref: (locale: string) => `/admin/pages/p1?locale=${locale}` } })
+    const wrapper = await mountSuspended(MessageLines, {
+      props: { text: other, linkPlaces: true, localeHref: (locale: string) => `/admin/pages/p1?locale=${locale}` },
+    })
     const link = wrapper.get('a.ui-place-link')
     expect(link.attributes()).toMatchObject({ href: '/admin/pages/p1?locale=en', target: '_blank', rel: 'noopener' })
     expect(link.text()).toContain('Title (EN)')
@@ -47,8 +55,16 @@ describe('a place that lies in another language', () => {
 describe('message lines that each begin with a place', () => {
   const listed = {
     message: '3 rows have invalid fields:',
-    lines: ['Rules › Row 2: Not allowed.', 'Rules › Row 20: Not allowed.', 'Rules › Row 3 (hidden): No value.', 'and 2 more'],
-    places: [{ label: 'Rules › Row 2', pointer: '/rules/1' }, { label: 'Rules › Row 20', pointer: '/rules/19' }],
+    lines: [
+      'Rules › Row 2: Not allowed.',
+      'Rules › Row 20: Not allowed.',
+      'Rules › Row 3 (hidden): No value.',
+      'and 2 more',
+    ],
+    places: [
+      { label: 'Rules › Row 2', pointer: '/rules/1' },
+      { label: 'Rules › Row 20', pointer: '/rules/19' },
+    ],
   }
 
   it('is a list whose entries lead to their places', async () => {
@@ -69,16 +85,29 @@ describe('message lines that each begin with a place', () => {
   })
 
   it('leads to a place of another language on its own page', async () => {
-    const text = { message: 'Required fields are empty:', lines: ['Title', 'Title (EN)'], places: [{ label: 'Title', pointer: '/title' }, { label: 'Title (EN)', locale: 'en' }] }
-    const wrapper = await mountSuspended(MessageLines, { props: { text, linkPlaces: true, localeHref: (locale: string) => `/admin/pages/p1?locale=${locale}` } })
+    const text = {
+      message: 'Required fields are empty:',
+      lines: ['Title', 'Title (EN)'],
+      places: [
+        { label: 'Title', pointer: '/title' },
+        { label: 'Title (EN)', locale: 'en' },
+      ],
+    }
+    const wrapper = await mountSuspended(MessageLines, {
+      props: { text, linkPlaces: true, localeHref: (locale: string) => `/admin/pages/p1?locale=${locale}` },
+    })
 
     expect(wrapper.get('.ui-message-lines__message').find('a').exists()).toBe(false)
-    expect(wrapper.findAll('li a.ui-place-link').map((link) => link.attributes('href'))).toEqual(['#', '/admin/pages/p1?locale=en'])
+    expect(wrapper.findAll('li a.ui-place-link').map((link) => link.attributes('href'))).toEqual([
+      '#',
+      '/admin/pages/p1?locale=en',
+    ])
   })
 })
 
 describe('a list of places', () => {
-  const names = (places: { name?: string, leads?: boolean, text?: string }[]) => mountSuspended(PlaceList, { props: { places } })
+  const names = (places: { name?: string; leads?: boolean; text?: string }[]) =>
+    mountSuspended(PlaceList, { props: { places } })
 
   it('stands side by side where it only names places, and one below the other where a line says what is wrong', async () => {
     const side = await names([{ name: 'Title', leads: true }, { name: 'Slug' }, { text: 'and 2 more' }])

@@ -6,7 +6,13 @@ import * as siteModel from '~~/shared/model'
 import { untranslatedPagesOf } from '../utils/site-model-defaults'
 import { isUntranslated, primaryPathOf } from '../utils/untranslated'
 import { resolvePageLayout } from '../utils/page-layout'
-import { isPageResponse, isRedirectResponse, isRouteHint, redirectCacheControl, redirectNavigation } from '../utils/site-redirect'
+import {
+  isPageResponse,
+  isRedirectResponse,
+  isRouteHint,
+  redirectCacheControl,
+  redirectNavigation,
+} from '../utils/site-redirect'
 import { sitePath } from '../utils/site-path'
 import { absoluteUrl, canonicalUrl } from '#kestrel-core/app/utils/canonical'
 import { toPublicSiteResponse } from '../utils/public-shapes'
@@ -71,7 +77,9 @@ if (!redirectHit && !page.value && !navigatedAway) {
   throw createError({
     statusCode: status >= 400 ? status : 404,
     statusMessage: status >= 500 ? 'Site unavailable' : 'Page not found',
-    ...(status >= 500 ? { data: { requestId: apiErrorRequestId(failure instanceof Error ? failure.cause : undefined) } } : {}),
+    ...(status >= 500
+      ? { data: { requestId: apiErrorRequestId(failure instanceof Error ? failure.cause : undefined) } }
+      : {}),
     fatal: true,
   })
 }
@@ -122,17 +130,31 @@ useHead(() => {
   const siteName = siteSettings.value?.title
   return {
     htmlAttrs: { lang: locale.value },
-    titleTemplate: siteTitleTemplate(siteSettings.value?.title, siteSettings.value?.titleSeparator, siteSettings.value?.titlePosition),
+    titleTemplate: siteTitleTemplate(
+      siteSettings.value?.title,
+      siteSettings.value?.titleSeparator,
+      siteSettings.value?.titlePosition,
+    ),
     title,
     link: canonical.value ? [{ rel: 'canonical', href: canonical.value, tagPriority: 'high' }] : [],
     meta: [
-      ...(description ? [{ name: 'description', content: description }, { property: 'og:description', content: description }] : []),
+      ...(description
+        ? [
+            { name: 'description', content: description },
+            { property: 'og:description', content: description },
+          ]
+        : []),
       ...(seo.noindex ? [{ name: 'robots', content: 'noindex, nofollow' }] : []),
       { property: 'og:title', content: title },
       { property: 'og:type', content: 'website' },
       ...(canonical.value ? [{ property: 'og:url', content: canonical.value, tagPriority: 'high' as const }] : []),
       ...(siteName ? [{ property: 'og:site_name', content: siteName, tagPriority: 'high' as const }] : []),
-      ...(image ? [{ property: 'og:image', content: image }, { name: 'twitter:card', content: 'summary_large_image' }] : []),
+      ...(image
+        ? [
+            { property: 'og:image', content: image },
+            { name: 'twitter:card', content: 'summary_large_image' },
+          ]
+        : []),
     ],
   }
 })
@@ -141,7 +163,11 @@ useHead(() => {
 <template>
   <NuxtLayout :name="pageLayout" fallback="default">
     <component :is="collectionView" v-if="page && collectionView" :document="page" :collection="collection" />
-    <article v-else-if="page" class="site-page" :data-collection="collection === PAGES_COLLECTION ? undefined : collection">
+    <article
+      v-else-if="page"
+      class="site-page"
+      :data-collection="collection === PAGES_COLLECTION ? undefined : collection"
+    >
       <KestrelBlockRenderer :nodes="page.body ?? []" />
     </article>
   </NuxtLayout>

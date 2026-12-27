@@ -32,7 +32,14 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       <span v-if="loading" class="ui-stat__value ui-stat__value--loading">
         <span class="ui-stat__skeleton" aria-hidden="true" />
       </span>
-      <span v-else class="ui-stat__value" :class="{ 'ui-stat__value--number': numeric, 'ui-stat__value--plain': plain, 'ui-stat__value--mono': mono }"><template v-if="mono && value !== null"><template v-for="(part, n) in breakIdParts(String(value))" :key="n">{{ part }}<wbr></template></template><KestrelUiEmptyText v-else as="span" :value="value" /></span>
+      <span
+        v-else
+        class="ui-stat__value"
+        :class="{ 'ui-stat__value--number': numeric, 'ui-stat__value--plain': plain, 'ui-stat__value--mono': mono }"
+        ><template v-if="mono && value !== null"
+          ><template v-for="(part, n) in breakIdParts(String(value))" :key="n">{{ part }}<wbr /></template></template
+        ><KestrelUiEmptyText v-else as="span" :value="value"
+      /></span>
       <span v-if="hint" class="ui-stat__hint">{{ hint }}</span>
       <span v-if="error" class="ui-stat__error">
         <KestrelUiIcon name="circle-x" :size="14" />
@@ -211,6 +218,8 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
 }
 
 @keyframes ui-stat-pulse {
-  50% { opacity: 0.45; }
+  50% {
+    opacity: 0.45;
+  }
 }
 </style>

@@ -62,13 +62,25 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   }
 
   watch(files, refresh, { immediate: true })
-  usePauseRetry(() => pause.value, (background) => load(files.value.map((f) => f.id), true, background))
+  usePauseRetry(
+    () => pause.value,
+    (background) =>
+      load(
+        files.value.map((f) => f.id),
+        true,
+        background,
+      ),
+  )
 
   function onFocus(): void {
     if (state.value !== 'loading') refresh()
   }
-  onMounted(() => { if (import.meta.client) window.addEventListener('focus', onFocus) })
-  onUnmounted(() => { if (import.meta.client) window.removeEventListener('focus', onFocus) })
+  onMounted(() => {
+    if (import.meta.client) window.addEventListener('focus', onFocus)
+  })
+  onUnmounted(() => {
+    if (import.meta.client) window.removeEventListener('focus', onFocus)
+  })
 
   function countOf(id: string): number | null {
     return counts.value.get(id) ?? null

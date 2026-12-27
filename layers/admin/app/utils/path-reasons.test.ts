@@ -6,11 +6,15 @@ const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:$
 
 describe('pathReasonText', () => {
   it('names a path that starts with a language code', () => {
-    expect(pathReasonText(t, { path: '/en', reasonDetail: { code: 'locale', segment: 'en' } })).toBe(t('field.slug.reason.locale', { slug: 'en' }))
+    expect(pathReasonText(t, { path: '/en', reasonDetail: { code: 'locale', segment: 'en' } })).toBe(
+      t('field.slug.reason.locale', { slug: 'en' }),
+    )
   })
 
   it('names a path under a path the system uses', () => {
-    expect(pathReasonText(t, { path: '/admin/team', reasonDetail: { code: 'reserved', reservedPath: '/admin' } })).toBe(t('field.slug.reason.reserved', { path: '/admin/team', reserved: '/admin' }))
+    expect(pathReasonText(t, { path: '/admin/team', reasonDetail: { code: 'reserved', reservedPath: '/admin' } })).toBe(
+      t('field.slug.reason.reserved', { path: '/admin/team', reserved: '/admin' }),
+    )
   })
 
   it('names a path another document holds', () => {
@@ -18,16 +22,22 @@ describe('pathReasonText', () => {
   })
 
   it('names a page above without a slug in the language, never by a title', () => {
-    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'parentWithoutSlug' } })).toBe('field.slug.reason.parentWithoutSlug')
+    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'parentWithoutSlug' } })).toBe(
+      'field.slug.reason.parentWithoutSlug',
+    )
   })
 
   it('names a page above that is not stored', () => {
-    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'parentMissing' } })).toBe('field.slug.reason.parentMissing')
+    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'parentMissing' } })).toBe(
+      'field.slug.reason.parentMissing',
+    )
   })
 
   it('words each reason a booted kestrel gives in its preview, from the answer as it is', () => {
     expect(pathReasonText(t, answeredPreview('previewLocale'))).toBe(t('field.slug.reason.locale', { slug: 'en' }))
-    expect(pathReasonText(t, answeredPreview('previewReserved'))).toBe(t('field.slug.reason.reserved', { path: '/admin', reserved: '/admin' }))
+    expect(pathReasonText(t, answeredPreview('previewReserved'))).toBe(
+      t('field.slug.reason.reserved', { path: '/admin', reserved: '/admin' }),
+    )
     expect(pathReasonText(t, answeredPreview('previewParentWithoutSlug'))).toBe('field.slug.reason.parentWithoutSlug')
     expect(pathReasonText(t, answeredPreview('previewParentMissing'))).toBe('field.slug.reason.parentMissing')
     expect(pathReasonText(t, answeredPreview('previewTaken'))).toBe('field.slug.reason.taken')
@@ -43,7 +53,9 @@ describe('pathReasonText', () => {
     expect(pathReasonText(t, { path: '/x', reasonDetail: { code: 'somethingNew' } })).toBe('field.slug.reason.unknown')
     expect(pathReasonText(t, { path: '/en', reasonDetail: { code: 'locale' } })).toBe('field.slug.reason.unknown')
     expect(pathReasonText(t, { path: '/x', reasonDetail: { code: 'reserved' } })).toBe('field.slug.reason.unknown')
-    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'reserved', reservedPath: '/admin' } })).toBe('field.slug.reason.unknown')
+    expect(pathReasonText(t, { path: '', reasonDetail: { code: 'reserved', reservedPath: '/admin' } })).toBe(
+      'field.slug.reason.unknown',
+    )
   })
 
   it('answers a general sentence for a preview without a code', () => {

@@ -1,32 +1,32 @@
-import { readdirSync } from "node:fs";
-import { join, relative } from "node:path";
-import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { RAW_HTML_DIRS, rawHtmlSinks } from "../modules/blocks/raw-html";
-import { docsAnchor } from "./ruleHelpers";
+import { readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import type { Finding, SourceRule, SourceRuleContext } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { RAW_HTML_DIRS, rawHtmlSinks } from '../modules/blocks/raw-html'
+import { docsAnchor } from './ruleHelpers'
 
-const VUE_EXTENSION = ".vue";
-const SKIP_DIRS = new Set(["node_modules", ".nuxt", ".output", "dist"]);
+const VUE_EXTENSION = '.vue'
+const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', 'dist'])
 
 function walkFiles(dir: string, out: string[]): void {
-  let entries;
+  let entries
   try {
-    entries = readdirSync(dir, { withFileTypes: true });
+    entries = readdirSync(dir, { withFileTypes: true })
   } catch {
-    return;
+    return
   }
   for (const entry of entries) {
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) walkFiles(join(dir, entry.name), out);
-      continue;
+      if (!SKIP_DIRS.has(entry.name)) walkFiles(join(dir, entry.name), out)
+      continue
     }
-    if (entry.name.endsWith(VUE_EXTENSION)) out.push(join(dir, entry.name));
+    if (entry.name.endsWith(VUE_EXTENSION)) out.push(join(dir, entry.name))
   }
 }
 
 function consumerFiles(ctx: SourceRuleContext, dirs: readonly string[]): string[] {
-  const out: string[] = [];
-  for (const dir of dirs) walkFiles(join(ctx.root, dir), out);
-  return out;
+  const out: string[] = []
+  for (const dir of dirs) walkFiles(join(ctx.root, dir), out)
+  return out
 }
 
 /**
@@ -35,29 +35,30 @@ function consumerFiles(ctx: SourceRuleContext, dirs: readonly string[]): string[
  * block earlier projects were created with. An error: the build refuses the same files.
  */
 export const rawHtmlRule: SourceRule = {
-  id: "site/raw-html",
-  since: "4.0.0",
-  needs: "source",
+  id: 'site/raw-html',
+  since: '4.0.0',
+  needs: 'source',
   check(ctx) {
-    const findings: Finding[] = [];
+    const findings: Finding[] = []
     for (const file of consumerFiles(ctx, RAW_HTML_DIRS)) {
-      const source = ctx.readFile(file);
-      if (source === undefined) continue;
-      const sinks = rawHtmlSinks(source);
-      if (sinks.length === 0) continue;
-      const relativeFile = relative(ctx.root, file);
+      const source = ctx.readFile(file)
+      if (source === undefined) continue
+      const sinks = rawHtmlSinks(source)
+      if (sinks.length === 0) continue
+      const relativeFile = relative(ctx.root, file)
       findings.push({
         id: `site/raw-html:${relativeFile}`,
-        rule: "site/raw-html",
-        severity: "error",
-        tier: "source",
+        rule: 'site/raw-html',
+        severity: 'error',
+        tier: 'source',
         where: { file },
-        message: `${relativeFile} renders HTML itself (${sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(", ")}); markup an editor enters would run as script on the site and in the admin preview, and the build refuses the file`,
-        suggestion: 'render the HTML through <KestrelRichtext :html="…" />, which sanitizes it; for a rich text field, pass the value resolveRichtextLinks() returns, as the Prose block does',
-        fix: { kind: "manual" },
-        docs: docsAnchor("block-authoring-rules"),
-      });
+        message: `${relativeFile} renders HTML itself (${sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(', ')}); markup an editor enters would run as script on the site and in the admin preview, and the build refuses the file`,
+        suggestion:
+          'render the HTML through <KestrelRichtext :html="…" />, which sanitizes it; for a rich text field, pass the value resolveRichtextLinks() returns, as the Prose block does',
+        fix: { kind: 'manual' },
+        docs: docsAnchor('block-authoring-rules'),
+      })
     }
-    return findings;
+    return findings
   },
-};
+}

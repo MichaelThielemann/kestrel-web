@@ -12,7 +12,11 @@ export interface PanelHandle {
  * ProseMirror prevents the default of every Escape it sees, so the dialog's own Escape handling never runs while the
  * editor has focus; `onHostEscape` takes over there, `onFullscreenEscape` covers the rest of the dialog.
  */
-export function useRichtextFullscreen(root: Ref<HTMLElement | null>, toolbar: Ref<PanelHandle | null>, editor: ShallowRef<Editor | undefined>) {
+export function useRichtextFullscreen(
+  root: Ref<HTMLElement | null>,
+  toolbar: Ref<PanelHandle | null>,
+  editor: ShallowRef<Editor | undefined>,
+) {
   const fullscreen = ref(false)
   const host = ref<HTMLElement | null>(null)
   const insideDialog = ref(false)
@@ -50,12 +54,26 @@ export function useRichtextFullscreen(root: Ref<HTMLElement | null>, toolbar: Re
     } else fullscreen.value = false
   }
 
-  const stop = watch(teleported, async () => {
-    await nextTick()
-    if (teleported.value) editor.value?.commands.focus(null, { scrollIntoView: false })
-    else root.value?.querySelector<HTMLElement>('[data-rt-fullscreen]')?.focus()
-  }, { flush: 'post' })
+  const stop = watch(
+    teleported,
+    async () => {
+      await nextTick()
+      if (teleported.value) editor.value?.commands.focus(null, { scrollIntoView: false })
+      else root.value?.querySelector<HTMLElement>('[data-rt-fullscreen]')?.focus()
+    },
+    { flush: 'post' },
+  )
   onUnmounted(stop)
 
-  return { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, leaveFullscreen, onFullscreenEscape, onHostEscape }
+  return {
+    fullscreen,
+    host,
+    insideDialog,
+    heldHeight,
+    teleported,
+    toggleFullscreen,
+    leaveFullscreen,
+    onFullscreenEscape,
+    onHostEscape,
+  }
 }

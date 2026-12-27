@@ -30,7 +30,9 @@ describe('the page sizes of a list pager', () => {
   })
 
   it('shows the size as text, not a select, when the maximum leaves a single size', async () => {
-    const wrapper = await mountSuspended(CollectionListPager, { props: { page: 1, totalPages: 3, total: 30, perPage: 10, maxLimit: 10 } })
+    const wrapper = await mountSuspended(CollectionListPager, {
+      props: { page: 1, totalPages: 3, total: 30, perPage: 10, maxLimit: 10 },
+    })
     try {
       expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
       expect(wrapper.get('[data-test="per-page-fixed"]').text()).toBe(`${en['list.perPage']}10`)

@@ -38,10 +38,13 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-
 type ListState = ReturnType<typeof useListUrlState>
 
-async function mountList(schemaMax: number | undefined, route: string, more: Partial<AdminCollection> = {}): Promise<ListState> {
+async function mountList(
+  schemaMax: number | undefined,
+  route: string,
+  more: Partial<AdminCollection> = {},
+): Promise<ListState> {
   maximum = schemaMax
   let state: ListState | undefined
   const Probe = defineComponent({
@@ -57,8 +60,14 @@ async function mountList(schemaMax: number | undefined, route: string, more: Par
 }
 
 const NAME = 'kestrel-list-per-page'
-const remembered = () => document.cookie.split('; ').find((entry) => entry.startsWith(`${NAME}=`))?.slice(NAME.length + 1)
-const remember = (value: string) => { document.cookie = `${NAME}=${value}; path=/` }
+const remembered = () =>
+  document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${NAME}=`))
+    ?.slice(NAME.length + 1)
+const remember = (value: string) => {
+  document.cookie = `${NAME}=${value}; path=/`
+}
 const mounted: { unmount: () => void }[] = []
 
 beforeEach(() => {
@@ -128,12 +137,15 @@ describe('the remembered page size', () => {
     expect(remembered()).toBeUndefined()
   })
 
-  it.each(['1', '37', 'viele', 'true'])('of "%s", which no list offers, reads as the default and stays as it is', async (value) => {
-    remember(value)
-    const { perPage } = await mountList(100, '/')
-    expect(perPage.value).toBe(25)
-    expect(remembered()).toBe(value)
-  })
+  it.each(['1', '37', 'viele', 'true'])(
+    'of "%s", which no list offers, reads as the default and stays as it is',
+    async (value) => {
+      remember(value)
+      const { perPage } = await mountList(100, '/')
+      expect(perPage.value).toBe(25)
+      expect(remembered()).toBe(value)
+    },
+  )
 
   it('above what this list serves reads as the largest offered size and stays for the lists that offer it', async () => {
     remember('500')

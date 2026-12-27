@@ -36,7 +36,12 @@ const { schema } = vi.hoisted(() => {
     fieldLayout: [{ kind: 'row', fields: ['link'], tracks: [1] }],
     capabilities: { get: { method: 'GET', path: '/heldLink' }, set: { method: 'PUT', path: '/heldLink' } },
   }
-  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [settings, linked], features: [], capabilities: {} }
+  const schema: AdminSchema = {
+    locales: { all: ['de'], primary: 'de', prefixPrimary: false },
+    collections: [settings, linked],
+    features: [],
+    capabilities: {},
+  }
   return { schema }
 })
 
@@ -49,8 +54,14 @@ mockNuxtImport('useSchema', () => () => ({
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -63,12 +74,27 @@ afterEach(() => {
 async function mountStored(page = false) {
   const written = vi.fn()
   unregisterAll.push(
-    registerEndpoint('/api/heldHome', { method: 'GET', handler: (): Document => ({ id: 'single', meta: { a: 1 }, createdAt: 0, updatedAt: 5 }) }),
-    registerEndpoint('/api/heldHome', { method: 'PUT', handler: () => { written(); return { id: 'single', meta: { a: 1 }, createdAt: 0, updatedAt: 6 } } }),
+    registerEndpoint('/api/heldHome', {
+      method: 'GET',
+      handler: (): Document => ({ id: 'single', meta: { a: 1 }, createdAt: 0, updatedAt: 5 }),
+    }),
+    registerEndpoint('/api/heldHome', {
+      method: 'PUT',
+      handler: () => {
+        written()
+        return { id: 'single', meta: { a: 1 }, createdAt: 0, updatedAt: 6 }
+      },
+    }),
   )
   const wrapper = page
-    ? await mountSuspended(SingletonEditor, { props: { collection: 'heldHome', title: 'Home' }, attachTo: document.body })
-    : await mountSuspended(CollectionEditor, { props: { collection: 'heldHome', id: 'single' }, attachTo: document.body })
+    ? await mountSuspended(SingletonEditor, {
+        props: { collection: 'heldHome', title: 'Home' },
+        attachTo: document.body,
+      })
+    : await mountSuspended(CollectionEditor, {
+        props: { collection: 'heldHome', id: 'single' },
+        attachTo: document.body,
+      })
   await vi.waitFor(() => expect(wrapper.find('textarea').exists()).toBe(true))
   return { wrapper, written }
 }
@@ -78,7 +104,8 @@ const leave = (): boolean => !window.dispatchEvent(new Event('beforeunload', { c
 describe('CollectionEditor with input a field cannot take', () => {
   it('counts it as a change, so the page warns before it is left', async () => {
     const { wrapper } = await mountStored(true)
-    const editor = () => boundaryCast<{ dirty: boolean, canSave: boolean }>(wrapper.findComponent(CollectionEditor).vm, 'host')
+    const editor = () =>
+      boundaryCast<{ dirty: boolean; canSave: boolean }>(wrapper.findComponent(CollectionEditor).vm, 'host')
     expect(editor().dirty).toBe(false)
     expect(leave()).toBe(false)
 
@@ -96,7 +123,11 @@ describe('CollectionEditor with input a field cannot take', () => {
 
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.get('.ui-field__error').text()).toBe(`${en['validation.invalidJson']}${en['fix.label']}: ${en['validation.invalidJson.fix']}`))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.ui-field__error').text()).toBe(
+        `${en['validation.invalidJson']}${en['fix.label']}: ${en['validation.invalidJson.fix']}`,
+      ),
+    )
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('textarea').element))
     expect(written).not.toHaveBeenCalled()
     wrapper.unmount()
@@ -116,14 +147,26 @@ describe('CollectionEditor with input a field cannot take', () => {
 
 describe('CollectionEditor with a link text that has no address', () => {
   it('has nothing to save and still asks before the page is left', async () => {
-    unregisterAll.push(registerEndpoint('/api/heldLink', { method: 'GET', handler: (): Document => ({ id: 'single', link: null, createdAt: 0, updatedAt: 5 }) }))
-    const wrapper = await mountSuspended(SingletonEditor, { props: { collection: 'heldLink', title: 'Home' }, attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.find(`button[aria-label="${en['field.link.settings']}"]`).exists()).toBe(true))
+    unregisterAll.push(
+      registerEndpoint('/api/heldLink', {
+        method: 'GET',
+        handler: (): Document => ({ id: 'single', link: null, createdAt: 0, updatedAt: 5 }),
+      }),
+    )
+    const wrapper = await mountSuspended(SingletonEditor, {
+      props: { collection: 'heldLink', title: 'Home' },
+      attachTo: document.body,
+    })
+    await vi.waitFor(() =>
+      expect(wrapper.find(`button[aria-label="${en['field.link.settings']}"]`).exists()).toBe(true),
+    )
     expect(leave()).toBe(false)
 
     await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
     const textInput = () => {
-      const label = [...document.body.querySelectorAll('label')].find((node) => node.textContent.trim() === en['field.link.text'])
+      const label = [...document.body.querySelectorAll('label')].find(
+        (node) => node.textContent.trim() === en['field.link.text'],
+      )
       return label ? document.getElementById(label.htmlFor) : null
     }
     await vi.waitFor(() => expect(textInput()).not.toBeNull())
@@ -139,10 +182,14 @@ describe('CollectionEditor with a link text that has no address', () => {
 
 describe('CollectionEditor with a held link text and the ways its content can be replaced', () => {
   const textField = async (wrapper: Awaited<ReturnType<typeof mountStored>>['wrapper'], value: string) => {
-    await vi.waitFor(() => expect(wrapper.find(`button[aria-label="${en['field.link.settings']}"]`).exists()).toBe(true))
+    await vi.waitFor(() =>
+      expect(wrapper.find(`button[aria-label="${en['field.link.settings']}"]`).exists()).toBe(true),
+    )
     await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
     const textInput = () => {
-      const label = [...document.body.querySelectorAll('label')].find((node) => node.textContent.trim() === en['field.link.text'])
+      const label = [...document.body.querySelectorAll('label')].find(
+        (node) => node.textContent.trim() === en['field.link.text'],
+      )
       return label ? document.getElementById(label.htmlFor) : null
     }
     await vi.waitFor(() => expect(textInput()).not.toBeNull())
@@ -155,23 +202,39 @@ describe('CollectionEditor with a held link text and the ways its content can be
     boundaryCast<{ leaveText: () => string | undefined }>(wrapper.findComponent(CollectionEditor).vm, 'host')
 
   it('names what is lost where nothing else would be', async () => {
-    unregisterAll.push(registerEndpoint('/api/heldLink', { method: 'GET', handler: (): Document => ({ id: 'single', link: null, createdAt: 0, updatedAt: 5 }) }))
-    const wrapper = await mountSuspended(SingletonEditor, { props: { collection: 'heldLink', title: 'Home' }, attachTo: document.body })
+    unregisterAll.push(
+      registerEndpoint('/api/heldLink', {
+        method: 'GET',
+        handler: (): Document => ({ id: 'single', link: null, createdAt: 0, updatedAt: 5 }),
+      }),
+    )
+    const wrapper = await mountSuspended(SingletonEditor, {
+      props: { collection: 'heldLink', title: 'Home' },
+      attachTo: document.body,
+    })
     await textField(wrapper, 'Read on')
 
-    expect(editorOf(wrapper).leaveText()).toBe('The link text in “Link” will be lost: without an address it is not saved.')
+    expect(editorOf(wrapper).leaveText()).toBe(
+      'The link text in “Link” will be lost: without an address it is not saved.',
+    )
     wrapper.unmount()
   })
 
   it('does not take over a newer stored record unasked', async () => {
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/heldLink', {
-      method: 'GET',
-      handler: (): Document => (++reads === 1
-        ? { id: 'single', link: null, createdAt: 0, updatedAt: 5 }
-        : { id: 'single', link: { type: 'external', url: 'https://server.example' }, createdAt: 0, updatedAt: 6 }),
-    }))
-    const wrapper = await mountSuspended(SingletonEditor, { props: { collection: 'heldLink', title: 'Home' }, attachTo: document.body })
+    unregisterAll.push(
+      registerEndpoint('/api/heldLink', {
+        method: 'GET',
+        handler: (): Document =>
+          ++reads === 1
+            ? { id: 'single', link: null, createdAt: 0, updatedAt: 5 }
+            : { id: 'single', link: { type: 'external', url: 'https://server.example' }, createdAt: 0, updatedAt: 6 },
+      }),
+    )
+    const wrapper = await mountSuspended(SingletonEditor, {
+      props: { collection: 'heldLink', title: 'Home' },
+      attachTo: document.body,
+    })
     await textField(wrapper, 'Read on')
 
     document.dispatchEvent(new Event('visibilitychange'))
@@ -183,12 +246,23 @@ describe('CollectionEditor with a held link text and the ways its content can be
   })
 
   it('drops an anchor its link type leaves out once the change is saved', async () => {
-    let row: Document = { id: 'single', link: { type: 'internal', collection: 'pages', id: 'p1', hash: 'team' }, createdAt: 0, updatedAt: 5 }
+    let row: Document = {
+      id: 'single',
+      link: { type: 'internal', collection: 'pages', id: 'p1', hash: 'team' },
+      createdAt: 0,
+      updatedAt: 5,
+    }
     unregisterAll.push(
       registerEndpoint('/api/heldLink', { method: 'GET', handler: () => row }),
-      registerEndpoint('/api/heldLink', { method: 'PUT', handler: () => (row = { ...row, link: { type: 'external', url: 'https://example.com' }, updatedAt: 6 }) }),
+      registerEndpoint('/api/heldLink', {
+        method: 'PUT',
+        handler: () => (row = { ...row, link: { type: 'external', url: 'https://example.com' }, updatedAt: 6 }),
+      }),
     )
-    const wrapper = await mountSuspended(SingletonEditor, { props: { collection: 'heldLink', title: 'Home' }, attachTo: document.body })
+    const wrapper = await mountSuspended(SingletonEditor, {
+      props: { collection: 'heldLink', title: 'Home' },
+      attachTo: document.body,
+    })
     const types = () => wrapper.get(`[aria-label="${en['field.link.link_type']}"]`).findAll('button')
     await vi.waitFor(() => expect(wrapper.find(`[aria-label="${en['field.link.link_type']}"]`).exists()).toBe(true))
     await types()[1]!.trigger('click')

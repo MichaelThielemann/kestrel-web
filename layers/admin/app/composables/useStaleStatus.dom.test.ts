@@ -27,14 +27,31 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { background?: boolean }) => {
-  apiCalls.push(route.path)
-  backgroundFlags.push(options?.background === true)
-  return apiHandler.fn(route.path)
-})
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (route: { path: string; method: string }, options?: { background?: boolean }) => {
+    apiCalls.push(route.path)
+    backgroundFlags.push(options?.background === true)
+    return apiHandler.fn(route.path)
+  },
+)
 
 function staleStatus(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null, data: null }, undelivered: null, orphans: null, removals: 0, failures: { total: 0, retrying: 0, withoutType: 0 }, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' }, ...over }
+  return {
+    stale: 0,
+    failed: 0,
+    rendering: 0,
+    unknown: 0,
+    oldestStaleAt: null,
+    abandoned: 0,
+    exports: { indexes: null, llmsFull: null, search: null, data: null },
+    undelivered: null,
+    orphans: null,
+    removals: 0,
+    failures: { total: 0, retrying: 0, withoutType: 0 },
+    withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' },
+    ...over,
+  }
 }
 
 function answering(...answers: StaleStatus[]): void {
@@ -89,8 +106,18 @@ describe('useStaleStatus', () => {
 
   it('polls every two seconds while pages wait, tracks the progress and stops a few seconds after zero when no index export follows and the site writes no llms-full.txt', async () => {
     vi.useFakeTimers()
-    const exported = { indexes: { at: 7, entries: 4, error: null, skipped: false }, llmsFull: null, search: null, data: null }
-    answering(staleStatus({ stale: 4 }), staleStatus({ stale: 3, exports: exported }), staleStatus({ stale: 1, exports: exported }), staleStatus({ exports: exported }))
+    const exported = {
+      indexes: { at: 7, entries: 4, error: null, skipped: false },
+      llmsFull: null,
+      search: null,
+      data: null,
+    }
+    answering(
+      staleStatus({ stale: 4 }),
+      staleStatus({ stale: 3, exports: exported }),
+      staleStatus({ stale: 1, exports: exported }),
+      staleStatus({ exports: exported }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     expect(api.status.value?.stale).toBe(4)
@@ -114,9 +141,19 @@ describe('useStaleStatus', () => {
   it('keeps polling until an llms-full export that ends long after the drain is shown', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 0, error: 'could not read the stored HTML', skipped: false }, search: null, data: null }
+    const before = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: { at: 1, entries: 0, error: 'could not read the stored HTML', skipped: false },
+      search: null,
+      data: null,
+    }
     const indexesOnly = { ...before, indexes: { at: 2, entries: 3, error: null, skipped: false } }
-    const both = { ...indexesOnly, llmsFull: { at: 3, entries: 3, error: null, skipped: false }, search: null, data: null }
+    const both = {
+      ...indexesOnly,
+      llmsFull: { at: 3, entries: 3, error: null, skipped: false },
+      search: null,
+      data: null,
+    }
     answering(
       staleStatus({ stale: 2, exports: before }),
       staleStatus({ exports: before }),
@@ -141,7 +178,12 @@ describe('useStaleStatus', () => {
     const written = (at: number) => ({ at, entries: 3, error: null, skipped: false })
     const before = { indexes: written(1), llmsFull: null, search: written(1), data: null }
     const after = { ...before, search: written(3) }
-    answering(staleStatus({ stale: 1, exports: before }), staleStatus({ exports: before }), staleStatus({ exports: before }), staleStatus({ exports: after }))
+    answering(
+      staleStatus({ stale: 1, exports: before }),
+      staleStatus({ exports: before }),
+      staleStatus({ exports: before }),
+      staleStatus({ exports: after }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(6000)
     expect(api.status.value?.exports.search?.at).toBe(3)
@@ -167,9 +209,23 @@ describe('useStaleStatus', () => {
   it('reads out an llms-full export that failed after the backlog once, and then stops polling', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
-    const failedAt = (at: number) => ({ ...written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false } })
-    answering(staleStatus({ stale: 1, exports: written }), staleStatus({ exports: written }), staleStatus({ exports: written }), staleStatus({ exports: failedAt(5) }), staleStatus({ exports: failedAt(40) }))
+    const written = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: { at: 1, entries: 3, error: null, skipped: false },
+      search: null,
+      data: null,
+    }
+    const failedAt = (at: number) => ({
+      ...written,
+      llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false },
+    })
+    answering(
+      staleStatus({ stale: 1, exports: written }),
+      staleStatus({ exports: written }),
+      staleStatus({ exports: written }),
+      staleStatus({ exports: failedAt(5) }),
+      staleStatus({ exports: failedAt(40) }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.announcement.value).toBe('Every published page shows its current content.')
@@ -187,12 +243,28 @@ describe('useStaleStatus', () => {
   it('reads out an export that keeps failing with the same error once during a backlog, not on every poll that shows a newer failure', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
-    const failedAt = (at: number) => ({ ...written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false } })
-    answering(staleStatus({ stale: 9, exports: written }), staleStatus({ stale: 8, exports: failedAt(3000) }), staleStatus({ stale: 6, exports: failedAt(5000) }), staleStatus({ stale: 4, exports: failedAt(7000) }), staleStatus({ stale: 2, exports: failedAt(9000) }))
+    const written = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: { at: 1, entries: 3, error: null, skipped: false },
+      search: null,
+      data: null,
+    }
+    const failedAt = (at: number) => ({
+      ...written,
+      llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false },
+    })
+    answering(
+      staleStatus({ stale: 9, exports: written }),
+      staleStatus({ stale: 8, exports: failedAt(3000) }),
+      staleStatus({ stale: 6, exports: failedAt(5000) }),
+      staleStatus({ stale: 4, exports: failedAt(7000) }),
+      staleStatus({ stale: 2, exports: failedAt(9000) }),
+    )
     const { wrapper, api } = await mountProbe()
     const said: string[] = []
-    const stop = watch(api.announcement, (text) => { if (text.startsWith('llms-full.txt')) said.push(text) })
+    const stop = watch(api.announcement, (text) => {
+      if (text.startsWith('llms-full.txt')) said.push(text)
+    })
     await vi.advanceTimersByTimeAsync(0)
     await vi.advanceTimersByTimeAsync(8000)
     expect(api.status.value?.exports.llmsFull?.at).toBe(9000)
@@ -206,8 +278,17 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.llmsFull = true
     const written = { at: 1, entries: 3, error: null, skipped: false }
-    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null, data: null })
-    answering(staleStatus({ exports: failedAt(1) }), staleStatus({ exports: failedAt(1) }), staleStatus({ exports: failedAt(9) }))
+    const failedAt = (at: number) => ({
+      indexes: written,
+      llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false },
+      search: null,
+      data: null,
+    })
+    answering(
+      staleStatus({ exports: failedAt(1) }),
+      staleStatus({ exports: failedAt(1) }),
+      staleStatus({ exports: failedAt(9) }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     await api.watch(0)
@@ -222,8 +303,17 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.llmsFull = true
     const written = { at: 1, entries: 3, error: null, skipped: false }
-    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null, data: null })
-    answering(staleStatus({ stale: 2, exports: failedAt(1) }), staleStatus({ exports: failedAt(1) }), staleStatus({ exports: failedAt(9) }))
+    const failedAt = (at: number) => ({
+      indexes: written,
+      llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false },
+      search: null,
+      data: null,
+    })
+    answering(
+      staleStatus({ stale: 2, exports: failedAt(1) }),
+      staleStatus({ exports: failedAt(1) }),
+      staleStatus({ exports: failedAt(9) }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.announcement.value).toBe('Every published page shows its current content.')
@@ -236,12 +326,25 @@ describe('useStaleStatus', () => {
     vi.useFakeTimers()
     schema.llmsFull = true
     const written = { at: 1, entries: 3, error: null, skipped: false }
-    const failedAt = (at: number) => ({ indexes: written, llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false }, search: null, data: null })
-    answering(staleStatus({ exports: failedAt(1) }), staleStatus({ stale: 3, exports: failedAt(5) }), staleStatus({ stale: 2, exports: failedAt(7) }), staleStatus({ exports: failedAt(7) }), staleStatus({ exports: failedAt(9) }))
+    const failedAt = (at: number) => ({
+      indexes: written,
+      llmsFull: { at, entries: 0, error: 'EACCES: llms-full.txt', skipped: false },
+      search: null,
+      data: null,
+    })
+    answering(
+      staleStatus({ exports: failedAt(1) }),
+      staleStatus({ stale: 3, exports: failedAt(5) }),
+      staleStatus({ stale: 2, exports: failedAt(7) }),
+      staleStatus({ exports: failedAt(7) }),
+      staleStatus({ exports: failedAt(9) }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     const said: string[] = []
-    const stop = watch(api.announcement, (text) => { if (text.includes('llms-full.txt:')) said.push(text) })
+    const stop = watch(api.announcement, (text) => {
+      if (text.includes('llms-full.txt:')) said.push(text)
+    })
     await api.watch(3)
     await vi.advanceTimersByTimeAsync(6000)
     expect(api.status.value?.exports.llmsFull?.at).toBe(9)
@@ -254,10 +357,21 @@ describe('useStaleStatus', () => {
   it('keeps the exports watch() waits for across the drain, so an index export during the backlog and the llms-full export after it end the wait', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
+    const before = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: { at: 1, entries: 3, error: null, skipped: false },
+      search: null,
+      data: null,
+    }
     const indexed = { ...before, indexes: { at: 2, entries: 3, error: null, skipped: false } }
     const exported = { ...indexed, llmsFull: { at: 5, entries: 3, error: null, skipped: false } }
-    answering(staleStatus({ exports: before }), staleStatus({ stale: 3, exports: before }), staleStatus({ stale: 1, exports: indexed }), staleStatus({ exports: indexed }), staleStatus({ exports: exported }))
+    answering(
+      staleStatus({ exports: before }),
+      staleStatus({ stale: 3, exports: before }),
+      staleStatus({ stale: 1, exports: indexed }),
+      staleStatus({ exports: indexed }),
+      staleStatus({ exports: exported }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     await api.watch(3)
@@ -273,9 +387,20 @@ describe('useStaleStatus', () => {
   it('waits for the llms-full export after a drain that comes more than a minute after watch()', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
+    const before = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: { at: 1, entries: 3, error: null, skipped: false },
+      search: null,
+      data: null,
+    }
     const exported = { ...before, llmsFull: { at: 90, entries: 3, error: null, skipped: false } }
-    answering(staleStatus({ exports: before }), ...Array.from({ length: 36 }, () => staleStatus({ stale: 2, exports: before })), staleStatus({ exports: before }), staleStatus({ exports: before }), staleStatus({ exports: exported }))
+    answering(
+      staleStatus({ exports: before }),
+      ...Array.from({ length: 36 }, () => staleStatus({ stale: 2, exports: before })),
+      staleStatus({ exports: before }),
+      staleStatus({ exports: before }),
+      staleStatus({ exports: exported }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     await api.watch(2)
@@ -289,9 +414,20 @@ describe('useStaleStatus', () => {
   it('shows and reads out once a failed llms-full export that ends after the minute watch() waits, when the backlog drained late in it', async () => {
     vi.useFakeTimers()
     schema.llmsFull = true
-    const before = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: { at: 1, entries: 3, error: null, skipped: false }, search: null, data: null }
+    const before = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: { at: 1, entries: 3, error: null, skipped: false },
+      search: null,
+      data: null,
+    }
     const failed = { ...before, llmsFull: { at: 61, entries: 0, error: 'EACCES: llms-full.txt', skipped: false } }
-    answering(staleStatus({ exports: before }), ...Array.from({ length: 29 }, () => staleStatus({ stale: 2, exports: before })), staleStatus({ exports: before }), staleStatus({ exports: before }), staleStatus({ exports: failed }))
+    answering(
+      staleStatus({ exports: before }),
+      ...Array.from({ length: 29 }, () => staleStatus({ stale: 2, exports: before })),
+      staleStatus({ exports: before }),
+      staleStatus({ exports: before }),
+      staleStatus({ exports: failed }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     await api.watch(2)
@@ -308,9 +444,18 @@ describe('useStaleStatus', () => {
 
   it('shows and reads out once a failed index export that follows a drain while the site writes no llms-full.txt', async () => {
     vi.useFakeTimers()
-    const written = { indexes: { at: 1, entries: 3, error: null, skipped: false }, llmsFull: null, search: null, data: null }
+    const written = {
+      indexes: { at: 1, entries: 3, error: null, skipped: false },
+      llmsFull: null,
+      search: null,
+      data: null,
+    }
     const failed = { ...written, indexes: { at: 3, entries: 0, error: 'EACCES: sitemap.xml', skipped: false } }
-    answering(staleStatus({ stale: 2, exports: written }), staleStatus({ exports: written }), staleStatus({ exports: failed }))
+    answering(
+      staleStatus({ stale: 2, exports: written }),
+      staleStatus({ exports: written }),
+      staleStatus({ exports: failed }),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.status.value?.stale).toBe(0)
@@ -326,7 +471,12 @@ describe('useStaleStatus', () => {
 
   it('keeps polling for the exports after watch() even when the backlog is already empty', async () => {
     vi.useFakeTimers()
-    const exported = { indexes: { at: 9, entries: 4, error: null, skipped: false }, llmsFull: null, search: null, data: null }
+    const exported = {
+      indexes: { at: 9, entries: 4, error: null, skipped: false },
+      llmsFull: null,
+      search: null,
+      data: null,
+    }
     answering(staleStatus(), staleStatus(), staleStatus({ exports: exported }))
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
@@ -418,16 +568,26 @@ describe('useStaleStatus', () => {
 
   it('announces only when pages start waiting and when the backlog ends, not on every poll', async () => {
     vi.useFakeTimers()
-    answering(staleStatus(), staleStatus({ stale: 3 }), staleStatus({ stale: 2 }), staleStatus({ stale: 1 }), staleStatus())
+    answering(
+      staleStatus(),
+      staleStatus({ stale: 3 }),
+      staleStatus({ stale: 2 }),
+      staleStatus({ stale: 1 }),
+      staleStatus(),
+    )
     const { wrapper, api } = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     expect(api.announcement.value).toBe('')
 
     await api.watch(3)
-    expect(api.announcement.value).toBe('3 pages wait to be re-rendered because content they show or redirects changed.')
+    expect(api.announcement.value).toBe(
+      '3 pages wait to be re-rendered because content they show or redirects changed.',
+    )
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.status.value?.stale).toBe(2)
-    expect(api.announcement.value).toBe('3 pages wait to be re-rendered because content they show or redirects changed.')
+    expect(api.announcement.value).toBe(
+      '3 pages wait to be re-rendered because content they show or redirects changed.',
+    )
     await vi.advanceTimersByTimeAsync(4000)
     expect(api.status.value?.stale).toBe(0)
     expect(api.announcement.value).toBe('Every published page shows its current content.')
@@ -436,7 +596,13 @@ describe('useStaleStatus', () => {
 
   it('keeps the load error and requests nothing without the capability', async () => {
     vi.useFakeTimers()
-    apiHandler.fn = () => Promise.reject(Object.assign(new Error('store busy'), { status: 503, data: { error: 'store busy', code: 'TRANSIENT', retryable: true } }))
+    apiHandler.fn = () =>
+      Promise.reject(
+        Object.assign(new Error('store busy'), {
+          status: 503,
+          data: { error: 'store busy', code: 'TRANSIENT', retryable: true },
+        }),
+      )
     const failing = await mountProbe()
     await vi.advanceTimersByTimeAsync(0)
     expect(failing.api.loadError.value).toBeTruthy()
@@ -453,10 +619,29 @@ describe('useStaleStatus', () => {
   })
 
   it('shows the counts and the other types while the request of one type fails', async () => {
-    schema.collections = ['pages', 'posts'].map((name) => boundaryCast<AdminSchema['collections'][number]>({ name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } }, 'json'))
+    schema.collections = ['pages', 'posts'].map((name) =>
+      boundaryCast<AdminSchema['collections'][number]>(
+        { name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } },
+        'json',
+      ),
+    )
     const counts = staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } })
-    const listed = { failures: { total: 1, outputs: [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'x', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] }, withoutText: { total: 0, outputs: [] } }
-    apiHandler.fn = (path) => path.endsWith('/publish-status/pages') ? Promise.resolve(counts) : path.endsWith('/posts') ? Promise.reject(new Error('boom')) : Promise.resolve(listed)
+    const listed = {
+      failures: {
+        total: 1,
+        outputs: [
+          { type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'x', since: 1, attemptsLeft: 1 },
+        ],
+      },
+      withheld: { redirected: 0, gone: 0, outputs: [] },
+      withoutText: { total: 0, outputs: [] },
+    }
+    apiHandler.fn = (path) =>
+      path.endsWith('/publish-status/pages')
+        ? Promise.resolve(counts)
+        : path.endsWith('/posts')
+          ? Promise.reject(new Error('boom'))
+          : Promise.resolve(listed)
 
     const { wrapper, api } = await mountProbe()
 
@@ -468,20 +653,50 @@ describe('useStaleStatus', () => {
   })
 
   describe('with the lists of the content types', () => {
-    const collection = (name: string) => boundaryCast<AdminSchema['collections'][number]>({ name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } }, 'json')
-    const listed = (path: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type: 'pages', docId: path, locale: '', path: '/a', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] }, withoutText: { total: 0, outputs: [] } })
-    const failing = (total: number): StaleStatus => staleStatus({ stale: 1, failed: total, failures: { total, retrying: 0, withoutType: 0 } })
+    const collection = (name: string) =>
+      boundaryCast<AdminSchema['collections'][number]>(
+        { name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } },
+        'json',
+      )
+    const listed = (path: string): TypeStatus => ({
+      failures: {
+        total: 1,
+        outputs: [
+          {
+            type: 'pages',
+            docId: path,
+            locale: '',
+            path: '/a',
+            what: 'render',
+            error: 'boom',
+            since: 1,
+            attemptsLeft: 1,
+          },
+        ],
+      },
+      withheld: { redirected: 0, gone: 0, outputs: [] },
+      withoutText: { total: 0, outputs: [] },
+    })
+    const failing = (total: number): StaleStatus =>
+      staleStatus({ stale: 1, failed: total, failures: { total, retrying: 0, withoutType: 0 } })
 
-    beforeEach(() => { schema.collections = [collection('pages'), collection('posts')] })
-    afterEach(() => { schema.collections = [] })
+    beforeEach(() => {
+      schema.collections = [collection('pages'), collection('posts')]
+    })
+    afterEach(() => {
+      schema.collections = []
+    })
 
     it('holds the counts back until the lists are there, on the first load and on later polls', async () => {
       vi.useFakeTimers()
       let status = failing(1)
       const gates: (() => void)[] = []
-      apiHandler.fn = (path) => (path === '/admin/publish-status/pages'
-        ? Promise.resolve(status)
-        : new Promise((resolve) => { gates.push(() => resolve(listed(path))) }))
+      apiHandler.fn = (path) =>
+        path === '/admin/publish-status/pages'
+          ? Promise.resolve(status)
+          : new Promise((resolve) => {
+              gates.push(() => resolve(listed(path)))
+            })
       const release = async () => {
         for (const open of gates.splice(0)) open()
         await vi.advanceTimersByTimeAsync(0)
@@ -506,19 +721,51 @@ describe('useStaleStatus', () => {
       vi.useFakeTimers()
       schema.features = ['redirects']
       schema.keepsPreviousAddress = true
-      schema.capabilities = { ...schema.capabilities, matchRedirects: { method: 'POST', path: '/admin/redirects/match' } }
-      const moved = (type: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type, docId: type, locale: '', path: `/old-${type}`, failedPath: '/new', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] }, withoutText: { total: 0, outputs: [] } })
+      schema.capabilities = {
+        ...schema.capabilities,
+        matchRedirects: { method: 'POST', path: '/admin/redirects/match' },
+      }
+      const moved = (type: string): TypeStatus => ({
+        failures: {
+          total: 1,
+          outputs: [
+            {
+              type,
+              docId: type,
+              locale: '',
+              path: `/old-${type}`,
+              failedPath: '/new',
+              what: 'render',
+              error: 'boom',
+              since: 1,
+              attemptsLeft: 1,
+            },
+          ],
+        },
+        withheld: { redirected: 0, gone: 0, outputs: [] },
+        withoutText: { total: 0, outputs: [] },
+      })
       const rule = { row: 1, from: '/old-posts', to: '/x', status: 301 }
       apiHandler.fn = (path) => {
         if (path === '/admin/publish-status/pages') return Promise.resolve(failing(2))
-        if (path === '/admin/redirects/match') return Promise.resolve({ matches: [{ path: '/old-pages', rule: null }, { path: '/old-posts', rule }], skippedRules: [] })
+        if (path === '/admin/redirects/match')
+          return Promise.resolve({
+            matches: [
+              { path: '/old-pages', rule: null },
+              { path: '/old-posts', rule },
+            ],
+            skippedRules: [],
+          })
         return Promise.resolve(moved(path.endsWith('posts') ? 'posts' : 'pages'))
       }
       const { wrapper, api } = await mountProbe()
       const asked = () => apiCalls.filter((path) => path === '/admin/redirects/match').length
 
       await vi.advanceTimersByTimeAsync(0)
-      expect(api.failedOutputs.value.map((output) => [output.path, output.keepsPrevious])).toEqual([['/old-pages', true], ['/old-posts', undefined]])
+      expect(api.failedOutputs.value.map((output) => [output.path, output.keepsPrevious])).toEqual([
+        ['/old-pages', true],
+        ['/old-posts', undefined],
+      ])
       expect(asked()).toBe(1)
       await vi.advanceTimersByTimeAsync(2000)
       expect(asked()).toBe(2)
@@ -542,7 +789,10 @@ describe('useStaleStatus', () => {
 
   it('hands the answer to the shared state even when the view is left while it is under way', async () => {
     let release!: (value: StaleStatus) => void
-    apiHandler.fn = () => new Promise<StaleStatus>((resolve) => { release = resolve })
+    apiHandler.fn = () =>
+      new Promise<StaleStatus>((resolve) => {
+        release = resolve
+      })
     const { wrapper } = await mountProbe()
     const attention = useSystemAttention()
     wrapper.unmount()

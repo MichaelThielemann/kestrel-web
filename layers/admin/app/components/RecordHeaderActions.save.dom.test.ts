@@ -31,14 +31,22 @@ const baseProps = {
 }
 
 async function mount(props: Record<string, unknown> = {}) {
-  const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(RecordHeaderActions, {
+    props: { ...baseProps, ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
   return wrapper
 }
 
 const save = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get('button[type="submit"]')
-const headWords = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.findAll('.editor-status-behind, .editor-status-copy:not([aria-hidden]) .editor-status-copy__badge, .editor-status__word').map((word) => word.text())
+const headWords = (wrapper: Awaited<ReturnType<typeof mount>>) =>
+  wrapper
+    .findAll(
+      '.editor-status-behind, .editor-status-copy:not([aria-hidden]) .editor-status-copy__badge, .editor-status__word',
+    )
+    .map((word) => word.text())
 
 describe('RecordHeaderActions save button', () => {
   beforeEach(() => {
@@ -103,7 +111,18 @@ describe('RecordHeaderActions save button', () => {
   })
 
   it('shows changes that are not live beside the button, whatever the button says', async () => {
-    const wrapper = await mount({ copy: { live: true, pending: true, mayApply: true, canApply: true, canDiscard: true, blocked: null, applying: false }, savesCopy: true })
+    const wrapper = await mount({
+      copy: {
+        live: true,
+        pending: true,
+        mayApply: true,
+        canApply: true,
+        canDiscard: true,
+        blocked: null,
+        applying: false,
+      },
+      savesCopy: true,
+    })
 
     expect(save(wrapper).text()).toBe(en['editorStatus.word.saved'])
     expect(headWords(wrapper)).toEqual([en['workingCopy.word.saved']])
@@ -113,7 +132,18 @@ describe('RecordHeaderActions save button', () => {
   })
 
   it('says before the click that saving a live entry does not go live', async () => {
-    const wrapper = await mount({ copy: { live: true, pending: false, mayApply: true, canApply: false, canDiscard: false, blocked: null, applying: false }, savesCopy: true })
+    const wrapper = await mount({
+      copy: {
+        live: true,
+        pending: false,
+        mayApply: true,
+        canApply: false,
+        canDiscard: false,
+        blocked: null,
+        applying: false,
+      },
+      savesCopy: true,
+    })
     expect(headWords(wrapper)).toEqual([])
 
     await wrapper.setProps({ dirty: true, canSave: true })
@@ -130,7 +160,9 @@ describe('RecordHeaderActions save button', () => {
 
     await details.trigger('click')
     await nextTick()
-    expect(document.querySelector('.editor-status-detail__when')?.textContent).toBe(en['editorStatus.word.savedAgo'].replace('{time}', '2 min. ago'))
+    expect(document.querySelector('.editor-status-detail__when')?.textContent).toBe(
+      en['editorStatus.word.savedAgo'].replace('{time}', '2 min. ago'),
+    )
   })
 
   it('announces a save once, through one live region', async () => {
@@ -138,7 +170,10 @@ describe('RecordHeaderActions save button', () => {
 
     await wrapper.setProps({ dirty: false, canSave: false })
 
-    const spoken = wrapper.findAll('[aria-live], [role="status"]').map((region) => region.text()).filter((text) => text !== '')
+    const spoken = wrapper
+      .findAll('[aria-live], [role="status"]')
+      .map((region) => region.text())
+      .filter((text) => text !== '')
     expect(spoken).toEqual([en['editorStatus.detail.draft']])
   })
 })

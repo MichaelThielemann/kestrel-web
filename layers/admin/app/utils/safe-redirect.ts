@@ -1,4 +1,3 @@
-
 export function safeRedirect(target: unknown): string | null {
   if (typeof target !== 'string') return null
   if (target.startsWith('//')) return null

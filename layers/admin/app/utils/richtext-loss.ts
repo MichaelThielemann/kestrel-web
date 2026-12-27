@@ -45,7 +45,11 @@ export function detectRichtextLoss(schema: Schema, html: string | null | undefin
     ...gone,
     alignment,
     links: schema.marks.link ? dropped : [],
-    formats: [...gone.formats, ...formats.filter((format) => !isNumbering(format)), ...(schema.marks.link ? [] : dropped.map(() => 'richtext.link'))],
+    formats: [
+      ...gone.formats,
+      ...formats.filter((format) => !isNumbering(format)),
+      ...(schema.marks.link ? [] : dropped.map(() => 'richtext.link')),
+    ],
     cleaned,
   }
   return removesAnything(loss) ? loss : null

@@ -10,19 +10,23 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 const LAYER_BOUNDARY_SELECTORS = [
   {
     selector: "TSAsExpression > TSAsExpression.expression[typeAnnotation.type='TSUnknownKeyword']",
-    message: '`as unknown as T` is banned; use boundaryCast<T>(value, boundary) from #kestrel/cast at a JSON, AST, DOM or host boundary.',
+    message:
+      '`as unknown as T` is banned; use boundaryCast<T>(value, boundary) from #kestrel/cast at a JSON, AST, DOM or host boundary.',
   },
   {
     selector: "TSAsExpression[typeAnnotation.type='TSAnyKeyword']",
     message: '`as any` is banned.',
   },
   {
-    selector: ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/^(\\.\\.\\/)+(core|admin|public)\\//]",
+    selector:
+      ':matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/^(\\.\\.\\/)+(core|admin|public)\\//]',
     message: 'Relative imports must not cross a layer; use #kestrel-core/... or #kestrel-admin/... instead.',
   },
   {
-    selector: ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/^~~\\/layers\\/(core|admin|public)\\//]",
-    message: 'Absolute `~~/layers/...` imports must not cross a layer; use #kestrel-core/... or #kestrel-admin/... instead.',
+    selector:
+      ':matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/^~~\\/layers\\/(core|admin|public)\\//]',
+    message:
+      'Absolute `~~/layers/...` imports must not cross a layer; use #kestrel-core/... or #kestrel-admin/... instead.',
   },
 ]
 
@@ -32,7 +36,8 @@ const ADMIN_ROUTE_SELECTORS = [
     message: 'Admin code calls the API through useAdminApi() with a route from useCapabilities().',
   },
   {
-    selector: "CallExpression:matches([callee.name=/^(api|transport)$/], [callee.property.name=/^(api|transport)$/]) > :matches(Literal, TemplateLiteral)",
+    selector:
+      'CallExpression:matches([callee.name=/^(api|transport)$/], [callee.property.name=/^(api|transport)$/]) > :matches(Literal, TemplateLiteral)',
     message: 'Pass a route from useCapabilities(), not a path literal.',
   },
   {
@@ -44,36 +49,44 @@ const ADMIN_ROUTE_SELECTORS = [
     message: 'Routes come from useCapabilities() or ADMIN_BOOTSTRAP_ROUTES/LAYER_ROUTES, not from an object literal.',
   },
   {
-    selector: ":matches(Literal[value=/^\\/api(\\/|$)/], TemplateElement[value.raw=/^\\/api(\\/|$)/])",
+    selector: ':matches(Literal[value=/^\\/api(\\/|$)/], TemplateElement[value.raw=/^\\/api(\\/|$)/])',
     message: 'API URLs come from apiUrl() in utils/capabilities.ts.',
   },
   {
     selector: "ObjectExpression:has(> SpreadElement):has(> Property[key.name='path'])",
-    message: 'A route object built by spreading another route and overriding `path` still bypasses useCapabilities(); resolve a real capability instead.',
+    message:
+      'A route object built by spreading another route and overriding `path` still bypasses useCapabilities(); resolve a real capability instead.',
   },
   {
     selector: "ImportSpecifier[imported.name='useApi']",
-    message: 'Do not import useApi (even renamed); admin code calls the API through useAdminApi() with a route from useCapabilities().',
+    message:
+      'Do not import useApi (even renamed); admin code calls the API through useAdminApi() with a route from useCapabilities().',
   },
 ]
 
 const ADMIN_FETCH_SELECTORS = [
   {
-    selector: ":matches(CallExpression[callee.name=/^(\\$fetch|useFetch|fetch)$/], CallExpression[callee.object.name='$fetch'], CallExpression[callee.object.type='MemberExpression'][callee.object.object.name='globalThis'][callee.object.property.name='$fetch'], CallExpression[callee.type='MemberExpression'][callee.object.name='globalThis'][callee.property.name='$fetch'], NewExpression[callee.name='XMLHttpRequest'])",
-    message: 'Admin code calls the API through useAdminApi()/useUploadTransport(), never $fetch, useFetch(), fetch(), globalThis.$fetch or XMLHttpRequest directly.',
+    selector:
+      ":matches(CallExpression[callee.name=/^(\\$fetch|useFetch|fetch)$/], CallExpression[callee.object.name='$fetch'], CallExpression[callee.object.type='MemberExpression'][callee.object.object.name='globalThis'][callee.object.property.name='$fetch'], CallExpression[callee.type='MemberExpression'][callee.object.name='globalThis'][callee.property.name='$fetch'], NewExpression[callee.name='XMLHttpRequest'])",
+    message:
+      'Admin code calls the API through useAdminApi()/useUploadTransport(), never $fetch, useFetch(), fetch(), globalThis.$fetch or XMLHttpRequest directly.',
   },
 ]
 
 const ADMIN_MOUNT_PATH_SELECTOR = [
   {
     selector: "ImportSpecifier[imported.name='MOUNT_PATH']",
-    message: 'MOUNT_PATH is a routing primitive for the few files that build routes or URLs directly; everything else goes through useCapabilities()/useAdminApi().',
+    message:
+      'MOUNT_PATH is a routing primitive for the few files that build routes or URLs directly; everything else goes through useCapabilities()/useAdminApi().',
   },
 ]
 
 export default withNuxt(
   { ignores: ['!**/layers/public/**'] },
-  { name: 'kestrel/lint-fixtures-ignore', ignores: ['**/__lint_fixtures__/**', 'layers/core/lint-fixture-type-aware.ts'] },
+  {
+    name: 'kestrel/lint-fixtures-ignore',
+    ignores: ['**/__lint_fixtures__/**', 'layers/core/lint-fixture-type-aware.ts'],
+  },
   {
     rules: {
       'vue/multi-word-component-names': 'off',
@@ -85,12 +98,16 @@ export default withNuxt(
   },
   {
     rules: {
-      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'as', objectLiteralTypeAssertions: 'never' }],
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'as', objectLiteralTypeAssertions: 'never' },
+      ],
       'no-restricted-syntax': [
         'error',
         {
           selector: "TSAsExpression > TSAsExpression.expression[typeAnnotation.type='TSUnknownKeyword']",
-          message: '`as unknown as T` is banned; use boundaryCast<T>(value, boundary) from #kestrel/cast at a JSON, AST, DOM or host boundary.',
+          message:
+            '`as unknown as T` is banned; use boundaryCast<T>(value, boundary) from #kestrel/cast at a JSON, AST, DOM or host boundary.',
         },
         {
           selector: "TSAsExpression[typeAnnotation.type='TSAnyKeyword']",
@@ -121,18 +138,35 @@ export default withNuxt(
       'layers/admin/app/utils/reauth.ts',
     ],
     rules: {
-      'no-restricted-syntax': ['error', ...LAYER_BOUNDARY_SELECTORS, ...ADMIN_ROUTE_SELECTORS, ...ADMIN_FETCH_SELECTORS, ...ADMIN_MOUNT_PATH_SELECTOR],
+      'no-restricted-syntax': [
+        'error',
+        ...LAYER_BOUNDARY_SELECTORS,
+        ...ADMIN_ROUTE_SELECTORS,
+        ...ADMIN_FETCH_SELECTORS,
+        ...ADMIN_MOUNT_PATH_SELECTOR,
+      ],
     },
   },
   {
     name: 'kestrel/shared-confirm-dialog',
     files: ['layers/**/*.{ts,vue}', 'playground/**/*.{ts,vue}'],
     rules: {
-      'no-restricted-globals': ['error', { name: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' }],
+      'no-restricted-globals': [
+        'error',
+        { name: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' },
+      ],
       'no-restricted-properties': [
         'error',
-        { object: 'window', property: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' },
-        { object: 'globalThis', property: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' },
+        {
+          object: 'window',
+          property: 'confirm',
+          message: 'Ask through the shared confirm dialog (useConfirmQuestion).',
+        },
+        {
+          object: 'globalThis',
+          property: 'confirm',
+          message: 'Ask through the shared confirm dialog (useConfirmQuestion).',
+        },
       ],
     },
   },
@@ -164,21 +198,29 @@ export default withNuxt(
         'error',
         { key: 'role', value: 'button', message: 'Use KestrelUiButton instead of role="button"' },
         { key: 'href', value: '#', element: 'a', message: 'A link that goes nowhere is a button: use KestrelUiButton' },
-        { key: 'is', element: 'component', value: '/^(table|button|input|select|textarea|dialog)$/i', message: 'Use the KestrelUi* component' },
+        {
+          key: 'is',
+          element: 'component',
+          value: '/^(table|button|input|select|textarea|dialog)$/i',
+          message: 'Use the KestrelUi* component',
+        },
       ],
       'vue/no-restricted-class': ['error', '/^ui-button(--|$)/'],
       'vue/no-restricted-syntax': [
         'error',
         {
-          selector: "VElement[name=/^(table|button|input|select|textarea|dialog)$/]:not([rawName=/^(table|button|input|select|textarea|dialog)$/])",
+          selector:
+            'VElement[name=/^(table|button|input|select|textarea|dialog)$/]:not([rawName=/^(table|button|input|select|textarea|dialog)$/])',
           message: 'Raw control in mixed case: use the KestrelUi* component',
         },
         {
-          selector: "VElement[name='component'] > VStartTag > VAttribute[directive=true][key.name.name='bind'][key.argument.name='is'] > VExpressionContainer > Literal[value=/^(table|button|input|select|textarea|dialog)$/i]",
+          selector:
+            "VElement[name='component'] > VStartTag > VAttribute[directive=true][key.name.name='bind'][key.argument.name='is'] > VExpressionContainer > Literal[value=/^(table|button|input|select|textarea|dialog)$/i]",
           message: 'Use the KestrelUi* component',
         },
         {
-          selector: "VAttribute[directive=true][key.name.name='bind'][key.argument.name='role'] > VExpressionContainer > Literal[value='button']",
+          selector:
+            "VAttribute[directive=true][key.name.name='bind'][key.argument.name='role'] > VExpressionContainer > Literal[value='button']",
           message: 'Use KestrelUiButton instead of :role="\'button\'"',
         },
       ],
@@ -188,17 +230,34 @@ export default withNuxt(
     name: 'kestrel/no-admin-from-public-or-core',
     files: ['layers/public/**/*.{ts,vue}', 'layers/core/**/*.{ts,vue}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['\\#kestrel-admin/*'], message: 'Only layers/admin may import #kestrel-admin/*.' }] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['\\#kestrel-admin/*'], message: 'Only layers/admin may import #kestrel-admin/*.' }] },
+      ],
     },
   },
   {
     name: 'kestrel/no-backend-in-ui-layers',
-    files: ['layers/admin/**/*.{ts,vue}', 'layers/public/**/*.{ts,vue}', 'layers/core/app/**/*.{ts,vue}', 'playground/app/**/*.{ts,vue}'],
+    files: [
+      'layers/admin/**/*.{ts,vue}',
+      'layers/public/**/*.{ts,vue}',
+      'layers/core/app/**/*.{ts,vue}',
+      'playground/app/**/*.{ts,vue}',
+    ],
     ignores: ['layers/core/app/types/**'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '^(?!@michaelthielemann/kestrel-renderer-nuxt/static-marker$|@michaelthielemann/kestrel-delivery-static/(?:site-url|data-format|search-format)$|@michaelthielemann/kestrel-images-default/(?:framing|refit)$|@michaelthielemann/kestrel-media-default/(?:names|transliterate)$|@michaelthielemann/kestrel-contracts/helpers/content-schema$|@michaelthielemann/kestrel-contracts/helpers/html-allowlist$|@michaelthielemann/kestrel-contracts/helpers/mediaType$|@michaelthielemann/kestrel-contracts/helpers/blocks$|@michaelthielemann/kestrel-contracts/helpers/session-headers$|@michaelthielemann/kestrel-contracts/helpers/(?:field-bounds|identifiers|length-limits|markup|text-characters|value-rules)$)@michaelthielemann/kestrel(-[a-z0-9-]+)?(/.*)?$', allowTypeImports: false, message: 'UI code does not import Kestrel backend packages; take types from #kestrel-core/app/types/api.' }] },
+        {
+          patterns: [
+            {
+              regex:
+                '^(?!@michaelthielemann/kestrel-renderer-nuxt/static-marker$|@michaelthielemann/kestrel-delivery-static/(?:site-url|data-format|search-format)$|@michaelthielemann/kestrel-images-default/(?:framing|refit)$|@michaelthielemann/kestrel-media-default/(?:names|transliterate)$|@michaelthielemann/kestrel-contracts/helpers/content-schema$|@michaelthielemann/kestrel-contracts/helpers/html-allowlist$|@michaelthielemann/kestrel-contracts/helpers/mediaType$|@michaelthielemann/kestrel-contracts/helpers/blocks$|@michaelthielemann/kestrel-contracts/helpers/session-headers$|@michaelthielemann/kestrel-contracts/helpers/(?:field-bounds|identifiers|length-limits|markup|text-characters|value-rules)$)@michaelthielemann/kestrel(-[a-z0-9-]+)?(/.*)?$',
+              allowTypeImports: false,
+              message: 'UI code does not import Kestrel backend packages; take types from #kestrel-core/app/types/api.',
+            },
+          ],
+        },
       ],
     },
   },
@@ -210,8 +269,17 @@ export default withNuxt(
         'error',
         {
           patterns: [
-            { regex: '^@michaelthielemann/kestrel(-[a-z0-9-]+)?/(.*/)?impl(/.*)?$', allowTypeImports: false, message: 'layers/core/app/types takes its types from the generated OpenAPI document (./openapi.generated), not from a backend package\'s impl subpath.' },
-            { regex: '^@michaelthielemann/kestrel(-[a-z0-9-]+)?(?!.*/impl(/|$))(/.+)?$', allowTypeImports: true, message: 'layers/core/app/types may import Kestrel backend packages as types only.' },
+            {
+              regex: '^@michaelthielemann/kestrel(-[a-z0-9-]+)?/(.*/)?impl(/.*)?$',
+              allowTypeImports: false,
+              message:
+                "layers/core/app/types takes its types from the generated OpenAPI document (./openapi.generated), not from a backend package's impl subpath.",
+            },
+            {
+              regex: '^@michaelthielemann/kestrel(-[a-z0-9-]+)?(?!.*/impl(/|$))(/.+)?$',
+              allowTypeImports: true,
+              message: 'layers/core/app/types may import Kestrel backend packages as types only.',
+            },
           ],
         },
       ],

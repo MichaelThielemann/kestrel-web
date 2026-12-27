@@ -3,7 +3,14 @@ import { contextFields } from './boot-warning-fields'
 
 describe('contextFields', () => {
   it('orders known fields first with translated labels, then unknown keys alphabetically with the raw key', () => {
-    const fields = contextFields({ code: 'unemitted-event', message: 'no pipeline emits it', zebra: 'z', pipeline: 'onBoom', event: 'probe.happened', apple: 'a' })
+    const fields = contextFields({
+      code: 'unemitted-event',
+      message: 'no pipeline emits it',
+      zebra: 'z',
+      pipeline: 'onBoom',
+      event: 'probe.happened',
+      apple: 'a',
+    })
     expect(fields).toEqual([
       { key: 'pipeline', label: 'insights.bootWarnings.field.pipeline', value: 'onBoom' },
       { key: 'event', label: 'insights.bootWarnings.field.event', value: 'probe.happened' },
@@ -13,7 +20,13 @@ describe('contextFields', () => {
   })
 
   it('labels the module and the check, in front of what they concern', () => {
-    const fields = contextFields({ code: 'module-warning', message: 'm', pipeline: 'p', check: 'c', module: 'site/default' })
+    const fields = contextFields({
+      code: 'module-warning',
+      message: 'm',
+      pipeline: 'p',
+      check: 'c',
+      module: 'site/default',
+    })
     expect(fields.map((field) => [field.key, field.label])).toEqual([
       ['module', 'insights.bootWarnings.field.module'],
       ['check', 'insights.bootWarnings.field.check'],

@@ -65,7 +65,9 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     void opts.ensureUploadLimit()
     pendingUploads.value = pending
     renamedFolders.value = renamed
-    existingFolders.value = existing.filter((dir) => pending.some((upload) => upload.folder === dir || upload.folder.startsWith(`${dir}/`)))
+    existingFolders.value = existing.filter((dir) =>
+      pending.some((upload) => upload.folder === dir || upload.folder.startsWith(`${dir}/`)),
+    )
     uploadOpen.value = true
   }
 
@@ -105,32 +107,49 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     return r.ok
   }
 
-  function folderFailureOf(failures: readonly { name: string, text: DisplayText, tone?: 'warning' }[]): FolderFailure {
+  function folderFailureOf(failures: readonly { name: string; text: DisplayText; tone?: 'warning' }[]): FolderFailure {
     const { t } = opts.deps
     const groups = new Map<string, string[]>()
-    for (const { name, text } of failures) groups.set(messageOf(text), [...(groups.get(messageOf(text)) ?? []), t('list.outcomeName', { name })])
-    const message = [...groups].map(([reason, names]) => {
-      const named = names.slice(0, FOLDERS_NAMED).join(', ')
-      return t('list.outcomeGroup', { names: names.length > FOLDERS_NAMED ? t('list.outcomeMore', { names: named, n: names.length - FOLDERS_NAMED }) : named, reason })
-    }).join(' ')
+    for (const { name, text } of failures)
+      groups.set(messageOf(text), [...(groups.get(messageOf(text)) ?? []), t('list.outcomeName', { name })])
+    const message = [...groups]
+      .map(([reason, names]) => {
+        const named = names.slice(0, FOLDERS_NAMED).join(', ')
+        return t('list.outcomeGroup', {
+          names:
+            names.length > FOLDERS_NAMED
+              ? t('list.outcomeMore', { names: named, n: names.length - FOLDERS_NAMED })
+              : named,
+          reason,
+        })
+      })
+      .join(' ')
     const technical = failures.map((failure) => technicalOf(failure.text)).find((parts) => parts.length > 0)
     const fix = [...new Set(failures.flatMap((failure) => fixOf(failure.text) ?? []))].join(' ')
-    return { text: technical || fix ? { message, ...(technical ? { technical } : {}), ...(fix ? { fix } : {}) } : message, ...(failures.every((failure) => failure.tone === 'warning') ? { tone: 'warning' as const } : {}) }
+    return {
+      text: technical || fix ? { message, ...(technical ? { technical } : {}), ...(fix ? { fix } : {}) } : message,
+      ...(failures.every((failure) => failure.tone === 'warning') ? { tone: 'warning' as const } : {}),
+    }
   }
 
   async function addDroppedFolders(paths: readonly string[]) {
-    const failures: { name: string, text: DisplayText, tone?: 'warning' }[] = []
+    const failures: { name: string; text: DisplayText; tone?: 'warning' }[] = []
     opts.ops.setError?.(null)
     for (const path of paths) {
       const name = path.slice(path.lastIndexOf('/') + 1)
-      await addFolder(path, { ...opts.ops, setError: (text, tone) => { if (text !== null) failures.push({ name, text, tone }) } })
+      await addFolder(path, {
+        ...opts.ops,
+        setError: (text, tone) => {
+          if (text !== null) failures.push({ name, text, tone })
+        },
+      })
     }
     if (failures.length) folderFailure.value = folderFailureOf(failures)
   }
 
   async function onCreateFolder(name: string, corrected?: string) {
     if (opts.error.value || !opts.canCreateFolder()) return
-    if (!await addFolder(joinFolder(opts.folder.value, name))) return
+    if (!(await addFolder(joinFolder(opts.folder.value, name)))) return
     newFolderOpen.value = false
     sayFieldCorrected(opts.deps, opts.deps.t('media.folderName'), name, corrected)
   }
@@ -144,9 +163,30 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     queueUploads(uploads, renamed, existing)
   }
 
-  function dismissRefusal() { uploadRefusal.value = null }
+  function dismissRefusal() {
+    uploadRefusal.value = null
+  }
 
-  function dismissFolderFailure() { folderFailure.value = null }
+  function dismissFolderFailure() {
+    folderFailure.value = null
+  }
 
-  return { uploadOpen, newFolderOpen, pendingUploads, renamedFolders, existingFolders, folderFailure, uploadRefusal, dismissRefusal, dismissFolderFailure, openNewFolder, clearFolderError, onUpload, onConfirmUpload, onUploadOpen, onCreateFolder, onDropResult }
+  return {
+    uploadOpen,
+    newFolderOpen,
+    pendingUploads,
+    renamedFolders,
+    existingFolders,
+    folderFailure,
+    uploadRefusal,
+    dismissRefusal,
+    dismissFolderFailure,
+    openNewFolder,
+    clearFolderError,
+    onUpload,
+    onConfirmUpload,
+    onUploadOpen,
+    onCreateFolder,
+    onDropResult,
+  }
 }

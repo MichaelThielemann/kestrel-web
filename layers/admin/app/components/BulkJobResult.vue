@@ -14,14 +14,31 @@ import { worksOnFiles } from '../utils/bulk-files'
 import { isUnderWay, jobLocale, jobStateText } from '../utils/bulk-jobs'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 
-const props = withDefaults(defineProps<{ job: BulkJob, verb: BulkVerb, origin?: JobOrigin, notRun?: number }>(), { origin: undefined, notRun: 0 })
-const emit = defineEmits<{ read: [job: BulkJob], gone: [id: string], loaded: [is: boolean], offer: [offer: RestoreOffer | null] }>()
+const props = withDefaults(defineProps<{ job: BulkJob; verb: BulkVerb; origin?: JobOrigin; notRun?: number }>(), {
+  origin: undefined,
+  notRun: 0,
+})
+const emit = defineEmits<{
+  read: [job: BulkJob]
+  gone: [id: string]
+  loaded: [is: boolean]
+  offer: [offer: RestoreOffer | null]
+}>()
 
 shareReferrerReads()
 const { t } = useT()
-const { result, loading, error, gone, loadMore, reload } = useBulkJobResult(() => props.job, (job) => emit('read', job))
-const stopGone = watch(gone, (is) => { if (is) emit('gone', props.job.id) })
-const stopLoaded = watch(() => result.value !== null, (is) => emit('loaded', is), { immediate: true })
+const { result, loading, error, gone, loadMore, reload } = useBulkJobResult(
+  () => props.job,
+  (job) => emit('read', job),
+)
+const stopGone = watch(gone, (is) => {
+  if (is) emit('gone', props.job.id)
+})
+const stopLoaded = watch(
+  () => result.value !== null,
+  (is) => emit('loaded', is),
+  { immediate: true },
+)
 onUnmounted(() => {
   stopGone()
   stopLoaded()
@@ -30,14 +47,31 @@ onUnmounted(() => {
 const restores = props.verb.kind === 'restore'
 const useRows = worksOnFiles(props.job) ? useFileRows : restores ? useRestoreRows : useEntryRows
 const { rows, left } = useRows({ job: () => props.job, verb: () => props.verb, origin: () => props.origin, result })
-const leftovers = computed(() => restores && !worksOnFiles(props.job) && !isUnderWay(props.job) && (result.value?.restored.length ?? 0) > 0)
-const notices = useRestoreNotices(() => props.job, () => props.origin, () => result.value)
-const spokenLocale = computed(() => (removesEntries(props.verb) ? undefined : jobLocale(props.job) ?? props.origin?.locale))
+const leftovers = computed(
+  () => restores && !worksOnFiles(props.job) && !isUnderWay(props.job) && (result.value?.restored.length ?? 0) > 0,
+)
+const notices = useRestoreNotices(
+  () => props.job,
+  () => props.origin,
+  () => result.value,
+)
+const spokenLocale = computed(() =>
+  removesEntries(props.verb) ? undefined : (jobLocale(props.job) ?? props.origin?.locale),
+)
 
 const line = computed(() => {
-  if (props.job.state === 'finished') return props.job.failed > 0 || result.value === null || notices.value.length > 0 ? undefined : { tone: 'success' as const, text: `${doneText(t, props.verb, props.job.done)}.` }
+  if (props.job.state === 'finished')
+    return props.job.failed > 0 || result.value === null || notices.value.length > 0
+      ? undefined
+      : { tone: 'success' as const, text: `${doneText(t, props.verb, props.job.done)}.` }
   const { tone, text } = jobStateText(t, props.job, props.notRun)
-  return { tone, text: isUnderWay(props.job) && props.job.retryable > 0 ? { ...text, message: `${text.message} ${t('bulkJob.retryLater')}` } : text }
+  return {
+    tone,
+    text:
+      isUnderWay(props.job) && props.job.retryable > 0
+        ? { ...text, message: `${text.message} ${t('bulkJob.retryLater')}` }
+        : text,
+  }
 })
 </script>
 
@@ -46,15 +80,38 @@ const line = computed(() => {
     <p v-if="gone">{{ t('bulkJob.gone') }}</p>
     <template v-else>
       <p v-if="spokenLocale">{{ t('list.publishLocale', { locale: spokenLocale.toUpperCase() }) }}</p>
-      <KestrelUiAlert v-if="line" :variant="line.tone" live="off"><KestrelUiMessageLines :text="line.text" /></KestrelUiAlert>
-      <KestrelBulkResult v-if="rows.length || left.length" :rows="rows" :left="left" :unloaded="result?.unloaded" :restores="restores" :headed="notices.length > 0">
-        <template #more><KestrelUiButton size="sm" :loading="loading" @click="loadMore">{{ t('inbox.loadMore') }}</KestrelUiButton></template>
+      <KestrelUiAlert v-if="line" :variant="line.tone" live="off"
+        ><KestrelUiMessageLines :text="line.text"
+      /></KestrelUiAlert>
+      <KestrelBulkResult
+        v-if="rows.length || left.length"
+        :rows="rows"
+        :left="left"
+        :unloaded="result?.unloaded"
+        :restores="restores"
+        :headed="notices.length > 0"
+      >
+        <template #more
+          ><KestrelUiButton size="sm" :loading="loading" @click="loadMore">{{
+            t('inbox.loadMore')
+          }}</KestrelUiButton></template
+        >
       </KestrelBulkResult>
       <KestrelRestoredEntries v-if="notices.length" :heading="doneText(t, verb, job.done)" :notices="notices" />
-      <KestrelBulkRestoreLeft v-if="leftovers && result" :job="job" :origin="origin" :result="result" @offer="emit('offer', $event)" />
+      <KestrelBulkRestoreLeft
+        v-if="leftovers && result"
+        :job="job"
+        :origin="origin"
+        :result="result"
+        @offer="emit('offer', $event)"
+      />
       <KestrelUiAlert v-if="error" variant="error">
         <KestrelUiMessageLines :text="error" />
-        <template #actions><KestrelUiButton size="sm" icon="rotate-cw" :loading="loading" @click="reload">{{ t('bulkJob.resultReload') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton size="sm" icon="rotate-cw" :loading="loading" @click="reload">{{
+            t('bulkJob.resultReload')
+          }}</KestrelUiButton></template
+        >
       </KestrelUiAlert>
       <KestrelUiLoadingText v-else-if="!result && loading">{{ t('bulkJob.resultLoading') }}</KestrelUiLoadingText>
     </template>

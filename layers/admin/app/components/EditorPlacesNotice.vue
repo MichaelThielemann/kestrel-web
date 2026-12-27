@@ -15,7 +15,14 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ jump: [place: P] }>()
 
-const listed = computed(() => props.places.map(({ key, where, text, unreachable }): ListedPlace => ({ key, name: where, leads: !unreachable, text })))
+const listed = computed(() =>
+  props.places.map(({ key, where, text, unreachable }): ListedPlace => ({
+    key,
+    name: where,
+    leads: !unreachable,
+    text,
+  })),
+)
 function go(at: number) {
   const place = props.places[at]
   if (place) emit('jump', place)
@@ -26,12 +33,18 @@ const more = useMoreBelow(useTemplateRef<HTMLElement>('scroller'), above)
 
 const settled = ref(false)
 let settledTimer: ReturnType<typeof setTimeout> | null = null
-const stopWatch = watch(() => props.open, (now, before) => {
-  if (settledTimer !== null) clearTimeout(settledTimer)
-  settledTimer = null
-  settled.value = before > 0 && now === 0
-  if (settled.value) settledTimer = setTimeout(() => { settled.value = false }, 6000)
-})
+const stopWatch = watch(
+  () => props.open,
+  (now, before) => {
+    if (settledTimer !== null) clearTimeout(settledTimer)
+    settledTimer = null
+    settled.value = before > 0 && now === 0
+    if (settled.value)
+      settledTimer = setTimeout(() => {
+        settled.value = false
+      }, 6000)
+  },
+)
 onUnmounted(() => {
   stopWatch()
   if (settledTimer !== null) clearTimeout(settledTimer)
@@ -39,10 +52,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="editor__limits" :class="{ 'editor__limits--blocking': blocking, 'editor__limits--quiet': !places.length }" role="status" aria-live="polite">
+  <div
+    class="editor__limits"
+    :class="{ 'editor__limits--blocking': blocking, 'editor__limits--quiet': !places.length }"
+    role="status"
+    aria-live="polite"
+  >
     <KestrelUiAlert v-if="places.length" variant="warning" live="off" class="editor__limits-alert">
       <p class="editor__limits-lead">{{ lead }}</p>
-      <div ref="scroller" class="editor__limits-places" :data-above="above || undefined" :data-more="more || undefined"><KestrelUiPlaceList :places="listed" :stacked="stacked" @go="go" /></div>
+      <div ref="scroller" class="editor__limits-places" :data-above="above || undefined" :data-more="more || undefined">
+        <KestrelUiPlaceList :places="listed" :stacked="stacked" @go="go" />
+      </div>
       <KestrelUiFixLine v-if="fix" :fix="fix" />
     </KestrelUiAlert>
     <span v-if="settled" class="editor__limits-cleared">{{ cleared }}</span>

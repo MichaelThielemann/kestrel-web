@@ -8,15 +8,21 @@ const SCSS_DIR = fileURLToPath(new URL('../../assets/scss/', import.meta.url))
 function selectStyles(): string {
   const source = readFileSync(fileURLToPath(new URL('./Select.vue', import.meta.url)), 'utf8')
   const block = /<style lang="scss">([\s\S]*?)<\/style>/.exec(source)?.[1] ?? ''
-  return compileString(block.replace(/'\.\.\/\.\.\/assets\/scss\/([^']+)'/g, `'${SCSS_DIR}$1'`), { loadPaths: [SCSS_DIR] }).css
+  return compileString(block.replace(/'\.\.\/\.\.\/assets\/scss\/([^']+)'/g, `'${SCSS_DIR}$1'`), {
+    loadPaths: [SCSS_DIR],
+  }).css
 }
 
 function comboboxStyles(): string {
-  return compileString("@use 'scope' as *;\n@use 'combobox';\n#{$root} { @include combobox.ui-combobox; }", { loadPaths: [SCSS_DIR] }).css
+  return compileString("@use 'scope' as *;\n@use 'combobox';\n#{$root} { @include combobox.ui-combobox; }", {
+    loadPaths: [SCSS_DIR],
+  }).css
 }
 
 function calendarStyles(): string {
-  return compileString("@use 'scope' as *;\n@use 'datepicker';\n#{$root} { @include datepicker.ui-datepicker; }", { loadPaths: [SCSS_DIR] }).css
+  return compileString("@use 'scope' as *;\n@use 'datepicker';\n#{$root} { @include datepicker.ui-datepicker; }", {
+    loadPaths: [SCSS_DIR],
+  }).css
 }
 
 function rule(css: string, selector: string): string {
@@ -35,8 +41,12 @@ describe('the lists of select and combobox, and the calendar', () => {
   })
 
   it('show the text of a field without a value in the same colour', () => {
-    expect(rule(select, '.ui-select__field--placeholder:not(:disabled) .ui-select__value')).toContain('color: var(--k-text-muted)')
-    expect(rule(combobox, '.ui-combobox__trigger:not(:disabled) .ui-combobox__value--placeholder')).toContain('color: var(--k-text-muted)')
+    expect(rule(select, '.ui-select__field--placeholder:not(:disabled) .ui-select__value')).toContain(
+      'color: var(--k-text-muted)',
+    )
+    expect(rule(combobox, '.ui-combobox__trigger:not(:disabled) .ui-combobox__value--placeholder')).toContain(
+      'color: var(--k-text-muted)',
+    )
   })
 
   it('are never narrower than their field and never wider than the viewport', () => {
@@ -46,8 +56,12 @@ describe('the lists of select and combobox, and the calendar', () => {
   })
 
   it('are as wide as their field on a phone', () => {
-    expect(select).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-select__content\s*\{\s*inline-size: max\(var\(--reka-select-trigger-width\), 12rem\)/)
-    expect(combobox).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-combobox__content\s*\{\s*inline-size: max\(var\(--reka-popper-anchor-width\), 12rem\)/)
+    expect(select).toMatch(
+      /@media \(max-width: 30rem\)[\s\S]*?\.ui-select__content\s*\{\s*inline-size: max\(var\(--reka-select-trigger-width\), 12rem\)/,
+    )
+    expect(combobox).toMatch(
+      /@media \(max-width: 30rem\)[\s\S]*?\.ui-combobox__content\s*\{\s*inline-size: max\(var\(--reka-popper-anchor-width\), 12rem\)/,
+    )
   })
 
   it('ring the highlighted option of a select only for keyboard use', () => {
@@ -62,7 +76,10 @@ describe('the lists of select and combobox, and the calendar', () => {
   })
 
   it('have no shadow and leave half a row beside an option that is scrolled into view', () => {
-    for (const [css, list] of [[select, '.ui-select__viewport'], [combobox, '.ui-combobox__list']] as const) {
+    for (const [css, list] of [
+      [select, '.ui-select__viewport'],
+      [combobox, '.ui-combobox__list'],
+    ] as const) {
       expect(rule(css, list)).not.toContain('gradient')
       expect(rule(css, list)).toContain('scroll-padding-block: calc(var(--k-h-control) / 2 + var(--k-line))')
     }
@@ -75,6 +92,8 @@ describe('the lists of select and combobox, and the calendar', () => {
 
   it('show a ring on the active option of a combobox only for keyboard use', () => {
     expect(combobox).toContain('.ui-combobox__list.is-keyboard .ui-combobox__item[data-active]')
-    expect(rule(combobox, '.ui-combobox__item.is-multiple[data-state=checked]')).toContain('font-weight: var(--k-weight-regular)')
+    expect(rule(combobox, '.ui-combobox__item.is-multiple[data-state=checked]')).toContain(
+      'font-weight: var(--k-weight-regular)',
+    )
   })
 })

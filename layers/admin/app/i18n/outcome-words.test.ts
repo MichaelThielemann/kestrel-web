@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { de } from './de'
 import { en } from './en'
 
-const texts = (catalog: Record<string, string>, name: string) => `${catalog[`outcome.${name}`]} ${catalog[`outcome.${name}.fix`]}`
+const texts = (catalog: Record<string, string>, name: string) =>
+  `${catalog[`outcome.${name}`]} ${catalog[`outcome.${name}.fix`]}`
 
 describe('the words of a write without an answer', () => {
   it.each([
@@ -31,15 +32,24 @@ describe('the words of a write without an answer', () => {
   })
 
   it('never asks to do something "erneut neu"', () => {
-    expect(Object.entries(de).filter(([key, value]) => key.startsWith('outcome.') && /erneut neu/.test(value))).toEqual([])
+    expect(Object.entries(de).filter(([key, value]) => key.startsWith('outcome.') && /erneut neu/.test(value))).toEqual(
+      [],
+    )
   })
 
   it('sends a person who may not be signed out to where they can sign out', () => {
-    expect(de['outcome.signOut.fix']).toBe('Den Adminbereich öffnen. Erscheint er ohne Anmeldung, dort abmelden. Auf einem fremden Gerät zusätzlich das Browserfenster schließen.')
-    expect(en['outcome.signOut.fix']).toBe('Open the admin. If it appears without signing in, sign out there. On a device that is not yours, also close the browser window.')
+    expect(de['outcome.signOut.fix']).toBe(
+      'Den Adminbereich öffnen. Erscheint er ohne Anmeldung, dort abmelden. Auf einem fremden Gerät zusätzlich das Browserfenster schließen.',
+    )
+    expect(en['outcome.signOut.fix']).toBe(
+      'Open the admin. If it appears without signing in, sign out there. On a device that is not yours, also close the browser window.',
+    )
   })
 
-  it.each([['de', de], ['en', en]])('points to the prepared restore under replication (%s)', (_lang, catalog) => {
+  it.each([
+    ['de', de],
+    ['en', en],
+  ])('points to the prepared restore under replication (%s)', (_lang, catalog) => {
     expect(catalog['outcome.backupRestore.fix']).toContain(catalog['system.tabs.replication'])
     expect(catalog['outcome.backupRestore.fix']).toContain(catalog['replication.restoreDoneTitle'])
   })

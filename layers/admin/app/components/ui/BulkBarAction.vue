@@ -3,7 +3,14 @@ import { computed } from 'vue'
 import type { BulkAction } from '#kestrel-admin/utils/bulk-actions'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ action: BulkAction; side: 'top' | 'bottom'; busy?: boolean; short?: boolean; bare?: boolean; cut?: boolean }>()
+const props = defineProps<{
+  action: BulkAction
+  side: 'top' | 'bottom'
+  busy?: boolean
+  short?: boolean
+  bare?: boolean
+  cut?: boolean
+}>()
 const emit = defineEmits<{ run: [event: MouseEvent] }>()
 
 const shortened = computed(() => (props.short && props.action.progress === undefined ? props.action.short : undefined))
@@ -16,7 +23,10 @@ const shortened = computed(() => (props.short && props.action.progress === undef
       size="sm"
       :variant="action.danger ? 'danger' : 'secondary'"
       :icon="action.icon"
-      :class="[$attrs.class, { 'ui-bulkbar__over': action.loading && action.progress === undefined && (!action.icon || bare) }]"
+      :class="[
+        $attrs.class,
+        { 'ui-bulkbar__over': action.loading && action.progress === undefined && (!action.icon || bare) },
+      ]"
       :data-bulk-key="action.key"
       :disabled="(busy && !action.loading) || action.disabled"
       :loading="action.loading"
@@ -24,7 +34,10 @@ const shortened = computed(() => (props.short && props.action.progress === undef
       :aria-label="shortened?.name"
       :data-test="action.test"
       @click="emit('run', $event)"
-    >{{ action.progress ?? shortened?.label ?? action.label }}</KestrelUiButton>
-    <template #content><KestrelUiKeyTip :label="cut || shortened ? action.label : undefined" :shortcut="action.shortcut?.label" /></template>
+      >{{ action.progress ?? shortened?.label ?? action.label }}</KestrelUiButton
+    >
+    <template #content
+      ><KestrelUiKeyTip :label="cut || shortened ? action.label : undefined" :shortcut="action.shortcut?.label"
+    /></template>
   </KestrelUiTooltip>
 </template>

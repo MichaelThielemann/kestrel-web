@@ -13,7 +13,8 @@ export function signInErrorMessage(t: Translate, e: unknown, code?: string): Dis
   const reason = apiErrorCode(e)
   if (reason === 'UNAUTHENTICATED') return code === undefined ? t('login.invalid') : t('secondFactor.invalid')
   if (reason === 'RATE_LIMITED') return { message: t('login.tooMany'), fix: t('login.tooMany.fix') }
-  if (isServerBusy(e)) return withFix(failureDisplay(t, t('login.busy'), toApiError(e)), t('reason.server.body-budget.fix'))
+  if (isServerBusy(e))
+    return withFix(failureDisplay(t, t('login.busy'), toApiError(e)), t('reason.server.body-budget.fix'))
   return failureDisplay(t, t('login.error'), toApiError(e, { write: false }))
 }
 
@@ -36,5 +37,7 @@ export function isWrongPassword(e: unknown): boolean {
 /** Whether `changePassword` was refused because the current password it was sent is wrong. */
 export function isWrongCurrentPassword(e: unknown): boolean {
   const err = toApiError(e)
-  return err.reached && err.status === 400 && err.code === 'VALIDATION' && /current password is wrong/i.test(err.message)
+  return (
+    err.reached && err.status === 400 && err.code === 'VALIDATION' && /current password is wrong/i.test(err.message)
+  )
 }

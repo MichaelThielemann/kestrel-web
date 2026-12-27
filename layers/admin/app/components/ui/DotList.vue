@@ -3,7 +3,9 @@ defineProps<{ inline?: boolean }>()
 </script>
 
 <template>
-  <span class="ui-dot-list" :class="{ 'ui-dot-list--inline': inline }"><span class="ui-dot-list__row"><slot /></span></span>
+  <span class="ui-dot-list" :class="{ 'ui-dot-list--inline': inline }"
+    ><span class="ui-dot-list__row"><slot /></span
+  ></span>
 </template>
 
 <style lang="scss">
@@ -13,7 +15,9 @@ defineProps<{ inline?: boolean }>()
   .ui-dot-list {
     display: inline-block;
     max-inline-size: 100%;
-    clip-path: inset(calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-4)));
+    clip-path: inset(
+      calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-4))
+    );
   }
 
   .ui-dot-list__row {

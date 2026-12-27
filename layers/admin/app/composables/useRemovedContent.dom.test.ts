@@ -7,31 +7,63 @@ import type { Question } from './useConfirmQuestion'
 import { useRemovedContent, type UseRemovedContentOptions } from './useRemovedContent'
 
 const cta = { type: 'object', properties: { url: { type: 'string' } }, additionalProperties: false }
-const fields = boundaryCast<ReturnType<UseRemovedContentOptions['schema']>['fields']>({ cta: { type: 'cta', schema: cta }, more: { type: 'cta', schema: cta } }, 'host')
+const fields = boundaryCast<ReturnType<UseRemovedContentOptions['schema']>['fields']>(
+  { cta: { type: 'cta', schema: cta }, more: { type: 'cta', schema: cta } },
+  'host',
+)
 const LOST = { url: '/a', icon: 'arrow' }
 const CLEAN = { url: '/a' }
 
 const mounted: { unmount: () => void }[] = []
-afterEach(() => { mounted.splice(0).forEach((wrapper) => wrapper.unmount()) })
+afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+})
 
-async function removed({ stored, form = stored, page, writesCopy = false }: { stored: Record<string, unknown>, form?: Record<string, unknown>, page?: Record<string, unknown>, writesCopy?: boolean }) {
+async function removed({
+  stored,
+  form = stored,
+  page,
+  writesCopy = false,
+}: {
+  stored: Record<string, unknown>
+  form?: Record<string, unknown>
+  page?: Record<string, unknown>
+  writesCopy?: boolean
+}) {
   const values = reactive<Record<string, unknown>>({ ...form })
   const baseline = ref(stored)
   const revision = ref(0)
   const canUndo = ref(false)
   const ask = vi.fn<(question: Question) => Promise<boolean>>(() => Promise.resolve(true))
   let content: ReturnType<typeof useRemovedContent> | undefined
-  mounted.push(await mountSuspended({
-    setup() {
-      content = useRemovedContent({
-        t: (key, params) => (params === undefined ? key : `${key} ${JSON.stringify(params)}`), lang: () => 'en', ask, stored: ref(true), baseline, values, valuesRevision: revision,
-        schema: () => ({ fields, blocks: [], fieldTypes: {} }), blocksField: computed(() => ''), rowMemory: new Map(), blockOrigins: new Map(),
-        open: () => true, writtenKeys: () => Object.keys(values), published: () => (writesCopy ? page ?? stored : null), replaced: () => page ?? (writesCopy ? stored : baseline.value), online: () => true,
-        keepsVersions: () => false, canRestore: () => Promise.resolve(false), canUndo: () => canUndo.value,
-      })
-      return () => h('div')
-    },
-  }))
+  mounted.push(
+    await mountSuspended({
+      setup() {
+        content = useRemovedContent({
+          t: (key, params) => (params === undefined ? key : `${key} ${JSON.stringify(params)}`),
+          lang: () => 'en',
+          ask,
+          stored: ref(true),
+          baseline,
+          values,
+          valuesRevision: revision,
+          schema: () => ({ fields, blocks: [], fieldTypes: {} }),
+          blocksField: computed(() => ''),
+          rowMemory: new Map(),
+          blockOrigins: new Map(),
+          open: () => true,
+          writtenKeys: () => Object.keys(values),
+          published: () => (writesCopy ? (page ?? stored) : null),
+          replaced: () => page ?? (writesCopy ? stored : baseline.value),
+          online: () => true,
+          keepsVersions: () => false,
+          canRestore: () => Promise.resolve(false),
+          canUndo: () => canUndo.value,
+        })
+        return () => h('div')
+      },
+    }),
+  )
   if (content === undefined) throw new Error('not set up')
   const change = async (next: Record<string, unknown>, undo: boolean) => {
     Object.assign(values, next)
@@ -90,7 +122,11 @@ describe('the stored parts a yes before a save covers', () => {
   })
 
   it('do not cover it when the working copy had lost another part before, which the question did not name', async () => {
-    const { content, baseline } = await removed({ stored: { cta: LOST, more: CLEAN }, page: { cta: LOST, more: LOST }, writesCopy: true })
+    const { content, baseline } = await removed({
+      stored: { cta: LOST, more: CLEAN },
+      page: { cta: LOST, more: LOST },
+      writesCopy: true,
+    })
     const agreed = agreedTo(await content.confirmRemoval(true))
     baseline.value = { cta: CLEAN, more: CLEAN }
     expect(content.agreedToPublish(agreed)).toBeUndefined()

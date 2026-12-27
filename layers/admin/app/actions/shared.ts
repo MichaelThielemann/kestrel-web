@@ -38,14 +38,18 @@ export interface PreviewDeleteInput extends WithDeps {
   copies?: CopyProbe | undefined
 }
 
-type Visibility = { here: boolean, locales: readonly string[] } | 'unknown' | null
+type Visibility = { here: boolean; locales: readonly string[] } | 'unknown' | null
 
 function publicIn(locales: readonly string[], shown: string | undefined): Visibility {
   if (locales.length === 0) return null
   return { here: shown === undefined || locales.includes(shown), locales }
 }
 
-async function visibleByState(input: PreviewDeleteInput, live: LiveProbe, ids: readonly string[]): Promise<Visibility[]> {
+async function visibleByState(
+  input: PreviewDeleteInput,
+  live: LiveProbe,
+  ids: readonly string[],
+): Promise<Visibility[]> {
   const found = new Map<string, string[]>(ids.map((id) => [id, []]))
   const here = new Set<string>()
   const unread = new Set<string>()
@@ -55,8 +59,16 @@ async function visibleByState(input: PreviewDeleteInput, live: LiveProbe, ids: r
       const state = shown ? input.shownState?.(id) : undefined
       return input.shown !== undefined || locale === undefined || state === live.state ? state : undefined
     }
-    const open = ids.filter((id) => listed(id) === undefined && !unread.has(id) && !(input.shown === undefined && here.has(id)))
-    const states = await readField(input.deps, { collection: input.collection, field: live.field, locale, ids: open, entries: input.entries })
+    const open = ids.filter(
+      (id) => listed(id) === undefined && !unread.has(id) && !(input.shown === undefined && here.has(id)),
+    )
+    const states = await readField(input.deps, {
+      collection: input.collection,
+      field: live.field,
+      locale,
+      ids: open,
+      entries: input.entries,
+    })
     for (const id of open) if (!states.has(id)) unread.add(id)
     for (const id of ids) {
       if ((listed(id) ?? states.get(id)) !== live.state) continue
@@ -80,7 +92,10 @@ async function routedVisibility(input: PreviewDeleteInput, ids: readonly string[
     const node = nodes?.find((candidate) => candidate.id === id)
     if (node === undefined) return 'unknown'
     const locales = input.locales ?? Object.keys(node.paths)
-    return publicIn(locales.filter((locale) => node.live[locale] === true && typeof node.paths[locale] === 'string'), input.shown)
+    return publicIn(
+      locales.filter((locale) => node.live[locale] === true && typeof node.paths[locale] === 'string'),
+      input.shown,
+    )
   })
 }
 
@@ -95,7 +110,10 @@ function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     const report = ctx.result
     if (report === undefined || report.sessionExpired === true) return
     const staying = new Set(report.blocked.map((entry) => entry.id))
-    const found = await visibilities(ctx.input, ctx.input.ids.filter((id) => !staying.has(id)))
+    const found = await visibilities(
+      ctx.input,
+      ctx.input.ids.filter((id) => !staying.has(id)),
+    )
     if (found === null) return
     const counted = found.filter((answer) => answer !== 'unknown' && answer !== null)
     const locales = [...new Set(counted.flatMap((answer) => answer.locales))]
@@ -103,7 +121,10 @@ function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     ctx.result = {
       ...report,
       offline: counted.length,
-      offlineLocales: locales.some((locale) => locale !== ctx.input.shown) && ctx.input.shown !== undefined ? locales.sort((x, y) => order.indexOf(x) - order.indexOf(y)) : [],
+      offlineLocales:
+        locales.some((locale) => locale !== ctx.input.shown) && ctx.input.shown !== undefined
+          ? locales.sort((x, y) => order.indexOf(x) - order.indexOf(y))
+          : [],
       shownLive: counted.some((answer) => answer.here),
       unknownState: found.filter((answer) => answer === 'unknown').length,
     }
@@ -114,15 +135,27 @@ function countCopies(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
   return defineUiStep<PreviewDeleteInput, BatchDeleteReport>('delete.copies', async (ctx) => {
     const { deps, collection, copies, shown } = ctx.input
     const report = ctx.result
-    if (copies === undefined || report === undefined || report.sessionExpired === true || !deps.capabilities.hasVerb(collection, 'listWorkingCopies')) return
+    if (
+      copies === undefined ||
+      report === undefined ||
+      report.sessionExpired === true ||
+      !deps.capabilities.hasVerb(collection, 'listWorkingCopies')
+    )
+      return
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const going = ctx.input.ids.filter((id) => !staying.has(id))
-    const read = await Promise.all(copies.locales.map(async (locale) => {
-      const here = locale === undefined || locale === shown
-      const answer = await readListEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(() => null)
-      const having = answer?.rows.map((row) => String(row.id)) ?? (here ? ctx.input.ids.filter((id) => copies.listed(id) === true) : [])
-      return { here, known: answer !== null, having: new Set(having) }
-    }))
+    const read = await Promise.all(
+      copies.locales.map(async (locale) => {
+        const here = locale === undefined || locale === shown
+        const answer = await readListEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(
+          () => null,
+        )
+        const having =
+          answer?.rows.map((row) => String(row.id)) ??
+          (here ? ctx.input.ids.filter((id) => copies.listed(id) === true) : [])
+        return { here, known: answer !== null, having: new Set(having) }
+      }),
+    )
     const found = going.filter((id) => read.some(({ having }) => having.has(id))).length
     ctx.result = {
       ...report,
@@ -138,22 +171,45 @@ const trailing = /(?<=.)\/$/
 function rulesTo(document: Record<string, unknown>, addresses: ReadonlySet<string>): string[] {
   const rules: unknown[] = Array.isArray(document.rules) ? document.rules : []
   return rules.flatMap((rule) => {
-    const { from, to } = boundaryCast<{ from?: unknown, to?: unknown }>(rule ?? {}, 'json')
-    return typeof from === 'string' && typeof to === 'string' && addresses.has((to.split(/[?#]/)[0] ?? '').replace(trailing, '')) ? [from] : []
+    const { from, to } = boundaryCast<{ from?: unknown; to?: unknown }>(rule ?? {}, 'json')
+    return typeof from === 'string' &&
+      typeof to === 'string' &&
+      addresses.has((to.split(/[?#]/)[0] ?? '').replace(trailing, ''))
+      ? [from]
+      : []
   })
 }
 
 function nameAddresses(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
   return defineUiStep<PreviewDeleteInput, BatchDeleteReport>('delete.addresses', async (ctx) => {
-    const { deps: { api, capabilities }, collection, locales, shown } = ctx.input
+    const {
+      deps: { api, capabilities },
+      collection,
+      locales,
+      shown,
+    } = ctx.input
     const report = ctx.result
-    if (report === undefined || report.sessionExpired === true || report.pause !== undefined || locales === undefined || !capabilities.hasVerb(collection, 'previewPath') || !capabilities.hasVerb(collection, 'listAll')) return
+    if (
+      report === undefined ||
+      report.sessionExpired === true ||
+      report.pause !== undefined ||
+      locales === undefined ||
+      !capabilities.hasVerb(collection, 'previewPath') ||
+      !capabilities.hasVerb(collection, 'listAll')
+    )
+      return
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const addresses = new Set<string>()
     let home = false
     let unread = false
     for (const ids of inBlocks(ctx.input.ids.filter((id) => !staying.has(id)))) {
-      const read = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(collection, 'listAll'), { query: { 'id[in]': ids.join(','), limit: Math.min(ids.length, capabilities.verbMaxLimit(collection, 'listAll') ?? ids.length), ...(shown === undefined ? {} : { locale: shown }) } }).catch(() => null)
+      const read = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(collection, 'listAll'), {
+        query: {
+          'id[in]': ids.join(','),
+          limit: Math.min(ids.length, capabilities.verbMaxLimit(collection, 'listAll') ?? ids.length),
+          ...(shown === undefined ? {} : { locale: shown }),
+        },
+      }).catch(() => null)
       unread ||= read === null
       for (const { _paths } of read?.items ?? []) {
         for (const [locale, path] of Object.entries(typeof _paths === 'object' && _paths !== null ? _paths : {})) {
@@ -163,9 +219,20 @@ function nameAddresses(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
         }
       }
     }
-    const rules = addresses.size > 0 && capabilities.hasVerb('redirects', 'get') ? await api<Record<string, unknown>>(capabilities.verbRoute('redirects', 'get')).then((document) => rulesTo(document, addresses), () => null) : []
+    const rules =
+      addresses.size > 0 && capabilities.hasVerb('redirects', 'get')
+        ? await api<Record<string, unknown>>(capabilities.verbRoute('redirects', 'get')).then(
+            (document) => rulesTo(document, addresses),
+            () => null,
+          )
+        : []
     const addressesUnread = unread ? 'pages' : rules === null ? 'redirects' : undefined
-    ctx.result = { ...report, ...(addressesUnread === undefined ? {} : { addressesUnread }), ...(home ? { home } : {}), ...(rules !== null && rules.length > 0 ? { redirects: rules } : {}) }
+    ctx.result = {
+      ...report,
+      ...(addressesUnread === undefined ? {} : { addressesUnread }),
+      ...(home ? { home } : {}),
+      ...(rules !== null && rules.length > 0 ? { redirects: rules } : {}),
+    }
   })
 }
 
@@ -181,7 +248,15 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
         translationLocale: (ctx) => ctx.input.translationLocale,
         onError: 'stop',
         onDone: (ctx, report) => {
-          const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable, report.refusals, report.counts)
+          const built = buildDeleteReport(
+            [...ctx.input.ids],
+            report.byId,
+            report.checked,
+            ctx.input.collection,
+            report.verifiable,
+            report.refusals,
+            report.counts,
+          )
           const known = report.translation === undefined ? built : { ...built, translation: report.translation }
           const paused = report.pause === undefined ? known : { ...known, pause: report.pause }
           ctx.result = report.sessionExpired === true ? { ...paused, sessionExpired: true } : paused
@@ -195,13 +270,18 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
 }
 
 /** The lead of a failed delete, which names the record by its title. */
-export const deleteLead = (input: { names?: ItemNames }) => namedLead('editor.deleteFailed', 'editor.deleteFailedUnnamed', input.names)
+export const deleteLead = (input: { names?: ItemNames }) =>
+  namedLead('editor.deleteFailed', 'editor.deleteFailedUnnamed', input.names)
 
 /** What to say when the deletion of the record `id` gets no answer. */
 export function deleteOutcome(t: Translate, names: ItemNames | undefined, id: string): OutcomeWords {
   const key = names && !names(id) ? 'outcome.unnamedEntryDelete' : 'outcome.entryDelete'
-  return { message: itemLead(t, namedLead('outcome.entryDelete', 'outcome.unnamedEntryDelete', names), id), fix: t(`${key}.fix`) }
+  return {
+    message: itemLead(t, namedLead('outcome.entryDelete', 'outcome.unnamedEntryDelete', names), id),
+    fix: t(`${key}.fix`),
+  }
 }
 
 /** Whether the server refused to delete the record because of what other records lose with it; the dialog reports that. */
-export const isReferenced = (item: EachItemResult<unknown>): boolean => item.code === 'CONFLICT' && (referrersOf(item.details).length > 0 || asksConsent(item.details))
+export const isReferenced = (item: EachItemResult<unknown>): boolean =>
+  item.code === 'CONFLICT' && (referrersOf(item.details).length > 0 || asksConsent(item.details))

@@ -39,11 +39,15 @@ describe('humanizeSchemaMessage', () => {
   })
 
   it('says that the account may not change a field the server refused for it', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'must not be changed by this account')).toBe(`${en['validation.kept']}\nFix: ${en['validation.kept.fix']}`)
+    expect(humanizeSchemaMessage(t, 'en', 'must not be changed by this account')).toBe(
+      `${en['validation.kept']}\nFix: ${en['validation.kept.fix']}`,
+    )
   })
 
   it('says of a refused link address that it is not allowed, and which ones are', () => {
-    expect(humanizeSchemaMessage(t, 'en', `must match pattern "${SAFE_LINK_URL_PATTERN}"`)).toBe('This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.')
+    expect(humanizeSchemaMessage(t, 'en', `must match pattern "${SAFE_LINK_URL_PATTERN}"`)).toBe(
+      'This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.',
+    )
   })
 
   it('turns type failures into the required message', () => {
@@ -57,31 +61,45 @@ describe('humanizeSchemaMessage', () => {
   })
 
   it('says of a value that is no choice what a choice field says, with the way out', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'must be equal to one of the allowed values')).toBe(validationText(t, 'en', { key: 'validation.invalidSelection' }))
+    expect(humanizeSchemaMessage(t, 'en', 'must be equal to one of the allowed values')).toBe(
+      validationText(t, 'en', { key: 'validation.invalidSelection' }),
+    )
   })
 
   it('names whole numbers and decimal places as the cause', () => {
     expect(humanizeSchemaMessage(t, 'en', 'must be integer')).toBe('Must be a whole number.')
     expect(humanizeSchemaMessage(t, 'en', 'must be integer,null')).toBe('Must be a whole number.')
-    expect(humanizeSchemaMessage(t, 'en', 'must have at most 2 decimal places')).toBe('Must have at most 2 decimal places.')
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must have at most 1 decimal place')).toBe('Darf höchstens 1 Nachkommastelle haben.')
+    expect(humanizeSchemaMessage(t, 'en', 'must have at most 2 decimal places')).toBe(
+      'Must have at most 2 decimal places.',
+    )
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must have at most 1 decimal place')).toBe(
+      'Darf höchstens 1 Nachkommastelle haben.',
+    )
     expect(humanizeSchemaMessage(t, 'en', 'must have at most 0 decimal places')).toBe('Must be a whole number.')
   })
 
   it('rewrites length and range keywords', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'must NOT have more than 60 characters')).toBe('Must be at most 60 characters.')
+    expect(humanizeSchemaMessage(t, 'en', 'must NOT have more than 60 characters')).toBe(
+      'Must be at most 60 characters.',
+    )
     expect(humanizeSchemaMessage(t, 'en', 'must be >= 1')).toBe('Must be at least 1.')
     expect(humanizeSchemaMessage(t, 'en', 'must match pattern "^[a-z]+$"')).toBe('Invalid format.')
   })
 
   it('words the same message in the admin language', () => {
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 60 characters')).toBe('Darf höchstens 60 Zeichen lang sein.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 60 characters')).toBe(
+      'Darf höchstens 60 Zeichen lang sein.',
+    )
   })
 
   it('writes the numbers of a message in the format of the admin language', () => {
     expect(humanizeSchemaMessage(tGerman, 'de', 'must be >= 1.5')).toBe('Muss mindestens 1,5 sein.')
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 10000 characters')).toBe('Darf höchstens 10.000 Zeichen lang sein.')
-    expect(humanizeSchemaMessage(t, 'en', 'must NOT have more than 10000 characters')).toBe('Must be at most 10,000 characters.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 10000 characters')).toBe(
+      'Darf höchstens 10.000 Zeichen lang sein.',
+    )
+    expect(humanizeSchemaMessage(t, 'en', 'must NOT have more than 10000 characters')).toBe(
+      'Must be at most 10,000 characters.',
+    )
   })
 
   it('picks the plural form of an item count', () => {
@@ -114,27 +132,50 @@ describe('schemaMessageProblem', () => {
 
 describe('humanizeSchemaProblem', () => {
   it('moves a missing required property onto the property itself', () => {
-    expect(humanizeSchemaProblem(t, 'en', ['0'], "must have required property 'link'")).toEqual({ segments: ['0', 'link'], message: 'This field is required.' })
+    expect(humanizeSchemaProblem(t, 'en', ['0'], "must have required property 'link'")).toEqual({
+      segments: ['0', 'link'],
+      message: 'This field is required.',
+    })
   })
 
   it('keeps other problems where they are', () => {
-    expect(humanizeSchemaProblem(t, 'en', ['0', 'link'], 'must be object')).toEqual({ segments: ['0', 'link'], message: 'This field is required.' })
+    expect(humanizeSchemaProblem(t, 'en', ['0', 'link'], 'must be object')).toEqual({
+      segments: ['0', 'link'],
+      message: 'This field is required.',
+    })
   })
 })
 
 describe('JSON-schema messages of a booted kestrel', () => {
   it('has a catalog wording for every message the schema checks of blocks, repeater rows and redirect rules send', () => {
-    const messages = (['blockSchema', 'navigationRows', 'redirectSchema'] as const).flatMap((name) => (answeredFailure(name).details?.problems ?? []).map((problem) => problem.message))
+    const messages = (['blockSchema', 'navigationRows', 'redirectSchema'] as const).flatMap((name) =>
+      (answeredFailure(name).details?.problems ?? []).map((problem) => problem.message),
+    )
     expect(messages.length).toBeGreaterThan(0)
     expect(messages.filter((message) => schemaMessageProblem(message) === null)).toEqual([])
   })
 })
 
 describe("the messages of kestrel's own input check", () => {
-  const source = (file: string) => readFileSync(fileURLToPath(new URL(`../../../../node_modules/@michaelthielemann/kestrel/dist/${file}`, import.meta.url)), 'utf8')
-  const samples = (template: string) => template.slice(1, -1).replace(/\$\{jsonType\(value\)\}/g, 'null').replace(/\$\{types[^}]*\}/g, 'string')
-    .replace(/\$\{schema\.enum[^}]*\}/g, '"a", "b"').replace(/\$\{JSON\.stringify\(schema\.const\)\}/g, '"a"').replace(/\$\{[^}]*\}/g, '3')
-  const messagesOf = (file: string) => [...source(file).matchAll(/problems\.push\(\{ path(?::.*?)?, message: (`[^`]*`|"[^"]*") \}\)|\.map\(\(key\) => \(\{ path: [^,]*, message: ("[^"]*") \}\)\)/g)].map((m) => samples(m[1] ?? m[2] ?? ''))
+  const source = (file: string) =>
+    readFileSync(
+      fileURLToPath(new URL(`../../../../node_modules/@michaelthielemann/kestrel/dist/${file}`, import.meta.url)),
+      'utf8',
+    )
+  const samples = (template: string) =>
+    template
+      .slice(1, -1)
+      .replace(/\$\{jsonType\(value\)\}/g, 'null')
+      .replace(/\$\{types[^}]*\}/g, 'string')
+      .replace(/\$\{schema\.enum[^}]*\}/g, '"a", "b"')
+      .replace(/\$\{JSON\.stringify\(schema\.const\)\}/g, '"a"')
+      .replace(/\$\{[^}]*\}/g, '3')
+  const messagesOf = (file: string) =>
+    [
+      ...source(file).matchAll(
+        /problems\.push\(\{ path(?::.*?)?, message: (`[^`]*`|"[^"]*") \}\)|\.map\(\(key\) => \(\{ path: [^,]*, message: ("[^"]*") \}\)\)/g,
+      ),
+    ].map((m) => samples(m[1] ?? m[2] ?? ''))
   const messages = [...new Set([...messagesOf('schema.js'), ...messagesOf('runner.js')])]
 
   it('are all found in the installed package', () => {
@@ -166,11 +207,16 @@ describe("the messages of kestrel's own input check", () => {
 })
 
 describe('a minimum length of one', () => {
-  it.each(['must NOT have fewer than 1 characters', 'shorter than minLength 1'])('reads as any other empty required field: %s', (message) => {
-    expect(humanizeSchemaMessage(t, 'de', message)).toBe(humanizeSchemaMessage(t, 'de', 'is required'))
-  })
+  it.each(['must NOT have fewer than 1 characters', 'shorter than minLength 1'])(
+    'reads as any other empty required field: %s',
+    (message) => {
+      expect(humanizeSchemaMessage(t, 'de', message)).toBe(humanizeSchemaMessage(t, 'de', 'is required'))
+    },
+  )
 
   it('keeps naming a longer minimum', () => {
-    expect(humanizeSchemaMessage(t, 'de', 'shorter than minLength 2')).not.toBe(humanizeSchemaMessage(t, 'de', 'is required'))
+    expect(humanizeSchemaMessage(t, 'de', 'shorter than minLength 2')).not.toBe(
+      humanizeSchemaMessage(t, 'de', 'is required'),
+    )
   })
 })

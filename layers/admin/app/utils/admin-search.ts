@@ -46,7 +46,11 @@ export function matchRank(query: string, label: string, detail?: string): number
  * The entries that match `query`, grouped in the order the groups first appear. Within a group the better match
  * comes first and equal matches keep their given order; each group shows at most `perGroup` entries.
  */
-export function selectEntries(query: string, entries: readonly SearchEntry[], perGroup = SEARCH_PER_GROUP): SearchSelection {
+export function selectEntries(
+  query: string,
+  entries: readonly SearchEntry[],
+  perGroup = SEARCH_PER_GROUP,
+): SearchSelection {
   const groups = new Map<string, { entry: SearchEntry; rank: number; at: number }[]>()
   entries.forEach((entry, at) => {
     const rank = matchRank(query, entry.label, [entry.detail, entry.alias].filter(Boolean).join(' ') || undefined)
@@ -64,8 +68,16 @@ export function selectEntries(query: string, entries: readonly SearchEntry[], pe
 }
 
 /** Whether a key event is the shortcut that opens the search: Ctrl or Cmd with K and no other modifier. */
-export function isSearchShortcut(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'isComposing'>): boolean {
-  return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === 'k'
+export function isSearchShortcut(
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'isComposing'>,
+): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !event.isComposing &&
+    event.key.toLowerCase() === 'k'
+  )
 }
 
 /** Whether a key event comes from a rich text editor, which keeps Ctrl/Cmd+K for itself. */

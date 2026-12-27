@@ -1,7 +1,10 @@
 export const uiStepNames = [
   'guard.unsaved',
   'guard.bypass',
-  'guard.selection', 'delete.offline', 'delete.copies', 'delete.addresses',
+  'guard.selection',
+  'delete.offline',
+  'delete.copies',
+  'delete.addresses',
   'guard.tab',
   'guard.status',
   'guard.removal',
@@ -72,4 +75,4 @@ export const uiStepNames = [
   'duplicate.create',
 ] as const
 
-export type UiStepName = typeof uiStepNames[number]
+export type UiStepName = (typeof uiStepNames)[number]

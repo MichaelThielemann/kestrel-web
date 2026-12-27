@@ -42,26 +42,45 @@ export interface CoveringRule {
 export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<PathPreviewState>
 
 /** The stored redirect rule that sends each of `paths` elsewhere, null when none does or the role cannot ask, in as few requests as the server takes; rejects when one fails. */
-export async function askCoveringRules(deps: Pick<ActionDeps, 'api' | 'capabilities'>, paths: readonly string[], asked: Pick<ApiRequestOptions, 'background' | 'quiet'> = { quiet: true }): Promise<(CoveringRule | null)[]> {
+export async function askCoveringRules(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  paths: readonly string[],
+  asked: Pick<ApiRequestOptions, 'background' | 'quiet'> = { quiet: true },
+): Promise<(CoveringRule | null)[]> {
   if (!deps.capabilities.has('matchRedirects')) return paths.map(() => null)
   const route = deps.capabilities.route('matchRedirects')
-  const answers = await Promise.all(inBlocks(paths, PATHS_PER_REQUEST).map((block) => deps.api<RedirectsMatchAnswer>(route, { body: { paths: block }, ...asked, changesNothing: true })))
+  const answers = await Promise.all(
+    inBlocks(paths, PATHS_PER_REQUEST).map((block) =>
+      deps.api<RedirectsMatchAnswer>(route, { body: { paths: block }, ...asked, changesNothing: true }),
+    ),
+  )
   return answers.flatMap(({ matches }) => matches.map(({ rule }) => (rule ? { from: rule.from, to: rule.to } : null)))
 }
 
 /** The stored redirect rule that sends `path` elsewhere, null when none does or the role cannot ask; rejects when the request fails. */
-export async function askCoveringRule(deps: Pick<ActionDeps, 'api' | 'capabilities'>, path: string): Promise<CoveringRule | null> {
+export async function askCoveringRule(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  path: string,
+): Promise<CoveringRule | null> {
   return (await askCoveringRules(deps, [path]))[0] ?? null
 }
 
 /** The body the `previewPath` verb takes: a document that is not stored yet goes without its id, a collection without a parent field without `parent`. */
-export function previewBody(address: { id: string, slug: string, locale: string, parent: string | null | undefined }): Record<string, unknown> {
+export function previewBody(address: {
+  id: string
+  slug: string
+  locale: string
+  parent: string | null | undefined
+}): Record<string, unknown> {
   const { id, slug, locale, parent } = address
   return { slug, locale, ...(id === 'new' ? {} : { id }), ...(parent === undefined ? {} : { parent }) }
 }
 
 /** Asks `site-default` for the public path the form's slug and parent would give the document, debounced per change; nothing without the collection's `previewPath` verb. */
-export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, source: PathPreviewSource): PathPreviewState {
+export function usePathPreview(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  source: PathPreviewSource,
+): PathPreviewState {
   const preview = ref<PathPreview | null>(null)
   const covering = ref<CoveringRule | null>(null)
   const available = deps.capabilities.hasVerb(source.collection, 'previewPath')
@@ -72,7 +91,11 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
     const current = ++request
     const body = previewBody({ id: source.id, slug, locale, parent })
     try {
-      const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), { body, quiet: true, changesNothing: true })
+      const result = await deps.api<PathPreview>(deps.capabilities.verbRoute(source.collection, 'previewPath'), {
+        body,
+        quiet: true,
+        changesNothing: true,
+      })
       const rule = await askCoveringRule(deps, result.path).catch(() => null)
       if (current !== request) return
       preview.value = result
@@ -95,7 +118,9 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
         covering.value = null
         return
       }
-      timer = setTimeout(() => { void load(slug, locale, parent) }, DEBOUNCE_MS)
+      timer = setTimeout(() => {
+        void load(slug, locale, parent)
+      }, DEBOUNCE_MS)
     },
     { immediate: true },
   )

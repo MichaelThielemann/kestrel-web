@@ -21,7 +21,7 @@ export interface HeldDateSource<D> {
  */
 export function useHeldDate<D>(source: HeldDateSource<D>) {
   const { t, lang } = useT()
-  const picker = useTemplateRef<{ held: () => { draft: D, text: string } | null, reset: () => void }>('picker')
+  const picker = useTemplateRef<{ held: () => { draft: D; text: string } | null; reset: () => void }>('picker')
   const held = shallowRef<D | null>(null)
   const incomplete = ref(false)
   let cause = ''
@@ -32,7 +32,11 @@ export function useHeldDate<D>(source: HeldDateSource<D>) {
     restore: (draft) => {
       held.value = draft
       incomplete.value = true
-      cause = source.clocks(draft).map((clock) => clockProblem(clock, source.precision(), lang.value, t)?.message).find(Boolean) ?? ''
+      cause =
+        source
+          .clocks(draft)
+          .map((clock) => clockProblem(clock, source.precision(), lang.value, t)?.message)
+          .find(Boolean) ?? ''
     },
     reset: () => {
       picker.value?.reset()

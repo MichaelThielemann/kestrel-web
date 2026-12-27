@@ -9,8 +9,12 @@ const OTHER = 'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 /** Puts the focus on the rows of a list, by their position, and reads what each is called. */
 export function useRepeaterFocus(keys: Ref<number[]>) {
   const rowsEl = ref<HTMLElement | null>(null)
-  const rowAt = (i: number) => rowsEl.value?.querySelector<HTMLElement>(`:scope > .ui-repeater__row-wrap[data-key="${keys.value[i]}"] > .ui-repeater__row`)
-  const inHead = (i: number, selector: string) => rowAt(i)?.querySelector<HTMLElement>(`${HEAD} > ${selector}`) ?? undefined
+  const rowAt = (i: number) =>
+    rowsEl.value?.querySelector<HTMLElement>(
+      `:scope > .ui-repeater__row-wrap[data-key="${keys.value[i]}"] > .ui-repeater__row`,
+    )
+  const inHead = (i: number, selector: string) =>
+    rowAt(i)?.querySelector<HTMLElement>(`${HEAD} > ${selector}`) ?? undefined
 
   const toggle = (i: number) => inHead(i, '.ui-repeater__toggle')
 
@@ -18,8 +22,8 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
   const stopWaiting = () => waiting?.disconnect()
   onBeforeUnmount(stopWaiting)
 
-  const pending = (cell: Element) => cell.childElementCount === 0
-    || (cell.querySelector('.ui-richtext') !== null && cell.querySelector(TEXT) === null)
+  const pending = (cell: Element) =>
+    cell.childElementCount === 0 || (cell.querySelector('.ui-richtext') !== null && cell.querySelector(TEXT) === null)
 
   function body(i: number) {
     stopWaiting()
@@ -34,9 +38,8 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
       waiting.observe(inside, { childList: true, subtree: true })
       return
     }
-    const target = inside?.querySelector<HTMLElement>(CONTROLS)
-      ?? inside?.querySelector<HTMLElement>(OTHER)
-      ?? toggle(i)
+    const target =
+      inside?.querySelector<HTMLElement>(CONTROLS) ?? inside?.querySelector<HTMLElement>(OTHER) ?? toggle(i)
     target?.focus()
   }
 
@@ -46,7 +49,7 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
     ;(shown ? wanted : inHead(i, '.ui-sort-row__narrow > [aria-haspopup]'))?.focus()
   }
 
-  function naming(i: number): { name: string, title: string } {
+  function naming(i: number): { name: string; title: string } {
     const row = rowAt(i)
     return { name: row?.getAttribute('aria-label') ?? '', title: row?.dataset.rowTitle ?? '' }
   }
@@ -56,12 +59,14 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' })
   }
 
-  function held(): { el: HTMLElement, key: number, at: number } | undefined {
+  function held(): { el: HTMLElement; key: number; at: number } | undefined {
     const el = document.activeElement
     const wraps = [...(rowsEl.value?.children ?? [])]
     const at = wraps.findIndex((wrap) => wrap.contains(el))
     const wrap = wraps[at]
-    return el instanceof HTMLElement && wrap instanceof HTMLElement ? { el, key: Number(wrap.dataset.key), at } : undefined
+    return el instanceof HTMLElement && wrap instanceof HTMLElement
+      ? { el, key: Number(wrap.dataset.key), at }
+      : undefined
   }
 
   return { rowsEl, body, control, toggle, naming, reveal, held }

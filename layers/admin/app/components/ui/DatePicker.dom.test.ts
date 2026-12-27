@@ -44,7 +44,10 @@ describe('KestrelUiDatePicker warning', () => {
 })
 
 async function openPicker(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended(DatePicker, { props: { locale: 'en-GB', timeZone: 'UTC', ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(DatePicker, {
+    props: { locale: 'en-GB', timeZone: 'UTC', ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await wrapper.get('.ui-datepicker__trigger').trigger('click')
   await flushPromises()
@@ -52,13 +55,17 @@ async function openPicker(props: Record<string, unknown>) {
 }
 
 function footerButton(label: string): HTMLButtonElement {
-  const button = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker__content button')].find((b) => b.textContent?.trim() === label)
+  const button = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker__content button')].find(
+    (b) => b.textContent?.trim() === label,
+  )
   if (!button) throw new Error(`no ${label} button in the open picker`)
   return button
 }
 
 function dayButton(day: string): HTMLElement {
-  const cell = [...document.body.querySelectorAll<HTMLElement>('.ui-datepicker__cell:not([data-outside-view])')].find((c) => c.textContent?.trim() === day)
+  const cell = [...document.body.querySelectorAll<HTMLElement>('.ui-datepicker__cell:not([data-outside-view])')].find(
+    (c) => c.textContent?.trim() === day,
+  )
   if (!cell) throw new Error(`no day ${day} in the open picker`)
   return cell
 }
@@ -132,7 +139,6 @@ describe('a read-only picker', () => {
     expect(document.body.querySelector('.ui-datepicker__footer')).toBeNull()
     expect(document.body.querySelector('.ui-datepicker__time')).toBeNull()
   })
-
 })
 
 describe('Today and Now in the given time zone', () => {
@@ -168,7 +174,9 @@ describe('Today and Now in the given time zone', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(Date.UTC(2026, 2, 8, 7, 30)))
     const wrapper = await openPicker({ precision: 'datetime', modelValue: null, timeZone: 'America/New_York' })
-    const nowButton = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker button')].find((b) => b.textContent?.trim() === 'Now')
+    const nowButton = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker button')].find(
+      (b) => b.textContent?.trim() === 'Now',
+    )
     nowButton?.click()
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-08T03:30:00'])
@@ -178,7 +186,9 @@ describe('Today and Now in the given time zone', () => {
 describe('UiDatePicker parts to type into', () => {
   it('are named in the language of the admin, an empty one also saying so', async () => {
     adminLang.value = 'de'
-    onTestFinished(() => { adminLang.value = 'en' })
+    onTestFinished(() => {
+      adminLang.value = 'en'
+    })
     const wrapper = await mountSuspended(DatePicker, { props: { precision: 'date', locale: 'de', modelValue: null } })
     const parts = wrapper.findAll('[role="spinbutton"]')
     expect(parts.map((part) => part.attributes('aria-label'))).toEqual(['Tag', 'Monat', 'Jahr'])

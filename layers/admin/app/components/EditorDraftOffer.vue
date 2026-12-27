@@ -2,7 +2,7 @@
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ stale: boolean, savedAt: number, disabled?: boolean }>()
+defineProps<{ stale: boolean; savedAt: number; disabled?: boolean }>()
 const emit = defineEmits<{ restore: []; discard: [] }>()
 
 const { t } = useT()
@@ -16,8 +16,24 @@ const { formatDateTime } = useAdminFormat()
     <p v-if="stale" class="editor-draft__text">{{ t('editor.draftStale') }}</p>
     <p class="editor-draft__text">{{ t('editor.draftUndoHint') }}</p>
     <template #actions>
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-ccw" :disabled="disabled" @click="emit('restore')">{{ t('editor.draftRestore') }}</KestrelUiButton>
-      <KestrelUiButton type="button" variant="ghost" size="sm" icon="trash" :disabled="disabled" @click="emit('discard')">{{ t('editor.draftDiscard') }}</KestrelUiButton>
+      <KestrelUiButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        icon="rotate-ccw"
+        :disabled="disabled"
+        @click="emit('restore')"
+        >{{ t('editor.draftRestore') }}</KestrelUiButton
+      >
+      <KestrelUiButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        icon="trash"
+        :disabled="disabled"
+        @click="emit('discard')"
+        >{{ t('editor.draftDiscard') }}</KestrelUiButton
+      >
     </template>
   </KestrelUiAlert>
 </template>

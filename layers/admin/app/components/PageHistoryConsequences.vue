@@ -13,7 +13,10 @@ const props = defineProps<{
 const { t, lang } = useT()
 const { blocks: blockDefinitions } = useBlocks()
 
-interface Part { text: string, path: boolean }
+interface Part {
+  text: string
+  path: boolean
+}
 
 const PATH_MARK = '\u0001'
 
@@ -36,15 +39,29 @@ function describe(consequence: RestoreConsequence): Part[] {
       return plain(consequence.files ? `${offline} ${t('revisions.consequenceFiles')}` : offline)
     }
     case 'shared':
-      return plain(t('revisions.consequenceShared', { fields: fieldNames(consequence.fields, props.fieldLabels).join(', ') }))
+      return plain(
+        t('revisions.consequenceShared', { fields: fieldNames(consequence.fields, props.fieldLabels).join(', ') }),
+      )
     case 'address':
-      return addressParts(consequence.allLocales ? 'revisions.consequenceAddressAll' : 'revisions.consequenceAddress', consequence.from, consequence.to)
+      return addressParts(
+        consequence.allLocales ? 'revisions.consequenceAddressAll' : 'revisions.consequenceAddress',
+        consequence.from,
+        consequence.to,
+      )
     case 'parent':
-      return plain(consequence.allLocales ? `${t('revisions.consequenceParent')} ${t('revisions.consequenceAllLocales')}` : t('revisions.consequenceParent'))
+      return plain(
+        consequence.allLocales
+          ? `${t('revisions.consequenceParent')} ${t('revisions.consequenceAllLocales')}`
+          : t('revisions.consequenceParent'),
+      )
     case 'shown':
-      return plain(t(consequence.blocks.length === 1 ? 'revisions.consequenceBlockShown' : 'revisions.consequenceBlocksShown'))
+      return plain(
+        t(consequence.blocks.length === 1 ? 'revisions.consequenceBlockShown' : 'revisions.consequenceBlocksShown'),
+      )
     case 'hidden':
-      return plain(t(consequence.blocks.length === 1 ? 'revisions.consequenceBlockHidden' : 'revisions.consequenceBlocksHidden'))
+      return plain(
+        t(consequence.blocks.length === 1 ? 'revisions.consequenceBlockHidden' : 'revisions.consequenceBlocksHidden'),
+      )
   }
 }
 
@@ -57,8 +74,14 @@ const blocksOf = (consequence: RestoreConsequence): string[] =>
   consequence.kind === 'shown' || consequence.kind === 'hidden' ? consequence.blocks.map(blockName) : []
 
 const lines = computed(() => {
-  const list = props.consequences.map((consequence) => ({ key: consequence.kind, parts: describe(consequence), blocks: blocksOf(consequence) }))
-  const redirect = props.consequences.some((consequence) => (consequence.kind === 'address' || consequence.kind === 'parent') && consequence.redirect)
+  const list = props.consequences.map((consequence) => ({
+    key: consequence.kind,
+    parts: describe(consequence),
+    blocks: blocksOf(consequence),
+  }))
+  const redirect = props.consequences.some(
+    (consequence) => (consequence.kind === 'address' || consequence.kind === 'parent') && consequence.redirect,
+  )
   return redirect ? [...list, { key: 'redirect', parts: plain(t('revisions.consequenceRedirect')), blocks: [] }] : list
 })
 </script>
@@ -66,8 +89,24 @@ const lines = computed(() => {
 <template>
   <KestrelUiAlert v-if="lines.length" variant="warning">
     <template #title>{{ t('revisions.consequencesTitle') }}</template>
-    <component :is="lines.length > 1 ? 'ul' : 'div'" class="page-history-consequences" :class="{ 'page-history-consequences--single': lines.length === 1 }">
-      <component :is="lines.length > 1 ? 'li' : 'p'" v-for="line in lines" :key="line.key" class="page-history-consequences__line"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template><ul v-if="line.blocks.length" class="page-history-consequences__blocks"><li v-for="(name, index) in line.blocks" :key="index">{{ name }}</li></ul></component>
+    <component
+      :is="lines.length > 1 ? 'ul' : 'div'"
+      class="page-history-consequences"
+      :class="{ 'page-history-consequences--single': lines.length === 1 }"
+    >
+      <component
+        :is="lines.length > 1 ? 'li' : 'p'"
+        v-for="line in lines"
+        :key="line.key"
+        class="page-history-consequences__line"
+        ><template v-for="(part, index) in line.parts" :key="index"
+          ><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span
+          ><template v-else>{{ part.text }}</template></template
+        >
+        <ul v-if="line.blocks.length" class="page-history-consequences__blocks">
+          <li v-for="(name, index) in line.blocks" :key="index">{{ name }}</li>
+        </ul></component
+      >
     </component>
   </KestrelUiAlert>
 </template>
@@ -80,7 +119,9 @@ const lines = computed(() => {
 .page-history-consequences--single {
   padding: 0;
 
-  .page-history-consequences__line { margin: 0; }
+  .page-history-consequences__line {
+    margin: 0;
+  }
 }
 .page-history-consequences__blocks {
   display: flex;

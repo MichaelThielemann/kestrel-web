@@ -54,7 +54,10 @@ export function descendantsOf(nodes: readonly PageTreeNode[], id: string): Set<s
 }
 
 /** Siblings sorted by `label` (the node's own by default); a node whose parent is unknown counts as a root. */
-export function childrenByParent(nodes: readonly PageTreeNode[], label: (node: PageTreeNode) => string = (node) => node.label): Map<string | null, PageTreeNode[]> {
+export function childrenByParent(
+  nodes: readonly PageTreeNode[],
+  label: (node: PageTreeNode) => string = (node) => node.label,
+): Map<string | null, PageTreeNode[]> {
   const known = new Set(nodes.map((node) => node.id))
   const out = new Map<string | null, PageTreeNode[]>()
   for (const node of nodes) {
@@ -65,7 +68,10 @@ export function childrenByParent(nodes: readonly PageTreeNode[], label: (node: P
   return out
 }
 
-function visibleChildren(children: Map<string | null, PageTreeNode[]>, visible: ReadonlySet<string> | null): Map<string | null, PageTreeNode[]> {
+function visibleChildren(
+  children: Map<string | null, PageTreeNode[]>,
+  visible: ReadonlySet<string> | null,
+): Map<string | null, PageTreeNode[]> {
   if (visible === null) return children
   const out = new Map<string | null, PageTreeNode[]>()
   for (const [parent, list] of children) {
@@ -76,7 +82,10 @@ function visibleChildren(children: Map<string | null, PageTreeNode[]>, visible: 
 }
 
 /** The ids of the nodes that match `filter` and of all their ancestors; a cycle stops where it closes. */
-export function matchesWithAncestors(nodes: readonly PageTreeNode[], filter: (node: PageTreeNode) => boolean): { matches: Set<string>; visible: Set<string> } {
+export function matchesWithAncestors(
+  nodes: readonly PageTreeNode[],
+  filter: (node: PageTreeNode) => boolean,
+): { matches: Set<string>; visible: Set<string> } {
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const matches = new Set<string>()
   const visible = new Set<string>()
@@ -127,18 +136,25 @@ export function usePageTree(
   }
 
   const activeFilter = computed(() => filter?.() ?? null)
-  const filtered = computed(() => (activeFilter.value === null ? null : matchesWithAncestors(nodes.value, activeFilter.value)))
+  const filtered = computed(() =>
+    activeFilter.value === null ? null : matchesWithAncestors(nodes.value, activeFilter.value),
+  )
   const filtering = computed(() => activeFilter.value !== null)
   const matchCount = computed(() => filtered.value?.matches.size ?? 0)
   const matchIds = computed<ReadonlySet<string>>(() => filtered.value?.matches ?? new Set())
 
-  const children = computed(() => visibleChildren(childrenByParent(nodes.value, label), filtered.value?.visible ?? null))
+  const children = computed(() =>
+    visibleChildren(childrenByParent(nodes.value, label), filtered.value?.visible ?? null),
+  )
 
   const collapsedWhileFiltering = shallowRef<{ filter: unknown; ids: Set<string> }>({ filter: null, ids: new Set() })
 
   const openIds = computed<ReadonlySet<string>>(() => {
     if (activeFilter.value === null) return expanded.value
-    const collapsed = collapsedWhileFiltering.value.filter === activeFilter.value ? collapsedWhileFiltering.value.ids : new Set<string>()
+    const collapsed =
+      collapsedWhileFiltering.value.filter === activeFilter.value
+        ? collapsedWhileFiltering.value.ids
+        : new Set<string>()
     const ids = new Set<string>()
     for (const parent of children.value.keys()) if (parent !== null && !collapsed.has(parent)) ids.add(parent)
     return ids
@@ -182,5 +198,20 @@ export function usePageTree(
     return node?.parent ?? null
   }
 
-  return { nodes, rows, loading, quiet, error, available, expanded, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf }
+  return {
+    nodes,
+    rows,
+    loading,
+    quiet,
+    error,
+    available,
+    expanded,
+    openIds,
+    filtering,
+    matchCount,
+    matchIds,
+    load,
+    setExpanded,
+    parentOf,
+  }
 }

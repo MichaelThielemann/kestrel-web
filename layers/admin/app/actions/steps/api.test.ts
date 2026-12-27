@@ -7,30 +7,50 @@ import { fakeDeps } from '../__fixtures__/fake-deps'
 import { apiEach, apiRequest, referencesPrecheck } from './api'
 
 const CODE_OF: Record<number, string> = {
-  400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
-  413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED', 429: 'RATE_LIMITED', 500: 'INTERNAL', 503: 'TRANSIENT',
+  400: 'VALIDATION',
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  409: 'CONFLICT',
+  413: 'PAYLOAD_TOO_LARGE',
+  415: 'UNSUPPORTED',
+  429: 'RATE_LIMITED',
+  500: 'INTERNAL',
+  503: 'TRANSIENT',
 }
 
-const apiError = (status: number, message: string, details?: ApiErrorDetails) => Object.assign(new Error(message), {
-  status,
-  name: 'ApiError',
-  data: { error: message, code: CODE_OF[status] ?? 'INTERNAL', retryable: status === 429 || status === 503, ...(details ? { details } : {}) },
-})
+const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
+  Object.assign(new Error(message), {
+    status,
+    name: 'ApiError',
+    data: {
+      error: message,
+      code: CODE_OF[status] ?? 'INTERNAL',
+      retryable: status === 429 || status === 503,
+      ...(details ? { details } : {}),
+    },
+  })
 
 describe('api.request', () => {
   it('hands the response to onSuccess', async () => {
     const { deps, calls } = fakeDeps([{ ok: 1 }])
     const action = defineAction<WithDeps, unknown>({
       name: 'request',
-      steps: [apiRequest<WithDeps, unknown, { ok: number }>('api.request', {
-        call: () => ({ outcome: null, route: { method: 'POST', path: '/admin/publish-all/pages' } }),
-        onSuccess: (ctx, value) => { ctx.result = value },
-      })],
+      steps: [
+        apiRequest<WithDeps, unknown, { ok: number }>('api.request', {
+          call: () => ({ outcome: null, route: { method: 'POST', path: '/admin/publish-all/pages' } }),
+          onSuccess: (ctx, value) => {
+            ctx.result = value
+          },
+        }),
+      ],
     })
 
     const result = await runAction(action, { deps })
 
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/publish-all/pages' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/publish-all/pages' }, body: undefined, query: undefined },
+    ])
     expect(result).toEqual({ ok: true, result: { ok: 1 } })
   })
 
@@ -39,17 +59,32 @@ describe('api.request', () => {
     const seen: ApiFailure[] = []
     const action = defineAction<WithDeps, unknown>({
       name: 'request',
-      steps: [apiRequest<WithDeps, unknown>('api.request', {
-        call: () => ({ outcome: null, route: { method: 'GET', path: '/x' } }),
-        onSuccess: () => {},
-        onError: (_ctx, err) => { seen.push(err) },
-      })],
+      steps: [
+        apiRequest<WithDeps, unknown>('api.request', {
+          call: () => ({ outcome: null, route: { method: 'GET', path: '/x' } }),
+          onSuccess: () => {},
+          onError: (_ctx, err) => {
+            seen.push(err)
+          },
+        }),
+      ],
     })
 
     const result = await runAction(action, { deps })
 
     expect(result.ok).toBe(true)
-    expect(seen).toEqual([{ status: 404, code: 'NOT_FOUND', retryable: false, message: 'gone', runId: undefined, details: undefined, requestId: undefined, reached: true }])
+    expect(seen).toEqual([
+      {
+        status: 404,
+        code: 'NOT_FOUND',
+        retryable: false,
+        message: 'gone',
+        runId: undefined,
+        details: undefined,
+        requestId: undefined,
+        reached: true,
+      },
+    ])
   })
 
   it('rethrows when no onError is given', async () => {
@@ -57,7 +92,12 @@ describe('api.request', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const action = defineAction<WithDeps, unknown>({
       name: 'request',
-      steps: [apiRequest<WithDeps, unknown>('api.request', { call: () => ({ outcome: null, route: { method: 'GET', path: '/x' } }), onSuccess: () => {} })],
+      steps: [
+        apiRequest<WithDeps, unknown>('api.request', {
+          call: () => ({ outcome: null, route: { method: 'GET', path: '/x' } }),
+          onSuccess: () => {},
+        }),
+      ],
     })
 
     const result = await runAction(action, { deps })
@@ -71,13 +111,19 @@ describe('api.each', () => {
   function eachAction(policy: 'continue' | 'stop', itemErrors: string[]) {
     return defineAction<WithDeps & { ids: string[] }, EachReport<unknown>>({
       name: 'each',
-      steps: [apiEach<WithDeps & { ids: string[] }, EachReport<unknown>>('api.each', {
-        items: (ctx) => ctx.input.ids,
-        call: (_ctx, id) => ({ outcome: null, route: { method: 'DELETE', path: `/pages/${id}` } }),
-        policy,
-        onItemError: (_ctx, item) => { itemErrors.push(item.message ?? '') },
-        onDone: (ctx, report) => { ctx.result = report },
-      })],
+      steps: [
+        apiEach<WithDeps & { ids: string[] }, EachReport<unknown>>('api.each', {
+          items: (ctx) => ctx.input.ids,
+          call: (_ctx, id) => ({ outcome: null, route: { method: 'DELETE', path: `/pages/${id}` } }),
+          policy,
+          onItemError: (_ctx, item) => {
+            itemErrors.push(item.message ?? '')
+          },
+          onDone: (ctx, report) => {
+            ctx.result = report
+          },
+        }),
+      ],
     })
   }
 
@@ -95,7 +141,11 @@ describe('api.each', () => {
   })
 
   it('keeps the step each item was refused in, which says what its problem paths are about', async () => {
-    const refused = Object.assign(new Error('refused'), { status: 400, name: 'ApiError', data: { error: 'refused', code: 'VALIDATION', retryable: false, step: 'validate.check:pages.links' } })
+    const refused = Object.assign(new Error('refused'), {
+      status: 400,
+      name: 'ApiError',
+      data: { error: 'refused', code: 'VALIDATION', retryable: false, step: 'validate.check:pages.links' },
+    })
     const { deps } = fakeDeps([refused])
 
     const result = await runAction(eachAction('continue', []), { deps, ids: ['a'] })
@@ -119,46 +169,69 @@ describe('api.each', () => {
     const result = await runAction(eachAction('continue', []), { deps, ids: [] })
 
     expect(calls).toEqual([])
-    expect(result).toMatchObject({ ok: true, result: { succeeded: 0, failed: 0, lastMessage: null, firstFailure: null } })
+    expect(result).toMatchObject({
+      ok: true,
+      result: { succeeded: 0, failed: 0, lastMessage: null, firstFailure: null },
+    })
   })
 
   it('passes the call query through', async () => {
     const { deps, calls } = fakeDeps([null])
     const action = defineAction<WithDeps, EachReport<unknown>>({
       name: 'each',
-      steps: [apiEach<WithDeps, EachReport<unknown>>('api.each', {
-        items: () => ['docs'],
-        call: (_ctx, path) => ({ outcome: null, route: { method: 'DELETE', path: `/media/folders/${path}` }, query: { recursive: true } }),
-        policy: 'stop',
-        onDone: (ctx, report) => { ctx.result = report },
-      })],
+      steps: [
+        apiEach<WithDeps, EachReport<unknown>>('api.each', {
+          items: () => ['docs'],
+          call: (_ctx, path) => ({
+            outcome: null,
+            route: { method: 'DELETE', path: `/media/folders/${path}` },
+            query: { recursive: true },
+          }),
+          policy: 'stop',
+          onDone: (ctx, report) => {
+            ctx.result = report
+          },
+        }),
+      ],
     })
 
     await runAction(action, { deps })
 
-    expect(calls[0]).toMatchObject({ route: { method: 'DELETE', path: '/media/folders/docs' }, query: { recursive: true } })
+    expect(calls[0]).toMatchObject({
+      route: { method: 'DELETE', path: '/media/folders/docs' },
+      query: { recursive: true },
+    })
   })
 
   it('reports progress after every item and stops sending once the signal aborts', async () => {
     const { deps, calls } = fakeDeps([null, null, null])
     const controller = new AbortController()
-    const progress = vi.fn((...[done]: [number, number]) => { if (done === 2) controller.abort() })
+    const progress = vi.fn((...[done]: [number, number]) => {
+      if (done === 2) controller.abort()
+    })
     const action = defineAction<WithDeps, EachReport<unknown>>({
       name: 'each',
-      steps: [apiEach<WithDeps, EachReport<unknown>>('api.each', {
-        items: () => ['a', 'b', 'c'],
-        call: (_ctx, id) => ({ outcome: null, route: { method: 'DELETE', path: `/media/${id}` } }),
-        policy: 'continue',
-        onProgress: (_ctx, done, total) => progress(done, total),
-        signal: () => controller.signal,
-        onDone: (ctx, report) => { ctx.result = report },
-      })],
+      steps: [
+        apiEach<WithDeps, EachReport<unknown>>('api.each', {
+          items: () => ['a', 'b', 'c'],
+          call: (_ctx, id) => ({ outcome: null, route: { method: 'DELETE', path: `/media/${id}` } }),
+          policy: 'continue',
+          onProgress: (_ctx, done, total) => progress(done, total),
+          signal: () => controller.signal,
+          onDone: (ctx, report) => {
+            ctx.result = report
+          },
+        }),
+      ],
     })
 
     const result = await runAction(action, { deps })
 
     expect(calls).toHaveLength(2)
-    expect(progress.mock.calls).toEqual([[1, 3], [2, 3]])
+    expect(progress.mock.calls).toEqual([
+      [1, 3],
+      [2, 3],
+    ])
     expect(result.ok && result.result).toMatchObject({ succeeded: 2, cancelled: true })
   })
 })
@@ -169,12 +242,16 @@ describe('references.precheck', () => {
   function precheckAction(onError: 'stop' | 'skip', capability: Capability | undefined) {
     return defineAction<WithDeps & { ids: string[] }, PrecheckReport>({
       name: 'precheck',
-      steps: [referencesPrecheck<WithDeps & { ids: string[] }, PrecheckReport>('references.precheck', {
-        capability: () => capability,
-        ids: (ctx) => ctx.input.ids,
-        onError,
-        onDone: (ctx, report) => { ctx.result = report },
-      })],
+      steps: [
+        referencesPrecheck<WithDeps & { ids: string[] }, PrecheckReport>('references.precheck', {
+          capability: () => capability,
+          ids: (ctx) => ctx.input.ids,
+          onError,
+          onDone: (ctx, report) => {
+            ctx.result = report
+          },
+        }),
+      ],
     })
   }
 
@@ -187,7 +264,11 @@ describe('references.precheck', () => {
   })
 
   it('skips a failed lookup and keeps going', async () => {
-    const { deps, calls } = fakeDeps([apiError(500, 'boom'), { referrers: [{ type: 'pages', fields: ['body'], id: 'p' }] }, { referrers: [] }])
+    const { deps, calls } = fakeDeps([
+      apiError(500, 'boom'),
+      { referrers: [{ type: 'pages', fields: ['body'], id: 'p' }] },
+      { referrers: [] },
+    ])
 
     const result = await runAction(precheckAction('skip', mediaReferrers), { deps, ids: ['a', 'b', 'c'] })
     if (!result.ok || result.result === undefined) throw new Error('expected ok with a result')
@@ -248,13 +329,17 @@ describe('references.precheck', () => {
   function blockAction() {
     return defineAction<WithDeps & { ids: string[] }, PrecheckReport>({
       name: 'precheck',
-      steps: [referencesPrecheck<WithDeps & { ids: string[] }, PrecheckReport>('references.precheck', {
-        capability: () => mediaReferrers,
-        many: () => many,
-        ids: (ctx) => ctx.input.ids,
-        onError: 'stop',
-        onDone: (ctx, report) => { ctx.result = report },
-      })],
+      steps: [
+        referencesPrecheck<WithDeps & { ids: string[] }, PrecheckReport>('references.precheck', {
+          capability: () => mediaReferrers,
+          many: () => many,
+          ids: (ctx) => ctx.input.ids,
+          onError: 'stop',
+          onDone: (ctx, report) => {
+            ctx.result = report
+          },
+        }),
+      ],
     })
   }
 

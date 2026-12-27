@@ -23,15 +23,43 @@ const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRA
 const SOURCE_EXPORT = /export const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRANSFER_LIMITS)\b/g
 const NOT_SOURCE = /(^|\/)(node_modules|dist|template|__[a-z_]+__)\/|\.(d|test)\.ts$/
 const DATA_TIME = 'holds the data of 2026-03-04T05:06:07.000Z'
-const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'withheld-fields'])
+const FILE_REFUSALS = new Set([
+  'archive',
+  'format',
+  'format-version',
+  'invalid-entry',
+  'duplicate-id',
+  'checksum',
+  'limit',
+  'unsupported',
+  'withheld-fields',
+])
 const refusalKeys = (code: string) => [
-  `transfer.refused.${code}`, `transfer.refused.${code}.area`,
+  `transfer.refused.${code}`,
+  `transfer.refused.${code}.area`,
   ...(FIXED_REFUSALS.has(code) ? [`transfer.refused.${code}.fix`] : []),
   ...(code === 'forbidden' ? ['transfer.refused.forbidden.fix.area'] : []),
 ]
-const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference', 'kept-changing', 'media-file-missing', 'withheld-fields'])
-const CORRECTED_KEYS: Readonly<Record<string, string[]>> = { corrected: ['corrections.importLead'], 'corrected-more': ['corrections.counts', ...CORRECTION_CHANGES.map((change) => `corrections.count.${change}`)] }
-const ENTRY_FAILURES: Readonly<Record<string, string[]>> = { 'invalid-entry': ['transfer.failure.VALIDATION', 'transfer.failure.VALIDATION.fields'] }
+const FIXED_REFUSALS = new Set([
+  'limit',
+  'forbidden',
+  'expired',
+  'model',
+  'route',
+  'plan',
+  'attempts',
+  'not-a-reference',
+  'kept-changing',
+  'media-file-missing',
+  'withheld-fields',
+])
+const CORRECTED_KEYS: Readonly<Record<string, string[]>> = {
+  corrected: ['corrections.importLead'],
+  'corrected-more': ['corrections.counts', ...CORRECTION_CHANGES.map((change) => `corrections.count.${change}`)],
+}
+const ENTRY_FAILURES: Readonly<Record<string, string[]>> = {
+  'invalid-entry': ['transfer.failure.VALIDATION', 'transfer.failure.VALIDATION.fields'],
+}
 const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
 
 interface Wording {
@@ -39,16 +67,37 @@ interface Wording {
   belongs: (key: string) => boolean
 }
 
-const limitKeys = (code: string) => (TRANSFER_LIMIT_NAMES.has(code)
-  ? [`transfer.limit.${code}`, `transfer.limit.${code}.fix`, `transfer.limit.${code}.adminFix`, ...(code === 'maxEntryBytes' ? [`transfer.limit.${code}.area`, `transfer.limit.${code}.line`] : [])]
-  : [])
+const limitKeys = (code: string) =>
+  TRANSFER_LIMIT_NAMES.has(code)
+    ? [
+        `transfer.limit.${code}`,
+        `transfer.limit.${code}.fix`,
+        `transfer.limit.${code}.adminFix`,
+        ...(code === 'maxEntryBytes' ? [`transfer.limit.${code}.area`, `transfer.limit.${code}.line`] : []),
+      ]
+    : []
 const purgeKeys = (reason: string): string[] => Object.values(PURGE_KEYS[PURGE_REASON_CODES[reason] ?? ''] ?? {})
-const skipKeys = (reason: string): string[] => [SKIP_REASON_KEYS[reason], ...(reason === 'delete_started' ? Object.values(DELETE_STARTED_FIXES) : [])].filter((key) => key !== undefined)
+const skipKeys = (reason: string): string[] =>
+  [SKIP_REASON_KEYS[reason], ...(reason === 'delete_started' ? Object.values(DELETE_STARTED_FIXES) : [])].filter(
+    (key) => key !== undefined,
+  )
 
-const TOO_LONG_KEYS: Partial<Record<ReasonArea, LengthKind[]>> = { media: ['folder', 'subfolder', 'fileName', 'tool', 'model'], authn: ['username', 'role', 'code'], bulk: ['folder'] }
-const tooLongKeys = (area: ReasonArea) => [...TOO_LONG_KEYS[area] ?? [], 'other'].flatMap((kind) => [`tooLong.${kind}`, `tooLong.${kind}.fix`])
+const TOO_LONG_KEYS: Partial<Record<ReasonArea, LengthKind[]>> = {
+  media: ['folder', 'subfolder', 'fileName', 'tool', 'model'],
+  authn: ['username', 'role', 'code'],
+  bulk: ['folder'],
+}
+const tooLongKeys = (area: ReasonArea) =>
+  [...(TOO_LONG_KEYS[area] ?? []), 'other'].flatMap((kind) => [`tooLong.${kind}`, `tooLong.${kind}.fix`])
 
-const COUNTED_KEYS: Readonly<Record<string, string[]>> = { 'reason.authn.role-beyond-rights': ['one', 'other'].map((number) => `reason.authn.role-beyond-rights.counted_${number}`), 'reason.content.undeclared': ['counted', 'unhidden'].flatMap((form) => ['one', 'other'].map((number) => `reason.content.undeclared.${form}_${number}`)) }
+const COUNTED_KEYS: Readonly<Record<string, string[]>> = {
+  'reason.authn.role-beyond-rights': ['one', 'other'].map(
+    (number) => `reason.authn.role-beyond-rights.counted_${number}`,
+  ),
+  'reason.content.undeclared': ['counted', 'unhidden'].flatMap((form) =>
+    ['one', 'other'].map((number) => `reason.content.undeclared.${form}_${number}`),
+  ),
+}
 
 const reasons = (area: ReasonArea): Wording => ({
   keysOf: (code) => {
@@ -73,13 +122,22 @@ const wordings: Record<string, Wording> = {
     belongs: reasons('content').belongs,
   },
   KEPT_REASONS: reasons('kept'),
-  OMISSION_REASONS: { keysOf: (code) => [omissionKey(code)].filter((key) => key === `trash.omitted.${code}`), belongs: (key) => key.startsWith('trash.omitted.') && key !== 'trash.omitted.other' },
+  OMISSION_REASONS: {
+    keysOf: (code) => [omissionKey(code)].filter((key) => key === `trash.omitted.${code}`),
+    belongs: (key) => key.startsWith('trash.omitted.') && key !== 'trash.omitted.other',
+  },
   STORAGE_REASONS: reasons('storage'),
   MARKUP_REASONS: {
-    keysOf: (code) => [...reasons('markup').keysOf(code), ...(code === DRAWING_REASON ? reasons('svg').keysOf(code) : [])],
+    keysOf: (code) => [
+      ...reasons('markup').keysOf(code),
+      ...(code === DRAWING_REASON ? reasons('svg').keysOf(code) : []),
+    ],
     belongs: reasons('markup').belongs,
   },
-  SVG_REASONS: { keysOf: reasons('svg').keysOf, belongs: (key) => reasons('svg').belongs(key) && !key.startsWith(`reason.svg.${DRAWING_REASON}`) },
+  SVG_REASONS: {
+    keysOf: reasons('svg').keysOf,
+    belongs: (key) => reasons('svg').belongs(key) && !key.startsWith(`reason.svg.${DRAWING_REASON}`),
+  },
   RESTART_REASONS: { keysOf: (code) => [serverReasonKeys('storage', code).cause], belongs: () => false },
   REVISIONS_REASONS: reasons('revisions'),
   DELIVERY_REASONS: {
@@ -93,12 +151,26 @@ const wordings: Record<string, Wording> = {
     belongs: reasons('transfer').belongs,
   },
   TRANSFER_JOB_REASONS: {
-    keysOf: (code) => (code === 'file-missing' ? ['transfer.refused.file-missing', 'transfer.refused.file-missing.fix', 'transfer.import.failed.file-missing'] : refusalKeys(code === 'unknown' ? 'other' : code)),
+    keysOf: (code) =>
+      code === 'file-missing'
+        ? ['transfer.refused.file-missing', 'transfer.refused.file-missing.fix', 'transfer.import.failed.file-missing']
+        : refusalKeys(code === 'unknown' ? 'other' : code),
     belongs: () => false,
   },
   TRANSFER_ENTRY_REASONS: {
-    keysOf: (code) => CORRECTED_KEYS[code] ?? ENTRY_FAILURES[code] ?? [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []), ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : []), ...(code === 'media-file-missing' ? ['transfer.reason.media-file-missing.fix'] : [])],
-    belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing' && key !== 'transfer.reason.matches',
+    keysOf: (code) =>
+      CORRECTED_KEYS[code] ??
+      ENTRY_FAILURES[code] ?? [
+        `transfer.reason.${ENTRY_ALIASES[code] ?? code}`,
+        ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []),
+        ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : []),
+        ...(code === 'media-file-missing' ? ['transfer.reason.media-file-missing.fix'] : []),
+      ],
+    belongs: (key) =>
+      key.startsWith('transfer.reason.') &&
+      key !== 'transfer.reason.other' &&
+      key !== 'transfer.reason.replacing' &&
+      key !== 'transfer.reason.matches',
   },
   TRANSFER_LIMITS: {
     keysOf: (code) => (code === 'maxOpenUploads' ? reasons('transfer').keysOf('too-many-uploads') : limitKeys(code)),
@@ -124,43 +196,75 @@ const wordings: Record<string, Wording> = {
       if (cause !== `images.failure.${code}`) return []
       return [cause, fix, editorFix].filter((key) => key !== undefined)
     },
-    belongs: (key) => key.startsWith('images.failure.') || key.startsWith('images.fix.') || key.startsWith('images.fixEditor.'),
+    belongs: (key) =>
+      key.startsWith('images.failure.') || key.startsWith('images.fix.') || key.startsWith('images.fixEditor.'),
   },
   REPLICATION_NOTE_CODES: {
     keysOf: (code) => {
-      const facts = [{}, { failing: false }, ...['storage-full', 'storage-read-only', 'storage-access-denied', 'storage-io-failed', 'storage-unknown'].map((reason) => ({ reason, failing: true }))]
-      const keys = facts.flatMap((fact) => [replicationNoteView(code, '', fact).summaryKey, replicationNoteView(code, DATA_TIME, fact).summaryKey])
+      const facts = [
+        {},
+        { failing: false },
+        ...['storage-full', 'storage-read-only', 'storage-access-denied', 'storage-io-failed', 'storage-unknown'].map(
+          (reason) => ({ reason, failing: true }),
+        ),
+      ]
+      const keys = facts.flatMap((fact) => [
+        replicationNoteView(code, '', fact).summaryKey,
+        replicationNoteView(code, DATA_TIME, fact).summaryKey,
+      ])
       return [...new Set(keys)].filter((key) => key.startsWith(`replication.notes.${code}`))
     },
-    belongs: (key) => key.startsWith('replication.notes.') && key !== 'replication.notes.unknown' && !key.startsWith('replication.notes.write-back-failed.fix.'),
+    belongs: (key) =>
+      key.startsWith('replication.notes.') &&
+      key !== 'replication.notes.unknown' &&
+      !key.startsWith('replication.notes.write-back-failed.fix.'),
   },
   MISSING_DATA_CODES: {
-    keysOf: (code) => Object.entries(MISSING_DATA_CAUSE_KEYS).filter(([known]) => known === code).map(([, key]) => key),
+    keysOf: (code) =>
+      Object.entries(MISSING_DATA_CAUSE_KEYS)
+        .filter(([known]) => known === code)
+        .map(([, key]) => key),
     belongs: (key) => key.startsWith('editorStatus.failure.noData'),
   },
   REDIRECT_RULE_REASONS: {
     keysOf: (code) => {
-      const keys = (['from', 'to', 'status', undefined] as const).flatMap((field) => [{ path: '/a' }, {}].flatMap((path) => {
-        const said = redirectRuleError((key) => key, { reason: code, ...(field === undefined ? {} : { field }), ...path })
-        return [said?.text, said?.fix]
-      }))
+      const keys = (['from', 'to', 'status', undefined] as const).flatMap((field) =>
+        [{ path: '/a' }, {}].flatMap((path) => {
+          const said = redirectRuleError((key) => key, {
+            reason: code,
+            ...(field === undefined ? {} : { field }),
+            ...path,
+          })
+          return [said?.text, said?.fix]
+        }),
+      )
       return [...new Set(keys.filter((key) => key !== undefined))]
     },
     belongs: (key) => key.startsWith('redirects.reason.'),
   },
 }
 
-function declarations(dir: string): { list: string, file: string }[] {
+function declarations(dir: string): { list: string; file: string }[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.d.ts'))
-    .flatMap((file) => [...readFileSync(join(dir, file), 'utf8').matchAll(DECLARATION)].map((match) => ({ list: match[1]!, file: join(dir, file.replace(/\.d\.ts$/, '.js')) })))
+    .flatMap((file) =>
+      [...readFileSync(join(dir, file), 'utf8').matchAll(DECLARATION)].map((match) => ({
+        list: match[1]!,
+        file: join(dir, file.replace(/\.d\.ts$/, '.js')),
+      })),
+    )
 }
 
-function sourceLists(dir: string): { list: string, file: string }[] {
+function sourceLists(dir: string): { list: string; file: string }[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.ts') && !NOT_SOURCE.test(file))
-    .flatMap((file) => [...readFileSync(join(dir, file), 'utf8').matchAll(SOURCE_EXPORT)].map((match) => ({ list: match[1]!, file: join(dir, file) })))
+    .flatMap((file) =>
+      [...readFileSync(join(dir, file), 'utf8').matchAll(SOURCE_EXPORT)].map((match) => ({
+        list: match[1]!,
+        file: join(dir, file),
+      })),
+    )
 }
 
 const own = readdirSync(packages).map((dir) => {
@@ -169,8 +273,9 @@ const own = readdirSync(packages).map((dir) => {
   return { name: name.replace('@michaelthielemann/', ''), dir: join(packages, dir) }
 })
 
-const installed = readdirSync(scope)
-  .filter((name) => (name === 'kestrel' || name.startsWith('kestrel-')) && !own.some((pkg) => pkg.name === name))
+const installed = readdirSync(scope).filter(
+  (name) => (name === 'kestrel' || name.startsWith('kestrel-')) && !own.some((pkg) => pkg.name === name),
+)
 
 const lists = [
   ...installed.flatMap((name) => declarations(join(scope, name, 'dist')).map((found) => ({ name, ...found }))),
@@ -196,15 +301,23 @@ describe('the code lists the installed kestrel packages export under a name endi
     for (const { list, file } of lists) expect((await codesOf(list, file)).length, list).toBeGreaterThan(0)
   })
 
-  it.each(lists)('has a text for every code of $list of $name in German and English, and no text without a code', async ({ list, file }) => {
-    const wording = wordings[list]
-    expect(wording, `the admin has no wording for the list ${list}`).toBeDefined()
-    const keys = new Map((await codesOf(list, file)).map((code) => [code, wording!.keysOf(code)]))
-    const used = new Set([...keys.values()].flat())
-    for (const [lang, catalog] of Object.entries(catalogs)) {
-      const missing = [...keys].filter(([, own]) => own.length === 0 || own.some((key) => !catalog.includes(key))).map(([code]) => code)
-      expect(missing, `${lang}: codes without a text`).toEqual([])
-      expect(catalog.filter((key) => wording!.belongs(key) && !used.has(key)), `${lang}: texts without a code`).toEqual([])
-    }
-  })
+  it.each(lists)(
+    'has a text for every code of $list of $name in German and English, and no text without a code',
+    async ({ list, file }) => {
+      const wording = wordings[list]
+      expect(wording, `the admin has no wording for the list ${list}`).toBeDefined()
+      const keys = new Map((await codesOf(list, file)).map((code) => [code, wording!.keysOf(code)]))
+      const used = new Set([...keys.values()].flat())
+      for (const [lang, catalog] of Object.entries(catalogs)) {
+        const missing = [...keys]
+          .filter(([, own]) => own.length === 0 || own.some((key) => !catalog.includes(key)))
+          .map(([code]) => code)
+        expect(missing, `${lang}: codes without a text`).toEqual([])
+        expect(
+          catalog.filter((key) => wording!.belongs(key) && !used.has(key)),
+          `${lang}: texts without a code`,
+        ).toEqual([])
+      }
+    },
+  )
 })

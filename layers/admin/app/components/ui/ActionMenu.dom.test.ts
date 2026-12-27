@@ -21,7 +21,10 @@ beforeAll(() => {
 
 describe('ActionMenu trigger', () => {
   it('draws its dots as the icon of its button, so they take the size of the button', async () => {
-    const menu = await mountSuspended(ActionMenu, { props: { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions', size: 'md' }, attachTo: document.body })
+    const menu = await mountSuspended(ActionMenu, {
+      props: { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions', size: 'md' },
+      attachTo: document.body,
+    })
     onTestFinished(() => menu.unmount())
     expect(menu.find('.ui-button--icon-md .ui-button__icon').exists()).toBe(true)
   })
@@ -102,7 +105,13 @@ describe('ActionMenu separators', () => {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())
     const menu = await mountSuspended(ActionMenu, {
-      props: { items: [{ label: 'Edit', value: 'edit' }, { label: 'Delete', value: 'delete', danger: true, separatorBefore: true }], label: 'Actions' },
+      props: {
+        items: [
+          { label: 'Edit', value: 'edit' },
+          { label: 'Delete', value: 'delete', danger: true, separatorBefore: true },
+        ],
+        label: 'Actions',
+      },
       attachTo: document.body,
     })
     onTestFinished(() => menu.unmount())
@@ -136,7 +145,9 @@ describe('ActionMenu entries in the danger colour', () => {
 
     await menu.get('button').trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    const rows = Array.from(document.querySelectorAll('.ui-menu > *'), (row) => (row.matches('.ui-menu__sep') ? '-' : row.textContent))
+    const rows = Array.from(document.querySelectorAll('.ui-menu > *'), (row) =>
+      row.matches('.ui-menu__sep') ? '-' : row.textContent,
+    )
     expect(rows).toEqual(['Edit', 'Plan', '-', 'Delete', 'Discard'])
   })
 })
@@ -146,7 +157,13 @@ describe('ActionMenu hints', () => {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())
     const menu = await mountSuspended(ActionMenu, {
-      props: { items: [{ label: 'Publish', value: 'publish', disabled: true, hint: 'Required fields are empty.' }, { label: 'Edit', value: 'edit' }], label: 'Actions' },
+      props: {
+        items: [
+          { label: 'Publish', value: 'publish', disabled: true, hint: 'Required fields are empty.' },
+          { label: 'Edit', value: 'edit' },
+        ],
+        label: 'Actions',
+      },
       attachTo: document.body,
     })
     onTestFinished(() => menu.unmount())
@@ -164,7 +181,10 @@ describe('ActionMenu with a selection', () => {
   async function openMenu(items: MenuItem[], selection: 'single' | 'multiple' | 'toggle') {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())
-    const menu = await mountSuspended(ActionMenu, { props: { items, selection, label: 'View' }, attachTo: document.body })
+    const menu = await mountSuspended(ActionMenu, {
+      props: { items, selection, label: 'View' },
+      attachTo: document.body,
+    })
     onTestFinished(() => menu.unmount())
     await menu.get('button').trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
@@ -172,7 +192,13 @@ describe('ActionMenu with a selection', () => {
   }
 
   it('gives a single selection the radio role and a check on the chosen entry', async () => {
-    await openMenu([{ label: 'List', value: 'list' }, { label: 'Grid', value: 'grid', checked: true }], 'single')
+    await openMenu(
+      [
+        { label: 'List', value: 'list' },
+        { label: 'Grid', value: 'grid', checked: true },
+      ],
+      'single',
+    )
     await vi.waitFor(() => expect(document.querySelectorAll('.ui-menu [role="menuitemradio"]')).toHaveLength(2))
     const items = [...document.querySelectorAll('.ui-menu [role="menuitemradio"]')]
     expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['false', 'true'])
@@ -181,7 +207,13 @@ describe('ActionMenu with a selection', () => {
   })
 
   it('shows checkboxes for a multiple selection and stays open after a choice', async () => {
-    const menu = await openMenu([{ label: 'Advice', value: 'advice', checked: true }, { label: 'Press', value: 'press' }], 'multiple')
+    const menu = await openMenu(
+      [
+        { label: 'Advice', value: 'advice', checked: true },
+        { label: 'Press', value: 'press' },
+      ],
+      'multiple',
+    )
     await vi.waitFor(() => expect(document.querySelectorAll('.ui-menu [role="menuitemcheckbox"]')).toHaveLength(2))
     document.querySelectorAll<HTMLElement>('.ui-menu [role="menuitemcheckbox"]')[1]?.click()
     await vi.waitFor(() => expect(menu.emitted('select')?.at(-1)).toEqual(['press']))
@@ -189,7 +221,13 @@ describe('ActionMenu with a selection', () => {
   })
 
   it('mixes switches and plain entries in a toggle selection, each behind its icon, and closes after a switch', async () => {
-    const menu = await openMenu([{ label: 'Underline', value: 'underline', icon: 'link', checked: true }, { label: 'Rule', value: 'rule', icon: 'link' }], 'toggle')
+    const menu = await openMenu(
+      [
+        { label: 'Underline', value: 'underline', icon: 'link', checked: true },
+        { label: 'Rule', value: 'rule', icon: 'link' },
+      ],
+      'toggle',
+    )
     await vi.waitFor(() => expect(document.querySelector('.ui-menu [role="menuitemcheckbox"]')).not.toBeNull())
     const toggle = document.querySelector<HTMLElement>('.ui-menu [role="menuitemcheckbox"]')!
     const plain = document.querySelector<HTMLElement>('.ui-menu [role="menuitem"]')!
@@ -260,7 +298,8 @@ describe('ActionMenu while busy', () => {
       onTestFinished(() => menu.unmount())
       return menu
     }
-    const key = (element: Element, name: string) => element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
+    const key = (element: Element, name: string) =>
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
 
     it('stays focusable, says that it is busy and opens neither by click nor by key', async () => {
       const menu = await mountBusy()

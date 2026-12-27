@@ -18,7 +18,14 @@ const schema: AdminSchema = {
   capabilities: { deleteUser: { method: 'DELETE', path: '/users/:id' } },
 }
 const berta: User = { id: 'u2', username: 'berta', roles: ['editor'], active: true, createdAt: 0, _changeable: true }
-const retired: User = { id: 'u3', username: 'retired', roles: ['editor'], active: false, createdAt: 0, _changeable: true }
+const retired: User = {
+  id: 'u3',
+  username: 'retired',
+  roles: ['editor'],
+  active: false,
+  createdAt: 0,
+  _changeable: true,
+}
 
 const users = [doomed, berta, retired]
 
@@ -27,7 +34,9 @@ function selects(): HTMLElement[] {
 }
 
 function clickDelete() {
-  const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === en['trash.purge'])
+  const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.textContent?.trim() === en['trash.purge'],
+  )
   if (!button) throw new Error('expected a delete button')
   button.click()
 }
@@ -54,13 +63,17 @@ describe('UserDeleteDialog', () => {
 
   it('keeps the dialog open against the title bar close and Escape while the delete request runs', async () => {
     let release: () => void = () => {}
-    unregisterAll.push(registerEndpoint('/api/users/u1', {
-      method: 'DELETE',
-      handler: async () => {
-        await new Promise<void>((resolve) => { release = resolve })
-        return { ok: true, reassignTo: null }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1', {
+        method: 'DELETE',
+        handler: async () => {
+          await new Promise<void>((resolve) => {
+            release = resolve
+          })
+          return { ok: true, reassignTo: null }
+        },
+      }),
+    )
     const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(selects().length).toBe(1))
@@ -70,7 +83,9 @@ describe('UserDeleteDialog', () => {
     clickDelete()
 
     await vi.waitFor(() => expect(close()?.disabled).toBe(true))
-    document.body.querySelector('.ui-dialog__content')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    document.body
+      .querySelector('.ui-dialog__content')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     await nextTick()
     expect(wrapper.emitted('update:user')).toBeUndefined()
     release()
@@ -79,13 +94,15 @@ describe('UserDeleteDialog', () => {
 
   it('anonymises by default and says that the content stays', async () => {
     let receivedBody: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/users/u1', {
-      method: 'DELETE',
-      handler: async (event) => {
-        receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { ok: true, reassignTo: null }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1', {
+        method: 'DELETE',
+        handler: async (event) => {
+          receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { ok: true, reassignTo: null }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -101,13 +118,15 @@ describe('UserDeleteDialog', () => {
 
   it('offers the active users except the one being deleted and sends the chosen id', async () => {
     let receivedBody: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/users/u1', {
-      method: 'DELETE',
-      handler: async (event) => {
-        receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { ok: true, reassignTo: { id: 'u2', name: 'berta' } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1', {
+        method: 'DELETE',
+        handler: async (event) => {
+          receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { ok: true, reassignTo: { id: 'u2', name: 'berta' } }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -124,13 +143,15 @@ describe('UserDeleteDialog', () => {
   })
 
   it('shows a localized message when the backend rejects the target', async () => {
-    unregisterAll.push(registerEndpoint('/api/users/u1', {
-      method: 'DELETE',
-      handler: (event) => {
-        event.node.res.statusCode = 404
-        return { error: 'user u2 not found', code: 'NOT_FOUND', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1', {
+        method: 'DELETE',
+        handler: (event) => {
+          event.node.res.statusCode = 404
+          return { error: 'user u2 not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -146,20 +167,41 @@ describe('UserDeleteDialog', () => {
   })
 
   it('offers no choice and no request for the signed-in user', async () => {
-    const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users, self: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(UserDeleteDialog, {
+      props: { user: doomed, users, self: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.selfDelete']))
     expect(selects()).toHaveLength(0)
   })
   it('shows a refusal of the server as a warning', async () => {
-    unregisterAll.push(registerEndpoint('/api/users/u1', { method: 'DELETE', handler: (event) => { setResponseStatus(event, 403); return { error: 'x', code: 'FORBIDDEN', retryable: false, step: 'authn.deleteUser', details: { reason: 'account-beyond-rights' } } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1', {
+        method: 'DELETE',
+        handler: (event) => {
+          setResponseStatus(event, 403)
+          return {
+            error: 'x',
+            code: 'FORBIDDEN',
+            retryable: false,
+            step: 'authn.deleteUser',
+            details: { reason: 'account-beyond-rights' },
+          }
+        },
+      }),
+    )
     const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(selects().length).toBe(1))
     clickDelete()
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['reason.authn.account-beyond-rights']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(
+        en['reason.authn.account-beyond-rights'],
+      ),
+    )
     expect(document.body.querySelector('.ui-alert--error')).toBeNull()
   })
 })
@@ -185,13 +227,15 @@ describe('UserDeleteDialog with a consumer trigger list', () => {
 
   it('deletes a user through the route the schema names, not a hard-coded one', async () => {
     let receivedBody: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/staff/u1/remove', {
-      method: 'POST',
-      handler: async (event) => {
-        receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { ok: true, reassignTo: null }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/staff/u1/remove', {
+        method: 'POST',
+        handler: async (event) => {
+          receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { ok: true, reassignTo: null }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())

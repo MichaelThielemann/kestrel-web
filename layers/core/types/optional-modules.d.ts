@@ -1,6 +1,6 @@
-declare module "#kestrel/optional-modules" {
-  import type { ModuleDefinition } from "@michaelthielemann/kestrel/defineModule";
+declare module '#kestrel/optional-modules' {
+  import type { ModuleDefinition } from '@michaelthielemann/kestrel/defineModule'
 
-  const modules: Record<string, ModuleDefinition>;
-  export default modules;
+  const modules: Record<string, ModuleDefinition>
+  export default modules
 }

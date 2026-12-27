@@ -17,14 +17,20 @@ const framedListeners = new Set<MediaFramedListener>()
 
 function subscribe<L>(set: Set<L>, listener: L): () => void {
   set.add(listener)
-  const stop = () => { set.delete(listener) }
+  const stop = () => {
+    set.delete(listener)
+  }
   if (getCurrentInstance()) onUnmounted(stop)
   return stop
 }
 
 /** Tells every mounted media view about a change and resolves once each has reloaded. */
 export async function notifyMediaChanged(change: MediaChange): Promise<void> {
-  await Promise.all([...listeners].map(async (listener) => { await listener(change) }))
+  await Promise.all(
+    [...listeners].map(async (listener) => {
+      await listener(change)
+    }),
+  )
 }
 
 /** Calls `listener` on every media change until the calling component unmounts or the returned stop function runs. */
@@ -46,14 +52,22 @@ export function onMediaStateRun(listener: MediaStateListener): () => void {
   return subscribe(stateListeners, listener)
 }
 
-interface SentRun { ids: ReadonlySet<string>, settled: Promise<void> }
+interface SentRun {
+  ids: ReadonlySet<string>
+  settled: Promise<void>
+}
 const sent = new Set<SentRun>()
 const overlapping = (ids: readonly string[]) => [...sent].filter((run) => ids.some((id) => run.ids.has(id)))
 
 /** Records that a trash, restore or purge request for these ids is on its way; call the returned function once it is answered or has failed. */
 export function mediaRunSent(ids: readonly string[]): () => void {
   let settle: () => void = () => undefined
-  const run: SentRun = { ids: new Set(ids), settled: new Promise<void>((resolve) => { settle = resolve }) }
+  const run: SentRun = {
+    ids: new Set(ids),
+    settled: new Promise<void>((resolve) => {
+      settle = resolve
+    }),
+  }
   sent.add(run)
   return () => {
     sent.delete(run)
@@ -68,13 +82,18 @@ export function mediaRunInFlight(ids: readonly string[]): boolean {
 
 /** Resolves once no request for any of these ids is on its way. */
 export async function mediaRunsSettled(ids: readonly string[]): Promise<void> {
-  for (let busy = overlapping(ids); busy.length; busy = overlapping(ids)) await Promise.all(busy.map((run) => run.settled))
+  for (let busy = overlapping(ids); busy.length; busy = overlapping(ids))
+    await Promise.all(busy.map((run) => run.settled))
 }
 
 /** Tells every mounted listener that these files left the library, to the trash or for good, and resolves once each has handled it. */
 export async function notifyMediaRemoved(fileIds: readonly string[]): Promise<void> {
   if (!fileIds.length) return
-  await Promise.all([...removedListeners].map(async (listener) => { await listener(fileIds) }))
+  await Promise.all(
+    [...removedListeners].map(async (listener) => {
+      await listener(fileIds)
+    }),
+  )
 }
 
 /** Calls `listener` with the file ids of every removal until the calling component unmounts or the returned stop function runs. */
@@ -84,7 +103,11 @@ export function onMediaRemoved(listener: MediaRemovedListener): () => void {
 
 /** Tells every mounted listener that an image's focus or crops were saved, with the item as the server answered it. */
 export async function notifyMediaFramed(item: MediaItem): Promise<void> {
-  await Promise.all([...framedListeners].map(async (listener) => { await listener(item) }))
+  await Promise.all(
+    [...framedListeners].map(async (listener) => {
+      await listener(item)
+    }),
+  )
 }
 
 /** Calls `listener` with every image whose framing was saved, until the calling component unmounts or the returned stop function runs. */

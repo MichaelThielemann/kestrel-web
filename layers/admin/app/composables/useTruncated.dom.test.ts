@@ -8,15 +8,16 @@ function harness(client: number, scroll: number, hiddenCounts?: boolean) {
     setup() {
       const el = ref<HTMLElement | null>(null)
       const truncated = useTruncated(el, () => 'label', hiddenCounts)
-      return () => h('span', {
-        ref: (node: unknown) => {
-          if (!(node instanceof HTMLElement)) return
-          Object.defineProperty(node, 'clientWidth', { configurable: true, value: client })
-          Object.defineProperty(node, 'scrollWidth', { configurable: true, value: scroll })
-          el.value = node
-        },
-        'data-truncated': String(truncated.value),
-      })
+      return () =>
+        h('span', {
+          ref: (node: unknown) => {
+            if (!(node instanceof HTMLElement)) return
+            Object.defineProperty(node, 'clientWidth', { configurable: true, value: client })
+            Object.defineProperty(node, 'scrollWidth', { configurable: true, value: scroll })
+            el.value = node
+          },
+          'data-truncated': String(truncated.value),
+        })
     },
   })
 }

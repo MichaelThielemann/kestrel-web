@@ -18,9 +18,13 @@ export const MEDIA_TEXTS = ['alt', 'title', 'description'] as const
 export const isMediaTextTooLong = (text: string): boolean => isLongerThan(text, LENGTH_LIMITS.mediaText)
 
 /** What the texts of a file are called, each with the language of `locale` where one is given. */
-export function mediaTextLabels(t: Translate, locale?: string): Record<typeof MEDIA_TEXTS[number], string> {
+export function mediaTextLabels(t: Translate, locale?: string): Record<(typeof MEDIA_TEXTS)[number], string> {
   const named = (label: string) => (locale === undefined ? label : `${label} (${locale.toUpperCase()})`)
-  return { alt: named(t('mediaViewer.alt')), title: named(t('mediaViewer.titleLabel')), description: named(t('mediaViewer.descriptionLabel')) }
+  return {
+    alt: named(t('mediaViewer.alt')),
+    title: named(t('mediaViewer.titleLabel')),
+    description: named(t('mediaViewer.descriptionLabel')),
+  }
 }
 
 export interface MediaMetaCurrent {
@@ -38,7 +42,12 @@ export interface MediaMetaBase extends MediaMetaLoaded {
 export const noMeta = (): MediaMetaBase => ({ alt: null, title: null, description: null, updatedAt: null })
 
 /** The texts of `item` with the version they were read with. */
-export const metaOf = (item: MediaMetaLoaded & { updatedAt?: number }): MediaMetaBase => ({ alt: item.alt, title: item.title, description: item.description, updatedAt: item.updatedAt ?? null })
+export const metaOf = (item: MediaMetaLoaded & { updatedAt?: number }): MediaMetaBase => ({
+  alt: item.alt,
+  title: item.title,
+  description: item.description,
+  updatedAt: item.updatedAt ?? null,
+})
 
 /** Why an account that may not read when a file was saved cannot change its texts, and what helps; the key of the field only for who manages the system. */
 export const versionUnknownText = (t: Translate): FailureParts => ({
@@ -52,10 +61,14 @@ export const framingVersionUnknownText = (t: Translate): FailureParts => ({
   fix: t(seesServerDetail() ? 'mediaCrop.versionUnknownFixManager' : 'mediaCrop.versionUnknownFix'),
 })
 
-export type MediaMetaFields = Partial<{ alt: string | null, title: string | null, description: string | null }>
+export type MediaMetaFields = Partial<{ alt: string | null; title: string | null; description: string | null }>
 
 /** What was typed for a file and is not stored: its new name, its texts and its origin. */
-export interface MediaInput { filename?: string, texts?: MediaMetaFields, provenance?: Provenance }
+export interface MediaInput {
+  filename?: string
+  texts?: MediaMetaFields
+  provenance?: Provenance
+}
 
 /** One line for every field of `input`, led by its label, for a text with the language of `locale` where one is given; a removed text reads as empty. */
 export function mediaInputLines(t: Translate, input: MediaInput, locale?: string): string[] {
@@ -73,8 +86,16 @@ export function mediaInputLines(t: Translate, input: MediaInput, locale?: string
   return lines
 }
 
-export interface MediaMetaSave { locale: string; fields: MediaMetaFields; base: MediaMetaBase; origins?: MediaTextOrigins }
-export interface MediaViewerSave { provenance?: Provenance; meta?: MediaMetaSave }
+export interface MediaMetaSave {
+  locale: string
+  fields: MediaMetaFields
+  base: MediaMetaBase
+  origins?: MediaTextOrigins
+}
+export interface MediaViewerSave {
+  provenance?: Provenance
+  meta?: MediaMetaSave
+}
 
 export function changedMetaFields(loaded: MediaMetaLoaded, current: MediaMetaCurrent): MediaMetaFields {
   const fields: MediaMetaFields = {}

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { blockExcerpt, blockTypeLabel, errorBearingIds, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
+import {
+  blockExcerpt,
+  blockTypeLabel,
+  errorBearingIds,
+  hasChildBlocks,
+  type BlockRow,
+  type BlockTreeCtx,
+} from '../utils/block-tree'
 import { indentStyle, rootIndent, slotIndent, titleIndent, type BlockTreeIndent } from '../utils/block-tree-indent'
 import type { FailedBlockText } from '../utils/render-failure'
 import { slotLabel } from '../utils/slot-label'
@@ -41,17 +48,34 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailedBlockText>(), uploadingIds: () => new Set<string>(), focusRequest: null, indent: () => rootIndent, unmarkedFailures: 0 },
+  {
+    errorIds: () => new Set<string>(),
+    errorMessages: () => new Map<string, string[]>(),
+    markNames: () => new Map<string, string>(),
+    gapNames: () => new Map<string, string>(),
+    gapIds: () => new Set<string>(),
+    limitMessages: () => new Map<string, string[]>(),
+    failedBlocks: () => new Map<string, FailedBlockText>(),
+    uploadingIds: () => new Set<string>(),
+    focusRequest: null,
+    indent: () => rootIndent,
+    unmarkedFailures: 0,
+  },
 )
 
 const { t, lang } = useT()
 
 const collapse = props.root
-  ? provideBlockTreeCollapse(() => props.blocks, () => props.selectedId, () => props.focusRequest?.id ?? null)
+  ? provideBlockTreeCollapse(
+      () => props.blocks,
+      () => props.selectedId,
+      () => props.focusRequest?.id ?? null,
+    )
   : useBlockTreeCollapse()
 
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
-const slotLabelOf = (type: string, name: string): string => slotLabel(props.ctx.byName[type], name, lang.value) ?? t('blocks.slotDefault')
+const slotLabelOf = (type: string, name: string): string =>
+  slotLabel(props.ctx.byName[type], name, lang.value) ?? t('blocks.slotDefault')
 const childIndent = (type: string): BlockTreeIndent => slotIndent(props.indent, slotNamesOf(type).length)
 const labelOf = (block: BlockRow): string => blockTypeLabel(block, props.ctx.byName[block.type], lang.value)
 const iconOf = (block: BlockRow): string => props.ctx.byName[block.type]?.icon ?? 'layout-grid'
@@ -61,21 +85,27 @@ const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byN
 const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(block.id)
 const hasLimit = (block: BlockRow): boolean => !hasDirectError(block) && props.limitMessages.has(block.id)
 const failedIds = computed(() => errorBearingIds(props.blocks, new Set(props.failedBlocks.keys())))
-const hasNestedFailure = (block: BlockRow): boolean => !props.failedBlocks.has(block.id) && failedIds.value.has(block.id)
+const hasNestedFailure = (block: BlockRow): boolean =>
+  !props.failedBlocks.has(block.id) && failedIds.value.has(block.id)
 const uploadingWithin = computed(() => errorBearingIds(props.blocks, new Set(props.uploadingIds)))
-const isUploading = (block: BlockRow): boolean => props.uploadingIds.has(block.id) || (collapse.isCollapsed(block.id) && uploadingWithin.value.has(block.id))
+const isUploading = (block: BlockRow): boolean =>
+  props.uploadingIds.has(block.id) || (collapse.isCollapsed(block.id) && uploadingWithin.value.has(block.id))
 const hasNestedGap = (block: BlockRow): boolean => !props.gapNames.has(block.id) && props.gapIds.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
 
 const rootEl = ref<HTMLElement | null>(null)
 
-const stopFocusWatch = watch(() => props.focusRequest, (request) => {
-  if (!props.root || !request) return
-  const el = rootEl.value?.querySelector<HTMLElement>(`[data-block-id="${request.id}"] .block-tree__node-label`)
-  if (!el) return
-  el.focus()
-  if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' })
-}, { flush: 'post' })
+const stopFocusWatch = watch(
+  () => props.focusRequest,
+  (request) => {
+    if (!props.root || !request) return
+    const el = rootEl.value?.querySelector<HTMLElement>(`[data-block-id="${request.id}"] .block-tree__node-label`)
+    if (!el) return
+    el.focus()
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
 onUnmounted(stopFocusWatch)
 
 function onRowMenu(id: string, action: string): void {
@@ -91,17 +121,18 @@ function onMove(block: BlockRow, index: number, dir: -1 | 1): void {
   props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: index + dir + 1, total: props.blocks.length }))
 }
 
-const { listEl, dragIndex, dragOffset, showsGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
-  disabled: () => (props.disabled ?? false) || (props.readonly ?? false),
-  count: () => props.blocks.length,
-  keys: () => props.blocks.map((block) => block.id),
-  commit: (from, to) => {
-    const block = props.blocks[from]
-    if (!block) return
-    props.ctx.ops.reorder(block.id, to)
-    props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: to + 1, total: props.blocks.length }))
-  },
-})
+const { listEl, dragIndex, dragOffset, showsGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } =
+  useBlockPointerDrag({
+    disabled: () => (props.disabled ?? false) || (props.readonly ?? false),
+    count: () => props.blocks.length,
+    keys: () => props.blocks.map((block) => block.id),
+    commit: (from, to) => {
+      const block = props.blocks[from]
+      if (!block) return
+      props.ctx.ops.reorder(block.id, to)
+      props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: to + 1, total: props.blocks.length }))
+    },
+  })
 
 function onKeydown(event: KeyboardEvent): void {
   const target = event.target
@@ -120,7 +151,10 @@ function onKeydown(event: KeyboardEvent): void {
     else next = stops[at + 1]
   } else if (event.key === 'ArrowLeft') {
     if (id && expanded === 'true') collapse.collapse(id)
-    else next = node?.parentElement?.closest<HTMLElement>('[data-block-id]')?.querySelector<HTMLElement>('.block-tree__node-label')
+    else
+      next = node?.parentElement
+        ?.closest<HTMLElement>('[data-block-id]')
+        ?.querySelector<HTMLElement>('.block-tree__node-label')
   } else return
   event.preventDefault()
   next?.focus()
@@ -131,7 +165,9 @@ function onKeydown(event: KeyboardEvent): void {
   <div ref="rootEl" class="block-tree" @keydown="onKeydown">
     <div v-if="root" class="block-tree__head">
       <h2 class="block-tree__title">{{ t('blocks.structureTitle') }}</h2>
-      <KestrelUiFieldHelp :name="t('blocks.structureTitle')" side="bottom">{{ t('blocks.structureHelp') }}</KestrelUiFieldHelp>
+      <KestrelUiFieldHelp :name="t('blocks.structureTitle')" side="bottom">{{
+        t('blocks.structureHelp')
+      }}</KestrelUiFieldHelp>
       <BlockTreeAdd v-if="!readonly" variant="header" :ctx="ctx" :disabled="disabled" />
     </div>
 
@@ -147,9 +183,20 @@ function onKeydown(event: KeyboardEvent): void {
       <span class="block-tree__root-label">{{ rootLabel ?? t('blocks.page') }}</span>
     </KestrelUiButton>
 
-    <p v-if="root && unmarkedFailures" class="block-tree__unmarked">{{ t(unmarkedFailures === 1 ? 'blocks.renderFailedUnmarkedOne' : 'blocks.renderFailedUnmarked', { count: unmarkedFailures }) }}</p>
+    <p v-if="root && unmarkedFailures" class="block-tree__unmarked">
+      {{
+        t(unmarkedFailures === 1 ? 'blocks.renderFailedUnmarkedOne' : 'blocks.renderFailedUnmarked', {
+          count: unmarkedFailures,
+        })
+      }}
+    </p>
 
-    <KestrelUiEmptyState v-if="root && !blocks.length" class="block-tree__empty" icon="layout-grid" :title="t('blocks.empty')" />
+    <KestrelUiEmptyState
+      v-if="root && !blocks.length"
+      class="block-tree__empty"
+      icon="layout-grid"
+      :title="t('blocks.empty')"
+    />
 
     <ul
       v-if="blocks.length"
@@ -225,7 +272,11 @@ function onKeydown(event: KeyboardEvent): void {
           </template>
         </BlockTreeRow>
 
-        <div v-if="i === blocks.length - 1 && showsGap(blocks.length)" class="block-tree__indicator block-tree__indicator--after is-drop-target" aria-hidden="true"></div>
+        <div
+          v-if="i === blocks.length - 1 && showsGap(blocks.length)"
+          class="block-tree__indicator block-tree__indicator--after is-drop-target"
+          aria-hidden="true"
+        ></div>
 
         <div v-if="slotNamesOf(block.type).length && !collapse.isCollapsed(block.id)" class="block-tree__slots">
           <template v-for="name in slotNamesOf(block.type)" :key="name">

@@ -16,13 +16,15 @@ const query = ref('')
 const list = ref<{ focus: () => void } | null>(null)
 const { selection, loading, failed, truncated, retry } = useSearchSources(open, query)
 
-const options = computed<FieldOption[]>(() => selection.value.entries.map((entry) => ({
-  value: entry.key,
-  label: entry.label,
-  group: entry.group,
-  ...(entry.hint === undefined ? {} : { hint: entry.hint }),
-  ...((entry.detail ?? entry.note) === undefined ? {} : { detail: entry.detail ?? entry.note }),
-})))
+const options = computed<FieldOption[]>(() =>
+  selection.value.entries.map((entry) => ({
+    value: entry.key,
+    label: entry.label,
+    group: entry.group,
+    ...(entry.hint === undefined ? {} : { hint: entry.hint }),
+    ...((entry.detail ?? entry.note) === undefined ? {} : { detail: entry.detail ?? entry.note }),
+  })),
+)
 const busy = computed(() => loading.value && options.value.length === 0)
 const labels = computed(() => ({
   input: t('search.input'),
@@ -32,10 +34,15 @@ const labels = computed(() => ({
   empty: failed.value.length > 0 ? t('search.noneSearched') : t('search.none', { query: query.value.trim() }),
 }))
 const failure = computed<DisplayText>(() => {
-  const lead = t(`search.failed_${pluralRule(lang.value, failed.value.length)}`, { sources: failed.value.map((source) => source.name).join(', ') })
+  const lead = t(`search.failed_${pluralRule(lang.value, failed.value.length)}`, {
+    sources: failed.value.map((source) => source.name).join(', '),
+  })
   const [only] = failed.value
   if (failed.value.length === 1 && only !== undefined) return apiErrorDisplay(t, only.error, lead)
-  return compactText({ message: lead, technical: failed.value.flatMap((source) => technicalOf(apiErrorDisplay(t, source.error, ''))) })
+  return compactText({
+    message: lead,
+    technical: failed.value.flatMap((source) => technicalOf(apiErrorDisplay(t, source.error, ''))),
+  })
 })
 const listText = (names: string[]) => names.join(', ')
 
@@ -65,7 +72,9 @@ function onOpenAutoFocus(event: Event) {
 }
 
 function otherDialogOpen(): boolean {
-  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((dialog) => dialog.querySelector('.admin-search') === null)
+  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some(
+    (dialog) => dialog.querySelector('.admin-search') === null,
+  )
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -105,11 +114,17 @@ onUnmounted(() => {
       >
         <template #empty="{ text }"><KestrelUiEmptyState icon="search" :title="text" /></template>
       </KestrelUiComboboxList>
-      <KestrelUiLoadingText v-if="loading && !busy" silent class="admin-search__busy">{{ t('search.searching') }}</KestrelUiLoadingText>
+      <KestrelUiLoadingText v-if="loading && !busy" silent class="admin-search__busy">{{
+        t('search.searching')
+      }}</KestrelUiLoadingText>
       <p v-if="selection.capped" class="admin-search__more">{{ t('search.capped') }}</p>
       <KestrelUiAlert v-if="failed.length > 0" variant="warning" class="admin-search__alert">
         <KestrelUiMessageLines :text="failure" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retryAndFocus">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retryAndFocus">{{
+            t('common.retry')
+          }}</KestrelUiButton></template
+        >
       </KestrelUiAlert>
       <KestrelUiAlert v-if="truncated.length > 0 && query.trim() !== ''" variant="info" class="admin-search__alert">
         {{ t('search.truncated', { n: SEARCH_MAX_LISTED, sources: listText(truncated) }) }}

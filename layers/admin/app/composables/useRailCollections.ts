@@ -6,5 +6,9 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 export function useRailCollections() {
   const capabilities = useCapabilities()
   const { collections } = useCollections()
-  return computed(() => collections.value.filter((c) => c.nav !== false && c.placement === 'rail' && capabilities.hasVerb(c.name, 'listAll')))
+  return computed(() =>
+    collections.value.filter(
+      (c) => c.nav !== false && c.placement === 'rail' && capabilities.hasVerb(c.name, 'listAll'),
+    ),
+  )
 }

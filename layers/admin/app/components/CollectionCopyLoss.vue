@@ -4,11 +4,17 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { formatCount } from '../utils/count-format'
 
-const props = withDefaults(defineProps<{ count: number, unknown?: number, single?: boolean }>(), { unknown: 0, single: false })
+const props = withDefaults(defineProps<{ count: number; unknown?: number; single?: boolean }>(), {
+  unknown: 0,
+  single: false,
+})
 const { t, lang } = useT()
 
 const form = (n: number) => (props.single ? 'single' : pluralRule(lang.value, n))
-const unread = computed(() => ({ message: t(`list.copiesLostUnknown_${form(props.unknown)}`, { n: formatCount(props.unknown, lang.value) }), fix: t('list.deleteRefsUnverified.fix') }))
+const unread = computed(() => ({
+  message: t(`list.copiesLostUnknown_${form(props.unknown)}`, { n: formatCount(props.unknown, lang.value) }),
+  fix: t('list.deleteRefsUnverified.fix'),
+}))
 </script>
 
 <template>
@@ -19,5 +25,7 @@ const unread = computed(() => ({ message: t(`list.copiesLostUnknown_${form(props
 </template>
 
 <style lang="scss" scoped>
-.copy-loss p { margin: 0; }
+.copy-loss p {
+  margin: 0;
+}
 </style>

@@ -17,7 +17,14 @@ describe('splitLayoutAfter', () => {
   it('keeps a whole group intact when the target field is in one of its rows', () => {
     const layout: LayoutNode[] = [
       { kind: 'row', fields: ['title'], tracks: [1] },
-      { kind: 'group', label: 'g', rows: [{ kind: 'row', fields: ['slug'], tracks: [1] }, { kind: 'row', fields: ['status'], tracks: [1] }] },
+      {
+        kind: 'group',
+        label: 'g',
+        rows: [
+          { kind: 'row', fields: ['slug'], tracks: [1] },
+          { kind: 'row', fields: ['status'], tracks: [1] },
+        ],
+      },
       { kind: 'row', fields: ['shareImage'], tracks: [1] },
     ]
     const [before, after] = splitLayoutAfter(layout, ['slug', 'status'])

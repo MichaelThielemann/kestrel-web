@@ -47,16 +47,28 @@ const pasteNote = ref<string | null | undefined>()
 provide(pasteNoteKey, pasteNote)
 const shownNote = computed(() => props.note ?? pasteNote.value)
 const speaksNote = computed(() => props.note !== undefined || pasteNote.value !== undefined)
-const spokenNote = computed(() => (shownNote.value ? [props.label, spokenText(shownNote.value)].filter(Boolean).join(': ') : ''))
+const spokenNote = computed(() =>
+  shownNote.value ? [props.label, spokenText(shownNote.value)].filter(Boolean).join(': ') : '',
+)
 const outside = inject(fieldDescriptionKey, undefined)
 provide(fieldDescriptionKey, undefined)
-const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined, shownNote.value ? noteId.value : undefined, outside?.value].filter(Boolean).join(' ') || undefined)
+const describedbyAll = computed(
+  () =>
+    [
+      describedby.value,
+      showWarning.value ? warnId.value : undefined,
+      shownNote.value ? noteId.value : undefined,
+      outside?.value,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined,
+)
 
 const slotProps = computed(() => ({
-  'id': fieldId.value,
+  id: fieldId.value,
   'aria-invalid': ariaInvalid.value,
   'aria-describedby': describedbyAll.value,
-  'required': showRequired.value,
+  required: showRequired.value,
   ...(showWarning.value ? { class: 'is-warning' } : {}),
 }))
 </script>
@@ -66,17 +78,43 @@ const slotProps = computed(() => ({
     <div v-if="label" class="ui-field__head">
       <span class="ui-field__title">
         <label :for="fieldId" class="ui-field__label">
-          {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
-        </label><template v-if="hintBehindHelp && label">&#8288;<UiFieldHelp :name="label">{{ hint }}</UiFieldHelp></template>
+          {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span> </label
+        ><template v-if="hintBehindHelp && label"
+          >&#8288;<UiFieldHelp :name="label">{{ hint }}</UiFieldHelp></template
+        >
       </span>
-      <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter" :class="{ 'ui-field__counter--warning': counterWarning && (showWarning || !!error) }"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
+      <span
+        v-if="counter || $slots.counter || $slots.aside"
+        class="ui-field__counter"
+        :class="{ 'ui-field__counter--warning': counterWarning && (showWarning || !!error) }"
+        ><slot name="counter"
+          ><slot name="aside">{{ counter }}</slot></slot
+        ></span
+      >
     </div>
     <slot v-bind="slotProps" />
-    <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"><template v-if="typeof errorText === 'string'">{{ errorText }}</template><UiMessageLines v-else :text="errorText" /></UiNoteLine>
-    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"><template v-if="typeof warningText === 'string'">{{ warningText }}</template><UiMessageLines v-else :text="warningText" /></UiNoteLine>
-    <UiHintRemove v-if="showWarning && control.removable.value" :name="props.label ?? t('hint.controlCharacters')" :label="control.label.value" :disabled="cleanable?.disabled" class="ui-field__remove" @remove="control.remove(fieldId)" />
-    <UiNoteLine v-if="shownNote" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="shownNote" /></UiNoteLine>
+    <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">
+      {{ hint }}
+    </p>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"
+      ><template v-if="typeof errorText === 'string'">{{ errorText }}</template
+      ><UiMessageLines v-else :text="errorText"
+    /></UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"
+      ><template v-if="typeof warningText === 'string'">{{ warningText }}</template
+      ><UiMessageLines v-else :text="warningText"
+    /></UiNoteLine>
+    <UiHintRemove
+      v-if="showWarning && control.removable.value"
+      :name="props.label ?? t('hint.controlCharacters')"
+      :label="control.label.value"
+      :disabled="cleanable?.disabled"
+      class="ui-field__remove"
+      @remove="control.remove(fieldId)"
+    />
+    <UiNoteLine v-if="shownNote" :id="noteId" tone="info" size="sm" as="div"
+      ><UiMessageLines :text="shownNote"
+    /></UiNoteLine>
     <UiLiveStatus v-if="speaksNote" :message="spokenNote" />
     <UiLiveStatus v-if="cleanable && !viewOnly" :message="control.said.value" />
   </div>

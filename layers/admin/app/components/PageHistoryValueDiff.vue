@@ -9,19 +9,41 @@ import CompareItems from './CompareItems.vue'
 import type { ValueDiff } from '../utils/revision-value-diff'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{ diff: ValueDiff; field?: SerializedField; path?: readonly string[]; context?: ValueContext }>(), { path: () => [], context: () => ({}) })
+const props = withDefaults(
+  defineProps<{ diff: ValueDiff; field?: SerializedField; path?: readonly string[]; context?: ValueContext }>(),
+  { path: () => [], context: () => ({}) },
+)
 const { t, lang } = useT()
 
 const subFields = computed<Record<string, SerializedField>>(() => {
   const raw = props.field?.options?.fields
-  return typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => typeof entry[1] === 'object' && entry[1] !== null)) : {}
+  return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+    ? Object.fromEntries(
+        Object.entries(raw).filter(
+          (entry): entry is [string, SerializedField] => typeof entry[1] === 'object' && entry[1] !== null,
+        ),
+      )
+    : {}
 })
 
-const sides = computed(() => (props.diff.kind === 'value' ? conflictValuePair(t, lang.value, props.field, props.diff.before, props.diff.after, props.context) : null))
-const unshown = computed(() => (props.diff.kind === 'value' && !props.diff.notStored && sides.value?.stored === sides.value?.mine ? sides.value?.difference : null))
+const sides = computed(() =>
+  props.diff.kind === 'value'
+    ? conflictValuePair(t, lang.value, props.field, props.diff.before, props.diff.after, props.context)
+    : null,
+)
+const unshown = computed(() =>
+  props.diff.kind === 'value' && !props.diff.notStored && sides.value?.stored === sides.value?.mine
+    ? sides.value?.difference
+    : null,
+)
 
-const labelOf = (name: string): string => resolveLocalized(subFields.value[name]?.label, lang.value) ?? humanizeFieldName(name)
-const ROW_KEYS = { added: 'revisions.diffRowAdded', removed: 'revisions.diffRowRemoved', changed: 'revisions.diffRowChanged' } as const
+const labelOf = (name: string): string =>
+  resolveLocalized(subFields.value[name]?.label, lang.value) ?? humanizeFieldName(name)
+const ROW_KEYS = {
+  added: 'revisions.diffRowAdded',
+  removed: 'revisions.diffRowRemoved',
+  changed: 'revisions.diffRowChanged',
+} as const
 const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
 </script>
 
@@ -34,9 +56,15 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
 
     <template v-if="diff.kind === 'words'">
       <KestrelPageHistoryWords :ops="diff.ops" />
-      <p v-if="diff.gone" class="value-diff__note">{{ t('revisions.diffGone', { items: removedItems(t, diff.gone) }) }}</p>
-      <p v-if="diff.come" class="value-diff__note">{{ t('revisions.diffCome', { items: removedItems(t, diff.come) }) }}</p>
-      <p v-if="diff.formattingOnly" class="value-diff__note">{{ t(diff.numberingOnly ? 'revisions.diffNumberingOnly' : 'revisions.diffFormattingOnly') }}</p>
+      <p v-if="diff.gone" class="value-diff__note">
+        {{ t('revisions.diffGone', { items: removedItems(t, diff.gone) }) }}
+      </p>
+      <p v-if="diff.come" class="value-diff__note">
+        {{ t('revisions.diffCome', { items: removedItems(t, diff.come) }) }}
+      </p>
+      <p v-if="diff.formattingOnly" class="value-diff__note">
+        {{ t(diff.numberingOnly ? 'revisions.diffNumberingOnly' : 'revisions.diffFormattingOnly') }}
+      </p>
     </template>
 
     <template v-else-if="diff.kind === 'value' && sides?.items.length && !diff.notStored">
@@ -44,12 +72,18 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
         <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
         <dd>{{ sides.difference }}</dd>
       </KestrelUiFactList>
-      <CompareItems :items="sides.items" :stored-label="t('revisions.diffBefore')" :mine-label="t('revisions.diffAfter')" />
+      <CompareItems
+        :items="sides.items"
+        :stored-label="t('revisions.diffBefore')"
+        :mine-label="t('revisions.diffAfter')"
+      />
     </template>
 
     <KestrelUiFactList v-else-if="diff.kind === 'value'" labels="secondary">
       <dt>{{ t('revisions.diffBefore') }}</dt>
-      <dd class="value-diff__text">{{ diff.notStored === 'before' ? t('revisions.valueNotStored') : sides?.stored }}</dd>
+      <dd class="value-diff__text">
+        {{ diff.notStored === 'before' ? t('revisions.valueNotStored') : sides?.stored }}
+      </dd>
       <dt>{{ t('revisions.diffAfter') }}</dt>
       <dd class="value-diff__text">{{ diff.notStored === 'after' ? t('revisions.valueNotStored') : sides?.mine }}</dd>
       <template v-if="unshown">
@@ -66,12 +100,26 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
           <ul class="value-diff__fields">
             <li v-for="entry in row.fields" :key="entry.name" class="value-diff__field">
               <span class="value-diff__field-label">{{ labelOf(entry.name) }}</span>
-              <PageHistoryValueDiff :diff="entry.diff" :field="subFields[entry.name]" :path="[...path, itemLabel(row.position), labelOf(entry.name)]" :context="{ lookUp: context.lookUp }" />
+              <PageHistoryValueDiff
+                :diff="entry.diff"
+                :field="subFields[entry.name]"
+                :path="[...path, itemLabel(row.position), labelOf(entry.name)]"
+                :context="{ lookUp: context.lookUp }"
+              />
             </li>
           </ul>
         </li>
       </ol>
-      <p v-if="diff.unchanged > 0" class="value-diff__note">{{ t(pluralRule(lang, diff.unchanged) === 'one' ? 'revisions.diffRowsUnchanged_one' : 'revisions.diffRowsUnchanged', { n: diff.unchanged }) }}</p>
+      <p v-if="diff.unchanged > 0" class="value-diff__note">
+        {{
+          t(
+            pluralRule(lang, diff.unchanged) === 'one'
+              ? 'revisions.diffRowsUnchanged_one'
+              : 'revisions.diffRowsUnchanged',
+            { n: diff.unchanged },
+          )
+        }}
+      </p>
     </template>
   </div>
 </template>

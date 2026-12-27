@@ -1,14 +1,21 @@
 import type { MaybeRef, MaybeRefOrGetter } from 'vue'
 
 type NameOf<Item> = Exclude<keyof Item & string, `_${string}` | 'id'>
-type FieldHolding<Item, Value> = { [Field in NameOf<Item>]: NonNullable<Item[Field]> extends Value ? Field : never }[NameOf<Item>]
-type NestedText<Item> = { [Field in NameOf<Item>]: NonNullable<Item[Field]> extends { id: string } ? `${Field}.${FieldHolding<NonNullable<Item[Field]>, string>}` : never }[NameOf<Item>]
+type FieldHolding<Item, Value> = {
+  [Field in NameOf<Item>]: NonNullable<Item[Field]> extends Value ? Field : never
+}[NameOf<Item>]
+type NestedText<Item> = {
+  [Field in NameOf<Item>]: NonNullable<Item[Field]> extends { id: string }
+    ? `${Field}.${FieldHolding<NonNullable<Item[Field]>, string>}`
+    : never
+}[NameOf<Item>]
 
 /** A text of an entry by its path: a text or rich text field, or `department.name` for one of a referenced entry. */
 export type CollectionTextPath<Item> = FieldHolding<Item, string> | NestedText<Item>
 
 /** The fields entries can be ordered by, `-date` for descending. */
-export type CollectionOrder<Item> = FieldHolding<Item, string | number | boolean> | `-${FieldHolding<Item, string | number | boolean>}`
+export type CollectionOrder<Item> =
+  FieldHolding<Item, string | number | boolean> | `-${FieldHolding<Item, string | number | boolean>}`
 
 /** What `useCollectionData()` takes besides the name of the collection. */
 export interface CollectionDataUse<Item> {

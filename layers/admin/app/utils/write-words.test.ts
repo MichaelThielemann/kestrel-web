@@ -38,16 +38,18 @@ function apiRequestHandlers(source: string): [number, number][] {
 }
 
 function unnamed(): string[] {
-  return sources().flatMap((file) => {
-    const source = readFileSync(APP + file, 'utf8')
-    const carried = apiRequestHandlers(source)
-    return [...source.matchAll(SHOWS)].flatMap((found) => {
-      if (carried.some(([from, to]) => found.index > from && found.index < to)) return []
-      const call = callAt(source, found.index + found[0].length - 1)
-      if (NAMES_THE_WRITE.test(call)) return []
-      return [`${file}: ${/\bt\('([\w.-]+)'/.exec(call)?.[1] ?? call.replace(/\s+/g, ' ')}`]
+  return sources()
+    .flatMap((file) => {
+      const source = readFileSync(APP + file, 'utf8')
+      const carried = apiRequestHandlers(source)
+      return [...source.matchAll(SHOWS)].flatMap((found) => {
+        if (carried.some(([from, to]) => found.index > from && found.index < to)) return []
+        const call = callAt(source, found.index + found[0].length - 1)
+        if (NAMES_THE_WRITE.test(call)) return []
+        return [`${file}: ${/\bt\('([\w.-]+)'/.exec(call)?.[1] ?? call.replace(/\s+/g, ' ')}`]
+      })
     })
-  }).sort()
+    .sort()
 }
 
 const READS_OR_CHANGES_NOTHING = [

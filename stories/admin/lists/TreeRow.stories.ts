@@ -1,14 +1,23 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import "#kestrel-admin/components/BlockTree.vue";
-import BlockTreeRow from "#kestrel-admin/components/BlockTreeRow.vue";
-import { indentStyle, rootIndent, slotIndent } from "#kestrel-admin/utils/block-tree-indent";
-import { forcedOn, labelStyle, matrixStyle } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import '#kestrel-admin/components/BlockTree.vue'
+import BlockTreeRow from '#kestrel-admin/components/BlockTreeRow.vue'
+import { indentStyle, rootIndent, slotIndent } from '#kestrel-admin/utils/block-tree-indent'
+import { forcedOn, labelStyle, matrixStyle } from '../../support/states'
 
-const base = { label: "Teaser", excerpt: "Neue Räume am Hafen", icon: "blocks", index: 1, total: 3, selected: false, directError: false, nestedError: false };
-const nested = indentStyle(slotIndent(rootIndent, 2));
+const base = {
+  label: 'Teaser',
+  excerpt: 'Neue Räume am Hafen',
+  icon: 'blocks',
+  index: 1,
+  total: 3,
+  selected: false,
+  directError: false,
+  nestedError: false,
+}
+const nested = indentStyle(slotIndent(rootIndent, 2))
 
 const meta = {
-  title: "Admin/Lists/TreeRow",
+  title: 'Admin/Lists/TreeRow',
   component: BlockTreeRow,
   args: base,
   render: (args) => ({
@@ -18,22 +27,27 @@ const meta = {
       <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="args" /></li></ul>
     </div>`,
   }),
-} satisfies Meta<typeof BlockTreeRow>;
+} satisfies Meta<typeof BlockTreeRow>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
-export const Hover: Story = { parameters: forcedOn({ hover: [".block-tree__node-label", ".block-tree__row"] }) };
-export const Selected: Story = { args: { selected: true } };
-export const SelectedHover: Story = { args: { selected: true }, parameters: forcedOn({ hover: [".block-tree__node-label", ".block-tree__row"] }) };
-export const Focus: Story = { parameters: forcedOn({ focusVisible: ".block-tree__node-label", focusWithin: ".block-tree__row" }) };
-export const Hidden: Story = { args: { hidden: true, hideable: true } };
-export const HiddenByParent: Story = { args: { hiddenByParent: true } };
-export const Error: Story = { args: { directError: true, errorMessage: "Pflichtfeld Titel fehlt" } };
-export const ReadOnly: Story = { args: { readonly: true } };
+export const Normal: Story = {}
+export const Hover: Story = { parameters: forcedOn({ hover: ['.block-tree__node-label', '.block-tree__row'] }) }
+export const Selected: Story = { args: { selected: true } }
+export const SelectedHover: Story = {
+  args: { selected: true },
+  parameters: forcedOn({ hover: ['.block-tree__node-label', '.block-tree__row'] }),
+}
+export const Focus: Story = {
+  parameters: forcedOn({ focusVisible: '.block-tree__node-label', focusWithin: '.block-tree__row' }),
+}
+export const Hidden: Story = { args: { hidden: true, hideable: true } }
+export const HiddenByParent: Story = { args: { hiddenByParent: true } }
+export const Error: Story = { args: { directError: true, errorMessage: 'Pflichtfeld Titel fehlt' } }
+export const ReadOnly: Story = { args: { readonly: true } }
 export const Nested: Story = {
-  args: { icon: "image", label: "Bild", excerpt: "Hafenansicht bei Nacht" },
+  args: { icon: 'image', label: 'Bild', excerpt: 'Hafenansicht bei Nacht' },
   render: (args) => ({
     components: { BlockTreeRow },
     setup: () => ({ args, nested }),
@@ -41,12 +55,18 @@ export const Nested: Story = {
       <ul class="block-tree__list" :style="nested"><li class="block-tree__node"><BlockTreeRow v-bind="args" /></li></ul>
     </div>`,
   }),
-};
-export const Expanded: Story = { args: { collapsible: true, expanded: true, label: "Kartenraster", excerpt: "Unsere Leistungen" } };
-export const Collapsed: Story = { args: { collapsible: true, expanded: false, label: "Kartenraster", excerpt: "Unsere Leistungen" } };
-export const LongContent: Story = { args: { excerpt: "Ein sehr langer Text, der in der Zeile abgeschnitten werden muss, weil er nicht passt" } };
-export const NestedError: Story = { args: { collapsible: true, expanded: false, nestedError: true } };
-export const KeptBlock: Story = { args: { kept: "edited" } };
+}
+export const Expanded: Story = {
+  args: { collapsible: true, expanded: true, label: 'Kartenraster', excerpt: 'Unsere Leistungen' },
+}
+export const Collapsed: Story = {
+  args: { collapsible: true, expanded: false, label: 'Kartenraster', excerpt: 'Unsere Leistungen' },
+}
+export const LongContent: Story = {
+  args: { excerpt: 'Ein sehr langer Text, der in der Zeile abgeschnitten werden muss, weil er nicht passt' },
+}
+export const NestedError: Story = { args: { collapsible: true, expanded: false, nestedError: true } }
+export const KeptBlock: Story = { args: { kept: 'edited' } }
 
 export const States: Story = {
   render: () => ({
@@ -79,4 +99,4 @@ export const States: Story = {
       <ul class="block-tree__list"><li class="block-tree__node block-tree__node--error"><BlockTreeRow v-bind="base" direct-error error-message="Pflichtfeld Titel fehlt" /></li></ul>
     </div>`,
   }),
-};
+}

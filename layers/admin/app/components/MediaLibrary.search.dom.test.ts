@@ -25,17 +25,45 @@ mockNuxtImport('useSchema', () => () => ({
 
 function media(id: string, filename: string, folder: string): MediaItem {
   return {
-    id, filename, folder, contentType: 'image/jpeg', size: 10, path: `/media/${id}/${filename}`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename,
+    folder,
+    contentType: 'image/jpeg',
+    size: 10,
+    path: `/media/${id}/${filename}`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
-const everything = [{ ...media('a', 'cover.jpg', ''), alt: 'Harbour at dusk' }, media('b', 'logo.png', 'brand/2026'), media('c', 'logo-old.png', 'brand')]
+const everything = [
+  { ...media('a', 'cover.jpg', ''), alt: 'Harbour at dusk' },
+  media('b', 'logo.png', 'brand/2026'),
+  media('c', 'logo-old.png', 'brand'),
+]
 const requests: Record<string, unknown>[] = []
 const unregisterAll: (() => void)[] = []
-const gate: { hold: boolean; failing: boolean; textsRefused: boolean; release: (() => void) | null } = { hold: false, failing: false, textsRefused: false, release: null }
-const releaseHeld = () => { gate.release?.() }
+const gate: { hold: boolean; failing: boolean; textsRefused: boolean; release: (() => void) | null } = {
+  hold: false,
+  failing: false,
+  textsRefused: false,
+  release: null,
+}
+const releaseHeld = () => {
+  gate.release?.()
+}
 
 beforeEach(async () => {
   requests.length = 0
@@ -45,30 +73,50 @@ beforeEach(async () => {
   gate.release = null
   localStorage.removeItem('kestrel-media-view')
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-  unregisterAll.push(registerEndpoint('/api/media/folders', {
-    method: 'GET',
-    handler: () => [{ folder: 'brand', count: 1 }, { folder: 'brand/2026', count: 1 }, { folder: 'other', count: 0 }],
-  }))
-  unregisterAll.push(registerEndpoint('/api/media', {
-    method: 'GET',
-    handler: async (event) => {
-      const query = getQuery(event)
-      requests.push({ ...query })
-      if (gate.hold) {
-        gate.hold = false
-        await new Promise<void>((resolve) => { gate.release = resolve })
-      }
-      if (gate.textsRefused && query.texts !== undefined) {
-        setResponseStatus(event, 400)
-        return { error: 'authz.fields:media: cannot search "description"', code: 'VALIDATION', retryable: false, step: 'authz.fields:media?shape=list', details: { reason: 'unreadable-field', field: 'description' } }
-      }
-      if (gate.failing && typeof query.q === 'string') throw createError({ statusCode: 500, statusMessage: 'unavailable' })
-      const q = typeof query.q === 'string' ? query.q : ''
-      const inScope = typeof query.folder === 'string' ? everything.filter((f) => f.folder === query.folder) : everything
-      const items = q ? inScope.filter((f) => f.filename.includes(q) || (query.texts !== undefined && f.alt?.includes(q))) : inScope
-      return { items, total: items.length }
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint('/api/media/folders', {
+      method: 'GET',
+      handler: () => [
+        { folder: 'brand', count: 1 },
+        { folder: 'brand/2026', count: 1 },
+        { folder: 'other', count: 0 },
+      ],
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: async (event) => {
+        const query = getQuery(event)
+        requests.push({ ...query })
+        if (gate.hold) {
+          gate.hold = false
+          await new Promise<void>((resolve) => {
+            gate.release = resolve
+          })
+        }
+        if (gate.textsRefused && query.texts !== undefined) {
+          setResponseStatus(event, 400)
+          return {
+            error: 'authz.fields:media: cannot search "description"',
+            code: 'VALIDATION',
+            retryable: false,
+            step: 'authz.fields:media?shape=list',
+            details: { reason: 'unreadable-field', field: 'description' },
+          }
+        }
+        if (gate.failing && typeof query.q === 'string')
+          throw createError({ statusCode: 500, statusMessage: 'unavailable' })
+        const q = typeof query.q === 'string' ? query.q : ''
+        const inScope =
+          typeof query.folder === 'string' ? everything.filter((f) => f.folder === query.folder) : everything
+        const items = q
+          ? inScope.filter((f) => f.filename.includes(q) || (query.texts !== undefined && f.alt?.includes(q)))
+          : inScope
+        return { items, total: items.length }
+      },
+    }),
+  )
   await useSchema().load()
 })
 
@@ -190,7 +238,11 @@ describe('MediaLibrary search', () => {
 
     await search(wrapper, 'zzz')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty'].replace('{query}', 'zzz')))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(
+        en['media.searchEmpty'].replace('{query}', 'zzz'),
+      ),
+    )
   })
 
   it('names the scope in the field, its label, the count and the empty answer', async () => {
@@ -205,9 +257,17 @@ describe('MediaLibrary search', () => {
 
     await search(wrapper, 'logo')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.resultCountSearchPlural'].replace('{n}', '2')))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-toolbar__count').text()).toBe(
+        en['mediaToolbar.resultCountSearchPlural'].replace('{n}', '2'),
+      ),
+    )
     await search(wrapper, 'cover')
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.resultCountSearch'].replace('{n}', '1')))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-toolbar__count').text()).toBe(
+        en['mediaToolbar.resultCountSearch'].replace('{n}', '1'),
+      ),
+    )
   })
 
   it('drops the folder tiles and the stale files at once when a search starts, and back again when it ends', async () => {

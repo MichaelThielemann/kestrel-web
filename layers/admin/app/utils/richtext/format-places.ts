@@ -17,7 +17,9 @@ const BAR = CELL_SEPARATOR.trim()
 const STANDS_FOR: Readonly<Record<string, string>> = { b: 'strong', i: 'em' }
 
 const childrenOf = (element: Element): Iterable<Node> =>
-  element.localName === 'table' ? [...element.querySelectorAll(':scope > caption'), ...(element instanceof HTMLTableElement ? element.rows : [])] : element.childNodes
+  element.localName === 'table'
+    ? [...element.querySelectorAll(':scope > caption'), ...(element instanceof HTMLTableElement ? element.rows : [])]
+    : element.childNodes
 
 /** Reads the words of `body`; a table gives its captions first and its rows in the order they are shown. */
 export function charactersOf(body: Element): Characters {
@@ -39,7 +41,8 @@ export function charactersOf(body: Element): Characters {
 /** The i18n key that names a way words are shown, which is its first word; an address, a level or a value may follow. */
 export const nameOfWay = (way: string): string => way.split(' ', 1)[0] ?? ''
 
-const nested = (around: Ways, keys: readonly (string | undefined)[]): number => [...around.keys()].filter((way) => keys.includes(nameOfWay(way))).length + 1
+const nested = (around: Ways, keys: readonly (string | undefined)[]): number =>
+  [...around.keys()].filter((way) => keys.includes(nameOfWay(way))).length + 1
 
 function linkWays(element: Element): string[] {
   const href = element.getAttribute('href')
@@ -55,7 +58,9 @@ function attributeWays(element: Element): string[] {
   if (support === 'picture' || support === 'embed') return []
   return Object.entries(EDITOR_ATTRIBUTES['*'] ?? {}).flatMap(([attribute, lost]) => {
     const value = element.getAttribute(attribute)?.trim()
-    return !value || lost === 'anchor' || (lost === 'look' && support === 'table') ? [] : [`richtext.loss.format.${lost} ${STANDS_FOR[name] ?? name} ${value}`]
+    return !value || lost === 'anchor' || (lost === 'look' && support === 'table')
+      ? []
+      : [`richtext.loss.format.${lost} ${STANDS_FOR[name] ?? name} ${value}`]
   })
 }
 
@@ -63,7 +68,8 @@ function formatWays(element: Element, around: Ways): string[] {
   const name = element.localName
   const support = EDITOR_ELEMENTS[name]
   const format = FORMAT_OF[name]
-  if (support === 'small' || support === 'definitionList' || support === 'caption') return [`richtext.loss.format.${support}`]
+  if (support === 'small' || support === 'definitionList' || support === 'caption')
+    return [`richtext.loss.format.${support}`]
   if (format === undefined || name === 'a' || (name === 'code' && around.has(FORMAT_OF.pre ?? ''))) return []
   if (name === 'ul' || name === 'ol') return [`${format} ${nested(around, [FORMAT_OF.ul, FORMAT_OF.ol])}`]
   return [name === 'blockquote' ? `${format} ${nested(around, [format])}` : format]
@@ -76,7 +82,8 @@ function waysReader(): (element: Element) => Ways {
     if (seen) return seen
     const around: Ways = element.parentElement ? read(element.parentElement) : new Map<string, Element>()
     const ways = new Map(around)
-    for (const way of [...formatWays(element, around), ...linkWays(element), ...attributeWays(element)]) if (!ways.has(way)) ways.set(way, element)
+    for (const way of [...formatWays(element, around), ...linkWays(element), ...attributeWays(element)])
+      if (!ways.has(way)) ways.set(way, element)
     known.set(element, ways)
     return ways
   }
@@ -100,7 +107,8 @@ export function lostWays(from: Characters, to: Characters, partner: (at: number)
     if (seen.has(place)) return
     compared.set(element, seen.add(place))
     const kept = place === null ? null : waysTo(place)
-    for (const [way, owner] of waysFrom(element)) if (!kept?.has(way)) lost.set(way, (lost.get(way) ?? new Set()).add(owner))
+    for (const [way, owner] of waysFrom(element))
+      if (!kept?.has(way)) lost.set(way, (lost.get(way) ?? new Set()).add(owner))
   })
   return [...lost].flatMap(([way, owners]) => Array.from(owners, () => way))
 }
@@ -120,9 +128,13 @@ const SEEN_EMPTY = 'h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol, hr'
 /** What elements without words stand for in `body`: rules, the headings, lists, quotes and code blocks that show without them, links and their attributes. */
 export function wordlessWays(body: Element): string[] {
   const read = waysReader()
-  const empty = [...body.querySelectorAll(`${SEEN_EMPTY}, a[href], [class], [lang], [dir]`)].filter((element) => (element.textContent ?? '').trim() === '' && !element.querySelector('img'))
+  const empty = [...body.querySelectorAll(`${SEEN_EMPTY}, a[href], [class], [lang], [dir]`)].filter(
+    (element) => (element.textContent ?? '').trim() === '' && !element.querySelector('img'),
+  )
   return empty.flatMap((element) => [
-    ...(element.matches(SEEN_EMPTY) ? formatWays(element, element.parentElement ? read(element.parentElement) : new Map()) : []),
+    ...(element.matches(SEEN_EMPTY)
+      ? formatWays(element, element.parentElement ? read(element.parentElement) : new Map())
+      : []),
     ...linkWays(element),
     ...attributeWays(element),
   ])

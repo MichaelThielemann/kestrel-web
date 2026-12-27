@@ -25,29 +25,21 @@ watch(() => props.indeterminate, syncIndeterminate)
 </script>
 
 <template>
-  <label v-if="standalone || label !== undefined" :class="label !== undefined ? 'ui-checkbox-group__item' : ['ui-checkbox-target', { 'ui-checkbox-target--disabled': disabled }]">
-    <input
-      ref="input"
-      v-bind="$attrs"
-      v-model="model"
-      type="checkbox"
-      :disabled="disabled"
-      class="ui-checkbox"
-    >
+  <label
+    v-if="standalone || label !== undefined"
+    :class="
+      label !== undefined
+        ? 'ui-checkbox-group__item'
+        : ['ui-checkbox-target', { 'ui-checkbox-target--disabled': disabled }]
+    "
+  >
+    <input ref="input" v-bind="$attrs" v-model="model" type="checkbox" :disabled="disabled" class="ui-checkbox" />
     <template v-if="label !== undefined">
       <span class="ui-checkbox-group__label">{{ label }}</span>
       <slot />
     </template>
   </label>
-  <input
-    v-else
-    ref="input"
-    v-bind="$attrs"
-    v-model="model"
-    type="checkbox"
-    :disabled="disabled"
-    class="ui-checkbox"
-  >
+  <input v-else ref="input" v-bind="$attrs" v-model="model" type="checkbox" :disabled="disabled" class="ui-checkbox" />
 </template>
 
 <style lang="scss">
@@ -162,7 +154,9 @@ $dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
     min-height: var(--k-h-target-min);
     cursor: pointer;
 
-    &--disabled { cursor: not-allowed; }
+    &--disabled {
+      cursor: not-allowed;
+    }
   }
 }
 </style>

@@ -30,9 +30,10 @@ async function fill(next: string) {
   setInputValue(inputs[1]!, next)
   setInputValue(inputs[2]!, next)
   await nextTick()
-  document.body.querySelector('form.change-password')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  document.body
+    .querySelector('form.change-password')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 }
-
 
 function pressEnter(el: Element) {
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
@@ -46,9 +47,22 @@ describe('ChangePasswordDialog', () => {
   beforeEach(async () => {
     posts = 0
     gate = Promise.resolve()
-    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched', 'kestrel-min-password-length-settled'])
+    clearNuxtState([
+      'kestrel-min-password-length',
+      'kestrel-min-password-length-fetched',
+      'kestrel-min-password-length-settled',
+    ])
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/me/password', { method: 'POST', handler: async () => { posts += 1; await gate; return { ok: true } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/me/password', {
+        method: 'POST',
+        handler: async () => {
+          posts += 1
+          await gate
+          return { ok: true }
+        },
+      }),
+    )
     await useSchema().load()
   })
 
@@ -58,19 +72,33 @@ describe('ChangePasswordDialog', () => {
   })
 
   it('rejects a new password one character short of the server minimum and names that minimum', async () => {
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }),
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     await fill('fifteen-chars-x')
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['account.password.tooShort'].replace('{n}', '16')))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(
+        en['account.password.tooShort'].replace('{n}', '16'),
+      ),
+    )
     expect(posts).toBe(0)
   })
 
   it('sends a password of exactly the server minimum', async () => {
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }),
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -88,12 +116,21 @@ describe('ChangePasswordDialog', () => {
 
     await fill('elevenchars')
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['account.password.tooShort'].replace('{n}', '12')))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(
+        en['account.password.tooShort'].replace('{n}', '12'),
+      ),
+    )
     expect(posts).toBe(0)
   })
 
   it('shows the minimum length as a hint linked to the new password field before anything is sent', async () => {
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }),
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -107,8 +144,18 @@ describe('ChangePasswordDialog', () => {
 
   it('shows the hint without a number until the limits arrive', async () => {
     let release: () => void = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: async () => { await gate; return { maxUploadBytes: null, minPasswordLength: 16 } } }))
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: async () => {
+          await gate
+          return { maxUploadBytes: null, minPasswordLength: 16 }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -131,8 +178,15 @@ describe('ChangePasswordDialog', () => {
 
   it('sends one request for Enter pressed twice while the first is still running', async () => {
     let release: () => void = () => {}
-    gate = new Promise<void>((resolve) => { release = resolve })
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
+    gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }),
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -150,7 +204,12 @@ describe('ChangePasswordDialog', () => {
   })
 
   it('sends one request for a click on the footer button', async () => {
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }),
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -165,14 +224,21 @@ describe('ChangePasswordDialog', () => {
   })
 
   it('puts a wrong current password on the current password field, localized and without status or error id, and moves focus there', async () => {
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
-    unregisterAll.push(registerEndpoint('/api/me/password', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 400)
-        return { error: 'authn/multi: current password is wrong', code: 'VALIDATION', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/me/password', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 400)
+          return { error: 'authn/multi: current password is wrong', code: 'VALIDATION', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -195,8 +261,21 @@ describe('ChangePasswordDialog', () => {
   })
 
   it('keeps any other refusal in the banner', async () => {
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }) }))
-    unregisterAll.push(registerEndpoint('/api/me/password', { method: 'POST', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom', code: 'INTERNAL' } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 12 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/me/password', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'boom', code: 'INTERNAL' }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(ChangePasswordDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -219,7 +298,9 @@ describe('ChangePasswordDialog and leaving', () => {
 
     expect(tabCloseWarns()).toBe(true)
     expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
-    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!.click()
+    Array.from(document.body.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === en['common.cancel'])!
+      .click()
     expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
     expect(wrapper.findComponent(ChangePasswordDialog).emitted('update:open')).toBeUndefined()
   })

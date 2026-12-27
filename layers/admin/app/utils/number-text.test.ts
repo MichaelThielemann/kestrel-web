@@ -25,13 +25,13 @@ describe('a number typed into the admin', () => {
     ['1\u00a0234', value(1234), value(1234)],
     ['1\u202f234', value(1234), value(1234)],
     ['1\u2009234', value(1234), value(1234)],
-    ['1\'234\'567', value(1234567), value(1234567)],
+    ["1'234'567", value(1234567), value(1234567)],
     ['1’234', value(1234), value(1234)],
     ['1 234,5', value(1234.5), value(1234.5)],
     ['1 234.5', value(1234.5), value(1234.5)],
     ['1.234.5', unreadable, unreadable],
     ['1.23.456', unreadable, unreadable],
-    ['1 234\'567', unreadable, unreadable],
+    ["1 234'567", unreadable, unreadable],
     ['1 23', unreadable, unreadable],
     ['+5', value(5), value(5)],
     ['-5', value(-5), value(-5)],
@@ -52,22 +52,48 @@ describe('a number typed into the admin', () => {
     expect(readNumberText(text, 'en')).toEqual(english)
   })
 
-  it.each(['abc', '12e', 'e5', '-', '+', '--5', '5 px', '5%', '1,2,3', ',', '.', '1e5,5', '１２', 'Infinity', 'NaN', '0x10'])('cannot be read from %o', (text) => {
+  it.each([
+    'abc',
+    '12e',
+    'e5',
+    '-',
+    '+',
+    '--5',
+    '5 px',
+    '5%',
+    '1,2,3',
+    ',',
+    '.',
+    '1e5,5',
+    '１２',
+    'Infinity',
+    'NaN',
+    '0x10',
+  ])('cannot be read from %o', (text) => {
     expect(readNumberText(text, 'de')).toEqual(unreadable)
     expect(readNumberText(text, 'en')).toEqual(unreadable)
   })
 
-  it.each(['12345678901234567890', '9007199254740992', '-9007199254740993', '1e400', '1e21'])('is too large to be stored as typed: %o', (text) => {
-    expect(readNumberText(text, 'en')).toEqual({ problem: 'tooLarge' })
-  })
+  it.each(['12345678901234567890', '9007199254740992', '-9007199254740993', '1e400', '1e21'])(
+    'is too large to be stored as typed: %o',
+    (text) => {
+      expect(readNumberText(text, 'en')).toEqual({ problem: 'tooLarge' })
+    },
+  )
 
-  it.each(['0.12345678901234567890', '1.00000000000000000001', '1e-400'])('has more digits than can be stored: %o', (text) => {
-    expect(readNumberText(text, 'en')).toEqual({ problem: 'tooPrecise' })
-  })
+  it.each(['0.12345678901234567890', '1.00000000000000000001', '1e-400'])(
+    'has more digits than can be stored: %o',
+    (text) => {
+      expect(readNumberText(text, 'en')).toEqual({ problem: 'tooPrecise' })
+    },
+  )
 
-  it.each(['9007199254740991', '0.1', '0.30000000000000004', '1.50000', '100.0', '1e-7'])('keeps every digit of %o', (text) => {
-    expect(readNumberText(text, 'en')).toEqual(value(Number(text)))
-  })
+  it.each(['9007199254740991', '0.1', '0.30000000000000004', '1.50000', '100.0', '1e-7'])(
+    'keeps every digit of %o',
+    (text) => {
+      expect(readNumberText(text, 'en')).toEqual(value(Number(text)))
+    },
+  )
 
   it.each<[number, string, string]>([
     [1234.5, '1234,5', '1234.5'],
@@ -88,11 +114,18 @@ describe('a number typed into the admin', () => {
 })
 
 describe('numbers in a JSON text', () => {
-  it.each(['{ "id": 12345678901234567890 }', '[0.12345678901234567890]', '[1e400]'])('would be rounded in %s', (json) => {
-    expect(roundsJsonNumbers(json)).toBe(true)
-  })
+  it.each(['{ "id": 12345678901234567890 }', '[0.12345678901234567890]', '[1e400]'])(
+    'would be rounded in %s',
+    (json) => {
+      expect(roundsJsonNumbers(json)).toBe(true)
+    },
+  )
 
-  it.each(['{ "id": "12345678901234567890" }', '{ "a": "say \\"9007199254740993\\"", "b": 1.50 }', '[1e300, -0.0, 9007199254740992]'])('are kept in %s', (json) => {
+  it.each([
+    '{ "id": "12345678901234567890" }',
+    '{ "a": "say \\"9007199254740993\\"", "b": 1.50 }',
+    '[1e300, -0.0, 9007199254740992]',
+  ])('are kept in %s', (json) => {
     expect(roundsJsonNumbers(json)).toBe(false)
   })
 })

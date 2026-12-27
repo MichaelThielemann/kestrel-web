@@ -16,10 +16,11 @@ export function createReauthQueue(): ReauthQueue {
   return {
     open,
     isOpen: () => open.value,
-    request: () => new Promise<boolean>((resolve) => {
-      waiting.push(resolve)
-      open.value = true
-    }),
+    request: () =>
+      new Promise<boolean>((resolve) => {
+        waiting.push(resolve)
+        open.value = true
+      }),
     settle(confirmed) {
       open.value = false
       for (const resolve of waiting.splice(0)) resolve(confirmed)

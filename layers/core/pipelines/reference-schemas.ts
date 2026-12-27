@@ -1,44 +1,49 @@
-import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
-import { marksReferences } from "../declared-schema";
-import { resolveStorageTypes, STORAGE_FIELD_TYPES } from "../field-types";
-import type { FieldTypes } from "../field-types";
-import { MOUNTS_FIELD } from "../mount-path";
-import { BLOCK_ALIASES_FIELD, BODY_FIELD } from "../collections-ui/serialize";
-import { mountedCollections } from "./paths";
-import type { CollectionModel } from "./collections";
+import { REF_KEYWORD } from '@michaelthielemann/kestrel-references-default/impl'
+import { marksReferences } from '../declared-schema'
+import { resolveStorageTypes, STORAGE_FIELD_TYPES } from '../field-types'
+import type { FieldTypes } from '../field-types'
+import { MOUNTS_FIELD } from '../mount-path'
+import { BLOCK_ALIASES_FIELD, BODY_FIELD } from '../collections-ui/serialize'
+import { mountedCollections } from './paths'
+import type { CollectionModel } from './collections'
 
-export type SchemaMap = Record<string, string | Record<string, unknown>>;
+export type SchemaMap = Record<string, string | Record<string, unknown>>
 
-export const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
+export const REFERENCES_MODULE = '@michaelthielemann/kestrel-references-default'
 
 export function schemasOf(config: unknown): SchemaMap | undefined {
-  const schemas: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "schemas") : undefined;
-  if (typeof schemas !== "object" || schemas === null) return undefined;
-  const result: SchemaMap = {};
-  const entries: [string, unknown][] = Object.entries(schemas);
+  const schemas: unknown = typeof config === 'object' && config !== null ? Reflect.get(config, 'schemas') : undefined
+  if (typeof schemas !== 'object' || schemas === null) return undefined
+  const result: SchemaMap = {}
+  const entries: [string, unknown][] = Object.entries(schemas)
   for (const [key, value] of entries) {
-    if (typeof value === "string") result[key] = value;
-    else if (typeof value === "object" && value !== null) result[key] = { ...value };
+    if (typeof value === 'string') result[key] = value
+    else if (typeof value === 'object' && value !== null) result[key] = { ...value }
   }
-  return result;
+  return result
 }
 
 function editsBlocks(collectionsUi: Record<string, unknown> | undefined, name: string): boolean {
-  const ui = collectionsUi?.[name];
-  return typeof ui === "object" && ui !== null && "editor" in ui && ui.editor === "blocks";
+  const ui = collectionsUi?.[name]
+  return typeof ui === 'object' && ui !== null && 'editor' in ui && ui.editor === 'blocks'
 }
 
-function keepsJson(types: Record<string, CollectionModel>, collectionsUi: Record<string, unknown> | undefined, type: string, field: string): boolean {
-  const model = types[type];
-  if (model === undefined) return false;
-  if (field in model.fields) return fieldTypeName(model.fields[field]) === "json";
-  if (type === "settings" && field === MOUNTS_FIELD) return mountedCollections(types).length > 0;
-  return field === BLOCK_ALIASES_FIELD && BODY_FIELD in model.fields && editsBlocks(collectionsUi, type);
+function keepsJson(
+  types: Record<string, CollectionModel>,
+  collectionsUi: Record<string, unknown> | undefined,
+  type: string,
+  field: string,
+): boolean {
+  const model = types[type]
+  if (model === undefined) return false
+  if (field in model.fields) return fieldTypeName(model.fields[field]) === 'json'
+  if (type === 'settings' && field === MOUNTS_FIELD) return mountedCollections(types).length > 0
+  return field === BLOCK_ALIASES_FIELD && BODY_FIELD in model.fields && editsBlocks(collectionsUi, type)
 }
 
 function splitKey(key: string): [string, string] {
-  const [type = "", field = ""] = key.split(".");
-  return [type, field];
+  const [type = '', field = ''] = key.split('.')
+  return [type, field]
 }
 
 /**
@@ -51,25 +56,29 @@ export function jsonFieldSchemas(
   schemas: SchemaMap,
   options: { fieldTypes?: FieldTypes; collectionsUi?: Record<string, unknown>; where: string },
 ): SchemaMap {
-  const types = resolveStorageTypes(collections, options.fieldTypes ?? {}, options.where);
-  return Object.fromEntries(Object.entries(schemas).filter(([key]) => keepsJson(types, options.collectionsUi, ...splitKey(key))));
+  const types = resolveStorageTypes(collections, options.fieldTypes ?? {}, options.where)
+  return Object.fromEntries(
+    Object.entries(schemas).filter(([key]) => keepsJson(types, options.collectionsUi, ...splitKey(key))),
+  )
 }
 
 function fieldTypeName(field: unknown): string | undefined {
-  if (typeof field === "string") return field;
-  return typeof field === "object" && field !== null && "type" in field && typeof field.type === "string" ? field.type : undefined;
+  if (typeof field === 'string') return field
+  return typeof field === 'object' && field !== null && 'type' in field && typeof field.type === 'string'
+    ? field.type
+    : undefined
 }
 
 function withUnknownTypesAsJson(collections: Record<string, CollectionModel>, fieldTypes: FieldTypes): FieldTypes {
-  const known = new Set<string>([...STORAGE_FIELD_TYPES, ...Object.keys(fieldTypes)]);
-  const result: FieldTypes = { ...fieldTypes };
+  const known = new Set<string>([...STORAGE_FIELD_TYPES, ...Object.keys(fieldTypes)])
+  const result: FieldTypes = { ...fieldTypes }
   for (const model of Object.values(collections)) {
     for (const raw of Object.values(model.fields)) {
-      const type = fieldTypeName(raw);
-      if (type !== undefined && !known.has(type)) result[type] = { storage: "json", schema: {} };
+      const type = fieldTypeName(raw)
+      if (type !== undefined && !known.has(type)) result[type] = { storage: 'json', schema: {} }
     }
   }
-  return result;
+  return result
 }
 
 /**
@@ -83,18 +92,22 @@ export function requiredReferenceSchemaKeys(
   schemas: SchemaMap,
   options: { fieldTypes?: FieldTypes; collectionsUi?: Record<string, unknown> },
 ): string[] {
-  const types = resolveStorageTypes(collections, withUnknownTypesAsJson(collections, options.fieldTypes ?? {}), "references");
+  const types = resolveStorageTypes(
+    collections,
+    withUnknownTypesAsJson(collections, options.fieldTypes ?? {}),
+    'references',
+  )
   return Object.entries(schemas)
     .filter(([key, schema]) => {
-      const [type, field] = splitKey(key);
-      if (!keepsJson(types, options.collectionsUi, type, field)) return false;
-      return field === BODY_FIELD || marksReferences(schema);
+      const [type, field] = splitKey(key)
+      if (!keepsJson(types, options.collectionsUi, type, field)) return false
+      return field === BODY_FIELD || marksReferences(schema)
     })
-    .map(([key]) => key);
+    .map(([key]) => key)
 }
 
 function mountPropertyMarked(property: unknown): boolean {
-  return typeof property === "object" && property !== null && Reflect.get(property, REF_KEYWORD) === "pages";
+  return typeof property === 'object' && property !== null && Reflect.get(property, REF_KEYWORD) === 'pages'
 }
 
 /**
@@ -103,9 +116,9 @@ function mountPropertyMarked(property: unknown): boolean {
  * instead of naming the settings as referrer. A schema read from a file, or none, is not judged.
  */
 export function unmarkedMountPages(collections: Record<string, CollectionModel>, schemas: SchemaMap): string[] {
-  const schema = schemas[`settings.${MOUNTS_FIELD}`];
-  if (typeof schema !== "object") return [];
-  const properties: unknown = Reflect.get(schema, "properties");
-  const declared = typeof properties === "object" && properties !== null ? properties : {};
-  return mountedCollections(collections).filter((name) => !mountPropertyMarked(Reflect.get(declared, name)));
+  const schema = schemas[`settings.${MOUNTS_FIELD}`]
+  if (typeof schema !== 'object') return []
+  const properties: unknown = Reflect.get(schema, 'properties')
+  const declared = typeof properties === 'object' && properties !== null ? properties : {}
+  return mountedCollections(collections).filter((name) => !mountPropertyMarked(Reflect.get(declared, name)))
 }

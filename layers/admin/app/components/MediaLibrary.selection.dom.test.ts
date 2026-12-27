@@ -31,9 +31,26 @@ mockNuxtImport('useSchema', () => () => ({
 
 function media(id: string, filename: string, folder = ''): MediaItem {
   return {
-    id, filename, folder, contentType: 'image/jpeg', size: 10, path: `/media/${id}/${filename}`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename,
+    folder,
+    contentType: 'image/jpeg',
+    size: 10,
+    path: `/media/${id}/${filename}`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
@@ -43,31 +60,52 @@ const text = (key: keyof typeof en, params: Record<string, string | number> = {}
 const unregisterAll: (() => void)[] = []
 const deleted: string[] = []
 
-interface Listing { folders?: string[]; files: Record<string, MediaItem[]> }
+interface Listing {
+  folders?: string[]
+  files: Record<string, MediaItem[]>
+}
 
 function serve(listing: Listing, byId: (id: string) => MediaItem | undefined = () => undefined, idCap = Infinity) {
-  unregisterAll.push(registerEndpoint('/api/media/folders', {
-    method: 'GET',
-    handler: () => (listing.folders ?? []).map((folder) => ({ folder, count: listing.files[folder]?.length ?? 0 })),
-  }))
-  unregisterAll.push(registerEndpoint('/api/media', {
-    method: 'GET',
-    handler: (event) => {
-      const query = getQuery(event)
-      if (typeof query.ids === 'string') {
-        const items = query.ids.split(',').slice(0, idCap).map(byId).filter((item): item is MediaItem => item !== undefined)
+  unregisterAll.push(
+    registerEndpoint('/api/media/folders', {
+      method: 'GET',
+      handler: () => (listing.folders ?? []).map((folder) => ({ folder, count: listing.files[folder]?.length ?? 0 })),
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: (event) => {
+        const query = getQuery(event)
+        if (typeof query.ids === 'string') {
+          const items = query.ids
+            .split(',')
+            .slice(0, idCap)
+            .map(byId)
+            .filter((item): item is MediaItem => item !== undefined)
+          return { items, total: items.length }
+        }
+        const q = typeof query.q === 'string' ? query.q : ''
+        const all = (listing.files[typeof query.folder === 'string' ? query.folder : ''] ?? []).filter(
+          (f) => !deleted.includes(f.id),
+        )
+        const items = q ? all.filter((f) => f.filename.includes(q)) : all
         return { items, total: items.length }
-      }
-      const q = typeof query.q === 'string' ? query.q : ''
-      const all = (listing.files[typeof query.folder === 'string' ? query.folder : ''] ?? []).filter((f) => !deleted.includes(f.id))
-      const items = q ? all.filter((f) => f.filename.includes(q)) : all
-      return { items, total: items.length }
-    },
-  }))
+      },
+    }),
+  )
 }
 
 function serveDelete(id: string) {
-  unregisterAll.push(registerEndpoint(`/api/media/${id}`, { method: 'DELETE', handler: () => { deleted.push(id); return {} } }))
+  unregisterAll.push(
+    registerEndpoint(`/api/media/${id}`, {
+      method: 'DELETE',
+      handler: () => {
+        deleted.push(id)
+        return {}
+      },
+    }),
+  )
 }
 
 beforeEach(async () => {
@@ -89,7 +127,9 @@ async function mountLibrary(props: Record<string, unknown> = {}) {
 }
 
 function checkbox(wrapper: VueWrapper, name: string): DOMWrapper<HTMLInputElement> {
-  const box = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((b) => b.attributes('aria-label') === text('media.selection.selectItem', { name }))
+  const box = wrapper
+    .findAll<HTMLInputElement>('input[type="checkbox"]')
+    .find((b) => b.attributes('aria-label') === text('media.selection.selectItem', { name }))
   if (!box) throw new Error(`expected a checkbox for ${name}`)
   return box
 }
@@ -99,7 +139,9 @@ function bar(wrapper: VueWrapper) {
 }
 
 function barButton(wrapper: VueWrapper, label: string) {
-  return bar(wrapper).findAll('button').find((b) => b.text() === label || b.attributes('aria-label') === label)
+  return bar(wrapper)
+    .findAll('button')
+    .find((b) => b.text() === label || b.attributes('aria-label') === label)
 }
 
 async function clickCount(el: { element: Element }, detail: number): Promise<void> {
@@ -189,7 +231,12 @@ describe('MediaLibrary selection in the grid', () => {
     await checkbox(wrapper, 'a.jpg').setValue(true)
 
     const buttons = bar(wrapper).findAll('button')
-    expect(buttons.map((b) => b.text() || b.attributes('aria-label'))).toEqual([en['mediaDetail.open'], text('media.selection.selectAllOnPage', { n: 2 }), en['media.selection.delete'], en['media.selection.clear']])
+    expect(buttons.map((b) => b.text() || b.attributes('aria-label'))).toEqual([
+      en['mediaDetail.open'],
+      text('media.selection.selectAllOnPage', { n: 2 }),
+      en['media.selection.delete'],
+      en['media.selection.clear'],
+    ])
     expect(barButton(wrapper, en['media.selection.delete'])?.classes()).toContain('ui-button--danger')
     expect(bar(wrapper).find('.ui-button__hideable').exists()).toBe(false)
   })
@@ -207,7 +254,10 @@ describe('MediaLibrary selection in the grid', () => {
   })
 
   it('renders no delete action in the bar without the delete capability', async () => {
-    schema.capabilities = { listMediaFolders: fullCapabilities.listMediaFolders!, listMedia: fullCapabilities.listMedia! }
+    schema.capabilities = {
+      listMediaFolders: fullCapabilities.listMediaFolders!,
+      listMedia: fullCapabilities.listMedia!,
+    }
     serve({ files: { '': [media('f1', 'a.jpg')] } })
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -262,7 +312,9 @@ describe('MediaLibrary selection in the grid', () => {
   })
 
   it('keeps a file inside a multi-selection selected when it is opened by a double click', async () => {
-    serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')] } }, (id) => (id === 'f2' ? media('f2', 'b.jpg') : undefined))
+    serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')] } }, (id) =>
+      id === 'f2' ? media('f2', 'b.jpg') : undefined,
+    )
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
     await checkbox(wrapper, 'a.jpg').setValue(true)
@@ -280,7 +332,9 @@ describe('MediaLibrary selection in the grid', () => {
   })
 
   it('does not reselect a file that a single click deselected when it is opened with the keyboard later', async () => {
-    serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } }, (id) => (id === 'f1' ? media('f1', 'a.jpg') : undefined))
+    serve({ files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } }, (id) =>
+      id === 'f1' ? media('f1', 'a.jpg') : undefined,
+    )
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
     await checkbox(wrapper, 'a.jpg').setValue(true)
@@ -307,8 +361,16 @@ describe('MediaLibrary selection in the grid', () => {
       return button
     })
     remove.click()
-    await vi.waitFor(() => expect(Array.from(document.body.querySelectorAll('.ui-dialog__content')).some((d) => d.textContent?.includes('Delete “'))).toBe(true))
-    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === en['trash.purge'])
+    await vi.waitFor(() =>
+      expect(
+        Array.from(document.body.querySelectorAll('.ui-dialog__content')).some((d) =>
+          d.textContent?.includes('Delete “'),
+        ),
+      ).toBe(true),
+    )
+    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find(
+      (b) => b.textContent?.trim() === en['trash.purge'],
+    )
     confirmDelete?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
@@ -331,8 +393,12 @@ describe('MediaLibrary selection in the grid', () => {
 })
 
 describe('MediaLibrary selection in the table', () => {
-  beforeEach(() => { localStorage.setItem('kestrel-media-view', 'table') })
-  afterEach(() => { localStorage.removeItem('kestrel-media-view') })
+  beforeEach(() => {
+    localStorage.setItem('kestrel-media-view', 'table')
+  })
+  afterEach(() => {
+    localStorage.removeItem('kestrel-media-view')
+  })
 
   it('adds a checkbox column with a header checkbox that is indeterminate for part of the page, and keeps a plain table whose checkboxes carry the state', async () => {
     serve({ folders: ['docs'], files: { '': [media('f1', 'a.jpg'), media('f2', 'b.jpg')] } })
@@ -389,7 +455,9 @@ describe('MediaLibrary selection in the table', () => {
     await box.setValue(true)
     await key(box, { key: 'Delete' })
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('Delete “'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('Delete “'),
+    )
   })
 })
 
@@ -405,7 +473,8 @@ describe('MediaLibrary keyboard selection', () => {
     boundaryCast<HTMLElement>(wrapper.get('.media-grid').element, 'dom').style.gridTemplateColumns = '100px 100px 100px'
 
     expect(tiles(wrapper).map((t) => t.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1'])
-    for (const box of wrapper.findAll('.media-grid input[type="checkbox"]')) expect(box.attributes('tabindex')).toBe('-1')
+    for (const box of wrapper.findAll('.media-grid input[type="checkbox"]'))
+      expect(box.attributes('tabindex')).toBe('-1')
     const first = tiles(wrapper)[0]!
     boundaryCast<HTMLElement>(first.element, 'dom').focus()
 
@@ -456,7 +525,9 @@ describe('MediaLibrary keyboard selection', () => {
 
     await key(first, { key: ' ' })
     await key(first, { key: 'Delete' })
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('Delete “'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('Delete “'),
+    )
   })
 
   it('deletes the selection with Delete while focus sits on a tile outside it', async () => {
@@ -500,7 +571,9 @@ describe('MediaLibrary keyboard selection', () => {
     second.element.focus()
     await second.setValue(true)
     await key(second, { key: 'Backspace' })
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('Delete “'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-dialog__content')?.textContent).toContain('Delete “'),
+    )
     expect(document.body.querySelector('.media-remove__preview')?.textContent).toContain('b.jpg')
   })
 
@@ -533,7 +606,9 @@ describe('MediaLibrary multi-pick selection', () => {
     expect(bar(wrapper).exists()).toBe(true)
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
-    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === en['trash.purge'])
+    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find(
+      (b) => b.textContent?.trim() === en['trash.purge'],
+    )
     confirmDelete?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
 
@@ -564,7 +639,9 @@ describe('MediaLibrary multi-pick selection', () => {
 
   it('says that the media library could not be read and what to do, and confirms nothing, when the check of a pick fails', async () => {
     const f1 = media('f1', 'a.jpg')
-    serve({ files: { '': [f1] } }, () => { throw new Error('store down') })
+    serve({ files: { '': [f1] } }, () => {
+      throw new Error('store down')
+    })
     const wrapper = await mountLibrary({ pick: true, multiple: true })
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 

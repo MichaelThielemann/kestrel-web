@@ -13,7 +13,9 @@ const trigger = ref<{ focus: () => void } | null>(null)
 const panel = ref<{ focusTitle: () => void } | null>(null)
 const inbox = useInbox(open)
 
-const label = computed(() => (inbox.unread.value > 0 ? t('inbox.triggerUnread', { count: inbox.unread.value }) : t('inbox.trigger')))
+const label = computed(() =>
+  inbox.unread.value > 0 ? t('inbox.triggerUnread', { count: inbox.unread.value }) : t('inbox.trigger'),
+)
 const available = computed(() => capabilities.has('inboxMessages'))
 
 function onOpen(value: boolean): void {
@@ -53,11 +55,32 @@ function cancelRemoveAll(value: boolean): void {
 
 <template>
   <template v-if="available">
-    <KestrelUiPopover :open="open" align="end" :label="t('inbox.title')" @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
+    <KestrelUiPopover
+      :open="open"
+      align="end"
+      :label="t('inbox.title')"
+      @update:open="onOpen"
+      @open-auto-focus="onOpenAutoFocus"
+    >
       <template #trigger>
-        <KestrelUiButton ref="trigger" variant="icon" size="md" class="admin-bell" :aria-label="label" data-test="inbox-bell">
+        <KestrelUiButton
+          ref="trigger"
+          variant="icon"
+          size="md"
+          class="admin-bell"
+          :aria-label="label"
+          data-test="inbox-bell"
+        >
           <KestrelUiIcon name="bell" :size="18" />
-          <KestrelUiBadge v-if="inbox.unread.value > 0" variant="counter" tone="accent" size="sm" class="admin-bell__count" aria-hidden="true">{{ badgeCount(inbox.unread.value) }}</KestrelUiBadge>
+          <KestrelUiBadge
+            v-if="inbox.unread.value > 0"
+            variant="counter"
+            tone="accent"
+            size="sm"
+            class="admin-bell__count"
+            aria-hidden="true"
+            >{{ badgeCount(inbox.unread.value) }}</KestrelUiBadge
+          >
         </KestrelUiButton>
       </template>
       <KestrelAdminBellPanel
@@ -80,10 +103,17 @@ function cancelRemoveAll(value: boolean): void {
       />
     </KestrelUiPopover>
 
-    <KestrelUiDialog :open="confirmRemoveAll" :title="t('inbox.removeAllTitle')" :description="t('inbox.removeAllText')" @update:open="cancelRemoveAll">
+    <KestrelUiDialog
+      :open="confirmRemoveAll"
+      :title="t('inbox.removeAllTitle')"
+      :description="t('inbox.removeAllText')"
+      @update:open="cancelRemoveAll"
+    >
       <template #footer>
         <KestrelUiDialogCancel @cancel="cancelRemoveAll(false)" />
-        <KestrelUiButton variant="danger-primary" data-test="inbox-remove-all-confirm" @click="removeAll">{{ t('inbox.removeAllConfirm') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" data-test="inbox-remove-all-confirm" @click="removeAll">{{
+          t('inbox.removeAllConfirm')
+        }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </template>

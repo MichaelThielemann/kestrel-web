@@ -21,7 +21,9 @@ const model = defineModel<number>({ required: true })
 const id = useId()
 const attrs = useAttrs()
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
-const inputAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'class' && name !== 'style')))
+const inputAttrs = computed(() =>
+  Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'class' && name !== 'style')),
+)
 
 const fill = computed(() => {
   const span = props.max - props.min
@@ -39,7 +41,12 @@ const value = computed<number>({
 </script>
 
 <template>
-  <div class="ui-slider" v-bind="rootAttrs" :style="{ '--ui-slider-fill': fill }" :data-disabled="disabled || undefined">
+  <div
+    class="ui-slider"
+    v-bind="rootAttrs"
+    :style="{ '--ui-slider-fill': fill }"
+    :data-disabled="disabled || undefined"
+  >
     <label :for="id" class="ui-slider__label" :class="{ 'ui-slider__label--hidden': hideLabel }">{{ label }}</label>
     <input
       :id="id"
@@ -52,7 +59,7 @@ const value = computed<number>({
       :disabled="disabled"
       :aria-valuetext="valueText"
       v-bind="inputAttrs"
-    >
+    />
     <span v-if="showValue" class="ui-slider__value" aria-hidden="true">{{ valueText ?? model }}</span>
   </div>
 </template>
@@ -66,7 +73,11 @@ const value = computed<number>({
   height: 6px;
   border: var(--k-line) solid var(--k-border-strong);
   border-radius: var(--k-radius-full);
-  background: linear-gradient(to right, var(--ui-slider-color) var(--ui-slider-fill), var(--k-bg-surface) var(--ui-slider-fill));
+  background: linear-gradient(
+    to right,
+    var(--ui-slider-color) var(--ui-slider-fill),
+    var(--k-bg-surface) var(--ui-slider-fill)
+  );
 }
 
 @mixin slider-thumb {

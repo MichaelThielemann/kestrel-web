@@ -34,8 +34,10 @@ export function blockDetails(block: SerializedBlock, lang: string): BlockDetails
       type: field.type,
       required: field.required,
     })),
-    imageSizes: (block.imageSizes ?? []).map((size) => (
-      size.height !== undefined ? { name: size.name, width: size.width, height: size.height } : { name: size.name, width: size.width }
-    )),
+    imageSizes: (block.imageSizes ?? []).map((size) =>
+      size.height !== undefined
+        ? { name: size.name, width: size.width, height: size.height }
+        : { name: size.name, width: size.width },
+    ),
   }
 }

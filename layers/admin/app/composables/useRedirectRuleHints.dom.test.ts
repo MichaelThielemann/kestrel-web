@@ -11,19 +11,31 @@ import { useRedirectRuleHints } from './useRedirectRuleHints'
 const tree = [{ id: 'a', label: 'About', parent: null, paths: { en: '/about' }, live: { en: true } }]
 
 function matchAnswer(body: Record<string, unknown> | FormData | undefined) {
-  const paths = body instanceof FormData ? [] : boundaryCast<string[]>(Array.isArray(body?.paths) ? body.paths : [], 'json')
-  const rules = body instanceof FormData ? [] : boundaryCast<unknown[]>(Array.isArray(body?.moves) ? body.moves : [], 'json')
+  const paths =
+    body instanceof FormData ? [] : boundaryCast<string[]>(Array.isArray(body?.paths) ? body.paths : [], 'json')
+  const rules =
+    body instanceof FormData ? [] : boundaryCast<unknown[]>(Array.isArray(body?.moves) ? body.moves : [], 'json')
   const from = rules.map((rule) => boundaryCast<{ from?: string }>(rule, 'json').from)
-  return { matches: paths.map((path) => ({ path, rule: from.includes(path) ? { row: 1, from: path, to: '/x', status: 301 } : null })), skippedRules: [] }
+  return {
+    matches: paths.map((path) => ({
+      path,
+      rule: from.includes(path) ? { row: 1, from: path, to: '/x', status: 301 } : null,
+    })),
+    skippedRules: [],
+  }
 }
 
 function setup(options: { match?: boolean } = {}) {
-  const calls: { route: ApiRoute, body?: unknown }[] = []
+  const calls: { route: ApiRoute; body?: unknown }[] = []
   function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
     calls.push({ route, body: init?.body })
     return Promise.resolve(boundaryCast<T>(route.path.endsWith('/match') ? matchAnswer(init?.body) : tree, 'json'))
   }
-  const deps = { api, capabilities: options.match === false ? withoutMatch() : fullAccessCapabilities, t: (key: string) => key }
+  const deps = {
+    api,
+    capabilities: options.match === false ? withoutMatch() : fullAccessCapabilities,
+    t: (key: string) => key,
+  }
   const rules = ref<unknown>([])
   let notes!: ReturnType<typeof useRedirectRuleHints>
   const Probe = defineComponent({
@@ -36,11 +48,18 @@ function setup(options: { match?: boolean } = {}) {
 }
 
 function withoutMatch() {
-  return capabilityResolver({ ...fullAccessSchema, capabilities: Object.fromEntries(Object.entries(fullAccessSchema.capabilities).filter(([name]) => name !== 'matchRedirects')) })
+  return capabilityResolver({
+    ...fullAccessSchema,
+    capabilities: Object.fromEntries(
+      Object.entries(fullAccessSchema.capabilities).filter(([name]) => name !== 'matchRedirects'),
+    ),
+  })
 }
 
 describe('useRedirectRuleHints', () => {
-  afterEach(() => { vi.useRealTimers() })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('asks the match pipeline once, debounced, with the rules as the form holds them', async () => {
     vi.useFakeTimers()
@@ -79,9 +98,18 @@ describe('useRedirectRuleHints', () => {
     expect(s.notes().value).toEqual({})
   })
 
-  const manyPages = Array.from({ length: 1500 }, (_, i) => ({ id: `p${i}`, label: `Page ${i}`, parent: null, paths: { en: `/p${i}` }, live: { en: true } }))
+  const manyPages = Array.from({ length: 1500 }, (_, i) => ({
+    id: `p${i}`,
+    label: `Page ${i}`,
+    parent: null,
+    paths: { en: `/p${i}` },
+    live: { en: true },
+  }))
 
-  async function hintsFor(from: string, answerMatch: (body: Record<string, unknown> | FormData | undefined, call: number) => unknown) {
+  async function hintsFor(
+    from: string,
+    answerMatch: (body: Record<string, unknown> | FormData | undefined, call: number) => unknown,
+  ) {
     vi.useFakeTimers()
     const sizes: number[] = []
     function api<T>(route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
@@ -96,12 +124,17 @@ describe('useRedirectRuleHints', () => {
     }
     const rules = ref<unknown>([{ from, to: '/x', status: '301' }])
     let notes!: ReturnType<typeof useRedirectRuleHints>
-    await mountSuspended(defineComponent({
-      setup() {
-        notes = useRedirectRuleHints({ api, capabilities: fullAccessCapabilities, t: (key: string) => key }, { field: () => 'moves', rules: () => rules.value, primary: () => 'en' })
-        return () => h('div')
-      },
-    }))
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          notes = useRedirectRuleHints(
+            { api, capabilities: fullAccessCapabilities, t: (key: string) => key },
+            { field: () => 'moves', rules: () => rules.value, primary: () => 'en' },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     await vi.advanceTimersByTimeAsync(700)
     return { sizes, notes: () => notes.value.moves ?? {} }
   }

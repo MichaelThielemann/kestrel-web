@@ -17,7 +17,8 @@ export function useHiddenBelow(target: Ref<HTMLElement | null>, selector: string
     }
     const edge = box.scrollTop + box.clientHeight
     let count = 0
-    for (const item of box.querySelectorAll<HTMLElement>(selector)) if (item.offsetTop + item.offsetHeight > edge + 1) count += 1
+    for (const item of box.querySelectorAll<HTMLElement>(selector))
+      if (item.offsetTop + item.offsetHeight > edge + 1) count += 1
     below.value = count
   }
 
@@ -33,22 +34,30 @@ export function useHiddenBelow(target: Ref<HTMLElement | null>, selector: string
     watched = null
   }
 
-  const stopTarget = watch(target, (box) => {
-    detach()
-    if (box !== null) {
-      watched = box
-      box.addEventListener('scroll', measure, { passive: true })
-      if (typeof ResizeObserver === 'function') {
-        observer = new ResizeObserver(measure)
-        observe(box)
+  const stopTarget = watch(
+    target,
+    (box) => {
+      detach()
+      if (box !== null) {
+        watched = box
+        box.addEventListener('scroll', measure, { passive: true })
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(measure)
+          observe(box)
+        }
       }
-    }
-    measure()
-  }, { flush: 'post', immediate: true })
-  const stopTrack = watch(track, () => {
-    if (watched !== null) observe(watched)
-    measure()
-  }, { flush: 'post' })
+      measure()
+    },
+    { flush: 'post', immediate: true },
+  )
+  const stopTrack = watch(
+    track,
+    () => {
+      if (watched !== null) observe(watched)
+      measure()
+    },
+    { flush: 'post' },
+  )
 
   onUnmounted(() => {
     stopTarget()

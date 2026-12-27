@@ -19,7 +19,9 @@ export function useLiveAnnouncer<T = string>(format?: (items: T[]) => string) {
       queue = []
       flushTimer = null
       if (clearTimer) clearTimeout(clearTimer)
-      clearTimer = setTimeout(() => { message.value = '' }, CLEAR_AFTER_MS)
+      clearTimer = setTimeout(() => {
+        message.value = ''
+      }, CLEAR_AFTER_MS)
     }, COALESCE_MS)
   }
 

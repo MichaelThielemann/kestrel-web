@@ -4,7 +4,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
 
 /** A question of a save of a file: `answer` takes what to store as set here, `null` goes on editing. */
-export type MediaQuestion<Q> = Q & { id: number, answer: (mine: readonly string[] | null) => void }
+export type MediaQuestion<Q> = Q & { id: number; answer: (mine: readonly string[] | null) => void }
 
 /**
  * The questions a save of a file puts to the person editing, one after the other. Once `isLeft` says that the view is
@@ -39,7 +39,11 @@ export function useMediaQuestions<Q extends object>(isLeft: () => boolean) {
 }
 
 /** The file as stored, `null` where the server says it is gone. */
-export async function readStoredMedia({ api, capabilities }: ActionDeps, id: string, query?: Record<string, string>): Promise<MediaItem | null> {
+export async function readStoredMedia(
+  { api, capabilities }: ActionDeps,
+  id: string,
+  query?: Record<string, string>,
+): Promise<MediaItem | null> {
   try {
     return await api<MediaItem>(capabilities.route('getMedia', { id }), ...(query ? [{ query }] : []))
   } catch (e) {

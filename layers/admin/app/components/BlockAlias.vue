@@ -11,14 +11,19 @@ const viewOnly = useViewOnly()
 const open = ref(!!props.error)
 const labelId = useId()
 
-watch(() => props.error, (error) => {
-  if (error) open.value = true
-})
+watch(
+  () => props.error,
+  (error) => {
+    if (error) open.value = true
+  },
+)
 </script>
 
 <template>
   <div class="block-alias-row">
-    <span v-if="!viewOnly" class="block-alias-row__sizer" :data-label="t('blocks.aliasLabel')" aria-hidden="true"><KestrelUiIcon name="chevron-right" :size="14" /></span>
+    <span v-if="!viewOnly" class="block-alias-row__sizer" :data-label="t('blocks.aliasLabel')" aria-hidden="true"
+      ><KestrelUiIcon name="chevron-right" :size="14"
+    /></span>
     <KestrelUiDisclosure v-model:open="open" class="block-alias" plain>
       <template #summary>
         <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>

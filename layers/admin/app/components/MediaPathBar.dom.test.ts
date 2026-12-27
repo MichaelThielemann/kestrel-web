@@ -26,7 +26,9 @@ async function startEditing() {
 }
 
 describe('MediaPathBar focus', () => {
-  beforeEach(() => { document.body.innerHTML = '' })
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
   afterEach(() => vi.restoreAllMocks())
 
   it('moves focus into the path input when editing starts', async () => {
@@ -149,7 +151,10 @@ describe('MediaPathBar focus', () => {
   describe('Escape', () => {
     const onWindowKey = vi.fn()
     beforeEach(() => window.addEventListener('keydown', onWindowKey))
-    afterEach(() => { window.removeEventListener('keydown', onWindowKey); onWindowKey.mockClear() })
+    afterEach(() => {
+      window.removeEventListener('keydown', onWindowKey)
+      onWindowKey.mockClear()
+    })
 
     it('does not reach listeners outside the path bar', async () => {
       const wrapper = await mountBar()
@@ -179,7 +184,9 @@ describe('MediaPathBar focus', () => {
 })
 
 describe('MediaPathBar combobox', () => {
-  beforeEach(() => { document.body.innerHTML = '' })
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
   afterEach(() => vi.restoreAllMocks())
 
   const options = () => Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'))
@@ -312,10 +319,15 @@ describe('MediaPathBar combobox', () => {
 })
 
 describe('MediaPathBar in a deep folder', () => {
-  beforeEach(() => { document.body.innerHTML = '' })
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
 
   it('keeps the top level and the current folder and puts the levels between into a menu', async () => {
-    const wrapper = await mountSuspended(MediaPathBar, { props: { folder: 'a/b/c/d', folders: [] }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaPathBar, {
+      props: { folder: 'a/b/c/d', folders: [] },
+      attachTo: document.body,
+    })
     const names = () => wrapper.findAll('.media-pathbar__seg').map((seg) => seg.text())
     expect(names()).toEqual([en['media.topLevel'], 'd'])
 

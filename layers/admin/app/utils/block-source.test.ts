@@ -5,10 +5,20 @@ import { en } from '#kestrel-admin/i18n/en'
 import { findSourceBlock, insertMissingBlocks, sourceOnlyBlocks } from './block-source'
 
 const t = (key: string) => (en as Record<string, string>)[key] ?? key
-const byName = boundaryCast<Record<string, SerializedBlock>>({
-  text: { name: 'text', label: 'Text', fields: { body: { type: 'richtext', required: false, unique: false }, title: { type: 'text', required: false, unique: false } } },
-  group: { name: 'group', label: 'Group', fields: {} },
-}, 'json')
+const byName = boundaryCast<Record<string, SerializedBlock>>(
+  {
+    text: {
+      name: 'text',
+      label: 'Text',
+      fields: {
+        body: { type: 'richtext', required: false, unique: false },
+        title: { type: 'text', required: false, unique: false },
+      },
+    },
+    group: { name: 'group', label: 'Group', fields: {} },
+  },
+  'json',
+)
 
 const source = [
   { id: 'a', type: 'text', props: { title: 'Intro', body: '<p>Hello</p>' } },
@@ -32,12 +42,21 @@ describe('sourceOnlyBlocks', () => {
   })
 
   it('leaves out the blocks a copied translation shares by id, nested ones included', () => {
-    const own = [{ id: 'a', type: 'text', props: {} }, { id: 'g', type: 'group', props: {}, slots: { items: [{ id: 'c', type: 'text', props: {} }] } }]
+    const own = [
+      { id: 'a', type: 'text', props: {} },
+      { id: 'g', type: 'group', props: {}, slots: { items: [{ id: 'c', type: 'text', props: {} }] } },
+    ]
     expect(sourceOnlyBlocks(t, 'en', source, own, byName).map((row) => row.id)).toEqual(['b'])
   })
 
   it('gives the default of a prop the source does not store, as its page shows it', () => {
-    const defaulted = { notice: { name: 'notice', label: 'Notice', fields: { heading: { type: 'text', required: false, unique: false, default: 'News' } } } } satisfies Record<string, SerializedBlock>
+    const defaulted = {
+      notice: {
+        name: 'notice',
+        label: 'Notice',
+        fields: { heading: { type: 'text', required: false, unique: false, default: 'News' } },
+      },
+    } satisfies Record<string, SerializedBlock>
     const [row] = sourceOnlyBlocks(t, 'en', [{ id: 'n', type: 'notice', props: {} }], [], defaulted)
     expect(row).toMatchObject({ excerpt: 'News', text: 'News' })
   })
@@ -51,7 +70,10 @@ describe('insertMissingBlocks', () => {
   const ids = (blocks: Array<{ id?: string }>) => blocks.map((block) => block.id)
 
   it('adds only the source blocks the translation lacks, next to the block that precedes them in the source', () => {
-    const own = [{ id: 'a', type: 'text', props: { title: 'Einleitung' } }, { id: 'x', type: 'text', props: { title: 'Eigener Block' } }]
+    const own = [
+      { id: 'a', type: 'text', props: { title: 'Einleitung' } },
+      { id: 'x', type: 'text', props: { title: 'Eigener Block' } },
+    ]
     const { blocks, inserted, firstId } = insertMissingBlocks(source, own)
     expect(inserted).toBe(3)
     expect(firstId).toBe('g')
@@ -61,13 +83,23 @@ describe('insertMissingBlocks', () => {
   })
 
   it('puts a missing block at the start when nothing precedes it', () => {
-    const own = [{ id: 'g', type: 'group', props: {}, slots: { items: [{ id: 'c', type: 'text', props: { title: 'Verschachtelt' } }] } }, { id: 'b', type: 'text', props: {} }]
+    const own = [
+      {
+        id: 'g',
+        type: 'group',
+        props: {},
+        slots: { items: [{ id: 'c', type: 'text', props: { title: 'Verschachtelt' } }] },
+      },
+      { id: 'b', type: 'text', props: {} },
+    ]
     const { blocks } = insertMissingBlocks(source, own)
     expect(ids(blocks)).toEqual(['a', 'g', 'b'])
   })
 
   it('fills a slot of a block both languages have and keeps what the translation put there', () => {
-    const own = [{ id: 'g', type: 'group', props: {}, slots: { items: [{ id: 'own', type: 'text', props: { title: 'Mein' } }] } }]
+    const own = [
+      { id: 'g', type: 'group', props: {}, slots: { items: [{ id: 'own', type: 'text', props: { title: 'Mein' } }] } },
+    ]
     const { blocks } = insertMissingBlocks(source, own)
     const group = blocks.find((block) => block.id === 'g')
     expect(ids(group?.slots?.items ?? [])).toEqual(['c', 'own'])

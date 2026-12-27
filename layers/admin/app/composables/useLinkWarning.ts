@@ -16,7 +16,10 @@ export interface LinkWarningSource {
   name: () => string
 }
 
-const LOSS_KEYS = { address: { text: 'ask.changes.lostText', anchor: 'ask.changes.lostAnchor' }, entry: { text: 'ask.changes.lostTextEntry', anchor: 'ask.changes.lostAnchorEntry' } } as const
+const LOSS_KEYS = {
+  address: { text: 'ask.changes.lostText', anchor: 'ask.changes.lostAnchor' },
+  entry: { text: 'ask.changes.lostTextEntry', anchor: 'ask.changes.lostAnchorEntry' },
+} as const
 
 /** What a link field warns about and says aloud. A hint about the form of an address waits until the field is left. */
 export function useLinkWarning({ type, email, tel, unaddressed, viewOnly, name }: LinkWarningSource) {
@@ -45,7 +48,8 @@ export function useLinkWarning({ type, email, tel, unaddressed, viewOnly, name }
   const loss = (): string | undefined => {
     const what = unaddressed.value
     if (what === null) return undefined
-    const key = what === 'dropped' ? 'ask.changes.lostDropped' : LOSS_KEYS[type.value === 'internal' ? 'entry' : 'address'][what]
+    const key =
+      what === 'dropped' ? 'ask.changes.lostDropped' : LOSS_KEYS[type.value === 'internal' ? 'entry' : 'address'][what]
     return t(key, { field: name() })
   }
 
@@ -53,7 +57,9 @@ export function useLinkWarning({ type, email, tel, unaddressed, viewOnly, name }
     loss,
     warning: own,
     announcement,
-    typed: () => { typing.value = true },
+    typed: () => {
+      typing.value = true
+    },
     leave: () => {
       typing.value = false
       left.value = true

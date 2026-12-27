@@ -11,21 +11,35 @@ const { locales } = vi.hoisted(() => ({ locales: { value: ['de', 'en'] } }))
 mockNuxtImport('useContentLocales', () => () => ({ locales: ref(locales.value), primary: ref('de') }))
 
 const dialog = () => document.body.querySelector('[role="dialog"]')
-const button = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((el) => el.textContent?.trim() === label)
+const button = (label: string) =>
+  [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (el) => el.textContent?.trim() === label,
+  )
 
 async function ask(conflict: MediaTextQuestion['conflict']) {
   const answer = vi.fn()
-  const wrapper = await mountSuspended(MediaTextConflict, { props: { question: { id: 1, name: 'harbour.jpg', locale: 'de', conflict, values: { alt: 'Harbour at night' }, answer } }, attachTo: document.body })
+  const wrapper = await mountSuspended(MediaTextConflict, {
+    props: {
+      question: { id: 1, name: 'harbour.jpg', locale: 'de', conflict, values: { alt: 'Harbour at night' }, answer },
+    },
+    attachTo: document.body,
+  })
   return { answer, wrapper }
 }
 
 const overlap: MediaTextQuestion['conflict'] = {
-  kind: 'overlap', keep: {}, fields: ['alt'], blocks: false,
+  kind: 'overlap',
+  keep: {},
+  fields: ['alt'],
+  blocks: false,
   stored: { row: boundaryCast<Document>({ id: 'a' }, 'json'), values: { alt: 'Harbour in winter' }, updatedAt: 2 },
 }
 
 describe('MediaTextConflict', () => {
-  beforeEach(() => { document.body.innerHTML = ''; locales.value = ['de', 'en'] })
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    locales.value = ['de', 'en']
+  })
 
   it('shows both versions of the text under its label and speaks of the file', async () => {
     const { answer, wrapper } = await ask(overlap)

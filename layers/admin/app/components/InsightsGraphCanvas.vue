@@ -6,16 +6,21 @@ import { GRAPH_CARD, layoutGraph } from '#kestrel-admin/utils/insights-layout'
 import { CONNECTION_DASHES } from '#kestrel-admin/utils/insights-connections'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 
-const props = defineProps<{ nodes: GraphNode[]; edges: GraphEdge[]; selectedId: string | null; dimmed: ReadonlySet<string> | null }>()
+const props = defineProps<{
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  selectedId: string | null
+  dimmed: ReadonlySet<string> | null
+}>()
 const emit = defineEmits<{ select: [id: string | null] }>()
 
 const FIT_PADDING = 16
 const MARKER_COLOR = {
-  'contract': 'var(--k-border-strong)',
+  contract: 'var(--k-border-strong)',
   'contract-optional': 'var(--k-border-strong)',
-  'pipeline': 'var(--k-accent)',
-  'trigger': 'var(--k-warning-icon)',
-  'event': 'var(--k-link-visited)',
+  pipeline: 'var(--k-accent)',
+  trigger: 'var(--k-warning-icon)',
+  event: 'var(--k-link-visited)',
 } as const
 
 const { zoomIn, zoomOut, setCenter, setViewport, getSelectedNodes, viewport } = useVueFlow()
@@ -24,18 +29,20 @@ const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
 const layout = computed(() => layoutGraph(props.nodes))
 
-const laneNodes = computed<Node[]>(() => layout.value.lanes.map((lane) => ({
-  id: `lane:${lane.level}`,
-  type: 'lane',
-  position: { x: lane.x, y: 0 },
-  data: { level: lane.level },
-  style: { width: `${lane.width}px`, height: `${lane.height}px` },
-  draggable: false,
-  selectable: false,
-  focusable: false,
-  connectable: false,
-  zIndex: -1,
-})))
+const laneNodes = computed<Node[]>(() =>
+  layout.value.lanes.map((lane) => ({
+    id: `lane:${lane.level}`,
+    type: 'lane',
+    position: { x: lane.x, y: 0 },
+    data: { level: lane.level },
+    style: { width: `${lane.width}px`, height: `${lane.height}px` },
+    draggable: false,
+    selectable: false,
+    focusable: false,
+    connectable: false,
+    zIndex: -1,
+  })),
+)
 
 const cardNodes = computed<Node[]>(() =>
   props.nodes.map((n) => ({
@@ -55,24 +62,36 @@ const cardNodes = computed<Node[]>(() =>
 
 const flowNodes = computed<Node[]>(() => [...laneNodes.value, ...cardNodes.value])
 
-const flowEdges = computed<Edge[]>(() => props.edges.map((e) => {
-  const focused = props.selectedId !== null
-  const active = focused && (e.source === props.selectedId || e.target === props.selectedId)
-  const searched = props.dimmed !== null && !(props.dimmed.has(e.source) && props.dimmed.has(e.target))
-  const dim = focused ? !active : searched
-  return {
-    id: e.id,
-    source: e.source,
-    target: e.target,
-    sourceHandle: e.sourceHandle,
-    targetHandle: e.targetHandle,
-    animated: !reducedMotion.value && e.kind === 'pipeline',
-    style: { '--insights-edge-dash': CONNECTION_DASHES[e.kind] },
-    class: ['insights-graph-edge', `insights-graph-edge--${e.kind}`, active ? 'insights-graph-edge--active' : '', dim ? 'insights-graph-edge--dim' : ''],
-    markerEnd: { type: MarkerType.ArrowClosed, color: active && e.kind.startsWith('contract') ? 'var(--k-accent)' : MARKER_COLOR[e.kind], width: 14, height: 14 },
-    focusable: false,
-  }
-}))
+const flowEdges = computed<Edge[]>(() =>
+  props.edges.map((e) => {
+    const focused = props.selectedId !== null
+    const active = focused && (e.source === props.selectedId || e.target === props.selectedId)
+    const searched = props.dimmed !== null && !(props.dimmed.has(e.source) && props.dimmed.has(e.target))
+    const dim = focused ? !active : searched
+    return {
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      sourceHandle: e.sourceHandle,
+      targetHandle: e.targetHandle,
+      animated: !reducedMotion.value && e.kind === 'pipeline',
+      style: { '--insights-edge-dash': CONNECTION_DASHES[e.kind] },
+      class: [
+        'insights-graph-edge',
+        `insights-graph-edge--${e.kind}`,
+        active ? 'insights-graph-edge--active' : '',
+        dim ? 'insights-graph-edge--dim' : '',
+      ],
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: active && e.kind.startsWith('contract') ? 'var(--k-accent)' : MARKER_COLOR[e.kind],
+        width: 14,
+        height: 14,
+      },
+      focusable: false,
+    }
+  }),
+)
 
 watch(getSelectedNodes, (nodes) => {
   const id = nodes[0]?.id ?? null
@@ -103,7 +122,10 @@ onUnmounted(() => {
 function focusNode(id: string) {
   const position = layout.value.positions.get(id)
   if (position === undefined) return
-  void setCenter(position.x + GRAPH_CARD.width / 2, position.y + GRAPH_CARD.height / 2, { zoom: Math.max(viewport.value.zoom, 0.8), duration: reducedMotion.value ? 0 : 200 })
+  void setCenter(position.x + GRAPH_CARD.width / 2, position.y + GRAPH_CARD.height / 2, {
+    zoom: Math.max(viewport.value.zoom, 0.8),
+    duration: reducedMotion.value ? 0 : 200,
+  })
 }
 
 const zoom = computed(() => Math.round(viewport.value.zoom * 100))

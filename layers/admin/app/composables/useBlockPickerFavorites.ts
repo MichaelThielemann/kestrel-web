@@ -24,7 +24,11 @@ export function useBlockPickerFavorites() {
   }
 
   function toggleFavorite(name: string): void {
-    persist(favorites.value.includes(name) ? favorites.value.filter((existing) => existing !== name) : [...favorites.value, name])
+    persist(
+      favorites.value.includes(name)
+        ? favorites.value.filter((existing) => existing !== name)
+        : [...favorites.value, name],
+    )
   }
 
   return { favorites, toggleFavorite }

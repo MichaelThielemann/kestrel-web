@@ -6,7 +6,11 @@ export function isInsertable(item: Partial<Pick<MediaItem, 'available'>>): boole
 }
 
 /** Whether the picker withholds `id` from being added: only an id the field does not already hold (`stored`) is gated, by the freshest state known for it (`known`); an id with no known state is not gated. */
-export function isPickGated(id: string, known: Partial<Pick<MediaItem, 'available'>> | undefined, stored: ReadonlySet<string> | undefined): boolean {
+export function isPickGated(
+  id: string,
+  known: Partial<Pick<MediaItem, 'available'>> | undefined,
+  stored: ReadonlySet<string> | undefined,
+): boolean {
   if (stored?.has(id)) return false
   return known !== undefined && !isInsertable(known)
 }

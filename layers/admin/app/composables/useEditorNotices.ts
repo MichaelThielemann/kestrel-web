@@ -35,14 +35,19 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     await nextTick()
     if (formEl.value) revealInvalid(formEl.value)
     await nextTick()
-    if (formEl.value && await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false })) return
+    if (
+      formEl.value &&
+      (await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false }))
+    )
+      return
     const unshown = formEl.value?.querySelector<HTMLElement>('.editor__unshown-lead[data-stops-save]')
     if (opts.blocked?.() && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
       formEl.value?.querySelector<HTMLElement>('.editor__limits--blocking .editor__limits-places a')?.focus()
       return
     }
-    const target = (formEl.value && refusedControl(formEl.value))
-      ?? formEl.value?.querySelector<HTMLElement>('[data-row-invalid] > .ui-sort-row__head > .ui-repeater__toggle')
+    const target =
+      (formEl.value && refusedControl(formEl.value)) ??
+      formEl.value?.querySelector<HTMLElement>('[data-row-invalid] > .ui-sort-row__head > .ui-repeater__toggle')
     if (!target) {
       const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
       if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ block: 'nearest' })

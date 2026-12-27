@@ -5,7 +5,11 @@ const { t } = useT()
 </script>
 
 <template>
-  <p class="insights-pipelines__legend"><span class="insights-chip-group insights-pipelines__swatch" aria-hidden="true" />{{ t('insights.pipelines.atomicLegend') }}</p>
+  <p class="insights-pipelines__legend">
+    <span class="insights-chip-group insights-pipelines__swatch" aria-hidden="true" />{{
+      t('insights.pipelines.atomicLegend')
+    }}
+  </p>
 </template>
 
 <style lang="scss">

@@ -24,9 +24,11 @@ export function createPatternEngine(load: () => Promise<unknown>) {
   return { state: readonly(state), ensure }
 }
 
-const engine = createPatternEngine(() => import('#kestrel-core/condition-engine').then((loaded) => {
-  ruleMatcher.value = loaded.matchesPattern
-}))
+const engine = createPatternEngine(() =>
+  import('#kestrel-core/condition-engine').then((loaded) => {
+    ruleMatcher.value = loaded.matchesPattern
+  }),
+)
 
 /**
  * Loads the pattern engine where these fields and blocks judge a pattern; `null` where nothing has to wait for it. A

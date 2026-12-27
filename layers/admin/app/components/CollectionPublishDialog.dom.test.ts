@@ -12,14 +12,20 @@ import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 const entry = (id: string) => ({ id, name: `Entry ${id}`, updatedAt: 0, to: `/admin/blog/${id}` })
 
 async function open(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended(CollectionPublishDialog, { props: { open: true, entries: [entry('a'), entry('b')], ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionPublishDialog, {
+    props: { open: true, entries: [entry('a'), entry('b')], ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
   return wrapper
 }
 
 const title = () => document.querySelector('.ui-dialog__title')?.textContent?.trim()
-const button = (text: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((el) => el.textContent?.trim() === text)
+const button = (text: string) =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find(
+    (el) => el.textContent?.trim() === text,
+  )
 
 async function type(text: string) {
   const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!
@@ -33,7 +39,7 @@ const step = { action: 'Unpublish', toLive: false, offLive: true, comment: 'opti
 afterEach(() => vi.restoreAllMocks())
 
 describe('CollectionPublishDialog', () => {
-  it('asks a step with one of the admin\'s own verbs as it asks without steps, with number and noun on a button without an icon', async () => {
+  it("asks a step with one of the admin's own verbs as it asks without steps, with number and noun on a button without an icon", async () => {
     await open({ step, live: false })
     expect(title()).toBe(en['list.unpublishTitlePlural'].replace('{n}', '2'))
     expect(button('Unpublish 2 entries')?.querySelector('svg')).toBeNull()
@@ -64,8 +70,23 @@ describe('CollectionPublishDialog', () => {
   })
 
   it.each([
-    ['a close button that stands alone with a border, with nothing to do', { entries: [], step }, 'common.close', 'ui-button--secondary'],
-    ['a close button that stands alone with a border, with everything refused', { failures: [{ id: 'a', reason: 'No', triable: false }, { id: 'b', reason: 'No', triable: false }] }, 'common.close', 'ui-button--secondary'],
+    [
+      'a close button that stands alone with a border, with nothing to do',
+      { entries: [], step },
+      'common.close',
+      'ui-button--secondary',
+    ],
+    [
+      'a close button that stands alone with a border, with everything refused',
+      {
+        failures: [
+          { id: 'a', reason: 'No', triable: false },
+          { id: 'b', reason: 'No', triable: false },
+        ],
+      },
+      'common.close',
+      'ui-button--secondary',
+    ],
     ['the cancel button beside the action without', {}, 'common.cancel', 'ui-button--ghost'],
   ] as const)('draws %s', async (_case, props, key, variant) => {
     await open(props)
@@ -73,7 +94,12 @@ describe('CollectionPublishDialog', () => {
   })
 
   it('shows a refusal without words as an error, in its row and on the dialog', async () => {
-    await open({ failures: [{ id: 'a', reason: { message: 'Unknown cause.', unworded: 'all' }, triable: false }, { id: 'b', reason: 'No', triable: false }] })
+    await open({
+      failures: [
+        { id: 'a', reason: { message: 'Unknown cause.', unworded: 'all' }, triable: false },
+        { id: 'b', reason: 'No', triable: false },
+      ],
+    })
     expect(document.querySelectorAll('.ui-note-line--error')).toHaveLength(1)
     expect(document.querySelectorAll('.ui-note-line--warning')).toHaveLength(1)
   })
@@ -90,17 +116,27 @@ describe('CollectionPublishDialog', () => {
   it('counts an entry the server was not ready for as not run, not as failed', async () => {
     await open({ failures: [{ id: 'a', reason: 'Wait.', triable: true, notRun: true }], done: 1 })
 
-    expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.notRunTitle'].replace('{action}', en['list.bulkPublish']).replace('{n}', '1'))
+    expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(
+      en['list.notRunTitle'].replace('{action}', en['list.bulkPublish']).replace('{n}', '1'),
+    )
     expect(document.querySelector('.ui-dialog__content [role="status"]')?.textContent).not.toContain('failed')
   })
 
   it('lists refused and retried entries as rows', async () => {
-    await open({ failures: [{ id: 'a', reason: 'Not allowed', triable: false }, { id: 'b', reason: 'Busy', triable: true }] })
+    await open({
+      failures: [
+        { id: 'a', reason: 'Not allowed', triable: false },
+        { id: 'b', reason: 'Busy', triable: true },
+      ],
+    })
     expect(document.querySelectorAll('.ui-row-list')).toHaveLength(2)
   })
 
   it('shows an entry deleted meanwhile without a link', async () => {
-    await open({ entries: [{ id: 'a', name: 'Hafen', updatedAt: 0 }], failures: [{ id: 'a', reason: 'Gone', triable: false }] })
+    await open({
+      entries: [{ id: 'a', name: 'Hafen', updatedAt: 0 }],
+      failures: [{ id: 'a', reason: 'Gone', triable: false }],
+    })
     expect(document.querySelector('.ui-reference-list a')).toBeNull()
     expect(document.querySelector('.ui-reference-list')?.textContent).toContain('Hafen')
   })
@@ -108,7 +144,13 @@ describe('CollectionPublishDialog', () => {
   it.each([
     ['the cancel button', () => button(en['common.cancel'])!.click()],
     ['the close button', () => document.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
-    ['Escape', () => document.querySelector('.ui-dialog__content textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
+    [
+      'Escape',
+      () =>
+        document
+          .querySelector('.ui-dialog__content textarea')!
+          .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    ],
   ])('asks before %s drops a typed comment', async (_case, close) => {
     const wrapper = await open({ step, live: false })
     await type('because')
@@ -124,9 +166,13 @@ describe('CollectionPublishDialog', () => {
     [10, 'Entries with their last change:'],
     [130, 'Entries with their last change (10 of 130):'],
   ])('says above a list of %i entries how many of them show', async (count, lead) => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('collection-publish__list') ? 280 : 0 })
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('collection-publish__list') ? 280 : 0
+    })
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(28)
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return 28 * [...this.parentElement?.children ?? []].indexOf(this) })
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return 28 * [...(this.parentElement?.children ?? [])].indexOf(this)
+    })
     await open({ entries: Array.from({ length: count }, (_, n) => entry(String(n))) })
     await expect.poll(() => document.querySelector('.collection-publish__lead')?.textContent).toBe(lead)
   })
@@ -159,7 +205,12 @@ describe('CollectionPublishDialog and leaving', () => {
   })
 
   it('asks before a navigation drops a typed comment', async () => {
-    const wrapper = await mountOnPage(CollectionPublishDialog, { open: true, entries: [entry('a'), entry('b')], step, live: false })
+    const wrapper = await mountOnPage(CollectionPublishDialog, {
+      open: true,
+      entries: [entry('a'), entry('b')],
+      step,
+      live: false,
+    })
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content textarea')).not.toBeNull())
     expect(tabCloseWarns()).toBe(false)
     await type('because')

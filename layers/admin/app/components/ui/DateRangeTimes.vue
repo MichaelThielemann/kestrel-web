@@ -16,7 +16,11 @@ const props = defineProps<{
   rejected?: Record<RangeEnd, string | null>
   describedby: Record<RangeEnd, string | undefined>
 }>()
-const emit = defineEmits<{ set: [end: RangeEnd, time: string | null], invalid: [end: RangeEnd, invalid: boolean], rejected: [end: RangeEnd, typed: string] }>()
+const emit = defineEmits<{
+  set: [end: RangeEnd, time: string | null]
+  invalid: [end: RangeEnd, invalid: boolean]
+  rejected: [end: RangeEnd, typed: string]
+}>()
 
 const { t } = useT()
 const ENDS: readonly RangeEnd[] = ['from', 'to']

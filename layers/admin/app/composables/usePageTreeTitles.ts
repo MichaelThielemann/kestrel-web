@@ -9,7 +9,13 @@ import { boundaryCast } from '#kestrel/cast'
  * status under `statusField`, so the tree names a state with the list's word. `loaded` is true once titles were read for a non-primary locale. Without
  * `listAll`, or when the read failed, the maps stay empty and `loaded` stays false. A `load` in the background keeps what is there until its answer.
  */
-export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collection: string, locale: () => string, primary: () => string, statusField: () => string | undefined = () => undefined) {
+export function usePageTreeTitles(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  collection: string,
+  locale: () => string,
+  primary: () => string,
+  statusField: () => string | undefined = () => undefined,
+) {
   const titles = ref<Record<string, string>>({})
   const translations = ref<Record<string, boolean>>({})
   const statuses = ref<Record<string, string>>({})
@@ -38,7 +44,11 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
     const nextCopies = new Set<string>()
     try {
       const read = await readPages<Record<string, unknown>>(deps.api, {
-        route: deps.capabilities.verbRoute(collection, 'listAll'), maxLimit: deps.capabilities.verbMaxLimit(collection, 'listAll'), query: { locale: current }, background, signal,
+        route: deps.capabilities.verbRoute(collection, 'listAll'),
+        maxLimit: deps.capabilities.verbMaxLimit(collection, 'listAll'),
+        query: { locale: current },
+        background,
+        signal,
       })
       if (read === null || mine !== request) return
       for (const item of read.rows) {
@@ -60,7 +70,13 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
     loaded.value = wantTitles
   }
 
-  const stop = watch(locale, (current) => { void load(current) }, { immediate: true })
+  const stop = watch(
+    locale,
+    (current) => {
+      void load(current)
+    },
+    { immediate: true },
+  )
   onUnmounted(() => {
     stop()
     request++

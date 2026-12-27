@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ editor: string }>()

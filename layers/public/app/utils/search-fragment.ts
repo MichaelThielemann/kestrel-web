@@ -13,8 +13,15 @@ function decoded(value: string): string {
 /** The term the `key=…` part of an address fragment holds, at most 200 characters of it; `null` without such a part. */
 export function readFragmentTerm(hash: string, key: string): string | null {
   const prefix = prefixOf(key)
-  const part = hash.replace(/^#/, '').split('&').find((candidate) => candidate.startsWith(prefix))
-  return part === undefined ? null : Array.from(decoded(part.slice(prefix.length))).slice(0, MAX_LINK_CHARACTERS).join('')
+  const part = hash
+    .replace(/^#/, '')
+    .split('&')
+    .find((candidate) => candidate.startsWith(prefix))
+  return part === undefined
+    ? null
+    : Array.from(decoded(part.slice(prefix.length)))
+        .slice(0, MAX_LINK_CHARACTERS)
+        .join('')
 }
 
 /** `hash` with the `key=…` part set to `term`, or without it for an empty one; every other part stays as it is. */

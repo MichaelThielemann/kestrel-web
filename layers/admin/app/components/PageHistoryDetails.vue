@@ -35,14 +35,21 @@ const props = defineProps<{
   intoCopy?: boolean
   fieldDefs?: Record<string, SerializedField>
   against?: ComparisonTarget
-  compareOptions?: { label: string, value: string }[]
+  compareOptions?: { label: string; value: string }[]
   compareId?: string | null
   compareLoading?: boolean
   compareError?: DisplayText | null
   canPreview?: boolean
   partial?: boolean
 }>()
-const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; retryCompare: [Event]; showDiff: []; preview: [] }>()
+const emit = defineEmits<{
+  restore: []
+  label: [string | null]
+  compareTo: [string | null]
+  retryCompare: [Event]
+  showDiff: []
+  preview: []
+}>()
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -50,10 +57,31 @@ const { formatSize } = useAdminFormat()
 const { formatDateTime } = useAdminFormat()
 
 const labelDraft = ref('')
-const { note: labelNote, leave: leaveLabel, settle: settleLabel, clear: clearLabelNote } = useCorrectedInput(labelDraft, typedText)
-watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?? ''; clearLabelNote() }, { immediate: true })
+const {
+  note: labelNote,
+  leave: leaveLabel,
+  settle: settleLabel,
+  clear: clearLabelNote,
+} = useCorrectedInput(labelDraft, typedText)
+watch(
+  () => props.summary?.id,
+  () => {
+    labelDraft.value = props.summary?.label ?? ''
+    clearLabelNote()
+  },
+  { immediate: true },
+)
 
-const { counter: labelCounter, warning: labelWarning, over: labelTooLong, spoken: labelSpoken } = useTextLimit(() => labelDraft.value, () => LENGTH_LIMITS.versionName, () => t('revisions.labelField'))
+const {
+  counter: labelCounter,
+  warning: labelWarning,
+  over: labelTooLong,
+  spoken: labelSpoken,
+} = useTextLimit(
+  () => labelDraft.value,
+  () => LENGTH_LIMITS.versionName,
+  () => t('revisions.labelField'),
+)
 const statusHidden = computed(() => props.partial === true && props.statusChoices.length === 0)
 
 const labelDirty = computed(() => labelDraft.value !== (props.summary?.label ?? ''))
@@ -77,7 +105,10 @@ const { diff, changedFields, absentFields, equalButAbsent, blockEntries, aliasEn
 
 const comparingVersions = computed(() => (props.against ?? 'editor') === 'version')
 const EDITOR_CHOICE = '\u0000editor'
-const choices = computed(() => [{ label: t('revisions.compareEditor'), value: EDITOR_CHOICE }, ...(props.compareOptions ?? [])])
+const choices = computed(() => [
+  { label: t('revisions.compareEditor'), value: EDITOR_CHOICE },
+  ...(props.compareOptions ?? []),
+])
 const chosen = computed({
   get: () => props.compareId ?? EDITOR_CHOICE,
   set: (value: string | null) => emit('compareTo', value === null || value === EDITOR_CHOICE ? null : value),
@@ -106,11 +137,16 @@ defineExpose({ focusTitle: () => title.value?.focus() })
         <dt>{{ t('revisions.kind') }}</dt>
         <dd>{{ summary.kind === 'restore' ? t('revisions.kindRestore') : t('revisions.kindSave') }}</dd>
         <dt>{{ t('revisions.branch') }}</dt>
-        <dd>{{ t('revisions.branchN', { n: branch }) }}<template v-if="isHead"> · {{ t('revisions.headMarker') }}</template></dd>
+        <dd>
+          {{ t('revisions.branchN', { n: branch })
+          }}<template v-if="isHead"> · {{ t('revisions.headMarker') }}</template>
+        </dd>
         <template v-if="!statusHidden">
           <dt>{{ t('revisions.status') }}</dt>
           <dd class="history-details__status">
-            <KestrelUiBadge v-if="summary.status || summary.live" :variant="summary.live ? 'success' : 'muted'">{{ summary.status ? statusLabel(statusChoices, summary.status, lang) : t('revisions.liveMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="summary.status || summary.live" :variant="summary.live ? 'success' : 'muted'">{{
+              summary.status ? statusLabel(statusChoices, summary.status, lang) : t('revisions.liveMarker')
+            }}</KestrelUiBadge>
             <KestrelUiEmptyText v-else as="span" />
           </dd>
         </template>
@@ -126,8 +162,12 @@ defineExpose({ focusTitle: () => title.value?.focus() })
       <KestrelUiAlert v-if="summary.skipped" variant="warning">{{ t('revisions.skippedNotice') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="droppedFields.length || missingFields.length" variant="warning">
         <template #title>{{ t('revisions.gapTitle') }}</template>
-        <p v-if="droppedFields.length" class="history-details__gap">{{ t('revisions.droppedFields', { fields: droppedFields.join(', ') }) }}</p>
-        <p v-if="missingFields.length" class="history-details__gap">{{ t('revisions.missingFields', { fields: missingFields.join(', ') }) }}</p>
+        <p v-if="droppedFields.length" class="history-details__gap">
+          {{ t('revisions.droppedFields', { fields: droppedFields.join(', ') }) }}
+        </p>
+        <p v-if="missingFields.length" class="history-details__gap">
+          {{ t('revisions.missingFields', { fields: missingFields.join(', ') }) }}
+        </p>
       </KestrelUiAlert>
 
       <section class="history-details__section">
@@ -137,21 +177,44 @@ defineExpose({ focusTitle: () => title.value?.focus() })
             <KestrelUiSelect v-model="chosen" :options="choices" :disabled="busy" v-bind="f" />
           </template>
         </KestrelUiField>
-        <p v-if="loading || (compareLoading && !compareError)" class="history-details__muted" role="status">{{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}</p>
+        <p v-if="loading || (compareLoading && !compareError)" class="history-details__muted" role="status">
+          {{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}
+        </p>
         <KestrelUiAlert v-else-if="compareError" variant="error">
           <KestrelUiMessageLines :text="compareError" />
-          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="compareLoading" @click="emit('retryCompare', $event)">{{ t('common.retry') }}</KestrelUiButton></template>
+          <template #actions
+            ><KestrelUiButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="rotate-cw"
+              :loading="compareLoading"
+              @click="emit('retryCompare', $event)"
+              >{{ t('common.retry') }}</KestrelUiButton
+            ></template
+          >
         </KestrelUiAlert>
         <p v-else-if="!diff" class="history-details__muted">{{ t('revisions.noSnapshot') }}</p>
-        <p v-else-if="equalButAbsent" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqualExcept' : 'revisions.diffEqualExcept') }}</p>
-        <p v-else-if="diff.equal" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqual' : 'revisions.diffEqual') }}</p>
+        <p v-else-if="equalButAbsent" class="history-details__muted">
+          {{ t(comparingVersions ? 'revisions.compareEqualExcept' : 'revisions.diffEqualExcept') }}
+        </p>
+        <p v-else-if="diff.equal" class="history-details__muted">
+          {{ t(comparingVersions ? 'revisions.compareEqual' : 'revisions.diffEqual') }}
+        </p>
         <template v-else>
-          <p v-if="changedFields.length" class="history-details__diff">{{ t('revisions.diffFields', { fields: changedFields.join(', ') }) }}</p>
+          <p v-if="changedFields.length" class="history-details__diff">
+            {{ t('revisions.diffFields', { fields: changedFields.join(', ') }) }}
+          </p>
           <ul v-if="aliasEntries.length" class="history-details__blocks">
             <li v-for="entry in aliasEntries" :key="entry.key">{{ entry.text }}</li>
           </ul>
           <p v-if="diff.blocksBefore !== diff.blocksAfter" class="history-details__diff">
-            {{ t(comparingVersions ? 'revisions.compareBlockCount' : 'revisions.diffBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
+            {{
+              t(comparingVersions ? 'revisions.compareBlockCount' : 'revisions.diffBlockCount', {
+                before: diff.blocksBefore,
+                after: diff.blocksAfter,
+              })
+            }}
           </p>
           <p v-if="diff.blockContentChanged" class="history-details__diff">{{ t('revisions.diffBlockContent') }}</p>
           <ul v-if="blockEntries.length" class="history-details__blocks">
@@ -164,31 +227,70 @@ defineExpose({ focusTitle: () => title.value?.focus() })
           </ul>
         </template>
         <template v-if="diff && !loading && !compareLoading && !compareError">
-          <p v-if="absentFields.here" class="history-details__muted">{{ t('revisions.fieldsNotInVersion', { fields: absentFields.here }) }}</p>
-          <p v-if="absentFields.other" class="history-details__muted">{{ t('revisions.fieldsNotInOther', { fields: absentFields.other }) }}</p>
+          <p v-if="absentFields.here" class="history-details__muted">
+            {{ t('revisions.fieldsNotInVersion', { fields: absentFields.here }) }}
+          </p>
+          <p v-if="absentFields.other" class="history-details__muted">
+            {{ t('revisions.fieldsNotInOther', { fields: absentFields.other }) }}
+          </p>
         </template>
         <div class="history-details__buttons">
-          <KestrelUiButton variant="secondary" size="sm" icon="columns" :disabled="busyCompare || !!compareError || !diff || (diff.equal && !equalButAbsent)" @click="emit('showDiff')">{{ t('revisions.showDifferences') }}</KestrelUiButton>
-          <KestrelUiButton v-if="canPreview" variant="secondary" size="sm" icon="eye" :disabled="loading || !detail?.snapshot" @click="emit('preview')">{{ t('revisions.previewAction') }}</KestrelUiButton>
+          <KestrelUiButton
+            variant="secondary"
+            size="sm"
+            icon="columns"
+            :disabled="busyCompare || !!compareError || !diff || (diff.equal && !equalButAbsent)"
+            @click="emit('showDiff')"
+            >{{ t('revisions.showDifferences') }}</KestrelUiButton
+          >
+          <KestrelUiButton
+            v-if="canPreview"
+            variant="secondary"
+            size="sm"
+            icon="eye"
+            :disabled="loading || !detail?.snapshot"
+            @click="emit('preview')"
+            >{{ t('revisions.previewAction') }}</KestrelUiButton
+          >
         </div>
       </section>
 
       <section v-if="canLabel" class="history-details__section">
-        <KestrelUiField class="history-details__label" :label="t('revisions.labelField')" :hint="t('revisions.labelHint')" :note="labelNote" :counter="labelCounter" :warning="labelWarning" :counter-warning="labelTooLong">
+        <KestrelUiField
+          class="history-details__label"
+          :label="t('revisions.labelField')"
+          :hint="t('revisions.labelHint')"
+          :note="labelNote"
+          :counter="labelCounter"
+          :warning="labelWarning"
+          :counter-warning="labelTooLong"
+        >
           <template #default="f">
             <KestrelUiTextInput v-model="labelDraft" :disabled="busy" v-bind="f" @change="leaveLabel" />
             <KestrelUiLiveStatus :message="labelSpoken" />
           </template>
         </KestrelUiField>
         <KestrelUiDisabledHint :reason="labelLocked">
-          <KestrelUiButton variant="secondary" size="sm" icon="save" :disabled="busy || !labelDirty || labelTooLong" :aria-label="t('revisions.labelSaveLabel')" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
+          <KestrelUiButton
+            variant="secondary"
+            size="sm"
+            icon="save"
+            :disabled="busy || !labelDirty || labelTooLong"
+            :aria-label="t('revisions.labelSaveLabel')"
+            @click="onLabel"
+            >{{ t('revisions.labelSave') }}</KestrelUiButton
+          >
         </KestrelUiDisabledHint>
       </section>
 
       <section v-if="canRestore" class="history-details__section history-details__actions">
         <p v-if="!intoCopy" class="history-details__muted">{{ t('revisions.restoreExplainer') }}</p>
-        <KestrelUiAlert v-if="restoreBlocked" variant="warning"><KestrelUiMessageLines :text="restoreBlocked" /></KestrelUiAlert>
-        <KestrelUiAlert v-if="dirty" variant="warning">{{ t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="restoreBlocked" variant="warning"
+          ><KestrelUiMessageLines :text="restoreBlocked"
+        /></KestrelUiAlert>
+        <KestrelUiAlert v-if="dirty" variant="warning">{{
+          t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning')
+        }}</KestrelUiAlert>
         <KestrelUiButton
           variant="primary"
           icon="rotate-ccw"

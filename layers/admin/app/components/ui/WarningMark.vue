@@ -5,7 +5,9 @@ defineProps<{ label: string }>()
 </script>
 
 <template>
-  <span class="ui-warning-mark"><UiIcon name="triangle-alert" :size="14" /><span class="ui-warning-mark__text">{{ label }}</span></span>
+  <span class="ui-warning-mark"
+    ><UiIcon name="triangle-alert" :size="14" /><span class="ui-warning-mark__text">{{ label }}</span></span
+  >
 </template>
 
 <style lang="scss">

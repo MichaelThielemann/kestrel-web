@@ -10,14 +10,20 @@ const model = defineModel<string | null>()
 const viewOnly = useViewOnly()
 const { t } = useT()
 const required = computed(() => props.field.required === true)
-const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.value ?? undefined : undefined))
+const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? (model.value ?? undefined) : undefined))
 </script>
 
 <template>
   <KestrelUiField :id="id" :label="name" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <span class="color-field">
-        <span v-if="!viewOnly || model" class="color-field__swatch" :class="{ 'color-field__swatch--none': !swatch }" :style="{ background: swatch }" aria-hidden="true" />
+        <span
+          v-if="!viewOnly || model"
+          class="color-field__swatch"
+          :class="{ 'color-field__swatch--none': !swatch }"
+          :style="{ background: swatch }"
+          aria-hidden="true"
+        />
         <span v-if="!swatch && !viewOnly" class="color-field__none">{{ t('common.noValue') }}</span>
         <KestrelUiTextInput v-model="model" :disabled="disabled && !viewOnly" :readonly="viewOnly" v-bind="f" />
       </span>
@@ -41,7 +47,14 @@ const swatch = computed(() => (/^#[0-9a-f]{6}$/.test(model.value ?? '') ? model.
     background: var(--k-bg-subtle);
 
     &--none {
-      background: linear-gradient(to top right, transparent calc(50% - 1px), var(--k-border-strong) 50%, transparent calc(50% + 1px)), var(--k-bg-subtle);
+      background:
+        linear-gradient(
+          to top right,
+          transparent calc(50% - 1px),
+          var(--k-border-strong) 50%,
+          transparent calc(50% + 1px)
+        ),
+        var(--k-bg-subtle);
     }
   }
 

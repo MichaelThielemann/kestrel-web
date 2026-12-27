@@ -13,7 +13,9 @@ export function useTheme() {
   })
   const prefersDark = ref(false)
   let mq: MediaQueryList | null = null
-  const onChange = (e: MediaQueryListEvent) => { prefersDark.value = e.matches }
+  const onChange = (e: MediaQueryListEvent) => {
+    prefersDark.value = e.matches
+  }
 
   onMounted(() => {
     mq = window.matchMedia('(prefers-color-scheme: dark)')
@@ -23,7 +25,9 @@ export function useTheme() {
   onUnmounted(() => mq?.removeEventListener('change', onChange))
 
   const theme = computed<ThemeName>(() => resolveInitialTheme({ stored: stored.value, prefersDark: prefersDark.value }))
-  const setTheme = (t: ThemeName) => { stored.value = t }
+  const setTheme = (t: ThemeName) => {
+    stored.value = t
+  }
   const toggle = () => setTheme(theme.value === 'dark' ? 'light' : 'dark')
 
   return { theme, toggle, setTheme }

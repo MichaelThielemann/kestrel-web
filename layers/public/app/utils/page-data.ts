@@ -1,5 +1,9 @@
 import { unflatten } from 'devalue'
-import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, STATIC_DELIVERY } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import {
+  BUILD_ATTRIBUTE,
+  DELIVERY_ATTRIBUTE,
+  STATIC_DELIVERY,
+} from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { sitePath, withoutTrailingSlashes } from './site-path'
 
 /** The `useAsyncData` results an exported page was rendered with, keyed as on the server. */
@@ -16,7 +20,7 @@ export interface PageDataContext {
 }
 
 /** Either the page data or the reason the fetched document cannot be used as navigation data. */
-export type PageDataResult = { ok: true, page: PageData } | { ok: false, reason: string }
+export type PageDataResult = { ok: true; page: PageData } | { ok: false; reason: string }
 
 /** A `fetch` compatible function, so tests can stand in for the network. */
 export type PageFetch = (url: string, init: RequestInit) => Promise<Response>
@@ -48,7 +52,10 @@ export function pageDataUrl(baseURL: string, path: string): string {
   return `${withoutTrailingSlashes(baseURL)}/${path.replace(/^\/+/, '')}`
 }
 
-function revive(text: string, revivers: PageDataContext['revivers']): { ok: true, value: unknown } | { ok: false, reason: string } {
+function revive(
+  text: string,
+  revivers: PageDataContext['revivers'],
+): { ok: true; value: unknown } | { ok: false; reason: string } {
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
@@ -61,7 +68,8 @@ function revive(text: string, revivers: PageDataContext['revivers']): { ok: true
     return { ok: true, value: unflatten(parsed, withoutIslands) }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
-    if (message === `Unknown type ${ISLAND_REVIVER}`) return { ok: false, reason: 'its payload holds a server component (island)' }
+    if (message === `Unknown type ${ISLAND_REVIVER}`)
+      return { ok: false, reason: 'its payload holds a server component (island)' }
     return { ok: false, reason: `its payload does not revive (${message})` }
   }
 }
@@ -70,8 +78,10 @@ function revive(text: string, revivers: PageDataContext['revivers']): { ok: true
 export function readPageData(html: string, path: string, context: PageDataContext): PageDataResult {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const root = doc.documentElement
-  if (root.getAttribute(DELIVERY_ATTRIBUTE) !== STATIC_DELIVERY) return rejected('it is not a statically delivered page')
-  if (root.getAttribute(BUILD_ATTRIBUTE) !== context.buildId) return rejected(`it was rendered by another build (${root.getAttribute(BUILD_ATTRIBUTE) ?? 'none'})`)
+  if (root.getAttribute(DELIVERY_ATTRIBUTE) !== STATIC_DELIVERY)
+    return rejected('it is not a statically delivered page')
+  if (root.getAttribute(BUILD_ATTRIBUTE) !== context.buildId)
+    return rejected(`it was rendered by another build (${root.getAttribute(BUILD_ATTRIBUTE) ?? 'none'})`)
 
   const script = doc.getElementById('__NUXT_DATA__')
   if (!script) return rejected('it has no __NUXT_DATA__ payload')
@@ -91,10 +101,17 @@ export function readPageData(html: string, path: string, context: PageDataContex
 }
 
 /** Fetches the exported document of `path` from the static host and reads its page data. Never throws. */
-export async function fetchPageData(path: string, context: PageDataContext, fetcher: PageFetch = (url, init) => fetch(url, init)): Promise<PageDataResult> {
+export async function fetchPageData(
+  path: string,
+  context: PageDataContext,
+  fetcher: PageFetch = (url, init) => fetch(url, init),
+): Promise<PageDataResult> {
   let response: Response
   try {
-    response = await fetcher(pageDataUrl(context.baseURL, path), { redirect: 'error', headers: { accept: 'text/html' } })
+    response = await fetcher(pageDataUrl(context.baseURL, path), {
+      redirect: 'error',
+      headers: { accept: 'text/html' },
+    })
   } catch {
     return rejected('the request failed or was redirected')
   }

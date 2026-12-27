@@ -34,11 +34,19 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
   }
 
   function rowTarget(listed: readonly string[]): HTMLElement | null | undefined {
-    if (last === EVERY) return listed.length ? opts.root.value?.querySelector<HTMLElement>('thead input[type="checkbox"]') : undefined
+    if (last === EVERY)
+      return listed.length ? opts.root.value?.querySelector<HTMLElement>('thead input[type="checkbox"]') : undefined
     const at = last === null ? -1 : order.indexOf(last)
-    const id = last !== null && listed.includes(last) ? last : (order.slice(at + 1).find((other) => listed.includes(other)) ?? listed[Math.max(0, Math.min(at, listed.length - 1))])
+    const id =
+      last !== null && listed.includes(last)
+        ? last
+        : (order.slice(at + 1).find((other) => listed.includes(other)) ??
+          listed[Math.max(0, Math.min(at, listed.length - 1))])
     if (id === undefined) return undefined
-    return opts.row?.(id) ?? opts.root.value?.querySelectorAll<HTMLElement>('tbody input[type="checkbox"]')[listed.indexOf(id)]
+    return (
+      opts.row?.(id) ??
+      opts.root.value?.querySelectorAll<HTMLElement>('tbody input[type="checkbox"]')[listed.indexOf(id)]
+    )
   }
 
   function target(): HTMLElement | null {
@@ -63,15 +71,20 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
     })
   }
 
-  watch(() => [...opts.selected], (now, earlier) => {
-    const before = new Set(earlier)
-    const ticked = now.filter((id) => !before.has(id))
-    const [first] = ticked
-    if (first === undefined) return
-    pending = false
-    note(ticked.length > 1 ? EVERY : first)
+  watch(
+    () => [...opts.selected],
+    (now, earlier) => {
+      const before = new Set(earlier)
+      const ticked = now.filter((id) => !before.has(id))
+      const [first] = ticked
+      if (first === undefined) return
+      pending = false
+      note(ticked.length > 1 ? EVERY : first)
+    },
+  )
+  watch(opts.holding, (holding) => {
+    if (!holding) schedule()
   })
-  watch(opts.holding, (holding) => { if (!holding) schedule() })
 
   function settle() {
     pending = true
@@ -93,7 +106,9 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
     const named = listed.find((id) => opts.row?.(id)?.contains(active) === true)
     if (named !== undefined) return named
     const box = active.closest('tr')?.querySelector('input[type="checkbox"]')
-    return listed[[...opts.root.value.querySelectorAll('tbody input[type="checkbox"]')].findIndex((entry) => entry === box)]
+    return listed[
+      [...opts.root.value.querySelectorAll('tbody input[type="checkbox"]')].findIndex((entry) => entry === box)
+    ]
   }
 
   async function reloading<T>(reload: () => Promise<T>): Promise<T> {

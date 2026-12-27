@@ -1,6 +1,9 @@
 import type { FieldOption } from './field-component'
 
-export interface OptionGroup { label: string | null; options: FieldOption[] }
+export interface OptionGroup {
+  label: string | null
+  options: FieldOption[]
+}
 
 /** Gathers options under their group heading in order of first appearance; options without a group lead the list. */
 export function groupOptions(options: FieldOption[]): OptionGroup[] {

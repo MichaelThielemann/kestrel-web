@@ -7,21 +7,43 @@ import type { StaleCount } from './stale-messages'
 
 function tFor(catalog: Record<string, string>) {
   return (key: string, params: Record<string, unknown> = {}) =>
-    (catalog[key] ?? key).replace(/\{(\w+)\}/g, (match: string, name: string) => (params[name] != null ? String(params[name]) : match))
+    (catalog[key] ?? key).replace(/\{(\w+)\}/g, (match: string, name: string) =>
+      params[name] != null ? String(params[name]) : match,
+    )
 }
 
 const tEn = tFor(en)
 const tDe = tFor(de)
 
 function status(over: Partial<StaleStatus> = {}): StaleStatus {
-  return { stale: 0, failed: 0, rendering: 0, unknown: 0, oldestStaleAt: null, abandoned: 0, exports: { indexes: null, llmsFull: null, search: null, data: null }, undelivered: null, orphans: null, removals: 0, failures: { total: 0, retrying: 0, withoutType: 0 }, withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' }, ...over }
+  return {
+    stale: 0,
+    failed: 0,
+    rendering: 0,
+    unknown: 0,
+    oldestStaleAt: null,
+    abandoned: 0,
+    exports: { indexes: null, llmsFull: null, search: null, data: null },
+    undelivered: null,
+    orphans: null,
+    removals: 0,
+    failures: { total: 0, retrying: 0, withoutType: 0 },
+    withheld: { redirected: 0, gone: 0, redirectedFiles: 'keep' },
+    ...over,
+  }
 }
 
 describe('staleCountText', () => {
-  const expected: Record<StaleCount, { en: [string, string], de: [string, string] }> = {
+  const expected: Record<StaleCount, { en: [string, string]; de: [string, string] }> = {
     waiting: {
-      en: ['1 page waits to be re-rendered because content it shows or a redirect changed.', '2 pages wait to be re-rendered because content they show or redirects changed.'],
-      de: ['1 Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.', '2 Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.'],
+      en: [
+        '1 page waits to be re-rendered because content it shows or a redirect changed.',
+        '2 pages wait to be re-rendered because content they show or redirects changed.',
+      ],
+      de: [
+        '1 Seite wartet auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
+        '2 Seiten warten auf das Neu-Rendern, weil sich angezeigte Inhalte oder Weiterleitungen geändert haben.',
+      ],
     },
     failed: {
       en: ['1 page could not be rendered.', '2 pages could not be rendered.'],
@@ -96,11 +118,15 @@ describe('staleAnnouncement', () => {
 
   it('announces the end of the backlog as current, or as the failures that remain', () => {
     expect(staleAnnouncement(tEn, status({ stale: 1 }), status())).toBe(en['delivery.upToDate'])
-    expect(staleAnnouncement(tEn, status({ stale: 1, failed: 1 }), status({ failed: 1 }))).toBe(staleCountText(tEn, 'failed', 1))
+    expect(staleAnnouncement(tEn, status({ stale: 1, failed: 1 }), status({ failed: 1 }))).toBe(
+      staleCountText(tEn, 'failed', 1),
+    )
   })
 
   it('announces a new failure while pages still wait', () => {
-    expect(staleAnnouncement(tEn, status({ stale: 6 }), status({ stale: 4, failed: 1 }))).toBe(staleCountText(tEn, 'failed', 1))
+    expect(staleAnnouncement(tEn, status({ stale: 6 }), status({ stale: 4, failed: 1 }))).toBe(
+      staleCountText(tEn, 'failed', 1),
+    )
     expect(staleAnnouncement(tEn, status({ stale: 4, failed: 1 }), status({ stale: 3, failed: 1 }))).toBeNull()
   })
 })

@@ -1,179 +1,210 @@
-import { REDIRECTS_REQUEUE_PIPELINE } from "../pipelines/features/redirects";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { findCalls, firstArgument, objectProperty, parseTs, replaceModuleListEntry, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
-import type { Edit, LoadedProject, RuleContext, SwitchEditsResult } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { delaysFor, lanesFor } from "../pipelines/checkPreset";
-import type { Feature, PresetOptions } from "../pipelines/checkPreset";
-import { PAGE_DELIVERY_PIPELINES, REFRESH_INDEXES_PIPELINE, REFRESH_LLMS_PIPELINE, REPUBLISH_OUTPUT_PIPELINE, dependentsPipelineNames } from "../pipelines/features/delivery";
-import { AUDIT_CHANGE_PIPELINES } from "../pipelines/features/audit";
-import { REBUILD_INDEXES_AFTER_MIGRATIONS } from "../pipelines/features/migrations";
-import { PATH_PIPELINES } from "../pipelines/paths";
-import { addStringToNamedExportArray, dependenciesRender, hasModuleEntry, setDependenciesRender } from "./edits";
-import { renderDependenciesText } from "./deliveryDependenciesRule";
-import { layerProjectData } from "./load";
-import { queueEmitPlacementEdits } from "./overrideEmit";
-import { findFeaturesArrayFile, packageJsonPath, presetOptionsCast } from "./ruleHelpers";
+import { REDIRECTS_REQUEUE_PIPELINE } from '../pipelines/features/redirects'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  findCalls,
+  firstArgument,
+  objectProperty,
+  parseTs,
+  replaceModuleListEntry,
+  span,
+  stringValue,
+  walk,
+} from '@michaelthielemann/kestrel-upgrade/codemods'
+import type { Edit, LoadedProject, RuleContext, SwitchEditsResult } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { boundaryCast } from '@michaelthielemann/kestrel/cast'
+import { delaysFor, lanesFor } from '../pipelines/checkPreset'
+import type { Feature, PresetOptions } from '../pipelines/checkPreset'
+import {
+  PAGE_DELIVERY_PIPELINES,
+  REFRESH_INDEXES_PIPELINE,
+  REFRESH_LLMS_PIPELINE,
+  REPUBLISH_OUTPUT_PIPELINE,
+  dependentsPipelineNames,
+} from '../pipelines/features/delivery'
+import { AUDIT_CHANGE_PIPELINES } from '../pipelines/features/audit'
+import { REBUILD_INDEXES_AFTER_MIGRATIONS } from '../pipelines/features/migrations'
+import { PATH_PIPELINES } from '../pipelines/paths'
+import { addStringToNamedExportArray, dependenciesRender, hasModuleEntry, setDependenciesRender } from './edits'
+import { renderDependenciesText } from './deliveryDependenciesRule'
+import { layerProjectData } from './load'
+import { queueEmitPlacementEdits } from './overrideEmit'
+import { findFeaturesArrayFile, packageJsonPath, presetOptionsCast } from './ruleHelpers'
 
-const SERVERLESS_MARKER_FILES = ["vercel.json", "netlify.toml", "wrangler.toml", "serverless.yml", "template.yaml"];
-const EVENTS_DIRECT_PACKAGE = "@michaelthielemann/kestrel-events-direct";
-const EVENTS_QUEUE_PACKAGE = "@michaelthielemann/kestrel-events-queue";
-const DELIVERY_STATIC_PACKAGE = "@michaelthielemann/kestrel-delivery-static";
+const SERVERLESS_MARKER_FILES = ['vercel.json', 'netlify.toml', 'wrangler.toml', 'serverless.yml', 'template.yaml']
+const EVENTS_DIRECT_PACKAGE = '@michaelthielemann/kestrel-events-direct'
+const EVENTS_QUEUE_PACKAGE = '@michaelthielemann/kestrel-events-queue'
+const DELIVERY_STATIC_PACKAGE = '@michaelthielemann/kestrel-delivery-static'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === 'object' && value !== null
 }
 
-const LONG_LIVED_PRESETS: readonly string[] = ["node-server", "node", "node-cluster", "bun", "deno-server"];
-const NITRO_PRESET_VARIABLE = /NITRO_PRESET/g;
-const VALUE_TOKEN = `(["']?)([^\\s"'&;|]*)`;
-const NITRO_PRESET_VALUE = new RegExp(`NITRO_PRESET(?:[ \\t]*=[ \\t]*|[ \\t]+)${VALUE_TOKEN}`, "y");
-const VARIABLE_REFERENCE = /^\$(?:\{(\w+)\}|(\w+))$/;
-const LITERAL = /^[\w-]+$/;
+const LONG_LIVED_PRESETS: readonly string[] = ['node-server', 'node', 'node-cluster', 'bun', 'deno-server']
+const NITRO_PRESET_VARIABLE = /NITRO_PRESET/g
+const VALUE_TOKEN = `(["']?)([^\\s"'&;|]*)`
+const NITRO_PRESET_VALUE = new RegExp(`NITRO_PRESET(?:[ \\t]*=[ \\t]*|[ \\t]+)${VALUE_TOKEN}`, 'y')
+const VARIABLE_REFERENCE = /^\$(?:\{(\w+)\}|(\w+))$/
+const LITERAL = /^[\w-]+$/
 
 function isLongLived(preset: string | undefined): boolean {
-  return preset !== undefined && LONG_LIVED_PRESETS.includes(preset);
+  return preset !== undefined && LONG_LIVED_PRESETS.includes(preset)
 }
 
 function referencedName(token: string): string | undefined {
-  const match = VARIABLE_REFERENCE.exec(token);
-  return match?.[1] ?? match?.[2];
+  const match = VARIABLE_REFERENCE.exec(token)
+  return match?.[1] ?? match?.[2]
 }
 
 function assignedTokens(text: string, name: string): string[] {
-  const equals = new RegExp(`(?<![\\w$])${name}[ \\t]*=[ \\t]*${VALUE_TOKEN}`, "g");
-  const declared = new RegExp(`^[ \\t]*(?:ARG|ENV)[ \\t]+${name}[ \\t]+${VALUE_TOKEN}`, "gm");
-  return [...text.matchAll(equals), ...text.matchAll(declared)].map((match) => match[2] ?? "").filter((token) => referencedName(token) !== name);
+  const equals = new RegExp(`(?<![\\w$])${name}[ \\t]*=[ \\t]*${VALUE_TOKEN}`, 'g')
+  const declared = new RegExp(`^[ \\t]*(?:ARG|ENV)[ \\t]+${name}[ \\t]+${VALUE_TOKEN}`, 'gm')
+  return [...text.matchAll(equals), ...text.matchAll(declared)]
+    .map((match) => match[2] ?? '')
+    .filter((token) => referencedName(token) !== name)
 }
 
 function resolvesToLongLived(text: string, name: string, seen: readonly string[] = []): boolean {
-  if (seen.includes(name)) return false;
-  const tokens = assignedTokens(text, name);
+  if (seen.includes(name)) return false
+  const tokens = assignedTokens(text, name)
   const resolved = (token: string): boolean => {
-    const reference = referencedName(token);
-    return reference === undefined ? LITERAL.test(token) && isLongLived(token) : resolvesToLongLived(text, reference, [...seen, name]);
-  };
-  return tokens.length > 0 && tokens.every(resolved);
+    const reference = referencedName(token)
+    return reference === undefined
+      ? LITERAL.test(token) && isLongLived(token)
+      : resolvesToLongLived(text, reference, [...seen, name])
+  }
+  return tokens.length > 0 && tokens.every(resolved)
 }
 
 function everyNitroPresetLongLived(text: string): boolean {
   for (const occurrence of text.matchAll(NITRO_PRESET_VARIABLE)) {
-    const at = occurrence.index;
-    if (text[at - 1] === "$" || (text[at - 1] === "{" && text[at - 2] === "$")) {
-      if (!resolvesToLongLived(text, "NITRO_PRESET")) return false;
-      continue;
+    const at = occurrence.index
+    if (text[at - 1] === '$' || (text[at - 1] === '{' && text[at - 2] === '$')) {
+      if (!resolvesToLongLived(text, 'NITRO_PRESET')) return false
+      continue
     }
-    NITRO_PRESET_VALUE.lastIndex = at;
-    const token = NITRO_PRESET_VALUE.exec(text)?.[2];
-    if (token === undefined) return false;
-    const reference = referencedName(token);
-    if (reference === undefined ? !isLongLived(token) : !resolvesToLongLived(text, reference)) return false;
+    NITRO_PRESET_VALUE.lastIndex = at
+    const token = NITRO_PRESET_VALUE.exec(text)?.[2]
+    if (token === undefined) return false
+    const reference = referencedName(token)
+    if (reference === undefined ? !isLongLived(token) : !resolvesToLongLived(text, reference)) return false
   }
-  return true;
+  return true
 }
 
 function nitroPresetMarker(ctx: RuleContext): string | undefined {
-  const source = ctx.readFile(join(ctx.root, "nuxt.config.ts"));
-  if (source === undefined) return undefined;
-  const root = parseTs(source);
-  let blocking: string | undefined;
+  const source = ctx.readFile(join(ctx.root, 'nuxt.config.ts'))
+  if (source === undefined) return undefined
+  const root = parseTs(source)
+  let blocking: string | undefined
   walk(root, (node) => {
-    if (blocking !== undefined || node.type !== "ObjectExpression") return;
-    const nitro = objectProperty(node, "nitro");
-    if (nitro === undefined || nitro.type !== "ObjectExpression") return;
-    const presetNode = objectProperty(nitro, "preset");
-    if (presetNode === undefined) return;
-    const preset = stringValue(presetNode);
-    if (!isLongLived(preset)) blocking = preset ?? "(computed)";
-  });
-  return blocking === undefined ? undefined : `nitro.preset ("${blocking}") in nuxt.config.ts`;
+    if (blocking !== undefined || node.type !== 'ObjectExpression') return
+    const nitro = objectProperty(node, 'nitro')
+    if (nitro === undefined || nitro.type !== 'ObjectExpression') return
+    const presetNode = objectProperty(nitro, 'preset')
+    if (presetNode === undefined) return
+    const preset = stringValue(presetNode)
+    if (!isLongLived(preset)) blocking = preset ?? '(computed)'
+  })
+  return blocking === undefined ? undefined : `nitro.preset ("${blocking}") in nuxt.config.ts`
 }
 
 function nitroPresetScriptMarker(ctx: RuleContext): string | undefined {
-  const source = ctx.readFile(packageJsonPath(ctx));
-  if (source === undefined) return undefined;
+  const source = ctx.readFile(packageJsonPath(ctx))
+  if (source === undefined) return undefined
   try {
-    const manifest: unknown = JSON.parse(source);
-    const scripts: unknown = isRecord(manifest) ? manifest.scripts : undefined;
-    if (isRecord(scripts) && Object.values(scripts).some((s) => typeof s === "string" && !everyNitroPresetLongLived(s))) return "NITRO_PRESET in package.json's scripts";
+    const manifest: unknown = JSON.parse(source)
+    const scripts: unknown = isRecord(manifest) ? manifest.scripts : undefined
+    if (isRecord(scripts) && Object.values(scripts).some((s) => typeof s === 'string' && !everyNitroPresetLongLived(s)))
+      return "NITRO_PRESET in package.json's scripts"
   } catch {
-    return undefined;
+    return undefined
   }
-  return undefined;
+  return undefined
 }
 
-const CONTAINER_FILES = ["Dockerfile", "Containerfile", "docker/Dockerfile", "docker/Containerfile"];
+const CONTAINER_FILES = ['Dockerfile', 'Containerfile', 'docker/Dockerfile', 'docker/Containerfile']
 
 function nitroPresetFileMarker(ctx: RuleContext): string | undefined {
   const blocking = CONTAINER_FILES.find((name) => {
-    const source = ctx.readFile(join(ctx.root, name));
-    return source !== undefined && !everyNitroPresetLongLived(source);
-  });
-  return blocking === undefined ? undefined : `NITRO_PRESET in "${blocking}"`;
+    const source = ctx.readFile(join(ctx.root, name))
+    return source !== undefined && !everyNitroPresetLongLived(source)
+  })
+  return blocking === undefined ? undefined : `NITRO_PRESET in "${blocking}"`
 }
 
 function deploymentBlockers(ctx: RuleContext): string[] {
-  const blockers: string[] = [];
-  const file = SERVERLESS_MARKER_FILES.find((m) => existsSync(join(ctx.root, m)));
-  if (file !== undefined) blockers.push(`"${file}" suggests the process does not stay alive between requests`);
-  const nitro = nitroPresetMarker(ctx) ?? nitroPresetScriptMarker(ctx) ?? nitroPresetFileMarker(ctx);
-  if (nitro !== undefined) blockers.push(`${nitro} suggests the process does not stay alive between requests`);
-  return blockers;
+  const blockers: string[] = []
+  const file = SERVERLESS_MARKER_FILES.find((m) => existsSync(join(ctx.root, m)))
+  if (file !== undefined) blockers.push(`"${file}" suggests the process does not stay alive between requests`)
+  const nitro = nitroPresetMarker(ctx) ?? nitroPresetScriptMarker(ctx) ?? nitroPresetFileMarker(ctx)
+  if (nitro !== undefined) blockers.push(`${nitro} suggests the process does not stay alive between requests`)
+  return blockers
 }
 
 function importsEventsDirectLiteral(source: string): boolean {
-  return source.includes(`"${EVENTS_DIRECT_PACKAGE}"`) || source.includes(`'${EVENTS_DIRECT_PACKAGE}'`);
+  return source.includes(`"${EVENTS_DIRECT_PACKAGE}"`) || source.includes(`'${EVENTS_DIRECT_PACKAGE}'`)
 }
 
 function queuedFeatures(ctx: RuleContext): Feature[] {
-  return [...(presetOptionsCast(ctx)?.features ?? []), "eventsQueue"];
+  return [...(presetOptionsCast(ctx)?.features ?? []), 'eventsQueue']
 }
 
 function queuedLanes(ctx: RuleContext): string {
-  const lanes = lanesFor(queuedFeatures(ctx));
-  return Object.entries(lanes).map(([lane, members]) => `${lane}: [${members.map((m) => `"${m}"`).join(", ")}]`).join(", ");
+  const lanes = lanesFor(queuedFeatures(ctx))
+  return Object.entries(lanes)
+    .map(([lane, members]) => `${lane}: [${members.map((m) => `"${m}"`).join(', ')}]`)
+    .join(', ')
 }
 
 function queuedDelays(ctx: RuleContext): string {
-  const collections = presetOptionsCast(ctx)?.collections;
-  const delays = Object.entries(delaysFor(queuedFeatures(ctx), { pages: collections === undefined || "pages" in collections }));
-  return delays.length === 0 ? "" : `, delayMs: { ${delays.map(([pipeline, ms]) => `${pipeline}: ${ms}`).join(", ")} }`;
+  const collections = presetOptionsCast(ctx)?.collections
+  const delays = Object.entries(
+    delaysFor(queuedFeatures(ctx), { pages: collections === undefined || 'pages' in collections }),
+  )
+  return delays.length === 0 ? '' : `, delayMs: { ${delays.map(([pipeline, ms]) => `${pipeline}: ${ms}`).join(', ')} }`
 }
 
 function presetModuleConfigReactsToFeatures(source: string): boolean {
-  const call = findCalls(parseTs(source), "presetModuleConfig")[0];
-  const options = call === undefined ? undefined : firstArgument(call);
-  const value = options === undefined ? undefined : objectProperty(options, "features");
-  return value !== undefined && value.type === "Identifier" && value.name === "features";
+  const call = findCalls(parseTs(source), 'presetModuleConfig')[0]
+  const options = call === undefined ? undefined : firstArgument(call)
+  const value = options === undefined ? undefined : objectProperty(options, 'features')
+  return value !== undefined && value.type === 'Identifier' && value.name === 'features'
 }
 
 function removeModuleListEntry(file: string, source: string, use: string): Edit | undefined {
-  let found: ReturnType<typeof parseTs> | undefined;
+  let found: ReturnType<typeof parseTs> | undefined
   walk(parseTs(source), (node) => {
-    if (found !== undefined || node.type !== "ObjectExpression") return;
-    if (stringValue(objectProperty(node, "use")) === use) found = node;
-  });
-  if (found === undefined) return undefined;
-  const { start, end } = span(found);
-  const after = /^\s*,\s*/.exec(source.slice(end));
-  if (after !== null) return { file, start, end: end + after[0].length, text: "" };
-  const before = /,\s*$/.exec(source.slice(0, start));
-  if (before !== null) return { file, start: start - before[0].length, end, text: "" };
-  return { file, start, end, text: "" };
+    if (found !== undefined || node.type !== 'ObjectExpression') return
+    if (stringValue(objectProperty(node, 'use')) === use) found = node
+  })
+  if (found === undefined) return undefined
+  const { start, end } = span(found)
+  const after = /^\s*,\s*/.exec(source.slice(end))
+  if (after !== null) return { file, start, end: end + after[0].length, text: '' }
+  const before = /,\s*$/.exec(source.slice(0, start))
+  if (before !== null) return { file, start: start - before[0].length, end, text: '' }
+  return { file, start, end, text: '' }
 }
 
 function handWrittenModuleListEdit(ctx: RuleContext, relayPipelines: readonly string[]): Edit | undefined {
-  const source = ctx.readFile(ctx.project.configFile);
-  if (source === undefined || !importsEventsDirectLiteral(source)) return undefined;
-  if (presetModuleConfigReactsToFeatures(source)) return removeModuleListEntry(ctx.project.configFile, source, EVENTS_DIRECT_PACKAGE);
-  const config = `{ relayPipelines: [${relayPipelines.map((p) => `"${p}"`).join(", ")}], lanes: { ${queuedLanes(ctx)} }${queuedDelays(ctx)} }`;
-  return replaceModuleListEntry(ctx.project.configFile, source, { use: EVENTS_DIRECT_PACKAGE, newUse: EVENTS_QUEUE_PACKAGE, config });
+  const source = ctx.readFile(ctx.project.configFile)
+  if (source === undefined || !importsEventsDirectLiteral(source)) return undefined
+  if (presetModuleConfigReactsToFeatures(source))
+    return removeModuleListEntry(ctx.project.configFile, source, EVENTS_DIRECT_PACKAGE)
+  const config = `{ relayPipelines: [${relayPipelines.map((p) => `"${p}"`).join(', ')}], lanes: { ${queuedLanes(ctx)} }${queuedDelays(ctx)} }`
+  return replaceModuleListEntry(ctx.project.configFile, source, {
+    use: EVENTS_DIRECT_PACKAGE,
+    newUse: EVENTS_QUEUE_PACKAGE,
+    config,
+  })
 }
 
 function hasAtMostOneDeliveryModule(ctx: RuleContext): boolean {
-  const count = ctx.project.input.config.modules.filter((m) => m.use === EVENTS_DIRECT_PACKAGE || m.use === EVENTS_QUEUE_PACKAGE).length;
-  return count <= 1;
+  const count = ctx.project.input.config.modules.filter(
+    (m) => m.use === EVENTS_DIRECT_PACKAGE || m.use === EVENTS_QUEUE_PACKAGE,
+  ).length
+  return count <= 1
 }
 
 /**
@@ -199,28 +230,44 @@ function hasAtMostOneDeliveryModule(ctx: RuleContext): boolean {
  * (`queueEmitPlacementEdits`); an override that part cannot place leaves the switch as it is.
  */
 export function layerSwitchEdits(ctx: RuleContext, relayPipelines: readonly string[]): Promise<SwitchEditsResult> {
-  return new Promise((resolve) => { resolve(switchEditsOf(ctx, relayPipelines)); });
+  return new Promise((resolve) => {
+    resolve(switchEditsOf(ctx, relayPipelines))
+  })
 }
 
 function switchEditsOf(ctx: RuleContext, relayPipelines: readonly string[]): SwitchEditsResult {
-  const file = findFeaturesArrayFile(ctx);
-  const source = file === undefined ? undefined : ctx.readFile(file);
-  const featuresEdit = file !== undefined && source !== undefined ? addStringToNamedExportArray(file, source, "features", "eventsQueue") : undefined;
+  const file = findFeaturesArrayFile(ctx)
+  const source = file === undefined ? undefined : ctx.readFile(file)
+  const featuresEdit =
+    file !== undefined && source !== undefined
+      ? addStringToNamedExportArray(file, source, 'features', 'eventsQueue')
+      : undefined
   const parts: Record<string, Edit[] | undefined> = {
     "shared/model.ts's features array": featuresEdit === undefined ? undefined : [featuresEdit],
-  };
-  const configSource = ctx.readFile(ctx.project.configFile);
+  }
+  const configSource = ctx.readFile(ctx.project.configFile)
   if (configSource !== undefined && importsEventsDirectLiteral(configSource) && hasAtMostOneDeliveryModule(ctx)) {
-    const moduleListEdit = handWrittenModuleListEdit(ctx, relayPipelines);
-    parts["kestrel.config.ts's hand-written events-direct entry"] = moduleListEdit === undefined ? undefined : [moduleListEdit];
+    const moduleListEdit = handWrittenModuleListEdit(ctx, relayPipelines)
+    parts["kestrel.config.ts's hand-written events-direct entry"] =
+      moduleListEdit === undefined ? undefined : [moduleListEdit]
   }
-  if (configSource !== undefined && hasModuleEntry(configSource, DELIVERY_STATIC_PACKAGE) && dependenciesRender(configSource, DELIVERY_STATIC_PACKAGE) !== "events") {
-    const renderEdit = setDependenciesRender(ctx.project.configFile, configSource, DELIVERY_STATIC_PACKAGE, "events", renderDependenciesText("events"));
-    parts["kestrel.config.ts's delivery-static render mode"] = renderEdit === undefined ? undefined : [renderEdit];
+  if (
+    configSource !== undefined &&
+    hasModuleEntry(configSource, DELIVERY_STATIC_PACKAGE) &&
+    dependenciesRender(configSource, DELIVERY_STATIC_PACKAGE) !== 'events'
+  ) {
+    const renderEdit = setDependenciesRender(
+      ctx.project.configFile,
+      configSource,
+      DELIVERY_STATIC_PACKAGE,
+      'events',
+      renderDependenciesText('events'),
+    )
+    parts["kestrel.config.ts's delivery-static render mode"] = renderEdit === undefined ? undefined : [renderEdit]
   }
-  const placement = queueEmitPlacementEdits(ctx);
-  if (placement.length > 0) parts["kestrel.config.ts's overrides, their emits inside the write's group"] = placement;
-  return { parts, blockers: deploymentBlockers(ctx) };
+  const placement = queueEmitPlacementEdits(ctx)
+  if (placement.length > 0) parts["kestrel.config.ts's overrides, their emits inside the write's group"] = placement
+  return { parts, blockers: deploymentBlockers(ctx) }
 }
 
 const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
@@ -229,23 +276,23 @@ const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
   REFRESH_LLMS_PIPELINE,
   PAGE_DELIVERY_PIPELINES.publish,
   PAGE_DELIVERY_PIPELINES.unpublish,
-  "generateImageVariants",
-  "auditAuth",
-  "anonymizeAuditUser",
+  'generateImageVariants',
+  'auditAuth',
+  'anonymizeAuditUser',
   ...Object.values(AUDIT_CHANGE_PIPELINES),
-  "anonymizeTrashActor",
+  'anonymizeTrashActor',
   PATH_PIPELINES.movedRedirects,
   PATH_PIPELINES.refreshRedirects,
   PATH_PIPELINES.movedDelivery,
   REDIRECTS_REQUEUE_PIPELINE,
   PATH_PIPELINES.rebuildAfterMigrations,
   REBUILD_INDEXES_AFTER_MIGRATIONS,
-];
+]
 
 function presetOptionsOf(project: LoadedProject): PresetOptions | undefined {
-  const data = layerProjectData(project);
-  if (data?.presetOptions === undefined) return undefined;
-  return boundaryCast<PresetOptions>(data.presetOptions, "host");
+  const data = layerProjectData(project)
+  if (data?.presetOptions === undefined) return undefined
+  return boundaryCast<PresetOptions>(data.presetOptions, 'host')
 }
 
 /**
@@ -265,6 +312,6 @@ function presetOptionsOf(project: LoadedProject): PresetOptions | undefined {
  * never included here — only what this preset's own modules already guarantee.
  */
 export function layerIdempotentPipelines(project: LoadedProject): readonly string[] {
-  const collections = presetOptionsOf(project)?.collections ?? {};
-  return [...ALWAYS_IDEMPOTENT_PIPELINES, ...dependentsPipelineNames(collections)];
+  const collections = presetOptionsOf(project)?.collections ?? {}
+  return [...ALWAYS_IDEMPOTENT_PIPELINES, ...dependentsPipelineNames(collections)]
 }

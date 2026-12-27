@@ -5,8 +5,16 @@ defineProps<{ name: string; to?: string; untitled?: boolean; file?: boolean }>()
 </script>
 
 <template>
-  <NuxtLink v-if="to" class="record-name" :class="{ 'record-name--untitled': untitled }" :to="to" tabindex="-1"><slot>{{ name }}</slot></NuxtLink>
-  <span v-else class="record-name" :class="{ 'record-name--untitled': untitled, 'record-name--file': file }"><slot><template v-if="file"><template v-for="(part, n) in nameParts(name)" :key="n">{{ part }}<wbr></template></template><template v-else>{{ name }}</template></slot></span>
+  <NuxtLink v-if="to" class="record-name" :class="{ 'record-name--untitled': untitled }" :to="to" tabindex="-1"
+    ><slot>{{ name }}</slot></NuxtLink
+  >
+  <span v-else class="record-name" :class="{ 'record-name--untitled': untitled, 'record-name--file': file }"
+    ><slot
+      ><template v-if="file"
+        ><template v-for="(part, n) in nameParts(name)" :key="n">{{ part }}<wbr /></template></template
+      ><template v-else>{{ name }}</template></slot
+    ></span
+  >
 </template>
 
 <style lang="scss">

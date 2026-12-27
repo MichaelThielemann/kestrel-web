@@ -41,19 +41,32 @@ export function useStrayNames(ids: () => readonly string[]) {
   const asked = new Set<string>()
 
   const listed = computed(() => collections.value.filter(({ mode }) => mode === 'multi'))
-  const wanted = computed(() => [...new Set(ids())].filter((id) => ['missing', 'unavailable'].includes(stateOf(id))).sort())
+  const wanted = computed(() =>
+    [...new Set(ids())].filter((id) => ['missing', 'unavailable'].includes(stateOf(id))).sort(),
+  )
 
-  async function readCollection(name: string, fields: Record<string, { type: string }>, sought: readonly string[]): Promise<boolean> {
+  async function readCollection(
+    name: string,
+    fields: Record<string, { type: string }>,
+    sought: readonly string[],
+  ): Promise<boolean> {
     const titleKey = titleKeyOf(fields)
     const size = Math.min(BLOCK_SIZE, capabilities.verbMaxLimit(name, 'listAll') ?? BLOCK_SIZE)
     let filtered = true
     try {
       for (const block of inBlocks(sought, size)) {
-        const page = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(name, 'listAll'), { query: { 'id[in]': block.join(','), limit: block.length, locale: primary.value } })
+        const page = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(name, 'listAll'), {
+          query: { 'id[in]': block.join(','), limit: block.length, locale: primary.value },
+        })
         const found = new Map(entries.value)
         for (const row of page.items) {
           const id = String(row.id)
-          if (block.includes(id)) found.set(id, { collection: name, name: listedEntry(row, { titleKey, stateField: undefined, otherName: undefined }).name, title: titleKey === 'slug' ? undefined : titleOf(titleKey, row) || undefined })
+          if (block.includes(id))
+            found.set(id, {
+              collection: name,
+              name: listedEntry(row, { titleKey, stateField: undefined, otherName: undefined }).name,
+              title: titleKey === 'slug' ? undefined : titleOf(titleKey, row) || undefined,
+            })
           else filtered = false
         }
         entries.value = found
@@ -69,22 +82,30 @@ export function useStrayNames(ids: () => readonly string[]) {
     const readable = listed.value.filter(({ name }) => capabilities.hasVerb(name, 'listAll'))
     const complete = readable.length === listed.value.length
     const answered = await Promise.all(readable.map(({ name, fields }) => readCollection(name, fields, sought)))
-    if (complete && answered.every(Boolean)) absent.value = new Set([...absent.value, ...sought.filter((id) => !entries.value.has(id))])
+    if (complete && answered.every(Boolean))
+      absent.value = new Set([...absent.value, ...sought.filter((id) => !entries.value.has(id))])
   }
 
-  watch(() => `${listed.value.length}/${wanted.value.join(',')}`, () => {
-    const sought = wanted.value.filter((id) => !asked.has(id))
-    if (sought.length === 0 || listed.value.length === 0) return
-    for (const id of sought) asked.add(id)
-    void lookUp(sought)
-  }, { immediate: true })
+  watch(
+    () => `${listed.value.length}/${wanted.value.join(',')}`,
+    () => {
+      const sought = wanted.value.filter((id) => !asked.has(id))
+      if (sought.length === 0 || listed.value.length === 0) return
+      for (const id of sought) asked.add(id)
+      void lookUp(sought)
+    },
+    { immediate: true },
+  )
 
   function nameOf(id: string): string | undefined {
     const file = fileNames.value.get(id)
     if (file !== undefined) return file
     const entry = entries.value.get(id)
-    if (entry === undefined) return absent.value.has(id) && stateOf(id) === 'missing' ? t('stray.referenceMissing') : undefined
-    const kind = resolveLocalized(listed.value.find(({ name }) => name === entry.collection)?.label?.singular, lang.value) ?? humanizeFieldName(entry.collection)
+    if (entry === undefined)
+      return absent.value.has(id) && stateOf(id) === 'missing' ? t('stray.referenceMissing') : undefined
+    const kind =
+      resolveLocalized(listed.value.find(({ name }) => name === entry.collection)?.label?.singular, lang.value) ??
+      humanizeFieldName(entry.collection)
     return t('stray.entry', { kind, title: entry.name === undefined ? t('common.untitled') : excerptOf(entry.name) })
   }
 

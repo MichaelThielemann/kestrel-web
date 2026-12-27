@@ -40,7 +40,9 @@ const atMax = computed(() => model.value != null && props.max != null && model.v
 
 const announced = ref('')
 const unread = ref(false)
-const onReading = (reading: NumberInputReading) => { unread.value = reading.problem !== null }
+const onReading = (reading: NumberInputReading) => {
+  unread.value = reading.problem !== null
+}
 
 function bump(direction: 1 | -1) {
   if (locked.value || unread.value || (direction < 0 ? atMin.value : atMax.value)) return
@@ -54,18 +56,44 @@ function bump(direction: 1 | -1) {
   announced.value = writeNumberText(next, lang.value)
 }
 
-const decreaseName = computed(() => (props.label ? t('numberInput.decreaseNamed', { label: props.label }) : t('numberInput.decrease')))
-const increaseName = computed(() => (props.label ? t('numberInput.increaseNamed', { label: props.label }) : t('numberInput.increase')))
+const decreaseName = computed(() =>
+  props.label ? t('numberInput.decreaseNamed', { label: props.label }) : t('numberInput.decrease'),
+)
+const increaseName = computed(() =>
+  props.label ? t('numberInput.increaseNamed', { label: props.label }) : t('numberInput.increase'),
+)
 </script>
 
 <template>
   <div v-if="steps" class="ui-number-steps">
-    <UiNumberInputControl v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim, rejected }" @reading="onReading" />
-    <UiButton icon="minus" :aria-label="decreaseName" :disabled="locked" :aria-disabled="atMin || unread || undefined" :class="{ 'ui-button--disabled': atMin || unread }" @click="bump(-1)" />
-    <UiButton icon="plus" :aria-label="increaseName" :disabled="locked" :aria-disabled="atMax || unread || undefined" :class="{ 'ui-button--disabled': atMax || unread }" @click="bump(1)" />
+    <UiNumberInputControl
+      v-model="model"
+      v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim, rejected }"
+      @reading="onReading"
+    />
+    <UiButton
+      icon="minus"
+      :aria-label="decreaseName"
+      :disabled="locked"
+      :aria-disabled="atMin || unread || undefined"
+      :class="{ 'ui-button--disabled': atMin || unread }"
+      @click="bump(-1)"
+    />
+    <UiButton
+      icon="plus"
+      :aria-label="increaseName"
+      :disabled="locked"
+      :aria-disabled="atMax || unread || undefined"
+      :class="{ 'ui-button--disabled': atMax || unread }"
+      @click="bump(1)"
+    />
     <span class="ui-number-steps__live" aria-live="polite">{{ announced }}</span>
   </div>
-  <UiNumberInputControl v-else v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim, rejected }" />
+  <UiNumberInputControl
+    v-else
+    v-model="model"
+    v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim, rejected }"
+  />
 </template>
 
 <style lang="scss">
@@ -82,7 +110,9 @@ const increaseName = computed(() => (props.label ? t('numberInput.increaseNamed'
       flex: 1 1 auto;
       min-inline-size: 0;
     }
-    &__live { @include mixins.sr-only; }
+    &__live {
+      @include mixins.sr-only;
+    }
   }
 }
 </style>

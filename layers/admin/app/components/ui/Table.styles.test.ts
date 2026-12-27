@@ -69,23 +69,33 @@ describe('table rows and number columns', () => {
 
   it('marks a card as a whole, so the mark does not cover the label of its first cell', () => {
     const narrow = css.slice(css.indexOf('@media (max-width: 40rem)'))
-    expect(narrow).toMatch(/\.ui-table--stack tbody tr\.ui-table__row--marked \{[^}]*background-color: var\(--k-accent-tint\);/)
+    expect(narrow).toMatch(
+      /\.ui-table--stack tbody tr\.ui-table__row--marked \{[^}]*background-color: var\(--k-accent-tint\);/,
+    )
     expect(narrow).not.toMatch(/\.ui-table--stack[^{]*\.ui-table__row--marked > td/)
   })
 
   it('gives a row of plain text the height of a row with a status pill, except in a plain table and in a card', () => {
-    expect(rule(/\.ui-table/)).toContain('--ui-table-row: calc(var(--k-h-status) + 2 * var(--k-space-4) + var(--k-line));')
+    expect(rule(/\.ui-table/)).toContain(
+      '--ui-table-row: calc(var(--k-h-status) + 2 * var(--k-space-4) + var(--k-line));',
+    )
     expect(rule(/\.ui-table tbody :is\(th, td\)/)).toContain('block-size: var(--ui-table-row);')
     expect(rule(/\.ui-table--plain/)).toContain('--ui-table-row: auto;')
-    expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(/\.ui-table--stack \{[^}]*--ui-table-row: auto;/)
+    expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(
+      /\.ui-table--stack \{[^}]*--ui-table-row: auto;/,
+    )
   })
 
   it('starts the label and the figure of a number column in a card at the edge of the other columns', () => {
-    expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(/\.ui-table--stack\.ui-table :is\(th, td\)\[data-numeric\] \{[^}]*text-align: start;/)
+    expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(
+      /\.ui-table--stack\.ui-table :is\(th, td\)\[data-numeric\] \{[^}]*text-align: start;/,
+    )
   })
 
   it('closes the last row of a table in a panel that fills the page, whose own end is the end of the page', () => {
-    expect(compiledStyles('./Panel.vue')).toMatch(/\.ui-panel--fill > \.ui-panel__body \{[^}]*--ui-table-end-line: var\(--k-line\);/)
+    expect(compiledStyles('./Panel.vue')).toMatch(
+      /\.ui-panel--fill > \.ui-panel__body \{[^}]*--ui-table-end-line: var\(--k-line\);/,
+    )
   })
 })
 
@@ -93,7 +103,9 @@ describe('the parts every table shares', () => {
   const css = compiledStyles('./Table.vue')
 
   it('gives the head one height, with a checkbox in it or without', () => {
-    expect(css).toMatch(/--ui-table-head: calc\(var\(--k-h-target-min\) \+ 2 \* var\(--k-space-4\) \+ var\(--k-line\)\);/)
+    expect(css).toMatch(
+      /--ui-table-head: calc\(var\(--k-h-target-min\) \+ 2 \* var\(--k-space-4\) \+ var\(--k-line\)\);/,
+    )
     expect(css).toMatch(/thead th \{[^}]*block-size: var\(--ui-table-head\);/)
     expect(css).toMatch(/thead th\.ui-table__col--select \{[^}]*padding-block: var\(--k-space-4\);/)
   })
@@ -105,11 +117,19 @@ describe('the parts every table shares', () => {
 
 describe('folded rows', () => {
   const css = compiledStyles('./Table.vue')
-  const rules = (table: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => [selector.trim(), body.trim()] as const).filter(([selector]) => selector.includes(`${table} `)).map(([selector, body]) => `${selector.replace(table, '')} ${body}`)
+  const rules = (table: string) =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map(([, selector = '', body = '']) => [selector.trim(), body.trim()] as const)
+      .filter(([selector]) => selector.includes(`${table} `))
+      .map(([selector, body]) => `${selector.replace(table, '')} ${body}`)
 
   it('follow the width of their container by the same rules as the width of the window', () => {
-    expect(css).toMatch(/@container \(max-width: 48rem\) \{[^@]*\.ui-table--folds-container tbody tr > :is\(th, td\) \{\s*vertical-align: top;/)
-    expect(css).toMatch(/@container \(max-width: 40rem\) \{[^@]*\.ui-table--folds-container \.ui-table__col--name \{\s*min-inline-size: 0;/)
+    expect(css).toMatch(
+      /@container \(max-width: 48rem\) \{[^@]*\.ui-table--folds-container tbody tr > :is\(th, td\) \{\s*vertical-align: top;/,
+    )
+    expect(css).toMatch(
+      /@container \(max-width: 40rem\) \{[^@]*\.ui-table--folds-container \.ui-table__col--name \{\s*min-inline-size: 0;/,
+    )
     expect(rules('.ui-table--folds-container')).toHaveLength(5)
     expect(rules('.ui-table--folds-container')).toEqual(rules('.ui-table--folds-md'))
   })

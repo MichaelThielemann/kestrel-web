@@ -25,10 +25,16 @@ function dialog(): Element {
 }
 
 function confirmButton(): HTMLButtonElement | undefined {
-  return Array.from(dialog().querySelectorAll('button')).find((b) => b.closest('.ui-dialog__footer') && b.classList.contains('ui-button--primary'))
+  return Array.from(dialog().querySelectorAll('button')).find(
+    (b) => b.closest('.ui-dialog__footer') && b.classList.contains('ui-button--primary'),
+  )
 }
 
-async function mountDialog(files: File[], maxBytes: number | null, renamedFolders: { from: string; to: string; merged?: boolean }[] = []) {
+async function mountDialog(
+  files: File[],
+  maxBytes: number | null,
+  renamedFolders: { from: string; to: string; merged?: boolean }[] = [],
+) {
   const wrapper = await mountSuspended(MediaUploadDialog, {
     props: { open: true, uploads: files.map((file) => ({ file, folder: '' })), folder: '', maxBytes, renamedFolders },
     attachTo: document.body,
@@ -40,18 +46,26 @@ async function mountDialog(files: File[], maxBytes: number | null, renamedFolder
 
 describe('MediaUploadDialog', () => {
   it('lists the folder names that were adjusted, and nothing when none were', async () => {
-    await mountDialog([sized('a.jpg', 1024)], null, [{ from: 'Präsentation 2026', to: 'Praesentation-2026' }, { from: '日本', to: 'folder' }])
+    await mountDialog([sized('a.jpg', 1024)], null, [
+      { from: 'Präsentation 2026', to: 'Praesentation-2026' },
+      { from: '日本', to: 'folder' },
+    ])
 
     const hint = dialog().querySelector('.media-upload__renamed')
     expect(hint?.textContent).toContain(en['media.upload.foldersRenamed'])
-    expect(Array.from(hint?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['Präsentation 2026 → Praesentation-2026', '日本 → folder'])
+    expect(Array.from(hint?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual([
+      'Präsentation 2026 → Praesentation-2026',
+      '日本 → folder',
+    ])
   })
 
   it('marks merged folders and shows the pairs without list bullets', async () => {
     await mountDialog([sized('a.jpg', 1024)], null, [{ from: 'Urlaub Fotos', to: 'Urlaub-Fotos', merged: true }])
 
     const item = dialog().querySelector('.media-upload__renamed li')
-    expect(item?.textContent).toBe(en['media.upload.folderRenamedMerged'].replace('{from}', 'Urlaub Fotos').replace('{to}', 'Urlaub-Fotos'))
+    expect(item?.textContent).toBe(
+      en['media.upload.folderRenamedMerged'].replace('{from}', 'Urlaub Fotos').replace('{to}', 'Urlaub-Fotos'),
+    )
   })
 
   it('names the folders merged into an unchanged name without an arrow', async () => {
@@ -105,12 +119,20 @@ describe('MediaUploadDialog', () => {
   it('describes only the files that will be sent and how many are skipped', async () => {
     await mountDialog([sized('huge.jpg', 60 * MiB), sized('a.jpg', 1024), sized('b.jpg', 1024)], 20 * MiB)
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe('Uploading 2 files to “All media”. 1 file will be skipped.')
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe(
+      'Uploading 2 files to “All media”. 1 file will be skipped.',
+    )
   })
 
   it('names the count of refused files in the description the dialog is described by', async () => {
     const wrapper = await mountSuspended(MediaUploadDialog, {
-      props: { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: '' }], folder: '', refusal: { id: 1, names: ['x.pdf', 'y.pdf'], quiet: true }, types: 'images' },
+      props: {
+        open: true,
+        uploads: [{ file: sized('a.jpg', 1024), folder: '' }],
+        folder: '',
+        refusal: { id: 1, names: ['x.pdf', 'y.pdf'], quiet: true },
+        types: 'images',
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -123,13 +145,21 @@ describe('MediaUploadDialog', () => {
 
   it('names a single refused file in the singular', async () => {
     const wrapper = await mountSuspended(MediaUploadDialog, {
-      props: { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: '' }], folder: '', refusal: { id: 1, names: ['x.pdf'], quiet: true }, types: 'images' },
+      props: {
+        open: true,
+        uploads: [{ file: sized('a.jpg', 1024), folder: '' }],
+        folder: '',
+        refusal: { id: 1, names: ['x.pdf'], quiet: true },
+        types: 'images',
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
-    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe(`${en['media.upload.descOne'].replace('{folder}', en['media.topLevel'])} ${en['media.upload.refusedOne']}`)
+    expect(dialog().querySelector('.ui-dialog__desc')?.textContent).toBe(
+      `${en['media.upload.descOne'].replace('{folder}', en['media.topLevel'])} ${en['media.upload.refusedOne']}`,
+    )
   })
 
   it('describes a single file in the singular and mentions no skip when nothing is skipped', async () => {
@@ -159,7 +189,13 @@ describe('MediaUploadDialog', () => {
     new DataView(bytes.buffer).setUint32(16, 8000)
     new DataView(bytes.buffer).setUint32(20, 7000)
     const wrapper = await mountSuspended(MediaUploadDialog, {
-      props: { open: true, uploads: [{ file: new File([bytes], 'big.png', { type: 'image/png' }), folder: '' }], folder: '', maxBytes: null, maxPixels: 52_000_000 },
+      props: {
+        open: true,
+        uploads: [{ file: new File([bytes], 'big.png', { type: 'image/png' }), folder: '' }],
+        folder: '',
+        maxBytes: null,
+        maxPixels: 52_000_000,
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -180,13 +216,20 @@ describe('MediaUploadDialog', () => {
 describe('MediaUploadDialog, dropped folders that already exist', () => {
   async function mountWith(existingFolders: string[]) {
     const wrapper = await mountSuspended(MediaUploadDialog, {
-      props: { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: 'team/2024' }], folder: '', maxBytes: null, existingFolders },
+      props: {
+        open: true,
+        uploads: [{ file: sized('a.jpg', 1024), folder: 'team/2024' }],
+        folder: '',
+        maxBytes: null,
+        existingFolders,
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
   }
-  const lines = () => Array.from(dialog().querySelectorAll('[data-test="upload-existing-folders"] li')).map((li) => li.textContent)
+  const lines = () =>
+    Array.from(dialog().querySelectorAll('[data-test="upload-existing-folders"] li')).map((li) => li.textContent)
 
   it('says for each which folder of the library it goes into', async () => {
     await mountWith(['team', 'team/2024'])
@@ -229,7 +272,8 @@ describe('MediaUploadDialog and the origin of the files', () => {
 
   it('keeps what was typed until it is closed, for an origin that is chosen again', async () => {
     const wrapper = await mountDialog([sized('a.jpg', 1024)], null)
-    const typed = () => [...dialog().querySelectorAll<HTMLInputElement>('input[type="text"]')].map((input) => input.value)
+    const typed = () =>
+      [...dialog().querySelectorAll<HTMLInputElement>('input[type="text"]')].map((input) => input.value)
     await wrapper.findComponent(UiSelect).setValue('ai')
     await vi.waitFor(() => expect(typed()).toHaveLength(2))
     for (const [at, value] of ['Tool', 'm-1'].entries()) {
@@ -259,15 +303,24 @@ describe('MediaUploadDialog and the origin of the files', () => {
     await nextTick()
     confirmButton()!.click()
 
-    expect(wrapper.emitted('confirm')).toEqual([[{ origin: 'ai', tool: ' Midjourney ' }], [{ origin: 'ai', tool: ' Midjourney ', model: 'v7 ' }]])
+    expect(wrapper.emitted('confirm')).toEqual([
+      [{ origin: 'ai', tool: ' Midjourney ' }],
+      [{ origin: 'ai', tool: ' Midjourney ', model: 'v7 ' }],
+    ])
   })
 })
 
 describe('MediaUploadDialog and leaving', () => {
-  const cancel = () => Array.from(dialog().querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!
+  const cancel = () =>
+    Array.from(dialog().querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!
 
   it('asks before a navigation drops the chosen files', async () => {
-    const wrapper = await mountOnPage(MediaUploadDialog, { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: '' }], folder: '', maxBytes: null })
+    const wrapper = await mountOnPage(MediaUploadDialog, {
+      open: true,
+      uploads: [{ file: sized('a.jpg', 1024), folder: '' }],
+      folder: '',
+      maxBytes: null,
+    })
     await vi.waitFor(() => expect(dialog().textContent).toContain('a.jpg'))
 
     expect(tabCloseWarns()).toBe(true)

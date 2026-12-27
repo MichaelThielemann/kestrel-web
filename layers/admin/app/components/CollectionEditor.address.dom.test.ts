@@ -12,9 +12,29 @@ import CollectionEditor from './CollectionEditor.vue'
 
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, label: 'Title' }
-  const slugField = (required: boolean): SerializedField => ({ type: 'slug', required, unique: false, label: 'Address' })
-  const statusField: SerializedField = { type: 'choice', required: false, unique: false, label: 'Status', options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] } }
-  const collection = (name: string, required: boolean, startPage?: { field: string, slug: string }): AdminSchema['collections'][number] => ({
+  const slugField = (required: boolean): SerializedField => ({
+    type: 'slug',
+    required,
+    unique: false,
+    label: 'Address',
+  })
+  const statusField: SerializedField = {
+    type: 'choice',
+    required: false,
+    unique: false,
+    label: 'Status',
+    options: {
+      choices: [
+        { value: 'draft', label: 'draft' },
+        { value: 'published', label: 'published' },
+      ],
+    },
+  }
+  const collection = (
+    name: string,
+    required: boolean,
+    startPage?: { field: string; slug: string },
+  ): AdminSchema['collections'][number] => ({
     name,
     mode: 'multi',
     translatable: false,
@@ -28,9 +48,20 @@ const { schema } = vi.hoisted(() => {
     editor: 'fields',
     nav: true,
     placement: 'rail',
-    fields: { title: titleField, slug: slugField(required), status: statusField, ...(name === 'pages' ? { parent: { type: 'text', required: false, unique: false, label: 'Parent' } satisfies SerializedField } : {}) },
+    fields: {
+      title: titleField,
+      slug: slugField(required),
+      status: statusField,
+      ...(name === 'pages'
+        ? { parent: { type: 'text', required: false, unique: false, label: 'Parent' } satisfies SerializedField }
+        : {}),
+    },
     workflow: { field: 'status', live: 'published', draft: 'draft' },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['slug'], tracks: [1] }, ...(name === 'pages' ? [{ kind: 'row' as const, fields: ['parent'], tracks: [1] }] : [])],
+    fieldLayout: [
+      { kind: 'row', fields: ['title'], tracks: [1] },
+      { kind: 'row', fields: ['slug'], tracks: [1] },
+      ...(name === 'pages' ? [{ kind: 'row' as const, fields: ['parent'], tracks: [1] }] : []),
+    ],
     capabilities: {
       readAny: { method: 'GET', path: `/admin/${name}/:id` },
       update: { method: 'PATCH', path: `/${name}/:id` },
@@ -41,7 +72,11 @@ const { schema } = vi.hoisted(() => {
   })
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [collection('pages', false, { field: 'slug', slug: 'start' }), collection('posts', true), collection('notes', false)],
+    collections: [
+      collection('pages', false, { field: 'slug', slug: 'start' }),
+      collection('posts', true),
+      collection('notes', false),
+    ],
     features: [],
     capabilities: {},
   }
@@ -61,22 +96,56 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-const TAKEN: PathPreview = { path: '/', reachable: false, reason: 'taken', conflict: { path: '/', locale: 'en', type: 'pages', id: 'p9', label: 'Welcome' }, shadows: [], exposesParentSlug: null }
-const FREE: PathPreview = { path: '/', reachable: true, reason: null, conflict: null, shadows: [], exposesParentSlug: null }
+const TAKEN: PathPreview = {
+  path: '/',
+  reachable: false,
+  reason: 'taken',
+  conflict: { path: '/', locale: 'en', type: 'pages', id: 'p9', label: 'Welcome' },
+  shadows: [],
+  exposesParentSlug: null,
+}
+const FREE: PathPreview = {
+  path: '/',
+  reachable: true,
+  reason: null,
+  conflict: null,
+  shadows: [],
+  exposesParentSlug: null,
+}
 
 async function mount(collection: string, address: string | null, preview: PathPreview = FREE, parent?: string) {
   const writes: unknown[] = []
   const previews: unknown[] = []
-  const record: Document = { id: 'p1', title: 'Old title', slug: address, status: 'draft', ...(parent === undefined ? {} : { parent }), createdAt: 0, updatedAt: 1 }
+  const record: Document = {
+    id: 'p1',
+    title: 'Old title',
+    slug: address,
+    status: 'draft',
+    ...(parent === undefined ? {} : { parent }),
+    createdAt: 0,
+    updatedAt: 1,
+  }
   unregisterAll.push(registerEndpoint(`/api/admin/${collection}/p1`, { method: 'GET', handler: () => record }))
-  unregisterAll.push(registerEndpoint(`/api/admin/${collection}/path-preview`, { method: 'POST', handler: (event) => readBody(event).then((body: unknown) => {
-    previews.push(body)
-    return preview
-  }) }))
-  unregisterAll.push(registerEndpoint(`/api/${collection}/p1`, { method: 'PATCH', handler: (event) => readBody(event).then((body: Record<string, unknown>) => {
-    writes.push(body)
-    return { ...record, ...body, updatedAt: 2 }
-  }) }))
+  unregisterAll.push(
+    registerEndpoint(`/api/admin/${collection}/path-preview`, {
+      method: 'POST',
+      handler: (event) =>
+        readBody(event).then((body: unknown) => {
+          previews.push(body)
+          return preview
+        }),
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint(`/api/${collection}/p1`, {
+      method: 'PATCH',
+      handler: (event) =>
+        readBody(event).then((body: Record<string, unknown>) => {
+          writes.push(body)
+          return { ...record, ...body, updatedAt: 2 }
+        }),
+    }),
+  )
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'p1' }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   const title = () => wrapper.get('input[type=text]')
@@ -101,17 +170,30 @@ describe('an empty address', () => {
     const { wrapper, writes, previews, slug } = await mount('pages', 'about', TAKEN)
     await slug().setValue('')
     await vi.waitFor(() => expect(previews).toContainEqual(expect.objectContaining({ slug: 'start' })))
-    await vi.waitFor(() => expect(wrapper.find('.ui-field__error').text()).toContain(interpolate(en['field.slug.homeTaken'], { path: '/', locale: 'EN', label: 'Welcome' })))
+    await vi.waitFor(() =>
+      expect(wrapper.find('.ui-field__error').text()).toContain(
+        interpolate(en['field.slug.homeTaken'], { path: '/', locale: 'EN', label: 'Welcome' }),
+      ),
+    )
     expect(writes).toEqual([])
   })
 
   it('is not reproached on a new page before the address was touched or a save was tried', async () => {
     const previews: unknown[] = []
-    unregisterAll.push(registerEndpoint('/api/admin/pages/path-preview', { method: 'POST', handler: (event) => readBody(event).then((body: unknown) => {
-      previews.push(body)
-      return TAKEN
-    }) }))
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'pages', id: 'new' }, attachTo: document.body })
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/path-preview', {
+        method: 'POST',
+        handler: (event) =>
+          readBody(event).then((body: unknown) => {
+            previews.push(body)
+            return TAKEN
+          }),
+      }),
+    )
+    const wrapper = await mountSuspended(CollectionEditor, {
+      props: { collection: 'pages', id: 'new' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(previews).toContainEqual(expect.objectContaining({ slug: 'start' })))
     await wrapper.get('input[type=text]').setValue('A title')
@@ -125,10 +207,20 @@ describe('an empty address', () => {
 
   it('is reproached on a new page once a save was tried', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/pages/path-preview', { method: 'POST', handler: () => TAKEN }))
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'pages', id: 'new' }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionEditor, {
+      props: { collection: 'pages', id: 'new' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await wrapper.get('form').trigger('submit')
-    await vi.waitFor(() => expect(wrapper.findAll('.ui-field__error').map((error) => error.text()).join()).toContain(interpolate(en['field.slug.homeTaken'], { path: '/', locale: 'EN', label: 'Welcome' })))
+    await vi.waitFor(() =>
+      expect(
+        wrapper
+          .findAll('.ui-field__error')
+          .map((error) => error.text())
+          .join(),
+      ).toContain(interpolate(en['field.slug.homeTaken'], { path: '/', locale: 'EN', label: 'Welcome' })),
+    )
   })
 
   it('of a stored entry is not a change of the person, and is sent before the entry goes live', async () => {

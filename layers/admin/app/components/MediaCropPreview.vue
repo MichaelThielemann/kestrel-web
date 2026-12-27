@@ -5,13 +5,23 @@ import type { MediaRect } from '#kestrel-admin/types/api'
 import { focusBox } from '../utils/crop-overlay'
 import { previewStyle } from '../utils/media-crop'
 
-const props = withDefaults(defineProps<{ src: string, crop: PixelCrop | null, width: number, height?: number, focus?: MediaRect | null }>(), { height: 0, focus: null })
+const props = withDefaults(
+  defineProps<{ src: string; crop: PixelCrop | null; width: number; height?: number; focus?: MediaRect | null }>(),
+  { height: 0, focus: null },
+)
 
-const boxStyle = computed(() => (props.crop
-  ? { 'aspectRatio': `${props.crop.width} / ${props.crop.height}`, '--media-crop-preview-ratio': String(props.crop.width / props.crop.height) }
-  : undefined))
+const boxStyle = computed(() =>
+  props.crop
+    ? {
+        aspectRatio: `${props.crop.width} / ${props.crop.height}`,
+        '--media-crop-preview-ratio': String(props.crop.width / props.crop.height),
+      }
+    : undefined,
+)
 const imageStyle = computed(() => (props.crop ? previewStyle(props.crop, props.width) : undefined))
-const outline = computed(() => (props.crop && props.focus && props.height > 0 ? focusBox(props.focus, props.crop, props.width, props.height) : null))
+const outline = computed(() =>
+  props.crop && props.focus && props.height > 0 ? focusBox(props.focus, props.crop, props.width, props.height) : null,
+)
 const outlineStyle = computed(() => {
   const box = outline.value
   if (!box) return undefined
@@ -22,8 +32,14 @@ const outlineStyle = computed(() => {
 
 <template>
   <span class="media-crop-preview" :style="boxStyle" aria-hidden="true">
-    <img v-if="crop" class="media-crop-preview__image" :src="src" alt="" :style="imageStyle" draggable="false">
-    <span v-if="outline" class="media-crop-preview__focus" :class="{ 'media-crop-preview__focus--point': outline.point }" :style="outlineStyle" data-test="crop-preview-focus" />
+    <img v-if="crop" class="media-crop-preview__image" :src="src" alt="" :style="imageStyle" draggable="false" />
+    <span
+      v-if="outline"
+      class="media-crop-preview__focus"
+      :class="{ 'media-crop-preview__focus--point': outline.point }"
+      :style="outlineStyle"
+      data-test="crop-preview-focus"
+    />
   </span>
 </template>
 

@@ -15,8 +15,15 @@ const titleKeys = readdirSync(APP, { recursive: true, encoding: 'utf8' })
   .flatMap((match) => [...(match[1] ?? '').matchAll(/'([a-z]\w*(?:\.\w+)+)'/g)].map((key) => key[1] ?? ''))
 
 describe('the title of an empty box', () => {
-  it.each(Object.entries({ de, en }))('is a heading without a final period in %s', (_, catalog: Record<string, string>) => {
-    expect(titleKeys.length).toBeGreaterThan(20)
-    expect(titleKeys.filter((key) => !FULL_SENTENCES.has(key) && /\.$/.test(catalog[key] ?? '')).map((key) => `${key}: ${catalog[key]}`)).toEqual([])
-  })
+  it.each(Object.entries({ de, en }))(
+    'is a heading without a final period in %s',
+    (_, catalog: Record<string, string>) => {
+      expect(titleKeys.length).toBeGreaterThan(20)
+      expect(
+        titleKeys
+          .filter((key) => !FULL_SENTENCES.has(key) && /\.$/.test(catalog[key] ?? ''))
+          .map((key) => `${key}: ${catalog[key]}`),
+      ).toEqual([])
+    },
+  )
 })

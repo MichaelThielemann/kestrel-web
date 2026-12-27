@@ -23,7 +23,9 @@ const schema: AdminSchema = {
 }
 
 function button(label: string): HTMLButtonElement {
-  const found = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label)
+  const found = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.textContent?.trim() === label,
+  )
   if (!found) throw new Error(`expected a button "${label}"`)
   return found
 }
@@ -35,7 +37,12 @@ describe('UserResetFactorDialog', () => {
   beforeEach(async () => {
     codes = ['AAAAA-BBBBB-CCCCC-DDDDD-EEEEE', 'FFFFF-GGGGG-HHHHH-IIIII-JJJJJ']
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: () => ({ ok: true, enrollmentCode: codes.shift() }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1/second-factor', {
+        method: 'DELETE',
+        handler: () => ({ ok: true, enrollmentCode: codes.shift() }),
+      }),
+    )
     await useSchema().load()
   })
 
@@ -46,13 +53,20 @@ describe('UserResetFactorDialog', () => {
   })
 
   it('resets a set-up factor and shows the enrollment code once', async () => {
-    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(UserResetFactorDialog, {
+      props: { user: bob, enrolled: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     expect(document.body.textContent).toContain(en['users.resetSecondFactorTitle'].replace('{name}', 'bob'))
     expect(document.body.textContent).toContain(en['users.resetSecondFactorConfirm'].replace('{username}', 'bob'))
     button(en['users.resetSecondFactor']).click()
-    await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe(
+        'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE',
+      ),
+    )
     expect(wrapper.emitted('reset')).toHaveLength(1)
 
     await wrapper.setProps({ enrolled: false })
@@ -62,41 +76,64 @@ describe('UserResetFactorDialog', () => {
   })
 
   it('offers the enrollment code to copy before the page is left for another account', async () => {
-    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(UserResetFactorDialog, {
+      props: { user: bob, enrolled: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     button(en['users.resetSecondFactor']).click()
     await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull())
 
-    await expect(collectLeaveItems()).resolves.toContainEqual(expect.objectContaining({ kind: 'lost', text: 'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE' }))
+    await expect(collectLeaveItems()).resolves.toContainEqual(
+      expect.objectContaining({ kind: 'lost', text: 'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE' }),
+    )
   })
 
   it('issues a new enrollment code to an account without a factor, in place of one that was lost', async () => {
-    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(UserResetFactorDialog, {
+      props: { user: bob, enrolled: false },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     expect(document.body.textContent).toContain(en['users.issueEnrollmentCodeTitle'].replace('{name}', 'bob'))
     expect(document.body.textContent).toContain(en['users.issueEnrollmentCodeConfirm'].replaceAll('{username}', 'bob'))
     expect(document.body.textContent).not.toContain(en['users.resetSecondFactorConfirm'].replace('{username}', 'bob'))
     button(en['users.issueEnrollmentCode']).click()
-    await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe(
+        'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE',
+      ),
+    )
     expect(wrapper.emitted('reset')).toHaveLength(1)
   })
 
-  it('names the refusal to reset the caller\'s own factor in the admin language', async () => {
+  it("names the refusal to reset the caller's own factor in the admin language", async () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', {
-      method: 'DELETE',
-      handler: (event) => {
-        setResponseStatus(event, 400)
-        return { error: 'you cannot end your own sessions through a route that acts on another user', code: 'VALIDATION', step: 'authn.endSessions' }
-      },
-    }))
-    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1/second-factor', {
+        method: 'DELETE',
+        handler: (event) => {
+          setResponseStatus(event, 400)
+          return {
+            error: 'you cannot end your own sessions through a route that acts on another user',
+            code: 'VALIDATION',
+            step: 'authn.endSessions',
+          }
+        },
+      }),
+    )
+    const wrapper = await mountSuspended(UserResetFactorDialog, {
+      props: { user: bob, enrolled: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     button(en['users.resetSecondFactor']).click()
-    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.cannotResetOwnFactor'].replace(/\.$/, '')))
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(en['users.cannotResetOwnFactor'].replace(/\.$/, '')),
+    )
     expect(document.body.textContent).not.toContain('you cannot end your own sessions')
     expect(wrapper.emitted('reset')).toBeUndefined()
   })
@@ -122,7 +159,10 @@ describe('UserResetFactorDialog', () => {
     })
 
     async function showCode() {
-      const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+      const wrapper = await mountSuspended(UserResetFactorDialog, {
+        props: { user: bob, enrolled: true },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       await new Promise((resolve) => setTimeout(resolve, 10))
       return wrapper
@@ -140,14 +180,20 @@ describe('UserResetFactorDialog', () => {
     }
 
     function copyButton() {
-      const found = document.body.querySelector<HTMLButtonElement>(`button[aria-label="${en['users.enrollmentCodeCopy']}"]`)
+      const found = document.body.querySelector<HTMLButtonElement>(
+        `button[aria-label="${en['users.enrollmentCodeCopy']}"]`,
+      )
       if (!found) throw new Error('expected the copy button')
       return found
     }
 
     async function expectQuestion(wrapper: Awaited<ReturnType<typeof showCode>>) {
       await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
-      expect(currentQuestion()?.question).toMatchObject({ title: en['ask.enrollmentCode.title'], confirm: en['ask.enrollmentCode.confirm'], keep: en['ask.enrollmentCode.keep'] })
+      expect(currentQuestion()?.question).toMatchObject({
+        title: en['ask.enrollmentCode.title'],
+        confirm: en['ask.enrollmentCode.confirm'],
+        keep: en['ask.enrollmentCode.keep'],
+      })
       expect(wrapper.emitted('update:user')).toBeUndefined()
       expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull()
     }
@@ -182,16 +228,21 @@ describe('UserResetFactorDialog', () => {
       ['Escape', () => escape()],
       ['the close button', () => document.body.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
       ['Done', () => button(en['users.enrollmentCodeDone']).click()],
-    ])('asks instead of closing on %s while the code has not been copied, and stays with the code', async (_name, act) => {
-      const wrapper = await showCodeOnScreen()
+    ])(
+      'asks instead of closing on %s while the code has not been copied, and stays with the code',
+      async (_name, act) => {
+        const wrapper = await showCodeOnScreen()
 
-      act()
+        act()
 
-      await expectQuestion(wrapper)
-      await replyToQuestion(false)
-      expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE')
-      expect(wrapper.emitted('update:user')).toBeUndefined()
-    })
+        await expectQuestion(wrapper)
+        await replyToQuestion(false)
+        expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe(
+          'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE',
+        )
+        expect(wrapper.emitted('update:user')).toBeUndefined()
+      },
+    )
 
     it('closes once the loss is confirmed', async () => {
       const wrapper = await showCodeOnScreen()
@@ -212,7 +263,11 @@ describe('UserResetFactorDialog', () => {
       await wrapper.setProps({ user: bob })
       await new Promise((resolve) => setTimeout(resolve, 10))
       button(en['users.resetSecondFactor']).click()
-      await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('FFFFF-GGGGG-HHHHH-IIIII-JJJJJ'))
+      await vi.waitFor(() =>
+        expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe(
+          'FFFFF-GGGGG-HHHHH-IIIII-JJJJJ',
+        ),
+      )
 
       escape()
 
@@ -228,7 +283,9 @@ describe('UserResetFactorDialog', () => {
       stubClipboard({ writeText: vi.fn(() => Promise.resolve()) })
       const wrapper = await showCodeOnScreen()
       copyButton().click()
-      await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopied']))
+      await vi.waitFor(() =>
+        expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopied']),
+      )
 
       act()
 
@@ -240,7 +297,9 @@ describe('UserResetFactorDialog', () => {
       stubClipboard({ writeText: () => Promise.reject(new Error('denied')) })
       const wrapper = await showCodeOnScreen()
       copyButton().click()
-      await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']))
+      await vi.waitFor(() =>
+        expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']),
+      )
 
       escape()
 
@@ -256,7 +315,9 @@ describe('UserResetFactorDialog', () => {
 
       document.body.querySelector<HTMLButtonElement>(`button[aria-label="${en['users.enrollmentCodeCopy']}"]`)!.click()
 
-      await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopied']))
+      await vi.waitFor(() =>
+        expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopied']),
+      )
       expect(writeText).toHaveBeenCalledWith('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE')
     })
 
@@ -268,30 +329,68 @@ describe('UserResetFactorDialog', () => {
 
       document.body.querySelector<HTMLButtonElement>(`button[aria-label="${en['users.enrollmentCodeCopy']}"]`)!.click()
 
-      await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']))
+      await vi.waitFor(() =>
+        expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']),
+      )
     })
   })
   it('shows a refusal of the server over account rights as a warning', async () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: (event) => { setResponseStatus(event, 403); return { error: 'x', code: 'FORBIDDEN', retryable: false, step: 'mfa.reset', details: { reason: 'account-beyond-rights' } } } }))
-    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1/second-factor', {
+        method: 'DELETE',
+        handler: (event) => {
+          setResponseStatus(event, 403)
+          return {
+            error: 'x',
+            code: 'FORBIDDEN',
+            retryable: false,
+            step: 'mfa.reset',
+            details: { reason: 'account-beyond-rights' },
+          }
+        },
+      }),
+    )
+    const wrapper = await mountSuspended(UserResetFactorDialog, {
+      props: { user: bob, enrolled: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     button(en['users.resetSecondFactor']).click()
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['reason.authn.account-beyond-rights']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(
+        en['reason.authn.account-beyond-rights'],
+      ),
+    )
     expect(document.body.querySelector('.ui-alert--error')).toBeNull()
   })
 
   it('shows a refusal without a known cause as an error', async () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: (event) => { setResponseStatus(event, 422); return { error: 'x', code: 'NOT_KNOWN_HERE', retryable: false } } }))
-    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1/second-factor', {
+        method: 'DELETE',
+        handler: (event) => {
+          setResponseStatus(event, 422)
+          return { error: 'x', code: 'NOT_KNOWN_HERE', retryable: false }
+        },
+      }),
+    )
+    const wrapper = await mountSuspended(UserResetFactorDialog, {
+      props: { user: bob, enrolled: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     button(en['users.resetSecondFactor']).click()
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.resetSecondFactorFailed']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(
+        en['users.resetSecondFactorFailed'],
+      ),
+    )
   })
 })
 
@@ -300,7 +399,12 @@ describe('UserResetFactorDialog and leaving', () => {
 
   beforeEach(async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: () => ({ ok: true, enrollmentCode: 'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/u1/second-factor', {
+        method: 'DELETE',
+        handler: () => ({ ok: true, enrollmentCode: 'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE' }),
+      }),
+    )
     await useSchema().load()
   })
 
@@ -313,7 +417,9 @@ describe('UserResetFactorDialog and leaving', () => {
 
   it('asks before a navigation loses a code that was not copied, and not once it was', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true })
-    onTestFinished(() => { Reflect.deleteProperty(navigator, 'clipboard') })
+    onTestFinished(() => {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    })
     const wrapper = await mountOnPage(UserResetFactorDialog, { user: bob, enrolled: true })
     expect(tabCloseWarns()).toBe(false)
     await vi.waitFor(() => expect(button(en['users.resetSecondFactor'])).toBeDefined())

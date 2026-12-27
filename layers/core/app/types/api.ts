@@ -3,7 +3,13 @@ import type { RestoreOmission } from '@michaelthielemann/kestrel-contracts/helpe
 import type { ApplyResult, Migrations } from '@michaelthielemann/kestrel-contracts/migrations'
 import type { Document as PersistedDocument } from '@michaelthielemann/kestrel-contracts/persistence2'
 import type { Ok } from '@michaelthielemann/kestrel/result'
-import type { RestoreReport, RevisionAuthor, RevisionKind, RevisionPage as WholeRevisionPage, RevisionSummary as WholeRevisionSummary } from '@michaelthielemann/kestrel-contracts/revisions'
+import type {
+  RestoreReport,
+  RevisionAuthor,
+  RevisionKind,
+  RevisionPage as WholeRevisionPage,
+  RevisionSummary as WholeRevisionSummary,
+} from '@michaelthielemann/kestrel-contracts/revisions'
 import type { Feature } from '#kestrel/pipelines'
 import type { components, operations } from './openapi.generated'
 import type { AdminCollection, Capability } from './kestrel'
@@ -25,18 +31,26 @@ export interface RevisionPage extends Omit<WholeRevisionPage, 'items'> {
   items: RevisionSummary[]
 }
 
-type ResponseOf<Operation extends keyof operations, Status extends keyof operations[Operation]['responses']> =
-  operations[Operation]['responses'][Status] extends { content: { 'application/json': infer Body } } ? Body : never
+type ResponseOf<
+  Operation extends keyof operations,
+  Status extends keyof operations[Operation]['responses'],
+> = operations[Operation]['responses'][Status] extends { content: { 'application/json': infer Body } } ? Body : never
 
 type Schemas = components['schemas']
 
-type MemberOf<Union, Key extends string> = Union extends unknown ? (Key extends keyof Union ? Pick<Union, Key> : never) : never
+type MemberOf<Union, Key extends string> = Union extends unknown
+  ? Key extends keyof Union
+    ? Pick<Union, Key>
+    : never
+  : never
 
 /** The documented answer of an operation to a caller whose roles keep every field. */
 export type FullOf<Operation extends keyof Schemas & keyof operations> = Schemas[Operation]
 
 /** The operations that document an answer for a caller without a session: those ending with `authz.fields`. */
-export type AnonymousOperation = { [Operation in keyof operations & string]: `${Operation}.anonymous` extends keyof Schemas ? Operation : never }[keyof operations & string]
+export type AnonymousOperation = {
+  [Operation in keyof operations & string]: `${Operation}.anonymous` extends keyof Schemas ? Operation : never
+}[keyof operations & string]
 
 /** The documented answer of an operation to a caller without a session: only the fields the anonymous grant keeps. */
 export type AnonymousOf<Operation extends AnonymousOperation> = Schemas[`${Operation}.anonymous` & keyof Schemas]
@@ -73,9 +87,19 @@ export interface ApiFieldError {
 }
 
 /** A reference a write refused: the field that holds it and the target; a media file of a type its field does not accept also carries where it sits in the value (`path`), its `contentType` and the media types the field `accept`s. */
-export interface ApiRefProblem { field: string; to: string; id: string; path?: (string | number)[]; contentType?: string; accept?: string[] }
+export interface ApiRefProblem {
+  field: string
+  to: string
+  id: string
+  path?: (string | number)[]
+  contentType?: string
+  accept?: string[]
+}
 
-export interface ApiSchemaProblem { path: string; message: string }
+export interface ApiSchemaProblem {
+  path: string
+  message: string
+}
 
 /** A document that already holds a public path a save would take, from `site-default`'s `CONFLICT` answer. */
 export interface ApiPathConflict {
@@ -106,11 +130,11 @@ export interface ApiErrorDetails {
   problemsTotal?: number
   problemsTotalIsAtLeast?: boolean
   /** The properties a closed schema refused, beside `problems`: `path` is the object that carries the property. */
-  unknownProperties?: Array<{ path: string, property: string }>
+  unknownProperties?: Array<{ path: string; property: string }>
   referrers?: ReferenceTo[]
   referenced?: string[]
   /** The subpages that block the removal of a page. */
-  children?: Array<{ type: string, id: string }>
+  children?: Array<{ type: string; id: string }>
   /** The collections assigned to a page, which block its removal. */
   mounted?: string[]
   /** The query parameter with which the refused delete can agree to break something, beside `reason: "referenced"` and `"addressesLost"`; `total` counts the entries. */
@@ -122,7 +146,7 @@ export interface ApiErrorDetails {
   done?: number
   total?: number
   /** The first of the stored parts a write refused with `reason: "undeclared"` would delete, each by its JSON Pointer; `total` counts all. */
-  places?: Array<{ path: string; kind?: "type" | "member" | "value"; name?: string; cause?: string }>
+  places?: Array<{ path: string; kind?: 'type' | 'member' | 'value'; name?: string; cause?: string }>
   /** Hidden blocks that visitors would see after a write refused with `reason: "undeclared"`. */
   unhidden?: number
   /** The ids of the migrations not applied, beside `reason: "reference-index-migration-pending"`. */
@@ -146,8 +170,8 @@ export interface ApiErrorDetails {
   /** The stored files a reconcile could not delete. */
   keys?: string[]
   /** The ids a purge that deleted nothing did not delete, and those it skipped. */
-  failed?: { id: string, message: string, reason?: string }[]
-  skipped?: { id: string, reason: string, total?: number }[]
+  failed?: { id: string; message: string; reason?: string }[]
+  skipped?: { id: string; reason: string; total?: number }[]
   /** The stored files a stopped reconcile delete did not try. */
   untried?: number
   /** The member of a transfer file a refusal names, and the line in it. */
@@ -197,10 +221,20 @@ export interface ApiErrorDetails {
 /** What `redirects-default` gives as the reason of a rejected or skipped redirect rule. */
 export type RedirectRuleReason = ResponseOf<'publishAllPages', 200>['redirects']['skippedRules'][number]['reason']
 
-export interface ApiErrorBody { error: string; code: string; retryable: boolean; runId?: string; step?: string; details?: ApiErrorDetails }
+export interface ApiErrorBody {
+  error: string
+  code: string
+  retryable: boolean
+  runId?: string
+  step?: string
+  details?: ApiErrorDetails
+}
 
 /** The claims of an identity from the shipped authn modules: `authn-multi` sets `username` and `roles`, `authn-single` only `roles` (its `id` is the username). The authn contract leaves claims open; another authn module may set others. */
-export interface IdentityClaims { roles: string[]; username?: string }
+export interface IdentityClaims {
+  roles: string[]
+  username?: string
+}
 
 /** The signed-in caller as `GET /auth/me` answers it, with the claims the authn modules set. */
 export type Identity = Omit<ResponseOf<'me', 200>, 'claims'> & { claims: IdentityClaims }
@@ -215,7 +249,10 @@ export type User = ResponseOf<'getUser', 200>
 export type UserDeleteResponse = ResponseOf<'deleteUser', 200>
 export type UserReassignTarget = NonNullable<UserDeleteResponse['reassignTo']>
 
-export interface ListPage<T> { items: T[]; total: number }
+export interface ListPage<T> {
+  items: T[]
+  total: number
+}
 
 /** A stored document as a caller without a session receives it: no timestamps. */
 export interface PublicDocument extends PersistedDocument {
@@ -228,11 +265,11 @@ export interface Document extends PublicDocument {
   createdAt: number
   updatedAt: number
   /** The empty required fields of a restored entry that stood live, one group per language. */
-  _incomplete?: { gaps: { locale?: string, paths: string[], total: number }[] }
+  _incomplete?: { gaps: { locale?: string; paths: string[]; total: number }[] }
   /** The other languages of a restored entry that still lie in the trash, each under the id of its row there. */
-  _translationsInTrash?: { id: string, locale: string, expiresAt: number }[]
+  _translationsInTrash?: { id: string; locale: string; expiresAt: number }[]
   /** What a restored entry refers to and is gone; `inTrash` is said of files. */
-  _missingReferences?: { references: { field: string, to: string, id: string, inTrash?: boolean }[], total: number }
+  _missingReferences?: { references: { field: string; to: string; id: string; inTrash?: boolean }[]; total: number }
 }
 
 /** Where each locale of a record stands against the primary language, as `translationState` answers it. */
@@ -242,7 +279,10 @@ export interface TranslationState {
   source: string
   /** When the localized content of the primary language last changed; `null` if never recorded. */
   sourceChangedAt: number | null
-  locales: Record<string, { translated: boolean; stored: boolean; changedAt: number | null; basedOn: number | null; stale: boolean }>
+  locales: Record<
+    string,
+    { translated: boolean; stored: boolean; changedAt: number | null; basedOn: number | null; stale: boolean }
+  >
 }
 
 export type PageStatus = 'draft' | 'finished' | 'published'
@@ -270,7 +310,11 @@ type NamedKeys<T> = keyof { [K in keyof T as string extends K ? never : number e
 
 type AnonymousPage = Exclude<AnonymousOf<'resolvePage'>, { redirect: unknown } | { route: unknown }>
 
-type MatchesAnonymousPage<T> = [Exclude<NamedKeys<T>, keyof AnonymousPage>] extends [never] ? ([Extract<'createdAt' | 'updatedAt', keyof AnonymousPage>] extends [never] ? T : never) : never
+type MatchesAnonymousPage<T> = [Exclude<NamedKeys<T>, keyof AnonymousPage>] extends [never]
+  ? [Extract<'createdAt' | 'updatedAt', keyof AnonymousPage>] extends [never]
+    ? T
+    : never
+  : never
 
 /**
  * A page as a public page's data carries it for every visitor, signed in or not: the page without its
@@ -290,20 +334,32 @@ export interface PageDocument extends PublicPageFields {
 export type RedirectHit = Extract<FullOf<'resolvePage'>, { redirect: unknown }>['redirect']
 
 /** `resolvePage`'s answer for a path that belongs to a mounted collection: fetch it from `GET /routes/<type>/<path>`. */
-export interface RouteHint { route: { type: string } }
+export interface RouteHint {
+  route: { type: string }
+}
 
 export type SiteResponse = PageDocument | { redirect: RedirectHit } | RouteHint
 
 /** What the public layer keeps of a `/site/*` answer: a public page, a redirect hit or a route hint. */
 export type PublicSiteResponse = PublicPageDocument | { redirect: RedirectHit } | RouteHint
 
-export interface RedirectRule { from: string; to: string; status?: string }
+export interface RedirectRule {
+  from: string
+  to: string
+  status?: string
+}
 
 /** The redirects single; `rules` has this shape with the layer's default `redirects.rules` schema, which every write is validated against. A project that replaces that schema owns the shape of its rules. */
 export type RedirectsDocument = Omit<FullOf<'getRedirects'>, 'rules'> & { rules?: RedirectRule[] | null }
 
 /** A rule of `redirects.json`; `maxAge` are the seconds a browser may keep the redirect of a moved page, a rule of an editor has none. */
-export interface PublicRedirectRule { from: string; pattern: string; target: string; status: number; maxAge?: number }
+export interface PublicRedirectRule {
+  from: string
+  pattern: string
+  target: string
+  status: number
+  maxAge?: number
+}
 
 /** The settings single as a caller with every field receives it, plus the fields a project adds to its own settings model. */
 export type SettingsDocument = FullOf<'getSettings'> & { [field: string]: unknown }
@@ -367,7 +423,9 @@ export type MediaPurgeResponse = ResponseOf<'purgeMedia', 200>
 export type CollectionTrashPage = Omit<ResponseOf<'listPagesTrash', 200>, 'items'> & { items: CollectionTrashItem[] }
 
 /** One trash entry: a deleted document, or a translation taken from a stored one; `fields` holds its plain field values. */
-export type CollectionTrashItem = Omit<ResponseOf<'listPagesTrash', 200>['items'][number], 'fields'> & { fields: Record<string, unknown> }
+export type CollectionTrashItem = Omit<ResponseOf<'listPagesTrash', 200>['items'][number], 'fields'> & {
+  fields: Record<string, unknown>
+}
 
 export interface ReferenceTo {
   type: string
@@ -486,7 +544,11 @@ export type ReplicationStatus = ResponseOf<'replicationStatus', 200>
 export type ReplicationStatusNote = ReplicationStatus['notes'][number]
 
 /** The replication status as an older kestrel sends it (no `note`, no `notes`, no `newerGeneration`) or a current one (`note` joins the `text` of every entry of `notes`). */
-export type ReplicationStatusWithNote = Omit<ReplicationStatus, 'note' | 'notes' | 'newerGeneration'> & { note?: string | null, notes?: ReplicationStatusNote[], newerGeneration?: ReplicationStatus['newerGeneration'] }
+export type ReplicationStatusWithNote = Omit<ReplicationStatus, 'note' | 'notes' | 'newerGeneration'> & {
+  note?: string | null
+  notes?: ReplicationStatusNote[]
+  newerGeneration?: ReplicationStatus['newerGeneration']
+}
 
 export type ReplicationPoint = ResponseOf<'replicationPoints', 200>[number]
 
@@ -495,7 +557,12 @@ export type RestorePointKind = ReplicationPoint['kind']
 export type ReplicationSnapshotResult = ResponseOf<'replicationSnapshot', 200>
 
 /** The body of a snapshot by hand; only the field kestrel reads, so that a mistyped one does not compile. */
-export type ReplicationSnapshotRequest = Required<Pick<NonNullable<operations['replicationSnapshot']['requestBody']>['content']['application/json'], 'expectedNewerGeneration'>>
+export type ReplicationSnapshotRequest = Required<
+  Pick<
+    NonNullable<operations['replicationSnapshot']['requestBody']>['content']['application/json'],
+    'expectedNewerGeneration'
+  >
+>
 
 export type ReplicationRestoreResult = ResponseOf<'replicationRestore', 200>
 
@@ -508,7 +575,9 @@ export type ImageSizeRow = ImagesStatus['sizes'][number]
 export type ImagesJob = NonNullable<ImagesStatus['job']>
 
 /** One entry of `ImagesStatus.failed.recent`, with `code` optional. */
-export type ImagesFailedVariant = Omit<ImagesStatus['failed']['recent'][number], 'code'> & { code?: ImagesStatus['failed']['recent'][number]['code'] }
+export type ImagesFailedVariant = Omit<ImagesStatus['failed']['recent'][number], 'code'> & {
+  code?: ImagesStatus['failed']['recent'][number]['code']
+}
 
 export type ImagesPruneResult = ResponseOf<'pruneImages', 200>
 
@@ -565,13 +634,16 @@ export type TransferRunningJob = TransferRunning['items'][number]
 export type MediaReconcileReport = ResponseOf<'reconcileMediaReport', 200>
 
 /** One page of the walk that removes image metadata from stored originals. */
-export type MediaStripPage = ResponseOf<'stripStoredMedia', 200>;
+export type MediaStripPage = ResponseOf<'stripStoredMedia', 200>
 
 export type MediaRepairPublicReport = ResponseOf<'repairPublicMedia', 200>
 
 export type MediaPublicSync = MediaRepairPublicReport['_publicMedia']
 
-export type { LedgerEntry as MigrationLedgerEntry, PendingMigration } from '@michaelthielemann/kestrel-contracts/migrations'
+export type {
+  LedgerEntry as MigrationLedgerEntry,
+  PendingMigration,
+} from '@michaelthielemann/kestrel-contracts/migrations'
 export type MigrationsListResult = Returns<Migrations['list']>
 export type MigrationsDryRunResult = Extract<ApplyResult, { dry: true }>
 export type MigrationsDryRunChange = MigrationsDryRunResult['changes'][number]
@@ -579,8 +651,19 @@ export type MigrationsApplyResult = Exclude<ApplyResult, { dry: true }>
 
 export type JsonSchema = Record<string, unknown>
 
-
-export type InsightsVariableType = 'string' | 'number' | 'integer' | 'boolean' | 'array' | 'object' | 'record' | 'enum' | 'union' | 'literal' | 'function' | 'unknown'
+export type InsightsVariableType =
+  | 'string'
+  | 'number'
+  | 'integer'
+  | 'boolean'
+  | 'array'
+  | 'object'
+  | 'record'
+  | 'enum'
+  | 'union'
+  | 'literal'
+  | 'function'
+  | 'unknown'
 
 export interface InsightsConfigVariable {
   path: string
@@ -597,7 +680,9 @@ export interface InsightsConfigVariable {
 
 type InsightsManifestBody = ResponseOf<'insightsManifest', 200>
 
-export type InsightsModule = Omit<InsightsManifestBody['modules'][number], 'config'> & { config: { schema: JsonSchema; variables: InsightsConfigVariable[] } }
+export type InsightsModule = Omit<InsightsManifestBody['modules'][number], 'config'> & {
+  config: { schema: JsonSchema; variables: InsightsConfigVariable[] }
+}
 
 export type InsightsStep = InsightsManifestBody['steps'][number]
 
@@ -605,7 +690,10 @@ export type InsightsStepDescription = InsightsStep['description']
 
 export type InsightsPipelineStep = InsightsManifestBody['pipelines'][number]['steps'][number]
 
-export interface InsightsPipeline { name: string; steps: InsightsPipelineStep[] }
+export interface InsightsPipeline {
+  name: string
+  steps: InsightsPipelineStep[]
+}
 
 export type InsightsHttpTrigger = InsightsManifestBody['triggers']['http'][number]
 export type InsightsEventTrigger = InsightsManifestBody['triggers']['events'][number]
@@ -655,9 +743,16 @@ export type EventsAbandonResult = ResponseOf<'eventsAbandon', 200>
 /** Where the effective robots.txt policy comes from: the project's configuration, `KESTREL_ROBOTS_POLICY`, or delivery-static's rule for a missing policy (`allow` in a production process, else `disallow`). */
 export type RobotsPolicySource = 'config' | 'env' | 'default'
 
-export interface AdminRobotsPolicy { policy: 'allow' | 'disallow', source: RobotsPolicySource }
+export interface AdminRobotsPolicy {
+  policy: 'allow' | 'disallow'
+  source: RobotsPolicySource
+}
 
-export interface AdminSchemaLocales { all: string[]; primary: string; prefixPrimary: boolean }
+export interface AdminSchemaLocales {
+  all: string[]
+  primary: string
+  prefixPrimary: boolean
+}
 
 export interface AdminSchema {
   locales: AdminSchemaLocales
@@ -709,4 +804,4 @@ export interface AdminReports {
   references?: true
 }
 
-export type RedirectsMatchAnswer = ResponseOf<'matchRedirects', 200>;
+export type RedirectsMatchAnswer = ResponseOf<'matchRedirects', 200>

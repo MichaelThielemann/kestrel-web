@@ -2,6 +2,7 @@
 export function holdsString(value: unknown, needle: string): boolean {
   if (typeof value === 'string') return value === needle
   if (Array.isArray(value)) return value.some((entry) => holdsString(entry, needle))
-  if (value !== null && typeof value === 'object') return Object.values(value).some((entry) => holdsString(entry, needle))
+  if (value !== null && typeof value === 'object')
+    return Object.values(value).some((entry) => holdsString(entry, needle))
   return false
 }

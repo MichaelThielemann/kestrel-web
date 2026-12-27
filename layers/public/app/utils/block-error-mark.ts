@@ -17,7 +17,7 @@ export interface BlockErrorMark {
   label: string
   lang?: string
   /** The text of each cause; without it the label stands alone. */
-  causes?: Readonly<Record<BlockFailureCause, { text: string, lang?: string }>>
+  causes?: Readonly<Record<BlockFailureCause, { text: string; lang?: string }>>
   /** The names of the blocks, shown above the text. */
   names?: PreviewBlockNames
 }

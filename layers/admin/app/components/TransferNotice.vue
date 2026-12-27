@@ -32,7 +32,7 @@ const api = useAdminApi()
 const capabilities = useCapabilities()
 const route = useRoute()
 const tracker = useTransferTracker()
-const answered = ref<{ phases: RunningPhase[], total: number } | null>(null)
+const answered = ref<{ phases: RunningPhase[]; total: number } | null>(null)
 let timer: ReturnType<typeof setTimeout> | null = null
 let disposed = false
 let latest = 0
@@ -48,7 +48,9 @@ const phases = computed<RunningPhase[]>(() => {
   const own = tracker.phase.value
   return isRunningPhase(own) ? [own] : []
 })
-const total = computed(() => (failures.value < LOST_AFTER_FAILURES ? answered.value?.total : undefined) ?? phases.value.length)
+const total = computed(
+  () => (failures.value < LOST_AFTER_FAILURES ? answered.value?.total : undefined) ?? phases.value.length,
+)
 const sentence = computed(() => {
   const [first] = phases.value
   return total.value > 1 || first === undefined ? t('transfer.notice.count', { n: total.value }) : t(LINES[first])
@@ -56,7 +58,7 @@ const sentence = computed(() => {
 const shownKey = computed(() => `${phases.value.join(',')}|${total.value}`)
 const dismissed = ref<string | null>(null)
 const wanted = computed(() => phases.value.length > 0 && !onTransferTab.value && dismissed.value !== shownKey.value)
-const shownSentence = computed<string>((previous) => (wanted.value ? sentence.value : previous ?? ''))
+const shownSentence = computed<string>((previous) => (wanted.value ? sentence.value : (previous ?? '')))
 
 const NONE: TransferRunning = { items: [], total: 0 }
 
@@ -68,7 +70,9 @@ function stopTimer() {
 function schedule() {
   stopTimer()
   if (disposed || nextMs === null || document.hidden) return
-  timer = setTimeout(() => { void refresh() }, nextMs)
+  timer = setTimeout(() => {
+    void refresh()
+  }, nextMs)
 }
 
 function retryDelay(): number {
@@ -84,8 +88,12 @@ async function refresh() {
   const mine = ++latest
   try {
     const [imports, exports] = await Promise.all([
-      capabilities.has('readRunningTransferJobs') ? api<TransferRunning>(capabilities.route('readRunningTransferJobs'), { background: true }) : NONE,
-      capabilities.has('readRunningTransferExports') ? api<TransferRunning>(capabilities.route('readRunningTransferExports'), { background: true }) : NONE,
+      capabilities.has('readRunningTransferJobs')
+        ? api<TransferRunning>(capabilities.route('readRunningTransferJobs'), { background: true })
+        : NONE,
+      capabilities.has('readRunningTransferExports')
+        ? api<TransferRunning>(capabilities.route('readRunningTransferExports'), { background: true })
+        : NONE,
     ])
     if (mine !== latest) return
     const items = [...imports.items, ...exports.items].sort((a, b) => a.createdAt - b.createdAt)
@@ -113,8 +121,15 @@ function onVisibility() {
   else if (nextMs !== null) void refresh()
 }
 
-const stopRoute = watch(() => route.path, () => { void refresh() })
-const stopTracker = watch(tracker.id, () => { void refresh() })
+const stopRoute = watch(
+  () => route.path,
+  () => {
+    void refresh()
+  },
+)
+const stopTracker = watch(tracker.id, () => {
+  void refresh()
+})
 
 onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility, { passive: true })
@@ -133,7 +148,11 @@ onUnmounted(() => {
   <KestrelAdminNoticeLine class="transfer-notice" :wanted="wanted" @dismiss="dismissed = shownKey">
     <span class="transfer-notice__text">
       <span class="transfer-notice__line">{{ shownSentence }}</span>
-      <NuxtLink to="/admin/system?tab=transfer" class="transfer-notice__link" :aria-label="t('transfer.notice.openLabel')">
+      <NuxtLink
+        to="/admin/system?tab=transfer"
+        class="transfer-notice__link"
+        :aria-label="t('transfer.notice.openLabel')"
+      >
         <span class="transfer-notice__open">{{ t('transfer.notice.open') }}</span>
         <KestrelUiIcon name="chevron-right" class="transfer-notice__go" />
       </NuxtLink>

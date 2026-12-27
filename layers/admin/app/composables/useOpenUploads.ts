@@ -65,7 +65,7 @@ export function useOpenUploads({ tracker, error, read, fail }: ImportUploadOptio
 
   function listUploads(details?: ApiErrorDetails) {
     limited.value = details?.reason === 'too-many-uploads'
-    openUploads.value = limited.value ? details?.uploads ?? [] : []
+    openUploads.value = limited.value ? (details?.uploads ?? []) : []
   }
 
   return { openUploads, limited, discarding, discard, stateOf, endUpload, listUploads }

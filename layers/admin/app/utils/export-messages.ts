@@ -25,7 +25,10 @@ export interface ExportLine {
 }
 
 /** Listed pages and how many more there are. */
-export interface PageRows { rows: WithheldRow[], more: number }
+export interface PageRows {
+  rows: WithheldRow[]
+  more: number
+}
 
 /** The line naming the policy robots.txt carries and where it comes from. */
 export interface PolicyLine {
@@ -64,16 +67,34 @@ function skippedText(t: Translate, at: string, kept: readonly string[], format: 
     : t('delivery.exportSkippedMany', { at, files: format.list(kept) })
 }
 
-function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null, cause: string | null, fix?: string } {
+function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null; cause: string | null; fix?: string } {
   const { server, ...worded } = readerFailure(t, outcome.error, outcome.reason, 'delivery.export')
   return { ...worded, error: server }
 }
 
-function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped?: (at: string) => string): ExportLine {
-  if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
+function line(
+  t: Translate,
+  id: keyof StaleStatus['exports'],
+  name: string,
+  outcome: ExportOutcome | null,
+  format: ExportFormat,
+  skipped?: (at: string) => string,
+): ExportLine {
+  if (outcome === null)
+    return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
   const at = format.time(outcome.at)
-  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'circle-x', text: t('delivery.indexExportFailed', { at }), ...failureOf(t, outcome), hint: t(FAILED_HINT_KEYS[id]) }
-  if (outcome.skipped && skipped !== undefined) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
+  if (outcome.error !== null)
+    return {
+      id,
+      name,
+      tone: 'failed',
+      icon: 'circle-x',
+      text: t('delivery.indexExportFailed', { at }),
+      ...failureOf(t, outcome),
+      hint: t(FAILED_HINT_KEYS[id]),
+    }
+  if (outcome.skipped && skipped !== undefined)
+    return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
   const key = outcome.entries === 1 ? 'delivery.indexExportWrittenOne' : 'delivery.indexExportWritten'
   return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }
 }
@@ -90,8 +111,15 @@ function withoutTextLine(t: Translate, written: ExportLine, count: number, rows:
   }
 }
 
-function llmsFullLine(t: Translate, outcome: StaleStatus['exports']['llmsFull'], format: ExportFormat, withoutText: WithheldRow[]): ExportLine {
-  const written = line(t, 'llmsFull', 'llms-full.txt', outcome, format, (at) => skippedText(t, at, ['llms-full.txt'], format))
+function llmsFullLine(
+  t: Translate,
+  outcome: StaleStatus['exports']['llmsFull'],
+  format: ExportFormat,
+  withoutText: WithheldRow[],
+): ExportLine {
+  const written = line(t, 'llmsFull', 'llms-full.txt', outcome, format, (at) =>
+    skippedText(t, at, ['llms-full.txt'], format),
+  )
   const count = outcome?.withoutText ?? 0
   return written.tone === 'current' && count > 0 ? withoutTextLine(t, written, count, withoutText) : written
 }
@@ -102,31 +130,45 @@ function llmsFullLine(t: Translate, outcome: StaleStatus['exports']['llmsFull'],
  * index and the data files of all collections: when, how many entries, or why not. A skipped index export keeps
  * sitemap.xml and llms.txt and still writes robots.txt. `withoutText` holds the pages llms-full.txt lists without their text.
  */
-export function exportLines(t: Translate, exports: StaleStatus['exports'], format: ExportFormat, files: IndexFiles, withoutText: WithheldRow[] = []): ExportLine[] {
+export function exportLines(
+  t: Translate,
+  exports: StaleStatus['exports'],
+  format: ExportFormat,
+  files: IndexFiles,
+  withoutText: WithheldRow[] = [],
+): ExportLine[] {
   const kept = [...(files.sitemap ? ['sitemap.xml'] : []), 'llms.txt']
   const written = [...(files.sitemap ? ['sitemap.xml'] : []), ...(files.robots ? ['robots.txt'] : []), 'llms.txt']
   const indexes = line(t, 'indexes', format.list(written), exports.indexes, format, (at) => {
     const text = skippedText(t, at, kept, format)
     return files.robots ? `${text} ${t('delivery.indexExportRobotsWritten')}` : text
   })
-  const llmsFull = files.llmsFull
-    ? [llmsFullLine(t, exports.llmsFull, format, withoutText)]
-    : []
+  const llmsFull = files.llmsFull ? [llmsFullLine(t, exports.llmsFull, format, withoutText)] : []
   const search = files.search
-    ? [line(t, 'search', t('delivery.searchIndexName'), exports.search, format, (at) => t('delivery.searchExportSkipped', { at }))]
+    ? [
+        line(t, 'search', t('delivery.searchIndexName'), exports.search, format, (at) =>
+          t('delivery.searchExportSkipped', { at }),
+        ),
+      ]
     : []
   const data = files.data ? [line(t, 'data', t('delivery.dataFilesName'), exports.data, format)] : []
   return [indexes, ...llmsFull, ...search, ...data]
 }
 
 /** A message split at its backtick pairs: the pieces between them are code. */
-export function codeSegments(text: string): { text: string, code: boolean }[] {
-  return text.split('`').map((part, index) => ({ text: part, code: index % 2 === 1 })).filter((segment) => segment.text !== '')
+export function codeSegments(text: string): { text: string; code: boolean }[] {
+  return text
+    .split('`')
+    .map((part, index) => ({ text: part, code: index % 2 === 1 }))
+    .filter((segment) => segment.text !== '')
 }
 
 /** A line's name split so the file names in it are code and the words joining them, such as "and", are not. */
-export function fileNameSegments(text: string): { text: string, code: boolean }[] {
-  return text.split(/(?<![\w.-])([\w-]+(?:\.[\w-]+)*\.(?:xml|txt))/).map((part, index) => ({ text: part, code: index % 2 === 1 })).filter((segment) => segment.text !== '')
+export function fileNameSegments(text: string): { text: string; code: boolean }[] {
+  return text
+    .split(/(?<![\w.-])([\w-]+(?:\.[\w-]+)*\.(?:xml|txt))/)
+    .map((part, index) => ({ text: part, code: index % 2 === 1 }))
+    .filter((segment) => segment.text !== '')
 }
 
 const ROBOTS_SOURCE_KEYS: Record<AdminRobotsPolicy['source'], string> = {
@@ -159,7 +201,10 @@ export function exportFormat(lang: string): ExportFormat {
   return { time: (ms) => time.format(new Date(ms)), list: (items) => list.format(items) }
 }
 
-function recordedSince(before: ExportOutcome | null | undefined, outcome: ExportOutcome | null): outcome is ExportOutcome {
+function recordedSince(
+  before: ExportOutcome | null | undefined,
+  outcome: ExportOutcome | null,
+): outcome is ExportOutcome {
   return outcome !== null && (before == null || outcome.at > before.at)
 }
 
@@ -167,7 +212,12 @@ function failedOrSkipped(outcome: ExportOutcome): boolean {
   return outcome.error !== null || outcome.skipped
 }
 
-function newlyFailedOrSkipped(before: ExportOutcome | null | undefined, outcome: ExportOutcome | null, since: ExportOutcome | null | undefined, waiting: boolean): boolean {
+function newlyFailedOrSkipped(
+  before: ExportOutcome | null | undefined,
+  outcome: ExportOutcome | null,
+  since: ExportOutcome | null | undefined,
+  waiting: boolean,
+): boolean {
   if (!recordedSince(before, outcome) || !failedOrSkipped(outcome)) return false
   if (waiting && !recordedSince(since, before ?? null)) return true
   return before == null || before.error !== outcome.error || before.skipped !== outcome.skipped
@@ -180,7 +230,14 @@ function newlyFailedOrSkipped(before: ExportOutcome | null | undefined, outcome:
  * was skipped where `previous` had not, or failed with another error. `null` on the first load (`previous` null) and
  * when nothing is to be read out.
  */
-export function exportAnnouncement(t: Translate, previous: StaleStatus['exports'] | null, next: StaleStatus['exports'], format: ExportFormat, files: IndexFiles, since: StaleStatus['exports'] | null = null): string | null {
+export function exportAnnouncement(
+  t: Translate,
+  previous: StaleStatus['exports'] | null,
+  next: StaleStatus['exports'],
+  format: ExportFormat,
+  files: IndexFiles,
+  since: StaleStatus['exports'] | null = null,
+): string | null {
   if (previous === null) return null
   const said = exportLines(t, next, format, files)
     .filter((entry) => newlyFailedOrSkipped(previous[entry.id], next[entry.id], since?.[entry.id], since !== null))
@@ -193,15 +250,24 @@ export function exportAnnouncement(t: Translate, previous: StaleStatus['exports'
 }
 
 /** Whether each export in `ids` has recorded an outcome later than the one in `since`. */
-export function exportsRecordedSince(since: StaleStatus['exports'] | null, next: StaleStatus['exports'], ids: readonly (keyof StaleStatus['exports'])[]): boolean {
+export function exportsRecordedSince(
+  since: StaleStatus['exports'] | null,
+  next: StaleStatus['exports'],
+  ids: readonly (keyof StaleStatus['exports'])[],
+): boolean {
   return ids.every((id) => recordedSince(since?.[id], next[id]))
 }
 
 /** The one-word state of the index exports: a failure first, then a skipped export, then one that lacks a text, then that every file was written; none while one has no recorded export. */
-export function exportStatusPill(t: Translate, lines: readonly ExportLine[]): { variant: 'success' | 'warning' | 'danger', text: string } | null {
+export function exportStatusPill(
+  t: Translate,
+  lines: readonly ExportLine[],
+): { variant: 'success' | 'warning' | 'danger'; text: string } | null {
   if (lines.some((entry) => entry.tone === 'failed')) return { variant: 'danger', text: t('delivery.statusFailed') }
   if (lines.some((entry) => entry.tone === 'skipped')) return { variant: 'warning', text: t('delivery.statusSkipped') }
-  if (lines.some((entry) => entry.tone === 'warning')) return { variant: 'warning', text: t('delivery.statusIncomplete') }
-  if (lines.length > 0 && lines.every((entry) => entry.tone === 'current')) return { variant: 'success', text: t('delivery.statusWritten') }
+  if (lines.some((entry) => entry.tone === 'warning'))
+    return { variant: 'warning', text: t('delivery.statusIncomplete') }
+  if (lines.length > 0 && lines.every((entry) => entry.tone === 'current'))
+    return { variant: 'success', text: t('delivery.statusWritten') }
   return null
 }

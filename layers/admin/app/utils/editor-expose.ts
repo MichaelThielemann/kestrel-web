@@ -151,17 +151,39 @@ export interface EditorExpose {
 }
 
 /** What `KestrelSingletonActions` reads from an editor: its history, its save state and the form its save button submits. */
-export type SingletonActionsEditor = Pick<EditorExpose,
-  'dirty' | 'canSave' | 'canWrite' | 'saving' | 'canUndo' | 'canRedo' | 'undo' | 'redo' | 'workflow' | 'savedStatus' | 'gone' | 'canRecreate' | 'formId'>
-  & Partial<Pick<EditorExpose, 'expectedUpdatedAt' | 'behind' | 'notStored'>>
+export type SingletonActionsEditor = Pick<
+  EditorExpose,
+  | 'dirty'
+  | 'canSave'
+  | 'canWrite'
+  | 'saving'
+  | 'canUndo'
+  | 'canRedo'
+  | 'undo'
+  | 'redo'
+  | 'workflow'
+  | 'savedStatus'
+  | 'gone'
+  | 'canRecreate'
+  | 'formId'
+> &
+  Partial<Pick<EditorExpose, 'expectedUpdatedAt' | 'behind' | 'notStored'>>
 
 /** Whether `value` is an editor `KestrelSingletonActions` can act on, as a singleton editor exposes it once loaded. */
 export function isSingletonActionsEditor(value: unknown): value is SingletonActionsEditor {
-  return typeof value === 'object' && value !== null
-    && (!('formId' in value) || value.formId === undefined || typeof value.formId === 'string')
-    && 'canSave' in value && typeof value.canSave === 'boolean'
-    && 'dirty' in value && typeof value.dirty === 'boolean'
-    && 'saving' in value && typeof value.saving === 'boolean'
-    && 'canWrite' in value && typeof value.canWrite === 'boolean'
-    && 'undo' in value && typeof value.undo === 'function'
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (!('formId' in value) || value.formId === undefined || typeof value.formId === 'string') &&
+    'canSave' in value &&
+    typeof value.canSave === 'boolean' &&
+    'dirty' in value &&
+    typeof value.dirty === 'boolean' &&
+    'saving' in value &&
+    typeof value.saving === 'boolean' &&
+    'canWrite' in value &&
+    typeof value.canWrite === 'boolean' &&
+    'undo' in value &&
+    typeof value.undo === 'function'
+  )
 }

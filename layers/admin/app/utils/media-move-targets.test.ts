@@ -4,7 +4,10 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { LibraryItem } from './library'
 import { foldersInTheWay, goesTo, moveTargets } from './media-move-targets'
 
-const file = (folder: string): LibraryItem => ({ type: 'file', file: boundaryCast<MediaItem>({ id: folder, folder }, 'host') })
+const file = (folder: string): LibraryItem => ({
+  type: 'file',
+  file: boundaryCast<MediaItem>({ id: folder, folder }, 'host'),
+})
 const folder = (path: string): LibraryItem => ({ type: 'folder', folder: { path, name: path, count: 0 } })
 const all = ['press', 'travel', 'travel/2024', 'travels']
 
@@ -29,6 +32,11 @@ describe('where files and folders can go', () => {
   })
 
   it('tells which of them a move changes', () => {
-    expect([file(''), file('press'), folder('press'), folder('travel')].map((item) => goesTo(item, 'press'))).toEqual([true, false, false, true])
+    expect([file(''), file('press'), folder('press'), folder('travel')].map((item) => goesTo(item, 'press'))).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ])
   })
 })

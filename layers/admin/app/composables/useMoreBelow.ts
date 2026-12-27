@@ -23,8 +23,12 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>, above?: 
     }
     el.addEventListener('scroll', measure, { passive: true })
     let pressed = false
-    const press = () => { pressed = true }
-    const release = () => { pressed = false }
+    const press = () => {
+      pressed = true
+    }
+    const release = () => {
+      pressed = false
+    }
     const refusedField = (control: Element) => control.closest('.ui-field[data-invalid]')
     const reveal = (control: EventTarget | null) => {
       if (pressed || !more.value || !(control instanceof HTMLElement) || control === el) return
@@ -33,14 +37,18 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>, above?: 
       const fits = (part: Element) => part.getBoundingClientRect().height < frame.height - fade
       const field = refusedField(control)
       const shown = field !== null && el.contains(field) && fits(field) ? field : control
-      if (shown.getBoundingClientRect().bottom > frame.bottom - fade && fits(shown)) shown.scrollIntoView({ block: 'nearest' })
+      if (shown.getBoundingClientRect().bottom > frame.bottom - fade && fits(shown))
+        shown.scrollIntoView({ block: 'nearest' })
     }
-    const revealFocused = ({ target }: FocusEvent) => { reveal(target) }
+    const revealFocused = ({ target }: FocusEvent) => {
+      reveal(target)
+    }
     const changed = (records: MutationRecord[]) => {
       watchSizes()
       const focused = document.activeElement
       const field = focused !== null && el.contains(focused) ? refusedField(focused) : null
-      if (field !== null && records.some(({ type, target }) => type === 'childList' && field.contains(target))) reveal(focused)
+      if (field !== null && records.some(({ type, target }) => type === 'childList' && field.contains(target)))
+        reveal(focused)
     }
     const changes = typeof MutationObserver === 'undefined' ? null : new MutationObserver(changed)
     changes?.observe(el, { childList: true, subtree: true, characterData: true })
@@ -60,13 +68,17 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>, above?: 
     }
   }
 
-  const stop = watch(target, (el) => {
-    detach?.()
-    detach = el === null ? null : attach(el)
-    if (el !== null) return
-    more.value = false
-    if (above) above.value = false
-  }, { flush: 'post', immediate: true })
+  const stop = watch(
+    target,
+    (el) => {
+      detach?.()
+      detach = el === null ? null : attach(el)
+      if (el !== null) return
+      more.value = false
+      if (above) above.value = false
+    },
+    { flush: 'post', immediate: true },
+  )
   onUnmounted(() => {
     stop()
     detach?.()

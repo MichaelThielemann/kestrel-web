@@ -1,6 +1,13 @@
 <script setup lang="ts" generic="T extends TabListItem">
 import { overflowName } from '../../utils/tab-list'
-import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from 'reka-ui'
+import {
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+  DropdownMenuPortal,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from 'reka-ui'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { TabListItem } from '../../utils/tab-list'
 import { useTabStripLayout } from '../../composables/useTabStripLayout'
@@ -8,20 +15,23 @@ import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{
-  tabs: readonly T[]
-  modelValue: string
-  idPrefix: string
-  label: string
-  orientation?: 'horizontal' | 'vertical'
-  variant?: 'segmented' | 'tiles'
-  overflow?: 'scroll' | 'menu'
-}>(), { orientation: 'horizontal', variant: 'segmented', overflow: 'scroll' })
+const props = withDefaults(
+  defineProps<{
+    tabs: readonly T[]
+    modelValue: string
+    idPrefix: string
+    label: string
+    orientation?: 'horizontal' | 'vertical'
+    variant?: 'segmented' | 'tiles'
+    overflow?: 'scroll' | 'menu'
+  }>(),
+  { orientation: 'horizontal', variant: 'segmented', overflow: 'scroll' },
+)
 
 defineOptions({ inheritAttrs: false })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
-defineSlots<{ tab?: (scope: { tab: T, selected: boolean }) => unknown }>()
+defineSlots<{ tab?: (scope: { tab: T; selected: boolean }) => unknown }>()
 
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
@@ -50,7 +60,8 @@ async function focusTab(id: string) {
 function revealFocused(event: FocusEvent) {
   if (props.orientation === 'vertical') return
   const target = event.target
-  if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function')
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
 const frame = ref<HTMLElement | null>(null)
@@ -68,7 +79,9 @@ const overflowTabs = computed(() => props.tabs.filter((tab) => hiddenSet.value.h
 const selectedHidden = computed(() => hiddenSet.value.has(props.modelValue))
 const selectedLabel = computed(() => props.tabs.find((tab) => tab.id === props.modelValue)?.label ?? '')
 const selectedInMenu = computed(() => overflowTabs.value.find((tab) => tab.id === props.modelValue))
-const markedInMenu = computed(() => overflowTabs.value.filter((tab) => tab.mark !== undefined && tab.id !== props.modelValue))
+const markedInMenu = computed(() =>
+  overflowTabs.value.filter((tab) => tab.mark !== undefined && tab.id !== props.modelValue),
+)
 const markedTone = computed(() => (markedInMenu.value.some((tab) => tab.markTone === 'danger') ? 'danger' : 'warning'))
 const anyMarked = computed(() => props.tabs.some((tab) => tab.mark !== undefined))
 const tabbableId = computed(() => {
@@ -96,7 +109,8 @@ function revealSelected(behavior: ScrollBehavior = 'auto') {
   if (box.left < frame.left + padLeft) delta = box.left - frame.left - padLeft
   else if (box.right > frame.right - padRight) delta = box.right - frame.right + padRight
   if (delta === 0) return
-  if (typeof el.scrollBy === 'function') el.scrollBy({ left: delta, behavior: prefersReducedMotion() ? 'auto' : behavior })
+  if (typeof el.scrollBy === 'function')
+    el.scrollBy({ left: delta, behavior: prefersReducedMotion() ? 'auto' : behavior })
   else el.scrollLeft += delta
 }
 
@@ -131,14 +145,22 @@ onUnmounted(() => {
   resizeObserver = null
 })
 
-const stopWatch = watch(() => [props.tabs, props.orientation, menuMode.value], async () => {
-  await nextTick()
-  updateFade()
-  fit()
-  observe()
-  revealSelected()
-})
-const stopReveal = watch(() => props.modelValue, () => { void nextTick(() => revealSelected('smooth')) })
+const stopWatch = watch(
+  () => [props.tabs, props.orientation, menuMode.value],
+  async () => {
+    await nextTick()
+    updateFade()
+    fit()
+    observe()
+    revealSelected()
+  },
+)
+const stopReveal = watch(
+  () => props.modelValue,
+  () => {
+    void nextTick(() => revealSelected('smooth'))
+  },
+)
 onUnmounted(() => {
   stopWatch()
   stopReveal()
@@ -178,7 +200,13 @@ export type { TabListItem } from '../../utils/tab-list'
 </script>
 
 <template>
-  <div ref="frame" class="ui-tabs-frame" :data-orientation="orientation" :data-overflow="menuMode ? 'menu' : undefined" :data-bare="bare || undefined">
+  <div
+    ref="frame"
+    class="ui-tabs-frame"
+    :data-orientation="orientation"
+    :data-overflow="menuMode ? 'menu' : undefined"
+    :data-bare="bare || undefined"
+  >
     <div
       ref="list"
       v-bind="$attrs"
@@ -210,9 +238,15 @@ export type { TabListItem } from '../../utils/tab-list'
         :data-state="tab.id === modelValue ? 'on' : 'off'"
         @click="select(tab.id)"
       >
-        <span v-if="menuMode" class="ui-tabs__label" :data-label="tab.label"><slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot></span>
-        <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue"><span class="ui-tabs__text">{{ tab.label }}</span></slot>
-        <KestrelUiBadge v-if="tab.mark" :variant="tab.markTone ?? 'warning'" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
+        <span v-if="menuMode" class="ui-tabs__label" :data-label="tab.label"
+          ><slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot></span
+        >
+        <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue"
+          ><span class="ui-tabs__text">{{ tab.label }}</span></slot
+        >
+        <KestrelUiBadge v-if="tab.mark" :variant="tab.markTone ?? 'warning'" wordless class="ui-tabs__mark">{{
+          tab.mark
+        }}</KestrelUiBadge>
       </KestrelUiButton>
     </div>
     <DropdownMenuRoot v-if="menuMode">
@@ -232,10 +266,24 @@ export type { TabListItem } from '../../utils/tab-list'
             <span class="ui-tabs__more-fit">
               <span class="ui-tabs__more-name">
                 <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
-                <KestrelUiBadge v-if="selectedInMenu?.mark" :variant="selectedInMenu.markTone ?? 'warning'" wordless class="ui-tabs__mark ui-tabs__more-own" aria-hidden="true">{{ selectedInMenu.mark }}</KestrelUiBadge>
+                <KestrelUiBadge
+                  v-if="selectedInMenu?.mark"
+                  :variant="selectedInMenu.markTone ?? 'warning'"
+                  wordless
+                  class="ui-tabs__mark ui-tabs__more-own"
+                  aria-hidden="true"
+                  >{{ selectedInMenu.mark }}</KestrelUiBadge
+                >
                 <KestrelUiIcon name="chevron-down" :size="16" />
               </span>
-              {{ ' ' }}<KestrelUiBadge v-if="markedInMenu.length > 0" :variant="markedTone" class="ui-tabs__more-count" aria-hidden="true">{{ markedInMenu.length }}</KestrelUiBadge>
+              {{ ' '
+              }}<KestrelUiBadge
+                v-if="markedInMenu.length > 0"
+                :variant="markedTone"
+                class="ui-tabs__more-count"
+                aria-hidden="true"
+                >{{ markedInMenu.length }}</KestrelUiBadge
+              >
             </span>
           </span>
           <span class="ui-tabs__more-reserve" aria-hidden="true">{{ t('tabs.more') }}</span>
@@ -244,20 +292,47 @@ export type { TabListItem } from '../../utils/tab-list'
       <DropdownMenuPortal :to="portalTarget">
         <DropdownMenuContent class="ui-menu" align="start" :side-offset="4" :collision-padding="8">
           <DropdownMenuRadioGroup :model-value="modelValue" @update:model-value="selectFromMenu">
-            <DropdownMenuRadioItem v-for="tab in overflowTabs" :key="tab.id" :value="tab.id" class="ui-menu__item ui-menu__item--choice">
+            <DropdownMenuRadioItem
+              v-for="tab in overflowTabs"
+              :key="tab.id"
+              :value="tab.id"
+              class="ui-menu__item ui-menu__item--choice"
+            >
               <span>{{ tab.label }}</span>
-              <KestrelUiBadge v-if="tab.mark" :variant="tab.markTone ?? 'warning'" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
-              <span class="ui-menu__tick" aria-hidden="true"><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16" /></span>
+              <KestrelUiBadge v-if="tab.mark" :variant="tab.markTone ?? 'warning'" wordless class="ui-tabs__mark">{{
+                tab.mark
+              }}</KestrelUiBadge>
+              <span class="ui-menu__tick" aria-hidden="true"
+                ><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16"
+              /></span>
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenuRoot>
-    <button v-if="fadeStart" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--start" tabindex="-1" :data-mark="cueMarks.start !== undefined || undefined" aria-hidden="true" @click="page(-1)">
+    <button
+      v-if="fadeStart"
+      type="button"
+      class="ui-tabs-frame__cue ui-tabs-frame__cue--start"
+      tabindex="-1"
+      :data-mark="cueMarks.start !== undefined || undefined"
+      aria-hidden="true"
+      @click="page(-1)"
+    >
       <KestrelUiIcon name="chevron-left" :size="16" />
-      <KestrelUiBadge v-if="cueMarks.start" :variant="cueMarks.start.tone" wordless>{{ cueMarks.start.text }}</KestrelUiBadge>
+      <KestrelUiBadge v-if="cueMarks.start" :variant="cueMarks.start.tone" wordless>{{
+        cueMarks.start.text
+      }}</KestrelUiBadge>
     </button>
-    <button v-if="fadeEnd" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--end" tabindex="-1" :data-mark="cueMarks.end !== undefined || undefined" aria-hidden="true" @click="page(1)">
+    <button
+      v-if="fadeEnd"
+      type="button"
+      class="ui-tabs-frame__cue ui-tabs-frame__cue--end"
+      tabindex="-1"
+      :data-mark="cueMarks.end !== undefined || undefined"
+      aria-hidden="true"
+      @click="page(1)"
+    >
       <KestrelUiBadge v-if="cueMarks.end" :variant="cueMarks.end.tone" wordless>{{ cueMarks.end.text }}</KestrelUiBadge>
       <KestrelUiIcon name="chevron-right" :size="16" />
     </button>
@@ -547,7 +622,10 @@ export type { TabListItem } from '../../utils/tab-list'
   @include segmented-tab;
 }
 
-#{$root} .ui-tabs-frame:not([data-overflow='menu']) > .ui-tabs--segmented[data-orientation='horizontal'] .ui-tabs__item {
+#{$root}
+  .ui-tabs-frame:not([data-overflow='menu'])
+  > .ui-tabs--segmented[data-orientation='horizontal']
+  .ui-tabs__item {
   max-inline-size: calc(100% - 2 * var(--k-h-target-min));
 }
 

@@ -5,16 +5,27 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import DatetimeZoneNotice from './DatetimeZoneNotice.vue'
 
-const DATE_FIELDS = { when: { type: 'datetime', label: 'When', options: { precision: 'date' } }, title: { type: 'text', label: 'Title' } }
-const REPEATER_FIELDS = { dates: { type: 'repeater', label: 'Dates', options: { fields: { day: { type: 'datetime', label: 'Day' } } } } }
-const ZONED_FIELDS = { ...DATE_FIELDS, starts: { type: 'datetime', label: 'Starts', options: { zoneField: 'zone' } }, zone: { type: 'timeZone', label: 'Zone' } }
+const DATE_FIELDS = {
+  when: { type: 'datetime', label: 'When', options: { precision: 'date' } },
+  title: { type: 'text', label: 'Title' },
+}
+const REPEATER_FIELDS = {
+  dates: { type: 'repeater', label: 'Dates', options: { fields: { day: { type: 'datetime', label: 'Day' } } } },
+}
+const ZONED_FIELDS = {
+  ...DATE_FIELDS,
+  starts: { type: 'datetime', label: 'Starts', options: { zoneField: 'zone' } },
+  zone: { type: 'timeZone', label: 'Zone' },
+}
 const TEXT_FIELDS = { title: { type: 'text', label: 'Title' } }
 
 const SITE_ZONE = 'Europe/Berlin'
 
 function mountNotice(fields: Record<string, unknown>, zone: string) {
   useRuntimeConfig().public.kestrelTimeZone = zone
-  return mountSuspended(DatetimeZoneNotice, { props: { fields: boundaryCast<Record<string, FieldDef>>(fields, 'json') } })
+  return mountSuspended(DatetimeZoneNotice, {
+    props: { fields: boundaryCast<Record<string, FieldDef>>(fields, 'json') },
+  })
 }
 
 describe('field/DatetimeZoneNotice', () => {
@@ -23,9 +34,14 @@ describe('field/DatetimeZoneNotice', () => {
     vi.restoreAllMocks()
   })
 
-  it.each([['a date field', DATE_FIELDS], ['a date field in a repeater', REPEATER_FIELDS]])('names the site time zone once for a form with %s', async (_name, fields) => {
+  it.each([
+    ['a date field', DATE_FIELDS],
+    ['a date field in a repeater', REPEATER_FIELDS],
+  ])('names the site time zone once for a form with %s', async (_name, fields) => {
     const wrapper = await mountNotice(fields, 'Europe/Berlin')
-    expect(wrapper.findAll('.field-zone-hint').map((hint) => hint.text())).toEqual([en['field.datetime.zone_hint'].replace('{zone}', 'Europe/Berlin')])
+    expect(wrapper.findAll('.field-zone-hint').map((hint) => hint.text())).toEqual([
+      en['field.datetime.zone_hint'].replace('{zone}', 'Europe/Berlin'),
+    ])
     expect(wrapper.find('.ui-alert').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -50,7 +66,10 @@ describe('field/DatetimeZoneNotice', () => {
     wrapper.unmount()
   })
 
-  it.each([['without a site time zone', DATE_FIELDS, ''], ['for a form without date fields', TEXT_FIELDS, 'Europe/Berlin']])('says nothing %s', async (_name, fields, zone) => {
+  it.each([
+    ['without a site time zone', DATE_FIELDS, ''],
+    ['for a form without date fields', TEXT_FIELDS, 'Europe/Berlin'],
+  ])('says nothing %s', async (_name, fields, zone) => {
     const wrapper = await mountNotice(fields, zone)
     expect(wrapper.text()).toBe('')
     wrapper.unmount()

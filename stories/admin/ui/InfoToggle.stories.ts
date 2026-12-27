@@ -1,12 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { ref } from "vue";
-import InfoToggle from "#kestrel-admin/components/ui/InfoToggle.vue";
-import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import InfoToggle from '#kestrel-admin/components/ui/InfoToggle.vue'
+import { forced, forcedOn, labelStyle, matrixStyle } from '../../support/states'
 
 const meta = {
-  title: "Admin/UI/InfoToggle",
+  title: 'Admin/UI/InfoToggle',
   component: InfoToggle,
-  args: { label: "Hinweis zur Veröffentlichung anzeigen" },
+  args: { label: 'Hinweis zur Veröffentlichung anzeigen' },
   render: (args) => ({
     components: { InfoToggle },
     setup: () => ({ args, open: ref(false) }),
@@ -18,12 +18,12 @@ const meta = {
         </InfoToggle>
       </div>`,
   }),
-} satisfies Meta<typeof InfoToggle>;
+} satisfies Meta<typeof InfoToggle>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Closed: Story = {};
+export const Closed: Story = {}
 export const Open: Story = {
   render: (args) => ({
     components: { InfoToggle },
@@ -36,10 +36,10 @@ export const Open: Story = {
         </InfoToggle>
       </div>`,
   }),
-};
-export const Hover: Story = { parameters: forcedOn({ hover: [".ui-info-toggle__button"] }) };
-export const Pressed: Story = { parameters: forcedOn({ active: [".ui-info-toggle__button"] }) };
-export const Focus: Story = { parameters: forced("focusVisible") };
+}
+export const Hover: Story = { parameters: forcedOn({ hover: ['.ui-info-toggle__button'] }) }
+export const Pressed: Story = { parameters: forcedOn({ active: ['.ui-info-toggle__button'] }) }
+export const Focus: Story = { parameters: forced('focusVisible') }
 export const LongText: Story = {
   render: (args) => ({
     components: { InfoToggle },
@@ -52,17 +52,17 @@ export const LongText: Story = {
         </InfoToggle>
       </div>`,
   }),
-};
+}
 
 export const Matrix: Story = {
   parameters: forcedOn({
-    hover: ["#it-hover .ui-info-toggle__button"],
-    active: ["#it-pressed .ui-info-toggle__button"],
-    focusVisible: ["#it-focus .ui-info-toggle__button"],
+    hover: ['#it-hover .ui-info-toggle__button'],
+    active: ['#it-pressed .ui-info-toggle__button'],
+    focusVisible: ['#it-focus .ui-info-toggle__button'],
   }),
   render: () => ({
     components: { InfoToggle },
-    setup: () => ({ states: ["closed", "open", "hover", "pressed", "focus"], matrixStyle, labelStyle }),
+    setup: () => ({ states: ['closed', 'open', 'hover', 'pressed', 'focus'], matrixStyle, labelStyle }),
     template: `
       <div :style="matrixStyle" style="max-width: 40rem">
         <template v-for="state in states" :key="state">
@@ -76,4 +76,4 @@ export const Matrix: Story = {
         </template>
       </div>`,
   }),
-};
+}

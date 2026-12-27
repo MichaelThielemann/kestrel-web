@@ -44,7 +44,8 @@ defineProps<{ values?: 'end'; labels?: 'secondary'; layout?: 'columns' }>()
   }
 
   &[data-layout='columns'] {
-    grid-template-columns: repeat(auto-fill, min(14rem, 100%)); justify-content: start;
+    grid-template-columns: repeat(auto-fill, min(14rem, 100%));
+    justify-content: start;
     gap: var(--k-space-12);
 
     > div {

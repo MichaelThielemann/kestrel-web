@@ -3,7 +3,10 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TeamList from '../../../playground/app/blocks/TeamList.vue'
 
-const DEPARTMENTS = [{ id: 'd1', name: 'Planung', floor: 1 }, { id: 'd2', name: 'Werft', floor: 2 }]
+const DEPARTMENTS = [
+  { id: 'd1', name: 'Planung', floor: 1 },
+  { id: 'd2', name: 'Werft', floor: 2 },
+]
 const PEOPLE = Array.from({ length: 8 }, (_, index) => ({
   id: `p${index}`,
   name: `Person ${index}`,
@@ -18,9 +21,18 @@ let answer: (url: string) => Promise<Response>
 let sequence = 0
 
 const code = (status: number) => (): Promise<Response> => Promise.resolve(new Response('', { status }))
-const file = (collection: string, items: unknown[]): Promise<Response> => Promise.resolve(new Response(JSON.stringify({ version: 1, collection, locale: 'de', total: items.length, files: 1, revision: 'r1', items })))
-const files = (url: string): Promise<Response> => (url.includes('/departments/') ? file('departments', DEPARTMENTS) : file('team', PEOPLE))
-const team = (respond: (url: string) => Promise<Response>) => (url: string): Promise<Response> => (url.includes('/departments/') ? files(url) : respond(url))
+const file = (collection: string, items: unknown[]): Promise<Response> =>
+  Promise.resolve(
+    new Response(
+      JSON.stringify({ version: 1, collection, locale: 'de', total: items.length, files: 1, revision: 'r1', items }),
+    ),
+  )
+const files = (url: string): Promise<Response> =>
+  url.includes('/departments/') ? file('departments', DEPARTMENTS) : file('team', PEOPLE)
+const team =
+  (respond: (url: string) => Promise<Response>) =>
+  (url: string): Promise<Response> =>
+    url.includes('/departments/') ? files(url) : respond(url)
 
 const people = (wrapper: VueWrapper) => wrapper.findAll('li').map((entry) => entry.get('h3').text())
 const status = (wrapper: VueWrapper) => wrapper.get('[role="status"]').text()
@@ -31,7 +43,10 @@ async function rendered(route = '/team', items = PEOPLE.slice(0, 6)): Promise<Vu
   const app = useNuxtApp()
   const { data, serverRendered } = app.payload
   const view = { items, matching: PEOPLE.length, complete: false, total: PEOPLE.length }
-  app.payload.data = new Proxy(data, { get: (target, key): unknown => (typeof key === 'string' && key.startsWith('data:team:') ? view : Reflect.get(target, key)) })
+  app.payload.data = new Proxy(data, {
+    get: (target, key): unknown =>
+      typeof key === 'string' && key.startsWith('data:team:') ? view : Reflect.get(target, key),
+  })
   app.payload.serverRendered = true
   app.isHydrating = true
   try {
@@ -50,7 +65,10 @@ describe('the team list block', () => {
     clearNuxtData()
     useRuntimeConfig().app.baseURL = `/site-${++sequence}/`
     answer = files
-    vi.stubGlobal('fetch', vi.fn((url: string) => answer(url)))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => answer(url)),
+    )
     Element.prototype.scrollIntoView = vi.fn()
   })
 
@@ -94,7 +112,11 @@ describe('the team list block', () => {
     answer = team(code(404))
     const wrapper = await rendered()
     await quiet()
-    expect([people(wrapper).length, status(wrapper), button(wrapper).text()]).toEqual([6, '8 Personen', 'Weitere anzeigen'])
+    expect([people(wrapper).length, status(wrapper), button(wrapper).text()]).toEqual([
+      6,
+      '8 Personen',
+      'Weitere anzeigen',
+    ])
     await button(wrapper).trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
     expect(wrapper.get('[role="alert"]').text()).toBe('Die Liste konnte nicht vollständig geladen werden.')
@@ -107,7 +129,12 @@ describe('the team list block', () => {
     answer = team(code(503))
     const wrapper = await rendered()
     await quiet()
-    answer = team(() => new Promise((resolve) => { settle = resolve }))
+    answer = team(
+      () =>
+        new Promise((resolve) => {
+          settle = resolve
+        }),
+    )
     const more = button(wrapper)
     more.element.focus()
     await more.trigger('click')
@@ -143,7 +170,12 @@ describe('the team list block', () => {
 
   it('leaves the focus where the visitor moved it while more people loaded', async () => {
     let settle: () => void = () => {}
-    answer = team((url) => new Promise((resolve) => { settle = () => void files(url).then(resolve) }))
+    answer = team(
+      (url) =>
+        new Promise((resolve) => {
+          settle = () => void files(url).then(resolve)
+        }),
+    )
     const wrapper = await rendered()
     button(wrapper).element.focus()
     await button(wrapper).trigger('click')
@@ -196,11 +228,16 @@ describe('the team list block', () => {
     const first = await rendered()
     const second = await rendered()
     expect(first.findAll('li').map((entry) => entry.attributes('id'))).toContain('team-p0')
-    expect(second.findAll('li').map((entry) => entry.attributes('id'))).toEqual(Array.from({ length: 6 }, () => undefined))
+    expect(second.findAll('li').map((entry) => entry.attributes('id'))).toEqual(
+      Array.from({ length: 6 }, () => undefined),
+    )
   })
 
   it('names the language of a text that stands in for a missing translation', async () => {
     const wrapper = await rendered('/team', [{ ...PEOPLE[7]!, ...{ _lang: { role: 'de', bio: 'de' } } }])
-    expect(wrapper.findAll('li [lang="de"]').map((text) => text.text())).toEqual(['Kranführung', 'Bedient den Hafenkran am Kai.'])
+    expect(wrapper.findAll('li [lang="de"]').map((text) => text.text())).toEqual([
+      'Kranführung',
+      'Bedient den Hafenkran am Kai.',
+    ])
   })
 })

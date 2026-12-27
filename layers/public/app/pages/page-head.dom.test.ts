@@ -26,12 +26,23 @@ describe('the site page head', () => {
 
   function serve(path: string, document: Record<string, unknown>, settingsTitle = 'Muster & Co') {
     unregisterAll.push(registerEndpoint(`/api/site${path}`, { method: 'GET', handler: () => document }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: settingsTitle }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: settingsTitle }) }),
+    )
   }
 
   it('links the canonical URL and og:url in the sitemap form, and names the site after the settings title', async () => {
     useRuntimeConfig().public.siteUrl = 'https://Example.test/'
-    serve('/about', { id: 'p1', slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/about' } })
+    serve('/about', {
+      id: 'p1',
+      slug: 'about',
+      title: 'About',
+      status: 'published',
+      body: [],
+      _locale: 'de',
+      _translations: { de: true },
+      _paths: { de: '/about' },
+    })
 
     const wrapper = await mountSuspended(SitePage, { route: '/about/' })
 
@@ -41,9 +52,18 @@ describe('the site page head', () => {
     wrapper.unmount()
   })
 
-  it('ends the home page\'s canonical URL in a slash under a base path', async () => {
+  it("ends the home page's canonical URL in a slash under a base path", async () => {
     useRuntimeConfig().public.siteUrl = 'https://example.test/site/'
-    serve('/', { id: 'p0', slug: 'home', title: 'Home', status: 'published', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/' } })
+    serve('/', {
+      id: 'p0',
+      slug: 'home',
+      title: 'Home',
+      status: 'published',
+      body: [],
+      _locale: 'de',
+      _translations: { de: true },
+      _paths: { de: '/' },
+    })
 
     const wrapper = await mountSuspended(SitePage, { route: '/' })
 
@@ -52,9 +72,18 @@ describe('the site page head', () => {
     wrapper.unmount()
   })
 
-  it('takes the page\'s own path in its locale over the requested one', async () => {
+  it("takes the page's own path in its locale over the requested one", async () => {
     useRuntimeConfig().public.siteUrl = 'https://example.test'
-    serve('/en/about-us', { id: 'p2', slug: 'about-us', title: 'About us', status: 'published', body: [], _locale: 'en', _translations: { de: true, en: true }, _paths: { de: '/ueber-uns', en: '/en/about-us' } })
+    serve('/en/about-us', {
+      id: 'p2',
+      slug: 'about-us',
+      title: 'About us',
+      status: 'published',
+      body: [],
+      _locale: 'en',
+      _translations: { de: true, en: true },
+      _paths: { de: '/ueber-uns', en: '/en/about-us' },
+    })
 
     const wrapper = await mountSuspended(SitePage, { route: '/en/about-us/' })
 
@@ -64,7 +93,20 @@ describe('the site page head', () => {
 
   it('links no canonical URL and no og:url without a site URL, and still names the site', async () => {
     useRuntimeConfig().public.siteUrl = ''
-    serve('/kontakt', { id: 'p3', slug: 'kontakt', title: 'Kontakt', status: 'published', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/kontakt' } }, 'Beispiel GmbH')
+    serve(
+      '/kontakt',
+      {
+        id: 'p3',
+        slug: 'kontakt',
+        title: 'Kontakt',
+        status: 'published',
+        body: [],
+        _locale: 'de',
+        _translations: { de: true },
+        _paths: { de: '/kontakt' },
+      },
+      'Beispiel GmbH',
+    )
 
     const wrapper = await mountSuspended(SitePage, { route: '/kontakt' })
 
@@ -76,8 +118,26 @@ describe('the site page head', () => {
 
   it('leaves og:image out for a share image whose media item is gone, and still renders the page', async () => {
     useRuntimeConfig().public.siteUrl = 'https://example.test'
-    serve('/about', { id: 'p3', slug: 'about', title: 'About', status: 'published', shareImage: 'gone', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/about' } })
-    unregisterAll.push(registerEndpoint('/api/media/gone', { method: 'GET', handler: (event) => { event.node.res.statusCode = 404; return { error: 'not found', code: 'NOT_FOUND', retryable: false } } }))
+    serve('/about', {
+      id: 'p3',
+      slug: 'about',
+      title: 'About',
+      status: 'published',
+      shareImage: 'gone',
+      body: [],
+      _locale: 'de',
+      _translations: { de: true },
+      _paths: { de: '/about' },
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/media/gone', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 404
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(SitePage, { route: '/about' })
 

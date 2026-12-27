@@ -22,5 +22,7 @@ export function imagesSizesPill(t: Translate, state: ImagesPillState): StatusPil
 
 /** The pill of the failed-variants panel. */
 export function imagesFailedPill(t: Translate, failed: number): StatusPill {
-  return failed > 0 ? { variant: 'danger', text: t('images.pillFailed', { n: failed }) } : { variant: 'success', text: t('images.pillNoneFailed') }
+  return failed > 0
+    ? { variant: 'danger', text: t('images.pillFailed', { n: failed }) }
+    : { variant: 'success', text: t('images.pillNoneFailed') }
 }

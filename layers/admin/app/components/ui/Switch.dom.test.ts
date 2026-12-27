@@ -2,17 +2,24 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import Switch from './Switch.vue'
 
-async function mountSwitch(props: { modelValue: boolean, disabled?: boolean }) {
+async function mountSwitch(props: { modelValue: boolean; disabled?: boolean }) {
   const wrapper = await mountSuspended(Switch, {
     attachTo: document.body,
-    props: { 'label': 'Snap to guides', ...props, 'onUpdate:modelValue': (value: boolean) => wrapper.setProps({ modelValue: value }) },
+    props: {
+      label: 'Snap to guides',
+      ...props,
+      'onUpdate:modelValue': (value: boolean) => wrapper.setProps({ modelValue: value }),
+    },
   })
   return wrapper
 }
 
 describe('KestrelUiSwitch', () => {
   it('keeps its label as the accessible name while hiding it visually with labelHidden', async () => {
-    const wrapper = await mountSuspended(Switch, { attachTo: document.body, props: { label: 'Snap to guides', modelValue: true, labelHidden: true } })
+    const wrapper = await mountSuspended(Switch, {
+      attachTo: document.body,
+      props: { label: 'Snap to guides', modelValue: true, labelHidden: true },
+    })
 
     const label = wrapper.get('.ui-switch__label')
     expect(wrapper.get('button').text()).toBe('Snap to guides')

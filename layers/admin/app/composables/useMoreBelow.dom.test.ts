@@ -12,10 +12,14 @@ async function mountScroller() {
     setup() {
       const root = ref<HTMLElement | null>(null)
       const more = useMoreBelow(root)
-      return () => h('div', { 'ref': root, 'data-more': more.value || undefined, 'style': 'scroll-padding-bottom: 48px' }, [
-        h('div', { 'class': 'ui-field', 'data-invalid': error.value ? 'true' : undefined }, [h('input'), error.value ? h('p', error.value) : null]),
-        h('p', { id: 'other' }, other.value),
-      ])
+      return () =>
+        h('div', { ref: root, 'data-more': more.value || undefined, style: 'scroll-padding-bottom: 48px' }, [
+          h('div', { class: 'ui-field', 'data-invalid': error.value ? 'true' : undefined }, [
+            h('input'),
+            error.value ? h('p', error.value) : null,
+          ]),
+          h('p', { id: 'other' }, other.value),
+        ])
     },
   })
   const wrapper = await mountSuspended(Scroller, { attachTo: document.body })
@@ -28,8 +32,12 @@ async function mountScroller() {
   field.getBoundingClientRect = box(300, 90)
   input.getBoundingClientRect = box(310, 30)
   const shown: Element[] = []
-  field.scrollIntoView = () => { shown.push(field) }
-  input.scrollIntoView = () => { shown.push(input) }
+  field.scrollIntoView = () => {
+    shown.push(field)
+  }
+  input.scrollIntoView = () => {
+    shown.push(input)
+  }
   root.dispatchEvent(new Event('scroll'))
   await nextTick()
   return { error, other, input, shown, field }

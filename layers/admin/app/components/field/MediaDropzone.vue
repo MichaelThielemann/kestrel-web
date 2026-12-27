@@ -32,7 +32,12 @@ function onDragOver(event: DragEvent) {
   over.value = true
 }
 function onDragLeave(event: DragEvent) {
-  if (event.currentTarget instanceof Node && event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
+  if (
+    event.currentTarget instanceof Node &&
+    event.relatedTarget instanceof Node &&
+    event.currentTarget.contains(event.relatedTarget)
+  )
+    return
   over.value = false
 }
 function onDrop(event: DragEvent) {
@@ -44,20 +49,48 @@ function onDrop(event: DragEvent) {
 </script>
 
 <template>
-  <div class="field-media-zone" :class="{ 'is-drop-target': over, 'is-invalid': invalid, 'is-warning': warning }" data-test="media-dropzone" @dragenter="onDragOver" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
+  <div
+    class="field-media-zone"
+    :class="{ 'is-drop-target': over, 'is-invalid': invalid, 'is-warning': warning }"
+    data-test="media-dropzone"
+    @dragenter="onDragOver"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
+  >
     <KestrelUiIcon name="image" :size="22" aria-hidden="true" />
-    <p v-if="canUpload" class="field-media-zone__text">{{ multiple ? t('field.media.dropMany') : t('field.media.drop') }}</p>
+    <p v-if="canUpload" class="field-media-zone__text">
+      {{ multiple ? t('field.media.dropMany') : t('field.media.drop') }}
+    </p>
     <div class="field-media-zone__actions">
       <KestrelUiButton
-        v-if="canLibrary" :id="controlId" icon="folder" :aria-label="labelOf('field.media.library')" :aria-invalid="invalid ? 'true' : undefined" :aria-describedby="describedby"
-        data-test="media-library-open" @click="emit('library')"
-      >{{ t('field.media.library') }}</KestrelUiButton>
+        v-if="canLibrary"
+        :id="controlId"
+        icon="folder"
+        :aria-label="labelOf('field.media.library')"
+        :aria-invalid="invalid ? 'true' : undefined"
+        :aria-describedby="describedby"
+        data-test="media-library-open"
+        @click="emit('library')"
+        >{{ t('field.media.library') }}</KestrelUiButton
+      >
       <template v-if="canUpload">
-        <KestrelUiFileInput ref="fileInput" :multiple="multiple" :accept="fileAccept" @select="(files) => emit('files', files)" />
+        <KestrelUiFileInput
+          ref="fileInput"
+          :multiple="multiple"
+          :accept="fileAccept"
+          @select="(files) => emit('files', files)"
+        />
         <KestrelUiButton
-          :id="firstUpload ? controlId : undefined" icon="upload" :aria-label="labelOf('field.media.upload')" :aria-invalid="firstUpload && invalid ? 'true' : undefined" :aria-describedby="firstUpload ? describedby : undefined"
-          data-test="media-upload-open" @click="fileInput?.open()"
-        >{{ t('field.media.upload') }}</KestrelUiButton>
+          :id="firstUpload ? controlId : undefined"
+          icon="upload"
+          :aria-label="labelOf('field.media.upload')"
+          :aria-invalid="firstUpload && invalid ? 'true' : undefined"
+          :aria-describedby="firstUpload ? describedby : undefined"
+          data-test="media-upload-open"
+          @click="fileInput?.open()"
+          >{{ t('field.media.upload') }}</KestrelUiButton
+        >
       </template>
     </div>
   </div>
@@ -79,9 +112,26 @@ function onDrop(event: DragEvent) {
   color: var(--k-text-secondary);
   text-align: center;
 }
-.field-media-zone.is-invalid { border-color: var(--k-danger); }
-.field-media-zone.is-warning { @include mixins.warning-frame($shadow: false); }
-.field-media-zone.is-drop-target { border-color: var(--k-accent); background: var(--k-accent-tint); color: var(--k-text); }
-.field-media-zone__text { margin: 0; font-size: var(--k-text-sm); line-height: var(--k-leading-sm); }
-.field-media-zone__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--k-space-6); }
+.field-media-zone.is-invalid {
+  border-color: var(--k-danger);
+}
+.field-media-zone.is-warning {
+  @include mixins.warning-frame($shadow: false);
+}
+.field-media-zone.is-drop-target {
+  border-color: var(--k-accent);
+  background: var(--k-accent-tint);
+  color: var(--k-text);
+}
+.field-media-zone__text {
+  margin: 0;
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+}
+.field-media-zone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--k-space-6);
+}
 </style>

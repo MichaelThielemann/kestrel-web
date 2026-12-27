@@ -21,7 +21,10 @@ describe('KestrelUiRowList', () => {
   })
 
   it('hands the attributes of a scrolling list to the list itself', async () => {
-    const wrapper = await mountSuspended(RowList, { attrs: { tabindex: '0', 'aria-label': 'Files' }, slots: { default: rows } })
+    const wrapper = await mountSuspended(RowList, {
+      attrs: { tabindex: '0', 'aria-label': 'Files' },
+      slots: { default: rows },
+    })
 
     expect(wrapper.attributes('tabindex')).toBe('0')
     expect(wrapper.attributes('aria-label')).toBe('Files')

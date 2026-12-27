@@ -25,7 +25,19 @@ const schema: AdminSchema = {
 const status: ImagesStatus = {
   sizes: [],
   job: null,
-  failed: { variants: 28, recent: [{ mediaId: 'med-1', size: 'thumb', code: 'undecodable', attempts: 3, error: 'cannot decode', updatedAt: Date.UTC(2026, 8, 19, 10, 0, 0) }] },
+  failed: {
+    variants: 28,
+    recent: [
+      {
+        mediaId: 'med-1',
+        size: 'thumb',
+        code: 'undecodable',
+        attempts: 3,
+        error: 'cannot decode',
+        updatedAt: Date.UTC(2026, 8, 19, 10, 0, 0),
+      },
+    ],
+  },
   orphaned: { sizes: [], variants: 0 },
   registrySeen: true,
 }
@@ -67,7 +79,9 @@ describe('SystemImages retry of failed variants', () => {
     const text = document.querySelector('.ui-dialog__content')?.textContent ?? ''
     expect(text).toContain(en['images.retryFailedConfirm'].replace('{variants}', '28'))
     expect(text).not.toContain('Put 28 failed variant(s) back to pending')
-    expect(document.querySelector('.ui-dialog__footer button:last-child')?.textContent?.trim()).toBe('Generate 28 variants again')
+    expect(document.querySelector('.ui-dialog__footer button:last-child')?.textContent?.trim()).toBe(
+      'Generate 28 variants again',
+    )
     wrapper.unmount()
   })
 
@@ -76,15 +90,17 @@ describe('SystemImages retry of failed variants', () => {
     const running: ImagesStatus = { ...status, job: runningJob }
     const calls = { status: 0 }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        calls.status += 1
-        if (calls.status === 1) return running
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          calls.status += 1
+          if (calls.status === 1) return running
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages)
@@ -106,14 +122,16 @@ describe('SystemImages retry of failed variants', () => {
     const running: ImagesStatus = { ...status, job: runningJob }
     const marks: (string | undefined)[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        const mark = event.node.req.headers['x-kestrel-background']
-        marks.push(Array.isArray(mark) ? mark[0] : mark)
-        return running
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          const mark = event.node.req.headers['x-kestrel-background']
+          marks.push(Array.isArray(mark) ? mark[0] : mark)
+          return running
+        },
+      }),
+    )
     await useSchema().load()
 
     const delays = spyOnTimer('setInterval')
@@ -130,17 +148,19 @@ describe('SystemImages retry of failed variants', () => {
     const running: ImagesStatus = { ...status, job: runningJob }
     const calls = { status: 0 }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        calls.status += 1
-        if (calls.status === 2) {
-          event.node.res.statusCode = 500
-          return { error: 'boom', code: 'INTERNAL', retryable: false }
-        }
-        return running
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          calls.status += 1
+          if (calls.status === 2) {
+            event.node.res.statusCode = 500
+            return { error: 'boom', code: 'INTERNAL', retryable: false }
+          }
+          return running
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages)
@@ -156,17 +176,19 @@ describe('SystemImages retry of failed variants', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const calls = { status: 0 }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        calls.status += 1
-        if (calls.status === 1) {
-          event.node.res.statusCode = 500
-          return { error: 'boom', code: 'INTERNAL', retryable: false }
-        }
-        return status
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          calls.status += 1
+          if (calls.status === 1) {
+            event.node.res.statusCode = 500
+            return { error: 'boom', code: 'INTERNAL', retryable: false }
+          }
+          return status
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages)
@@ -186,15 +208,17 @@ describe('SystemImages retry of failed variants', () => {
     const calls = { status: 0 }
     const answering = { on: false }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        calls.status += 1
-        if (answering.on) return status
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          calls.status += 1
+          if (answering.on) return status
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
@@ -217,14 +241,16 @@ describe('SystemImages retry of failed variants', () => {
     const running: ImagesStatus = { ...status, job: runningJob }
     const answering = { on: false }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        if (answering.on) return running
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          if (answering.on) return running
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
@@ -237,13 +263,15 @@ describe('SystemImages retry of failed variants', () => {
 
   it('keeps the retry button and its place when the retry fails again', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/images/status', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
@@ -258,7 +286,20 @@ describe('SystemImages retry of failed variants', () => {
   it('writes the width and height of a size so that they do not break apart', async () => {
     const sized: ImagesStatus = {
       ...status,
-      sizes: [{ name: 'banner', width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, used: true, variants: { done: 4, pending: 0, error: 0, failed: 0 } }],
+      sizes: [
+        {
+          name: 'banner',
+          width: 800,
+          height: 200,
+          fit: 'cover',
+          source: 'registered',
+          format: 'webp',
+          quality: 80,
+          updatedAt: 0,
+          used: true,
+          variants: { done: 4, pending: 0, error: 0, failed: 0 },
+        },
+      ],
     }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => sized }))
@@ -272,7 +313,20 @@ describe('SystemImages retry of failed variants', () => {
   it('names the warning icon of an orphaned size without placeholders, and keeps the counted hint above the table', async () => {
     const orphaned: ImagesStatus = {
       ...status,
-      sizes: [{ name: 'banner-old', width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, used: false, variants: { done: 4, pending: 0, error: 0, failed: 0 } }],
+      sizes: [
+        {
+          name: 'banner-old',
+          width: 800,
+          height: 200,
+          fit: 'cover',
+          source: 'registered',
+          format: 'webp',
+          quality: 80,
+          updatedAt: 0,
+          used: false,
+          variants: { done: 4, pending: 0, error: 0, failed: 0 },
+        },
+      ],
       orphaned: { sizes: ['banner-old'], variants: 4 },
     }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -289,7 +343,10 @@ describe('SystemImages retry of failed variants', () => {
 
   it('asks about the orphaned sizes as the dialog description and warns that published pages lose those image versions', async () => {
     const orphaned: ImagesStatus = { ...status, orphaned: { sizes: ['banner-old'], variants: 4 } }
-    const prunable: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+    const prunable: AdminSchema = {
+      ...schema,
+      capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => prunable }))
     unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => orphaned }))
     await useSchema().load()
@@ -302,8 +359,12 @@ describe('SystemImages retry of failed variants', () => {
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     const dialog = document.querySelector('.ui-dialog__content')
     const describedBy = dialog?.getAttribute('aria-describedby') ?? ''
-    expect(document.getElementById(describedBy)?.textContent).toBe(`${en['images.pruneConfirm_one'].replace('{variants}', '4')} ${en['common.irreversible']}`)
-    expect(dialog?.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Size: banner-old')
+    expect(document.getElementById(describedBy)?.textContent).toBe(
+      `${en['images.pruneConfirm_one'].replace('{variants}', '4')} ${en['common.irreversible']}`,
+    )
+    expect(dialog?.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Size: banner-old',
+    )
     expect(dialog?.querySelector('[role="note"]')?.textContent).toContain(en['images.prunePublishedLoss'])
     wrapper.unmount()
   })
@@ -311,7 +372,10 @@ describe('SystemImages retry of failed variants', () => {
   it('names every orphaned size, each as a unit of its own, when there are many', async () => {
     const sizes = ['a-1', 'a-2', 'a-3', 'a-4', 'a-5', 'a-6', 'a-7', 'a-8']
     const orphaned: ImagesStatus = { ...status, orphaned: { sizes, variants: 30 } }
-    const prunable: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+    const prunable: AdminSchema = {
+      ...schema,
+      capabilities: { ...schema.capabilities, pruneImages: { method: 'POST', path: '/admin/images/prune' } },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => prunable }))
     unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => orphaned }))
     await useSchema().load()
@@ -322,46 +386,111 @@ describe('SystemImages retry of failed variants', () => {
     await remove.trigger('click')
 
     await vi.waitFor(() => expect(document.querySelector('.prune-dialog__sizes')).not.toBeNull())
-    expect(document.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Sizes: a-1, a-2, a-3, a-4, a-5, a-6, a-7, a-8')
-    expect([...document.querySelectorAll('.prune-dialog__size')].map((size) => size.textContent?.replace(/,$/, ''))).toEqual(sizes)
+    expect(document.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Sizes: a-1, a-2, a-3, a-4, a-5, a-6, a-7, a-8',
+    )
+    expect(
+      [...document.querySelectorAll('.prune-dialog__size')].map((size) => size.textContent?.replace(/,$/, '')),
+    ).toEqual(sizes)
     wrapper.unmount()
   })
 
   it('shows whether a size is in use as a pill with a dot in every row', async () => {
-    const row = { width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, variants: { done: 4, pending: 0, error: 0, failed: 0 } } as const
-    const sized: ImagesStatus = { ...status, sizes: [{ ...row, name: 'banner', used: true }, { ...row, name: 'banner-old', used: false }] }
+    const row = {
+      width: 800,
+      height: 200,
+      fit: 'cover',
+      source: 'registered',
+      format: 'webp',
+      quality: 80,
+      updatedAt: 0,
+      variants: { done: 4, pending: 0, error: 0, failed: 0 },
+    } as const
+    const sized: ImagesStatus = {
+      ...status,
+      sizes: [
+        { ...row, name: 'banner', used: true },
+        { ...row, name: 'banner-old', used: false },
+      ],
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => sized }))
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages)
-    expect(wrapper.findAll('.ui-table-scroll .images__table tbody .ui-clipped').map((name) => name.text())).toEqual(['banner', 'banner-old'])
+    expect(wrapper.findAll('.ui-table-scroll .images__table tbody .ui-clipped').map((name) => name.text())).toEqual([
+      'banner',
+      'banner-old',
+    ])
     const pills = wrapper.findAll('tbody .ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])
-    expect(pills).toEqual([[en['images.usedYes'], 'success'], [en['images.usedNo'], 'muted']])
+    expect(pills).toEqual([
+      [en['images.usedYes'], 'success'],
+      [en['images.usedNo'], 'muted'],
+    ])
     expect(wrapper.findAll('tbody .ui-badge__dot')).toHaveLength(2)
     wrapper.unmount()
   })
 
   describe('after an action', () => {
-    const acting: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, registerImageSizes: { method: 'POST', path: '/admin/images/sizes' }, syncImages: { method: 'POST', path: '/admin/images/sync' }, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+    const acting: AdminSchema = {
+      ...schema,
+      capabilities: {
+        ...schema.capabilities,
+        registerImageSizes: { method: 'POST', path: '/admin/images/sizes' },
+        syncImages: { method: 'POST', path: '/admin/images/sync' },
+        pruneImages: { method: 'POST', path: '/admin/images/prune' },
+      },
+    }
 
     async function mountActing() {
       const reads = { foreground: 0, acted: false }
       unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => acting }))
-      unregisterAll.push(registerEndpoint('/api/admin/images/status', {
-        method: 'GET',
-        handler: (event) => {
-          if (event.node.req.headers['x-kestrel-background'] === undefined) reads.foreground++
-          return reads.acted ? { ...status, failed: { variants: 0, recent: [] } } : { ...status, orphaned: { sizes: ['banner-old'], variants: 4 } }
-        },
-      }))
-      unregisterAll.push(registerEndpoint('/api/admin/images/retry-failed', { method: 'POST', handler: () => { reads.acted = true; return { variants: 28, media: 1 } } }))
+      unregisterAll.push(
+        registerEndpoint('/api/admin/images/status', {
+          method: 'GET',
+          handler: (event) => {
+            if (event.node.req.headers['x-kestrel-background'] === undefined) reads.foreground++
+            return reads.acted
+              ? { ...status, failed: { variants: 0, recent: [] } }
+              : { ...status, orphaned: { sizes: ['banner-old'], variants: 4 } }
+          },
+        }),
+      )
+      unregisterAll.push(
+        registerEndpoint('/api/admin/images/retry-failed', {
+          method: 'POST',
+          handler: () => {
+            reads.acted = true
+            return { variants: 28, media: 1 }
+          },
+        }),
+      )
       unregisterAll.push(registerEndpoint('/api/admin/images/sizes', { method: 'POST', handler: () => ({}) }))
-      unregisterAll.push(registerEndpoint('/api/admin/images/sync', { method: 'POST', handler: () => { reads.acted = true; return runningJob } }))
-      unregisterAll.push(registerEndpoint('/api/admin/images/prune', { method: 'POST', handler: () => { reads.acted = true; return {} } }))
+      unregisterAll.push(
+        registerEndpoint('/api/admin/images/sync', {
+          method: 'POST',
+          handler: () => {
+            reads.acted = true
+            return runningJob
+          },
+        }),
+      )
+      unregisterAll.push(
+        registerEndpoint('/api/admin/images/prune', {
+          method: 'POST',
+          handler: () => {
+            reads.acted = true
+            return {}
+          },
+        }),
+      )
       await useSchema().load()
       const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
-      const click = async (label: string) => wrapper.findAll('button').find((button) => button.text() === label)?.trigger('click')
+      const click = async (label: string) =>
+        wrapper
+          .findAll('button')
+          .find((button) => button.text() === label)
+          ?.trigger('click')
       return { wrapper, reads, click }
     }
 
@@ -401,7 +530,15 @@ describe('SystemImages retry of failed variants', () => {
   })
 
   describe('pills and busy states', () => {
-    const full: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, registerImageSizes: { method: 'POST', path: '/admin/images/sizes' }, syncImages: { method: 'POST', path: '/admin/images/sync' }, pruneImages: { method: 'POST', path: '/admin/images/prune' } } }
+    const full: AdminSchema = {
+      ...schema,
+      capabilities: {
+        ...schema.capabilities,
+        registerImageSizes: { method: 'POST', path: '/admin/images/sizes' },
+        syncImages: { method: 'POST', path: '/admin/images/sync' },
+        pruneImages: { method: 'POST', path: '/admin/images/prune' },
+      },
+    }
 
     async function mountStatus(next: ImagesStatus) {
       unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => full }))
@@ -412,8 +549,13 @@ describe('SystemImages retry of failed variants', () => {
 
     it('shows failed variants as a danger pill and a clean registry as success', async () => {
       const wrapper = await mountStatus(status)
-      const pills = wrapper.findAll('.ui-panel__head .ui-badge').map((pill) => [pill.text(), pill.attributes('data-variant')])
-      expect(pills.slice(0, 2)).toEqual([[en['images.pillCurrent'], 'success'], [en['images.pillFailed'].replace('{n}', '28'), 'danger']])
+      const pills = wrapper
+        .findAll('.ui-panel__head .ui-badge')
+        .map((pill) => [pill.text(), pill.attributes('data-variant')])
+      expect(pills.slice(0, 2)).toEqual([
+        [en['images.pillCurrent'], 'success'],
+        [en['images.pillFailed'].replace('{n}', '28'), 'danger'],
+      ])
       wrapper.unmount()
     })
 
@@ -428,7 +570,10 @@ describe('SystemImages retry of failed variants', () => {
     })
 
     it('words a failed job without the library text and reads it as a danger pill', async () => {
-      const wrapper = await mountStatus({ ...status, job: { ...runningJob, state: 'error', error: 'sharp: Input buffer contains unsupported image format' } })
+      const wrapper = await mountStatus({
+        ...status,
+        job: { ...runningJob, state: 'error', error: 'sharp: Input buffer contains unsupported image format' },
+      })
       expect(wrapper.text()).toContain(en['images.jobFailed'])
       expect(wrapper.text()).not.toContain('sharp:')
       expect(wrapper.get('.ui-panel__head .ui-badge').attributes('data-variant')).toBe('danger')
@@ -436,7 +581,10 @@ describe('SystemImages retry of failed variants', () => {
     })
 
     it('says why a job stopped where the server names a reason of the storage', async () => {
-      const wrapper = await mountStatus({ ...status, job: { ...runningJob, state: 'error', error: 'put failed', reason: 'storage-full' } })
+      const wrapper = await mountStatus({
+        ...status,
+        job: { ...runningJob, state: 'error', error: 'put failed', reason: 'storage-full' },
+      })
       expect(wrapper.text()).toContain(en['reason.storage.storage-full'])
       expect(wrapper.text()).not.toContain(en['images.jobFailedHint'])
       wrapper.unmount()

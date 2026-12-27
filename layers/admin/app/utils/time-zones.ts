@@ -39,7 +39,9 @@ export function zoneOffset(zone: string, at?: number): string {
   if (known !== undefined) return known
   let label: string
   try {
-    const parts = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(at === undefined ? new Date() : new Date(at))
+    const parts = new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(
+      at === undefined ? new Date() : new Date(at),
+    )
     const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? ''
     label = name.startsWith('GMT') ? `UTC${name.slice(3)}` : name
   } catch {
@@ -90,14 +92,21 @@ export function zoneOptions(term: string, site: SiteZone | null, otherGroup: str
   const matches = (zone: string) => zone.toLowerCase().includes(needle)
   const options: FieldOption[] = []
   if (site !== null && (site.title.toLowerCase().includes(words) || (site.zone !== null && matches(site.zone)))) {
-    options.push(site.zone === null ? { value: SITE_ZONE_VALUE, label: site.title } : { ...named(SITE_ZONE_VALUE, site.zone, at), group: site.title })
+    options.push(
+      site.zone === null
+        ? { value: SITE_ZONE_VALUE, label: site.title }
+        : { ...named(SITE_ZONE_VALUE, site.zone, at), group: site.title },
+    )
   }
-  for (const zone of knownZones()) if (matches(zone)) options.push({ ...named(zone, zone, at), group: region(zone) ?? otherGroup })
+  for (const zone of knownZones())
+    if (matches(zone)) options.push({ ...named(zone, zone, at), group: region(zone) ?? otherGroup })
   return options
 }
 
 /** The option that stands for the stored `zone`, found or not in the list: a zone this runtime does not know still shows its name. */
 export function zoneSelection(zone: string | null, site: SiteZone, at?: number): FieldOption {
   if (zone !== null) return named(zone, zone, at)
-  return site.zone === null ? { value: SITE_ZONE_VALUE, label: site.title } : { value: SITE_ZONE_VALUE, label: readable(site.zone), detail: site.mark }
+  return site.zone === null
+    ? { value: SITE_ZONE_VALUE, label: site.title }
+    : { value: SITE_ZONE_VALUE, label: readable(site.zone), detail: site.mark }
 }

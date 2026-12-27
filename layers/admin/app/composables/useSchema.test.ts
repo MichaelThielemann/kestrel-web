@@ -39,7 +39,11 @@ function fakeApi(answer: unknown | Error) {
 }
 
 const apiError = (status: number, message: string) =>
-  Object.assign(new Error(message), { status, name: 'ApiError', data: { error: message, code: 'INTERNAL', retryable: false } })
+  Object.assign(new Error(message), {
+    status,
+    name: 'ApiError',
+    data: { error: message, code: 'INTERNAL', retryable: false },
+  })
 
 describe('loadSchemaInto', () => {
   it('marks an account the schema route refuses with 403 as without access, not as a failure', async () => {
@@ -90,20 +94,36 @@ describe('loadSchemaInto', () => {
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
     expect(state.value.schema).toBeNull()
-    expect(state.value.error).toEqual({ message: `error.detail:${JSON.stringify({ lead: 'bootFailure.schemaLoadError', detail: 'reason.serverError' })}`, fix: 'reason.details.editor' })
+    expect(state.value.error).toEqual({
+      message: `error.detail:${JSON.stringify({ lead: 'bootFailure.schemaLoadError', detail: 'reason.serverError' })}`,
+      fix: 'reason.details.editor',
+    })
   })
 
   it('shows the translated note with the status and the error id when the request did not reach the server', async () => {
     const state = fakeState()
-    const { api } = fakeApi(new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false }))
+    const { api } = fakeApi(
+      new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, {
+        requestId: 'f0e1d2c3b4a5',
+        reached: false,
+      }),
+    )
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
     const detail = echo('error.unavailable')
-    expect(state.value.error).toEqual({ message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), fix: echo('error.unavailable.fix'), technical: [{ text: echo('error.idSegment', { id: 'f0e1d2c3b4a5' }), errorId: 'f0e1d2c3b4a5' }] })
+    expect(state.value.error).toEqual({
+      message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }),
+      fix: echo('error.unavailable.fix'),
+      technical: [{ text: echo('error.idSegment', { id: 'f0e1d2c3b4a5' }), errorId: 'f0e1d2c3b4a5' }],
+    })
   })
 
   it('never reads a 401 or 403 that a proxy or gateway wrote in front of the server as a missing session or role', async () => {
-    const refusedInFront = (status: number) => new ApiError(status, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
+    const refusedInFront = (status: number) =>
+      new ApiError(status, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, {
+        requestId: 'f0e1d2c3b4a5',
+        reached: false,
+      })
     for (const status of [401, 403]) {
       const state = fakeState()
       const { api } = fakeApi(refusedInFront(status))
@@ -111,7 +131,11 @@ describe('loadSchemaInto', () => {
       expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
       expect(state.value.forbidden).toBe(false)
       const detail = echo('error.refusedInFront')
-      expect(state.value.error).toEqual({ message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), fix: echo('error.refusedInFront.fix'), technical: [{ text: echo('error.idSegment', { id: 'f0e1d2c3b4a5' }), errorId: 'f0e1d2c3b4a5' }] })
+      expect(state.value.error).toEqual({
+        message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }),
+        fix: echo('error.refusedInFront.fix'),
+        technical: [{ text: echo('error.idSegment', { id: 'f0e1d2c3b4a5' }), errorId: 'f0e1d2c3b4a5' }],
+      })
     }
   })
 
@@ -134,7 +158,9 @@ describe('loadSchemaInto', () => {
     let release: (value: AdminSchema) => void = () => {}
     const api: ApiClient = <T>(route: ApiRoute): Promise<T> => {
       routes.push(route)
-      return new Promise<AdminSchema>((resolve) => { release = resolve }).then((value) => boundaryCast<T>(value, 'json'))
+      return new Promise<AdminSchema>((resolve) => {
+        release = resolve
+      }).then((value) => boundaryCast<T>(value, 'json'))
     }
 
     const first = loadSchemaInto(state, api, here, echo)
@@ -170,7 +196,10 @@ describe('loadSchemaInto', () => {
     const state = fakeState()
     const here = scope()
     let release: (value: AdminSchema) => void = () => {}
-    const api: ApiClient = <T>(): Promise<T> => new Promise<AdminSchema>((resolve) => { release = resolve }).then((value) => boundaryCast<T>(value, 'json'))
+    const api: ApiClient = <T>(): Promise<T> =>
+      new Promise<AdminSchema>((resolve) => {
+        release = resolve
+      }).then((value) => boundaryCast<T>(value, 'json'))
 
     const load = loadSchemaInto(state, api, here, echo)
     state.value = { schema: null, error: null, generation: state.value.generation + 1 }
@@ -187,7 +216,10 @@ describe('refreshSchemaInto', () => {
     state.value = { schema, error: null, generation: 0 }
     const here = scope()
     let release: (value: AdminSchema) => void = () => {}
-    const api: ApiClient = <T>(): Promise<T> => new Promise<AdminSchema>((resolve) => { release = resolve }).then((value) => boundaryCast<T>(value, 'json'))
+    const api: ApiClient = <T>(): Promise<T> =>
+      new Promise<AdminSchema>((resolve) => {
+        release = resolve
+      }).then((value) => boundaryCast<T>(value, 'json'))
 
     const refresh = refreshSchemaInto(state, api, here)
     expect(state.value.schema).toEqual(schema)
@@ -203,7 +235,10 @@ describe('refreshSchemaInto', () => {
     const here = scope()
     const { api, routes } = fakeApi(updatedSchema)
 
-    const [first, second] = await Promise.all([refreshSchemaInto(state, api, here), refreshSchemaInto(state, api, here)])
+    const [first, second] = await Promise.all([
+      refreshSchemaInto(state, api, here),
+      refreshSchemaInto(state, api, here),
+    ])
 
     expect(first).toBe('ok')
     expect(second).toBe('ok')
@@ -264,7 +299,10 @@ describe('refreshSchemaInto', () => {
     state.value = { schema, error: null, generation: 0 }
     const here = scope()
     let release: (value: AdminSchema) => void = () => {}
-    const api: ApiClient = <T>(): Promise<T> => new Promise<AdminSchema>((resolve) => { release = resolve }).then((value) => boundaryCast<T>(value, 'json'))
+    const api: ApiClient = <T>(): Promise<T> =>
+      new Promise<AdminSchema>((resolve) => {
+        release = resolve
+      }).then((value) => boundaryCast<T>(value, 'json'))
 
     const refresh = refreshSchemaInto(state, api, here)
     state.value = { schema: null, error: null, generation: state.value.generation + 1 }

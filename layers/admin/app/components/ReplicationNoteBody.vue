@@ -3,7 +3,7 @@ import type { ReplicationNoteBody } from '../utils/replication-note-body'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
-const props = defineProps<{ body: ReplicationNoteBody, summaryId?: string, compact?: boolean, among?: boolean }>()
+const props = defineProps<{ body: ReplicationNoteBody; summaryId?: string; compact?: boolean; among?: boolean }>()
 
 const brief = computed(() => props.compact && props.body.brief)
 const message = computed(() => [props.body.lead, ...(brief.value ? [] : props.body.more), ...props.body.effects])
@@ -13,7 +13,9 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
 <template>
   <div :id="compact ? summaryId : undefined" class="replication-body">
     <div :id="compact ? undefined : summaryId" class="replication-note__summary">
-      <p v-for="(text, n) in message" :key="n" :class="{ 'replication-body__title': among && n === 0 }"><KestrelInlineCodeText :text="text" />{{ n < message.length - 1 ? ' ' : '' }}</p>
+      <p v-for="(text, n) in message" :key="n" :class="{ 'replication-body__title': among && n === 0 }">
+        <KestrelInlineCodeText :text="text" />{{ n < message.length - 1 ? ' ' : '' }}
+      </p>
     </div>
     <template v-if="compact">
       <p v-if="body.untilRestart" class="replication-body__warning">{{ body.untilRestart }}</p>
@@ -36,11 +38,18 @@ const fix = computed(() => (brief.value ? undefined : props.body.fix))
         </div>
       </KestrelUiFactList>
       <p v-if="body.untilRestart" class="replication-body__warning">{{ body.untilRestart }}</p>
-      <KestrelUiDisclosure v-if="body.procedure" class="replication-body__guide" :label="`${t('replication.note.guide')}: ${body.procedure.title}`" plain>
+      <KestrelUiDisclosure
+        v-if="body.procedure"
+        class="replication-body__guide"
+        :label="`${t('replication.note.guide')}: ${body.procedure.title}`"
+        plain
+      >
         <template #summary>{{ t('replication.note.guide') }}</template>
         <div class="replication-body__steps-box">
           <h3 class="replication-body__title">{{ body.procedure.title }}</h3>
-          <p v-for="(consequence, n) in body.consequences" :key="n" class="replication-body__warning">{{ consequence }}</p>
+          <p v-for="(consequence, n) in body.consequences" :key="n" class="replication-body__warning">
+            {{ consequence }}
+          </p>
           <template v-for="(list, l) in body.procedure.lists" :key="l">
             <h4 v-if="list.heading" class="replication-body__heading">{{ list.heading }}</h4>
             <ol class="replication-body__steps">

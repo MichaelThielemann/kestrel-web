@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest'
 
 const SCSS_DIR = fileURLToPath(new URL('../assets/scss/', import.meta.url))
 const compile = (source: string) => compileString(source, { loadPaths: [SCSS_DIR] }).css
-const bar = (css: string) => [...css.matchAll(/(?:^|\n)\.trash-bar \{([^}]*)\}/g)].flatMap(([, body = '']) => body.split('\n').map((line) => line.trim()).filter(Boolean))
+const bar = (css: string) =>
+  [...css.matchAll(/(?:^|\n)\.trash-bar \{([^}]*)\}/g)].flatMap(([, body = '']) =>
+    body
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+  )
 
 describe('KestrelTrashBar styles', () => {
   it('has the measures of the bar over a list and none of its own', () => {

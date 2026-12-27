@@ -1,7 +1,14 @@
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { describe, expect, it } from 'vitest'
-import { blockNamer, fieldNames, hasRestoreGap, restoreConsequences, restoreProblems, type RestoreBaseline } from './revision-restore'
+import {
+  blockNamer,
+  fieldNames,
+  hasRestoreGap,
+  restoreConsequences,
+  restoreProblems,
+  type RestoreBaseline,
+} from './revision-restore'
 
 const LABELS = { title: 'Titel', shareImage: 'Teilen-Bild' }
 
@@ -27,13 +34,28 @@ describe('hasRestoreGap', () => {
 describe('blockNamer', () => {
   const blocks = [
     { id: 'a', type: 'hero', props: {} },
-    { id: 'b', type: 'columns', props: {}, slots: { left: [{ id: 'c', type: 'gallery', props: {} }, { id: 'd', type: 'gallery', props: {} }] } },
+    {
+      id: 'b',
+      type: 'columns',
+      props: {},
+      slots: {
+        left: [
+          { id: 'c', type: 'gallery', props: {} },
+          { id: 'd', type: 'gallery', props: {} },
+        ],
+      },
+    },
   ]
   const defs = [
-    { name: 'gallery', label: { en: 'Gallery', de: 'Galerie' }, fields: { images: { label: { en: 'Pictures', de: 'Bilder' } } } },
+    {
+      name: 'gallery',
+      label: { en: 'Gallery', de: 'Galerie' },
+      fields: { images: { label: { en: 'Pictures', de: 'Bilder' } } },
+    },
     { name: 'columns', label: 'Columns', fields: {} },
   ]
-  const name = (lang: string) => blockNamer(blocks, boundaryCast<SerializedBlock[]>(defs, 'json'), lang, (n) => `Block ${n}`)
+  const name = (lang: string) =>
+    blockNamer(blocks, boundaryCast<SerializedBlock[]>(defs, 'json'), lang, (n) => `Block ${n}`)
 
   it('names a nested block and its prop by the labels of their definitions in the admin language', () => {
     expect(name('de')([1, 'slots', 'left', 1], 'images')).toEqual({ block: 'Galerie 2', field: 'Bilder' })
@@ -52,16 +74,29 @@ describe('restoreProblems', () => {
       message: (text: string) => (text === 'must NOT have more than 2 items' ? 'Use at most 2 items.' : text),
       missing: (target: string) => `gone from ${target}`,
       redundant: (text: string) => text === 'must be null',
-      blockName: (location: readonly (string | number)[], prop: string) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop[0]!.toUpperCase() + prop.slice(1) }),
+      blockName: (location: readonly (string | number)[], prop: string) => ({
+        block: `Block ${Number(location[location.length - 1]) + 1}`,
+        field: prop[0]!.toUpperCase() + prop.slice(1),
+      }),
       block: (block: string, field: string, text: string) => `${block}, ${field}: ${text}`,
       position: () => 'Blocks',
       mediaType: (accept: readonly string[], contentType: string) => `${contentType} is not ${accept.join('/')}`,
     }
     const details = {
-      fields: [{ field: 'title', message: 'must NOT have more than 2 items' }, { field: 'shareImage', message: 'accepts only image/*; the chosen file is application/pdf' }],
+      fields: [
+        { field: 'title', message: 'must NOT have more than 2 items' },
+        { field: 'shareImage', message: 'accepts only image/*; the chosen file is application/pdf' },
+      ],
       refs: [
         { field: 'shareImage', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] },
-        { field: 'content', to: 'media', id: 'm2', path: [3, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] },
+        {
+          field: 'content',
+          to: 'media',
+          id: 'm2',
+          path: [3, 'props', 'image'],
+          contentType: 'application/pdf',
+          accept: ['image/*'],
+        },
       ],
       problems: [
         { path: '/0/props/images', message: 'must NOT have more than 2 items' },
@@ -89,37 +124,87 @@ describe('restoreProblems', () => {
       mediaType: () => '',
       position: () => 'Blöcke',
     }
-    const details = { problems: [{ path: '/title', message: 'must be string' }, { path: '$.shareImage.de', message: 'must be string' }, { path: '/0', message: 'must be string' }, { path: '/title', message: 'cannot be "published"' }] }
-    expect(restoreProblems(details, LABELS, wording)).toEqual(['Titel: Required.', 'Teilen-Bild: Required.', 'Blöcke: Required.'])
+    const details = {
+      problems: [
+        { path: '/title', message: 'must be string' },
+        { path: '$.shareImage.de', message: 'must be string' },
+        { path: '/0', message: 'must be string' },
+        { path: '/title', message: 'cannot be "published"' },
+      ],
+    }
+    expect(restoreProblems(details, LABELS, wording)).toEqual([
+      'Titel: Required.',
+      'Teilen-Bild: Required.',
+      'Blöcke: Required.',
+    ])
   })
 
-  const plain = { message: (text: string) => text, missing: (target: string) => `gone from ${target}`, redundant: () => false, blockName: () => ({ block: '', field: '' }), block: () => '', position: () => 'Blocks', mediaType: () => '' }
+  const plain = {
+    message: (text: string) => text,
+    missing: (target: string) => `gone from ${target}`,
+    redundant: () => false,
+    blockName: () => ({ block: '', field: '' }),
+    block: () => '',
+    position: () => 'Blocks',
+    mediaType: () => '',
+  }
 
   it('names a file in a row by its row and field, in the document and in a block', () => {
-    const wording = { ...plain, mediaType: () => 'Wrong type.', position: (segments: readonly string[], field?: string) => [field, ...segments].join('.') }
+    const wording = {
+      ...plain,
+      mediaType: () => 'Wrong type.',
+      position: (segments: readonly string[], field?: string) => [field, ...segments].join('.'),
+    }
     const file = { to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }
-    expect(restoreProblems({ refs: [{ ...file, field: 'gallery', path: [2, 'photo'] }, { ...file, field: 'content', path: [0, 'props', 'gallery', 1, 'photo'] }, { ...file, field: 'files', path: [1] }] }, LABELS, wording))
-      .toEqual(['gallery.2.photo: Wrong type.', 'content.0.props.gallery.1.photo: Wrong type.', 'Files: Wrong type.'])
+    expect(
+      restoreProblems(
+        {
+          refs: [
+            { ...file, field: 'gallery', path: [2, 'photo'] },
+            { ...file, field: 'content', path: [0, 'props', 'gallery', 1, 'photo'] },
+            { ...file, field: 'files', path: [1] },
+          ],
+        },
+        LABELS,
+        wording,
+      ),
+    ).toEqual(['gallery.2.photo: Wrong type.', 'content.0.props.gallery.1.photo: Wrong type.', 'Files: Wrong type.'])
   })
 
   it('names a reference to nothing by the label of its field and says that the entry is gone', () => {
-    expect(restoreProblems({ refs: [{ field: 'shareImage', to: 'media', id: 'm1' }] }, LABELS, plain)).toEqual(['Teilen-Bild: gone from media'])
+    expect(restoreProblems({ refs: [{ field: 'shareImage', to: 'media', id: 'm1' }] }, LABELS, plain)).toEqual([
+      'Teilen-Bild: gone from media',
+    ])
   })
 
   it('places a position by what the refusing step checks', () => {
     const details = { problems: [{ path: '/1/href', message: 'must be string' }] }
 
-    expect(restoreProblems(details, LABELS, { ...plain, position: (segments) => `at ${segments.join('.')}` })).toEqual(['at 1.href: must be string'])
+    expect(restoreProblems(details, LABELS, { ...plain, position: (segments) => `at ${segments.join('.')}` })).toEqual([
+      'at 1.href: must be string',
+    ])
   })
 
   it('names a problem of a field that its own schema checks by the label of that field', () => {
-    const details = { problems: [{ path: '/', message: 'is required' }, { path: '/url', message: 'must be string' }, { path: '/0', message: 'twice' }] }
+    const details = {
+      problems: [
+        { path: '/', message: 'is required' },
+        { path: '/url', message: 'must be string' },
+        { path: '/0', message: 'twice' },
+      ],
+    }
 
-    expect(restoreProblems(details, LABELS, { ...plain, checked: 'title' })).toEqual(['Titel: is required', 'Titel: must be string', 'Blocks: twice'])
+    expect(restoreProblems(details, LABELS, { ...plain, checked: 'title' })).toEqual([
+      'Titel: is required',
+      'Titel: must be string',
+      'Blocks: twice',
+    ])
   })
 
   it('gives a problem of the whole entry without a place in front', () => {
-    expect(restoreProblems({ problems: [{ path: '', message: 'body must be an array' }] }, LABELS, plain)).toEqual(['body must be an array'])
+    expect(restoreProblems({ problems: [{ path: '', message: 'body must be an array' }] }, LABELS, plain)).toEqual([
+      'body must be an array',
+    ])
   })
 
   it('has nothing to say without details', () => {
@@ -129,7 +214,15 @@ describe('restoreProblems', () => {
 
 describe('restoreConsequences', () => {
   const FIELD_KEYS = ['title', 'slug', 'status', 'parent', 'shareImage', 'layout', 'content']
-  const saved = { title: 'Team', slug: 'team', status: 'published', parent: '', shareImage: '', layout: 'wide', content: [] }
+  const saved = {
+    title: 'Team',
+    slug: 'team',
+    status: 'published',
+    parent: '',
+    shareImage: '',
+    layout: 'wide',
+    content: [],
+  }
   const baseline = (over: Partial<RestoreBaseline> = {}): RestoreBaseline => ({
     savedValues: saved,
     fieldKeys: FIELD_KEYS,
@@ -144,24 +237,43 @@ describe('restoreConsequences', () => {
   })
   const version = (over: Record<string, unknown> = {}) => ({ ...saved, ...over })
   const draftSaved = { ...saved, status: 'draft' }
-  const status = (change: 'offline' | 'live' | 'republish', over: { allLocales?: boolean, files?: boolean } = {}) => ({ kind: 'status', change, allLocales: false, files: false, ...over })
+  const status = (change: 'offline' | 'live' | 'republish', over: { allLocales?: boolean; files?: boolean } = {}) => ({
+    kind: 'status',
+    change,
+    allLocales: false,
+    files: false,
+    ...over,
+  })
 
   it('says that a draft over a live language takes it offline', () => {
     expect(restoreConsequences(version({ status: 'draft' }), baseline())).toEqual([status('offline')])
   })
 
   it('names the removal of the delivered files only for a collection that is delivered', () => {
-    expect(restoreConsequences(version({ status: 'draft' }), baseline({ delivery: true }))).toEqual([status('offline', { files: true })])
-    expect(restoreConsequences(version({ title: 'Old title' }), baseline({ delivery: true }))).toEqual([status('republish')])
+    expect(restoreConsequences(version({ status: 'draft' }), baseline({ delivery: true }))).toEqual([
+      status('offline', { files: true }),
+    ])
+    expect(restoreConsequences(version({ title: 'Old title' }), baseline({ delivery: true }))).toEqual([
+      status('republish'),
+    ])
   })
 
   it('says that every language is affected when the status field is not localized', () => {
-    expect(restoreConsequences(version({ status: 'draft' }), baseline({ sharedFields: ['status'] }))).toEqual([status('offline', { allLocales: true })])
-    expect(restoreConsequences(version({ title: 'Old title' }), baseline({ sharedFields: ['status'], savedValues: draftSaved }))).toEqual([status('live', { allLocales: true })])
+    expect(restoreConsequences(version({ status: 'draft' }), baseline({ sharedFields: ['status'] }))).toEqual([
+      status('offline', { allLocales: true }),
+    ])
+    expect(
+      restoreConsequences(
+        version({ title: 'Old title' }),
+        baseline({ sharedFields: ['status'], savedValues: draftSaved }),
+      ),
+    ).toEqual([status('live', { allLocales: true })])
   })
 
   it('says that a live version over a draft publishes the old content at once', () => {
-    expect(restoreConsequences(version({ status: 'published' }), baseline({ savedValues: draftSaved }))).toEqual([status('live')])
+    expect(restoreConsequences(version({ status: 'published' }), baseline({ savedValues: draftSaved }))).toEqual([
+      status('live'),
+    ])
   })
 
   it('says that a live version over a live language publishes it again', () => {
@@ -169,7 +281,9 @@ describe('restoreConsequences', () => {
   })
 
   it('has nothing to say when neither the record nor the version is live', () => {
-    expect(restoreConsequences(version({ status: 'draft', title: 'Old title' }), baseline({ savedValues: draftSaved }))).toEqual([])
+    expect(
+      restoreConsequences(version({ status: 'draft', title: 'Old title' }), baseline({ savedValues: draftSaved })),
+    ).toEqual([])
   })
 
   it('treats a version without the status field as keeping the saved status', () => {
@@ -182,19 +296,37 @@ describe('restoreConsequences', () => {
   })
 
   it('reports a new address from the saved to the restored one', () => {
-    expect(restoreConsequences(version({ slug: 'old-team' }), baseline())).toContainEqual({ kind: 'address', from: '/team', to: '/old-team', allLocales: false, redirect: false })
+    expect(restoreConsequences(version({ slug: 'old-team' }), baseline())).toContainEqual({
+      kind: 'address',
+      from: '/team',
+      to: '/old-team',
+      allLocales: false,
+      redirect: false,
+    })
   })
 
   it('promises a redirect when the address changes of a page that is live before and after, and the feature is on', () => {
-    expect(restoreConsequences(version({ slug: 'old-team' }), baseline({ redirects: true }))).toContainEqual({ kind: 'address', from: '/team', to: '/old-team', allLocales: false, redirect: true })
+    expect(restoreConsequences(version({ slug: 'old-team' }), baseline({ redirects: true }))).toContainEqual({
+      kind: 'address',
+      from: '/team',
+      to: '/old-team',
+      allLocales: false,
+      redirect: true,
+    })
   })
 
   it('promises no redirect when the restore takes the page offline or the page is a draft', () => {
     const offline = restoreConsequences(version({ slug: 'old-team', status: 'draft' }), baseline({ redirects: true }))
     expect(offline).toContainEqual(expect.objectContaining({ kind: 'address', redirect: false }))
-    const draft = restoreConsequences(version({ slug: 'old-team', status: 'draft' }), baseline({ redirects: true, savedValues: draftSaved }))
+    const draft = restoreConsequences(
+      version({ slug: 'old-team', status: 'draft' }),
+      baseline({ redirects: true, savedValues: draftSaved }),
+    )
     expect(draft).toEqual([expect.objectContaining({ kind: 'address', redirect: false })])
-    const goesLive = restoreConsequences(version({ slug: 'old-team' }), baseline({ redirects: true, savedValues: draftSaved }))
+    const goesLive = restoreConsequences(
+      version({ slug: 'old-team' }),
+      baseline({ redirects: true, savedValues: draftSaved }),
+    )
     expect(goesLive).toContainEqual(expect.objectContaining({ kind: 'address', redirect: false }))
   })
 
@@ -211,13 +343,20 @@ describe('restoreConsequences', () => {
   })
 
   it('lists the changed fields that apply to every language, not the localized ones', () => {
-    const consequences = restoreConsequences(version({ layout: 'narrow', shareImage: 'm1', title: 'Old title' }), baseline())
+    const consequences = restoreConsequences(
+      version({ layout: 'narrow', shareImage: 'm1', title: 'Old title' }),
+      baseline(),
+    )
     expect(consequences).toContainEqual({ kind: 'shared', fields: ['shareImage', 'layout'] })
   })
 
   it('compares with the saved record: the home page version carries the home slug, the saved form holds a blank', () => {
     const home = { ...saved, slug: '' }
-    expect(restoreConsequences(version({ slug: 'home' }), baseline({ savedValues: home })).some((entry) => entry.kind === 'address')).toBe(false)
+    expect(
+      restoreConsequences(version({ slug: 'home' }), baseline({ savedValues: home })).some(
+        (entry) => entry.kind === 'address',
+      ),
+    ).toBe(false)
   })
 
   it('names no field and no address that the version does not have, because a restore keeps their values', () => {
@@ -231,15 +370,30 @@ describe('restoreConsequences', () => {
 
   it('reads an empty field as unchanged although the editor holds an object for it', () => {
     const period = { from: null, to: null }
-    const withPeriod = baseline({ fieldKeys: [...FIELD_KEYS, 'period'], emptyValues: { period }, sharedFields: ['period'], savedValues: { ...saved, period } })
+    const withPeriod = baseline({
+      fieldKeys: [...FIELD_KEYS, 'period'],
+      emptyValues: { period },
+      sharedFields: ['period'],
+      savedValues: { ...saved, period },
+    })
     expect(restoreConsequences(version({ period: null }), withPeriod)).toEqual([status('republish')])
-    expect(restoreConsequences(version({ period: { from: 1, to: 2 } }), withPeriod)).toContainEqual({ kind: 'shared', fields: ['period'] })
+    expect(restoreConsequences(version({ period: { from: 1, to: 2 } }), withPeriod)).toContainEqual({
+      kind: 'shared',
+      fields: ['period'],
+    })
   })
 
   it('names the block aliases among the fields of every language only when those of another language change', () => {
     const blocks = [{ id: 'a', type: 'text' }]
-    const withAliases = baseline({ fieldKeys: [...FIELD_KEYS, 'blockAliases'], sharedFields: ['blockAliases'], savedValues: { ...saved, content: blocks, blockAliases: { de: { a: 'Intro' }, en: { a: 'Lead' } } } })
-    const shared = (blockAliases: unknown) => restoreConsequences(version({ content: blocks, blockAliases }), withAliases, 'de').filter((entry) => entry.kind === 'shared')
+    const withAliases = baseline({
+      fieldKeys: [...FIELD_KEYS, 'blockAliases'],
+      sharedFields: ['blockAliases'],
+      savedValues: { ...saved, content: blocks, blockAliases: { de: { a: 'Intro' }, en: { a: 'Lead' } } },
+    })
+    const shared = (blockAliases: unknown) =>
+      restoreConsequences(version({ content: blocks, blockAliases }), withAliases, 'de').filter(
+        (entry) => entry.kind === 'shared',
+      )
     expect(shared({ de: { a: 'Start' }, en: { a: 'Lead' } })).toEqual([])
     expect(shared({ de: { a: 'Intro' }, en: { a: 'Opening' } })).toEqual([{ kind: 'shared', fields: ['blockAliases'] }])
   })
@@ -250,7 +404,12 @@ describe('restoreConsequences', () => {
 })
 
 describe('restoreConsequences for hidden blocks', () => {
-  const block = (id: string, hidden = false) => ({ id, type: 'text', props: { body: id }, ...(hidden ? { hidden: true } : {}) })
+  const block = (id: string, hidden = false) => ({
+    id,
+    type: 'text',
+    props: { body: id },
+    ...(hidden ? { hidden: true } : {}),
+  })
   const saved = { title: 'Team', content: [block('A'), block('B', true), block('C')] }
   const baseline: RestoreBaseline = {
     savedValues: saved,
@@ -265,7 +424,10 @@ describe('restoreConsequences for hidden blocks', () => {
   }
 
   it('names the blocks the restore shows again and those it hides', () => {
-    const consequences = restoreConsequences({ ...saved, content: [block('A', true), block('B'), block('C')] }, baseline)
+    const consequences = restoreConsequences(
+      { ...saved, content: [block('A', true), block('B'), block('C')] },
+      baseline,
+    )
     expect(consequences).toEqual([
       { kind: 'shown', blocks: [block('B')] },
       { kind: 'hidden', blocks: [block('A', true)] },

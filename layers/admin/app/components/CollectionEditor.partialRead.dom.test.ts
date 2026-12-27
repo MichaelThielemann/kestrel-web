@@ -10,7 +10,10 @@ import CollectionEditor from './CollectionEditor.vue'
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
   const bodyField: SerializedField = { type: 'json', required: false, unique: false, localized: true, label: 'Body' }
-  const single = (name: string, options: { getAny: boolean; editorRead: boolean; editor?: 'fields' }): AdminSchema['collections'][number] => ({
+  const single = (
+    name: string,
+    options: { getAny: boolean; editorRead: boolean; editor?: 'fields' },
+  ): AdminSchema['collections'][number] => ({
     name,
     mode: 'single',
     translatable: true,
@@ -57,8 +60,14 @@ mockNuxtImport('useSchema', () => () => ({
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -68,7 +77,14 @@ afterEach(() => {
 })
 
 function storedSingle(): Document {
-  return { id: 'single', title: 'Start', body: [{ id: 'b1', type: 'hero', props: { heading: 'Willkommen' } }], createdAt: 0, updatedAt: 0, _translations: { de: true } }
+  return {
+    id: 'single',
+    title: 'Start',
+    body: [{ id: 'b1', type: 'hero', props: { heading: 'Willkommen' } }],
+    createdAt: 0,
+    updatedAt: 0,
+    _translations: { de: true },
+  }
 }
 
 function exposesSetStatus(value: unknown): value is { setStatus: (next: string) => Promise<void> } {
@@ -80,22 +96,31 @@ async function mountSingle(collection: string) {
   const writes: string[] = []
   unregisterAll.push(
     registerEndpoint(`/api/${collection}`, { method: 'GET', handler: () => (reads.push('get'), storedSingle()) }),
-    registerEndpoint(`/api/admin/${collection}`, { method: 'GET', handler: () => (reads.push('getAny'), storedSingle()) }),
+    registerEndpoint(`/api/admin/${collection}`, {
+      method: 'GET',
+      handler: () => (reads.push('getAny'), storedSingle()),
+    }),
     registerEndpoint(`/api/${collection}`, { method: 'PUT', handler: () => (writes.push('set'), storedSingle()) }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'single', actions: false }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection, id: 'single', actions: false },
+    attachTo: document.body,
+  })
   return { wrapper, reads, writes }
 }
 
 describe('a single opened from the read visitors get', () => {
-  it.each(['strippedHome', 'strippedContact'])('opens view only and says why without naming a permission (%s)', async (collection) => {
-    const { wrapper } = await mountSingle(collection)
-    const notice = wrapper.get('.editor__view-only').text()
-    expect(notice).toBe(en['editor.viewOnlyPartial'])
-    expect(notice).not.toMatch(/manage|getAny|\.read|\.write/)
-    expect(de['editor.viewOnlyPartial']).toMatch(/^Nur Ansicht\./)
-    wrapper.unmount()
-  })
+  it.each(['strippedHome', 'strippedContact'])(
+    'opens view only and says why without naming a permission (%s)',
+    async (collection) => {
+      const { wrapper } = await mountSingle(collection)
+      const notice = wrapper.get('.editor__view-only').text()
+      expect(notice).toBe(en['editor.viewOnlyPartial'])
+      expect(notice).not.toMatch(/manage|getAny|\.read|\.write/)
+      expect(de['editor.viewOnlyPartial']).toMatch(/^Nur Ansicht\./)
+      wrapper.unmount()
+    },
+  )
 
   it('offers no block controls and shows the fields read only', async () => {
     const { wrapper } = await mountSingle('strippedHome')

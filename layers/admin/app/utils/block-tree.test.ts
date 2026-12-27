@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { aliasMapOf, ancestorIds, blockDisplayName, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, hasChildBlocks, moveToIndex, richtextWords, setHiddenById, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
+import {
+  aliasMapOf,
+  ancestorIds,
+  blockDisplayName,
+  blockExcerpt,
+  duplicateById,
+  collectAliasedBlocks,
+  findInTree,
+  hasChildBlocks,
+  moveToIndex,
+  richtextWords,
+  setHiddenById,
+  stripAliases,
+  updateAliasById,
+  withAliasMap,
+  withLocaleAliasMap,
+} from './block-tree'
 import type { BlockRow } from './block-tree'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
@@ -14,7 +30,12 @@ describe('moveToIndex', () => {
   })
 
   it('moves a nested block within its own slot, leaving other levels untouched', () => {
-    const parent: BlockRow = { id: 'p', type: 'container', props: {}, slots: { items: [block('c1'), block('c2'), block('c3')] } }
+    const parent: BlockRow = {
+      id: 'p',
+      type: 'container',
+      props: {},
+      slots: { items: [block('c1'), block('c2'), block('c3')] },
+    }
     const result = moveToIndex([parent, block('sibling')], 'c1', 2)
     const siblings = findInTree(result, 'c1')?.siblings ?? []
     expect(siblings.map((b) => b.id)).toEqual(['c2', 'c3', 'c1'])
@@ -62,7 +83,12 @@ describe('collectAliasedBlocks', () => {
   })
 
   it('walks into slots to find aliased descendants', () => {
-    const parent: BlockRow = { id: 'p', type: 'container', props: {}, slots: { items: [{ ...block('c1'), alias: 'Nested' }] } }
+    const parent: BlockRow = {
+      id: 'p',
+      type: 'container',
+      props: {},
+      slots: { items: [{ ...block('c1'), alias: 'Nested' }] },
+    }
     expect(collectAliasedBlocks([parent])).toEqual([{ id: 'c1', alias: 'Nested', type: 'hero' }])
   })
 
@@ -141,7 +167,9 @@ describe('withAliasMap', () => {
 
 describe('withLocaleAliasMap', () => {
   it('sets a locale absent from an undefined field', () => {
-    expect(withLocaleAliasMap(undefined, 'de', { b1: 'Startseiten-Teaser' })).toEqual({ de: { b1: 'Startseiten-Teaser' } })
+    expect(withLocaleAliasMap(undefined, 'de', { b1: 'Startseiten-Teaser' })).toEqual({
+      de: { b1: 'Startseiten-Teaser' },
+    })
   })
 
   it('saving de then en keeps both locales, since block ids differ per locale body', () => {
@@ -165,7 +193,12 @@ describe('blockExcerpt', () => {
       body: { type: 'richtext', required: false, unique: false },
     },
   }
-  const row = (props: Record<string, unknown>, alias?: string): BlockRow => ({ id: 'x', type: 'text', props, ...(alias ? { alias } : {}) })
+  const row = (props: Record<string, unknown>, alias?: string): BlockRow => ({
+    id: 'x',
+    type: 'text',
+    props,
+    ...(alias ? { alias } : {}),
+  })
 
   it('prefers the alias over any prop', () => {
     expect(blockExcerpt(row({ heading: 'Heading' }, ' Intro '), def)).toBe('Intro')
@@ -177,7 +210,9 @@ describe('blockExcerpt', () => {
   })
 
   it('strips tags, decodes common entities and collapses whitespace', () => {
-    expect(blockExcerpt(row({ body: '<p>Tom &amp;\n  Jerry</p><p>&lt;3&nbsp;you</p>' }), def)).toBe('Tom & Jerry <3 you')
+    expect(blockExcerpt(row({ body: '<p>Tom &amp;\n  Jerry</p><p>&lt;3&nbsp;you</p>' }), def)).toBe(
+      'Tom & Jerry <3 you',
+    )
   })
 
   it('does not execute or keep markup', () => {
@@ -192,11 +227,19 @@ describe('blockExcerpt', () => {
   })
 
   it('keeps a word whole where a part of it is formatted, and parts the paragraphs', () => {
-    expect(richtextWords('<p>Die <strong>zweite Halle</strong>.</p><p>Hafen<em class="x">rund</em>fahrt &amp; mehr<br>am <a href="/x">Kai</a></p>')).toBe('Die zweite Halle. Hafenrundfahrt & mehr am Kai')
+    expect(
+      richtextWords(
+        '<p>Die <strong>zweite Halle</strong>.</p><p>Hafen<em class="x">rund</em>fahrt &amp; mehr<br>am <a href="/x">Kai</a></p>',
+      ),
+    ).toBe('Die zweite Halle. Hafenrundfahrt & mehr am Kai')
   })
 
   it('reads no words out of a script or a style, also of one without an end', () => {
-    expect(richtextWords('<p>Quay</p><script type="module">track("a")</script><STYLE>p { color: red }</STYLE ><p>Gate</p><scripted>Pier</scripted><script>open()')).toBe('Quay Gate Pier')
+    expect(
+      richtextWords(
+        '<p>Quay</p><script type="module">track("a")</script><STYLE>p { color: red }</STYLE ><p>Gate</p><scripted>Pier</scripted><script>open()',
+      ),
+    ).toBe('Quay Gate Pier')
   })
 
   it('returns the whole text when asked for the full excerpt', () => {
@@ -223,7 +266,13 @@ describe('duplicateById', () => {
     return () => `new-${++n}`
   }
   const original = (): BlockRow[] => [
-    { id: 'p', type: 'container', alias: 'Intro Teaser', props: {}, slots: { items: [{ id: 'c', type: 'hero', alias: 'Child', props: {} }] } },
+    {
+      id: 'p',
+      type: 'container',
+      alias: 'Intro Teaser',
+      props: {},
+      slots: { items: [{ id: 'c', type: 'hero', alias: 'Child', props: {} }] },
+    },
   ]
 
   it('copies the block and its children without their aliases and reports them', () => {
@@ -243,8 +292,24 @@ describe('duplicateById', () => {
   })
 
   it('copies emptied props as they are stored and adds none that are not, on the children too', () => {
-    const { tree } = duplicateById([{ id: 'p', type: 'container', props: { heading: '' }, slots: { items: [{ id: 'c', type: 'hero', props: { accent: null } }] } }], 'p', ids())
-    expect(tree[1]).toEqual({ id: 'new-1', type: 'container', props: { heading: '' }, slots: { items: [{ id: 'new-2', type: 'hero', props: { accent: null } }] } })
+    const { tree } = duplicateById(
+      [
+        {
+          id: 'p',
+          type: 'container',
+          props: { heading: '' },
+          slots: { items: [{ id: 'c', type: 'hero', props: { accent: null } }] },
+        },
+      ],
+      'p',
+      ids(),
+    )
+    expect(tree[1]).toEqual({
+      id: 'new-1',
+      type: 'container',
+      props: { heading: '' },
+      slots: { items: [{ id: 'new-2', type: 'hero', props: { accent: null } }] },
+    })
   })
 
   it('reports nothing for a block without aliases', () => {
@@ -259,11 +324,21 @@ describe('hidden blocks', () => {
     return () => `new-${++n}`
   }
   const nested = (): BlockRow[] => [
-    { id: 'p', type: 'container', props: {}, hidden: true, slots: { items: [{ id: 'c', type: 'hero', props: { heading: 'Inside' }, hidden: true }] } },
+    {
+      id: 'p',
+      type: 'container',
+      props: {},
+      hidden: true,
+      slots: { items: [{ id: 'c', type: 'hero', props: { heading: 'Inside' }, hidden: true }] },
+    },
   ]
 
   it('hides a nested block and shows it again by removing the key, never storing false', () => {
-    const hidden = setHiddenById([block('a'), { id: 'p', type: 'container', props: {}, slots: { items: [block('c')] } }], 'c', true)
+    const hidden = setHiddenById(
+      [block('a'), { id: 'p', type: 'container', props: {}, slots: { items: [block('c')] } }],
+      'c',
+      true,
+    )
     expect(findInTree(hidden, 'c')?.block).toEqual({ id: 'c', type: 'hero', props: {}, hidden: true })
     const shown = setHiddenById(hidden, 'c', false)
     expect(findInTree(shown, 'c')?.block).toEqual({ id: 'c', type: 'hero', props: {} })
@@ -277,7 +352,11 @@ describe('hidden blocks', () => {
 
   it('keeps a duplicated block and its children hidden', () => {
     const { tree, newId } = duplicateById(nested(), 'p', ids())
-    expect(findInTree(tree, newId)?.block).toMatchObject({ id: 'new-1', hidden: true, slots: { items: [{ id: 'new-2', hidden: true }] } })
+    expect(findInTree(tree, newId)?.block).toMatchObject({
+      id: 'new-1',
+      hidden: true,
+      slots: { items: [{ id: 'new-2', hidden: true }] },
+    })
   })
 
   it('keeps the flag when aliases are stripped for saving or an alias is set', () => {
@@ -288,15 +367,29 @@ describe('hidden blocks', () => {
   })
 
   it('names a block by its type label and its excerpt', () => {
-    const def: SerializedBlock = { name: 'hero', label: { en: 'Hero', de: 'Bühne' }, fields: { heading: { type: 'text', required: false, unique: false } } }
-    expect(blockDisplayName({ id: 'a', type: 'hero', props: { heading: 'Welcome' } }, def, 'de')).toBe('Bühne – Welcome')
+    const def: SerializedBlock = {
+      name: 'hero',
+      label: { en: 'Hero', de: 'Bühne' },
+      fields: { heading: { type: 'text', required: false, unique: false } },
+    }
+    expect(blockDisplayName({ id: 'a', type: 'hero', props: { heading: 'Welcome' } }, def, 'de')).toBe(
+      'Bühne – Welcome',
+    )
     expect(blockDisplayName({ id: 'a', type: 'call_to_action', props: {} }, undefined, 'en')).toBe('Call to action')
   })
 })
 
 describe('ancestorIds', () => {
   const tree: BlockRow[] = [
-    { id: 'p', type: 'container', props: {}, slots: { left: [{ id: 'q', type: 'container', props: {}, slots: { items: [block('leaf')] } }], right: [block('r')] } },
+    {
+      id: 'p',
+      type: 'container',
+      props: {},
+      slots: {
+        left: [{ id: 'q', type: 'container', props: {}, slots: { items: [block('leaf')] } }],
+        right: [block('r')],
+      },
+    },
     block('top'),
   ]
 

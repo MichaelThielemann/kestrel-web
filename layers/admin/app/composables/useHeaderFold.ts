@@ -26,11 +26,22 @@ function roomFor(bar: HTMLElement, titleWidth: number, languageWidth: number): n
   const titleGap = title ? px(getComputedStyle(title).columnGap) : 0
   const sep = bar.querySelector<HTMLElement>('.record-title__sep')
   const separated = sep && getComputedStyle(sep).position !== 'absolute' ? sep.offsetWidth + titleGap : 0
-  const head = widthOf(bar, '.record-title__back') + separated + Math.max(text ? px(getComputedStyle(text).minWidth) : 0, kept) + languageWidth + titleGap
+  const head =
+    widthOf(bar, '.record-title__back') +
+    separated +
+    Math.max(text ? px(getComputedStyle(text).minWidth) : 0, kept) +
+    languageWidth +
+    titleGap
   const end = bar.querySelector<HTMLElement>('.admin-bar__end')
   const endGap = end ? px(getComputedStyle(end).columnGap) : 0
   const line = widthOf(bar, '.admin-bar__divider')
-  const whole = bar.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - widthOf(bar, '.admin-bar__tools') - endGap - (line > 0 ? line + endGap : 0)
+  const whole =
+    bar.clientWidth -
+    px(style.paddingLeft) -
+    px(style.paddingRight) -
+    widthOf(bar, '.admin-bar__tools') -
+    endGap -
+    (line > 0 ? line + endGap : 0)
   return whole - head - px(style.columnGap)
 }
 
@@ -45,7 +56,10 @@ function reservedWidth(root: HTMLElement): number {
 function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
   for (const separator of root.querySelectorAll<HTMLElement>('.record-actions__sep')) {
     const next = separator.nextElementSibling
-    separator.toggleAttribute('data-dangling', next !== null && next.getBoundingClientRect().top >= separator.getBoundingClientRect().bottom)
+    separator.toggleAttribute(
+      'data-dangling',
+      next !== null && next.getBoundingClientRect().top >= separator.getBoundingClientRect().bottom,
+    )
   }
 }
 
@@ -59,7 +73,12 @@ function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
  * borrowed from. Both widths are read when the header opens and again only when the bar changes its width, so a title
  * that is typed or saved moves no control.
  */
-export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>, open?: Ref<boolean>) {
+export function useHeaderFold(
+  root: Ref<HTMLElement | null>,
+  floor: Ref<number>,
+  room: Ref<FoldRoom>,
+  open?: Ref<boolean>,
+) {
   const level = ref(floor.value)
   let observer: ResizeObserver | null = null
   let running = false
@@ -98,7 +117,10 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
 
   let held = false
 
-  const menuTrigger = (): HTMLElement | null | undefined => root.value?.querySelector<HTMLElement>('.record-actions__more, .record-actions__more-phone, .record-actions__menu-phone > button')
+  const menuTrigger = (): HTMLElement | null | undefined =>
+    root.value?.querySelector<HTMLElement>(
+      '.record-actions__more, .record-actions__more-phone, .record-actions__menu-phone > button',
+    )
 
   function focusMenuIfHidden(): void {
     const active = document.activeElement
@@ -143,25 +165,43 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
         if (!disposed) focusMenuIfHidden()
         if (!disposed && root.value) hideSeparatorsBeforeAWrap(root.value)
       } while (again && !disposed)
-    }
-    finally {
+    } finally {
       running = false
     }
   }
 
-  const stopResume = open === undefined ? undefined : watch(open, (now) => {
-    if (now || !postponed) return
-    postponed = false
-    void fit()
-  }, { flush: 'post' })
-  const stopHold = watch([floor, room], () => {
-    held = root.value?.contains(document.activeElement) === true
-  }, { flush: 'sync' })
-  const stop = watch([floor, room, root], () => { void fit() }, { flush: 'post' })
+  const stopResume =
+    open === undefined
+      ? undefined
+      : watch(
+          open,
+          (now) => {
+            if (now || !postponed) return
+            postponed = false
+            void fit()
+          },
+          { flush: 'post' },
+        )
+  const stopHold = watch(
+    [floor, room],
+    () => {
+      held = root.value?.contains(document.activeElement) === true
+    },
+    { flush: 'sync' },
+  )
+  const stop = watch(
+    [floor, room, root],
+    () => {
+      void fit()
+    },
+    { flush: 'post' },
+  )
 
   onMounted(() => {
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => { void fit() })
+      observer = new ResizeObserver(() => {
+        void fit()
+      })
       for (const el of [barOf(), root.value]) if (el) observer.observe(el)
     }
     void fit()

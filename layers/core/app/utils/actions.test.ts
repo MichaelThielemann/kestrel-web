@@ -29,7 +29,9 @@ describe('defineAction', () => {
   })
 
   it('rejects an always step with an empty name', () => {
-    expect(() => defineAction({ name: 'test', steps: [defineStep('a', () => {})], always: [defineStep('', () => {})] })).toThrow(/empty name/)
+    expect(() =>
+      defineAction({ name: 'test', steps: [defineStep('a', () => {})], always: [defineStep('', () => {})] }),
+    ).toThrow(/empty name/)
   })
 })
 
@@ -38,22 +40,45 @@ describe('runAction', () => {
     let busy = false
     let release: () => void = () => {}
     const calls: string[] = []
-    const action = defineAction<{ ops: { busy: () => boolean, setBusy: (on: boolean) => void } }>({
+    const action = defineAction<{ ops: { busy: () => boolean; setBusy: (on: boolean) => void } }>({
       name: 'guarded',
       exclusive: true,
       steps: [
-        defineStep('busy-on', (ctx) => { ctx.input.ops.setBusy(true) }),
-        defineStep('work', async () => { calls.push('work'); await new Promise<void>((resolve) => { release = resolve }) }),
+        defineStep('busy-on', (ctx) => {
+          ctx.input.ops.setBusy(true)
+        }),
+        defineStep('work', async () => {
+          calls.push('work')
+          await new Promise<void>((resolve) => {
+            release = resolve
+          })
+        }),
       ],
-      always: [defineStep('busy-off', (ctx) => { calls.push('off'); ctx.input.ops.setBusy(false) })],
+      always: [
+        defineStep('busy-off', (ctx) => {
+          calls.push('off')
+          ctx.input.ops.setBusy(false)
+        }),
+      ],
     })
-    const input = { ops: { busy: () => busy, setBusy: (on: boolean) => { busy = on } } }
+    const input = {
+      ops: {
+        busy: () => busy,
+        setBusy: (on: boolean) => {
+          busy = on
+        },
+      },
+    }
 
     const first = runAction(action, input)
     await Promise.resolve()
     const second = await runAction(action, input)
 
-    expect(second).toEqual({ ok: false, error: 'action "guarded" is already running', meta: { action: 'guarded', busy: true } })
+    expect(second).toEqual({
+      ok: false,
+      error: 'action "guarded" is already running',
+      meta: { action: 'guarded', busy: true },
+    })
     expect(calls).toEqual(['work'])
     expect(busy).toBe(true)
     release()
@@ -84,9 +109,15 @@ describe('runAction', () => {
     const action = defineAction<undefined>({
       name: 'order',
       steps: [
-        defineStep('first', () => { calls.push('first') }),
-        defineStep('second', () => { calls.push('second') }),
-        defineStep('third', () => { calls.push('third') }),
+        defineStep('first', () => {
+          calls.push('first')
+        }),
+        defineStep('second', () => {
+          calls.push('second')
+        }),
+        defineStep('third', () => {
+          calls.push('third')
+        }),
       ],
     })
 
@@ -100,7 +131,9 @@ describe('runAction', () => {
     const action = defineAction<undefined, { count: number }>({
       name: 'chain',
       steps: [
-        defineStep('write', (ctx) => { ctx.result = { count: 1 } }),
+        defineStep('write', (ctx) => {
+          ctx.result = { count: 1 }
+        }),
         defineStep('increment', (ctx) => {
           if (ctx.result) ctx.result = { count: ctx.result.count + 1 }
         }),
@@ -117,8 +150,12 @@ describe('runAction', () => {
     const action = defineAction<string>({
       name: 'input',
       steps: [
-        defineStep('a', (ctx) => { seen.push(ctx.input) }),
-        defineStep('b', (ctx) => { seen.push(ctx.input) }),
+        defineStep('a', (ctx) => {
+          seen.push(ctx.input)
+        }),
+        defineStep('b', (ctx) => {
+          seen.push(ctx.input)
+        }),
       ],
     })
 
@@ -132,8 +169,13 @@ describe('runAction', () => {
     const action = defineAction<undefined, { id: number }>({
       name: 'early-exit',
       steps: [
-        defineStep('a', (ctx) => { calls.push('a'); ctx.done({ id: 42 }) }),
-        defineStep('b', () => { calls.push('b') }),
+        defineStep('a', (ctx) => {
+          calls.push('a')
+          ctx.done({ id: 42 })
+        }),
+        defineStep('b', () => {
+          calls.push('b')
+        }),
       ],
     })
 
@@ -146,7 +188,11 @@ describe('runAction', () => {
   it('done() without a result omits result from the outcome', async () => {
     const action = defineAction<undefined>({
       name: 'early-exit-empty',
-      steps: [defineStep('a', (ctx) => { ctx.done() })],
+      steps: [
+        defineStep('a', (ctx) => {
+          ctx.done()
+        }),
+      ],
     })
 
     const result = await runAction(action, undefined)
@@ -159,8 +205,13 @@ describe('runAction', () => {
     const action = defineAction<undefined>({
       name: 'guarded',
       steps: [
-        defineStep('guard.unsaved', (ctx) => { calls.push('guard.unsaved'); ctx.fail('unsaved changes', { reason: 'dirty' }) }),
-        defineStep('api.write', () => { calls.push('api.write') }),
+        defineStep('guard.unsaved', (ctx) => {
+          calls.push('guard.unsaved')
+          ctx.fail('unsaved changes', { reason: 'dirty' })
+        }),
+        defineStep('api.write', () => {
+          calls.push('api.write')
+        }),
       ],
     })
 
@@ -173,7 +224,11 @@ describe('runAction', () => {
   it('fail() without meta omits meta from the outcome', async () => {
     const action = defineAction<undefined>({
       name: 'guarded-no-meta',
-      steps: [defineStep('a', (ctx) => { ctx.fail('boom') })],
+      steps: [
+        defineStep('a', (ctx) => {
+          ctx.fail('boom')
+        }),
+      ],
     })
 
     const result = await runAction(action, undefined)
@@ -184,7 +239,11 @@ describe('runAction', () => {
   it('turns an unexpected throw into ok:false carrying action and step in meta', async () => {
     const action = defineAction<undefined>({
       name: 'crashy',
-      steps: [defineStep('api.write', () => { throw new Error('network down') })],
+      steps: [
+        defineStep('api.write', () => {
+          throw new Error('network down')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -195,7 +254,11 @@ describe('runAction', () => {
 
     expect(errorId).toMatch(/^[0-9a-f]{12}$/)
 
-    expect(result).toEqual({ ok: false, error: 'network down', meta: { action: 'crashy', step: 'api.write', unexpected: true, errorId } })
+    expect(result).toEqual({
+      ok: false,
+      error: 'network down',
+      meta: { action: 'crashy', step: 'api.write', unexpected: true, errorId },
+    })
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(`(error id ${String(errorId)})`), expect.any(Error))
 
     errorSpy.mockRestore()
@@ -204,7 +267,11 @@ describe('runAction', () => {
   it('stringifies a non-Error throw', async () => {
     const action = defineAction<undefined>({
       name: 'crashy-string',
-      steps: [defineStep('a', () => { throw 'plain string' })],
+      steps: [
+        defineStep('a', () => {
+          throw 'plain string'
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -215,7 +282,11 @@ describe('runAction', () => {
 
     expect(errorId).toMatch(/^[0-9a-f]{12}$/)
 
-    expect(result).toEqual({ ok: false, error: 'plain string', meta: { action: 'crashy-string', step: 'a', unexpected: true, errorId } })
+    expect(result).toEqual({
+      ok: false,
+      error: 'plain string',
+      meta: { action: 'crashy-string', step: 'a', unexpected: true, errorId },
+    })
 
     errorSpy.mockRestore()
   })
@@ -223,7 +294,11 @@ describe('runAction', () => {
   it('resolves with meta.unexpected without rejecting when rethrow is false (production)', async () => {
     const action = defineAction<undefined>({
       name: 'crashy-prod',
-      steps: [defineStep('a', () => { throw new TypeError('prod boom') })],
+      steps: [
+        defineStep('a', () => {
+          throw new TypeError('prod boom')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -234,7 +309,11 @@ describe('runAction', () => {
 
     expect(errorId).toMatch(/^[0-9a-f]{12}$/)
 
-    expect(result).toEqual({ ok: false, error: 'prod boom', meta: { action: 'crashy-prod', step: 'a', unexpected: true, errorId } })
+    expect(result).toEqual({
+      ok: false,
+      error: 'prod boom',
+      meta: { action: 'crashy-prod', step: 'a', unexpected: true, errorId },
+    })
     expect(errorSpy).toHaveBeenCalled()
 
     errorSpy.mockRestore()
@@ -243,7 +322,11 @@ describe('runAction', () => {
   it('rejects with the raw error when rethrow is true (dev mode)', async () => {
     const action = defineAction<undefined>({
       name: 'crashy-dev',
-      steps: [defineStep('a', () => { throw new TypeError('dev boom') })],
+      steps: [
+        defineStep('a', () => {
+          throw new TypeError('dev boom')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -257,11 +340,19 @@ describe('runAction', () => {
   it('does not rethrow ctx.fail or ctx.done even when rethrow is true', async () => {
     const failing = defineAction<undefined>({
       name: 'guarded-dev',
-      steps: [defineStep('a', (ctx) => { ctx.fail('nope') })],
+      steps: [
+        defineStep('a', (ctx) => {
+          ctx.fail('nope')
+        }),
+      ],
     })
     const done = defineAction<undefined>({
       name: 'done-dev',
-      steps: [defineStep('a', (ctx) => { ctx.done() })],
+      steps: [
+        defineStep('a', (ctx) => {
+          ctx.done()
+        }),
+      ],
     })
 
     await expect(runAction(failing, undefined, { rethrow: true })).resolves.toEqual({ ok: false, error: 'nope' })
@@ -277,7 +368,9 @@ describe('runAction', () => {
           await new Promise((resolve) => setTimeout(resolve, 5))
           calls.push('a')
         }),
-        defineStep('b', () => { calls.push('b') }),
+        defineStep('b', () => {
+          calls.push('b')
+        }),
       ],
     })
 
@@ -289,10 +382,7 @@ describe('runAction', () => {
   it('logs one console.debug per executed step when debug is enabled', async () => {
     const action = defineAction<undefined>({
       name: 'debugged',
-      steps: [
-        defineStep('a', () => {}),
-        defineStep('b', () => {}),
-      ],
+      steps: [defineStep('a', () => {}), defineStep('b', () => {})],
     })
 
     const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
@@ -324,8 +414,16 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<undefined>({
       name: 'cleanup-success',
-      steps: [defineStep('a', () => { calls.push('a') })],
-      always: [defineStep('cleanup', () => { calls.push('cleanup') })],
+      steps: [
+        defineStep('a', () => {
+          calls.push('a')
+        }),
+      ],
+      always: [
+        defineStep('cleanup', () => {
+          calls.push('cleanup')
+        }),
+      ],
     })
 
     const result = await runAction(action, undefined)
@@ -338,8 +436,17 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<undefined>({
       name: 'cleanup-done',
-      steps: [defineStep('a', (ctx) => { calls.push('a'); ctx.done() })],
-      always: [defineStep('cleanup', () => { calls.push('cleanup') })],
+      steps: [
+        defineStep('a', (ctx) => {
+          calls.push('a')
+          ctx.done()
+        }),
+      ],
+      always: [
+        defineStep('cleanup', () => {
+          calls.push('cleanup')
+        }),
+      ],
     })
 
     await runAction(action, undefined)
@@ -351,8 +458,17 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<undefined>({
       name: 'cleanup-fail',
-      steps: [defineStep('a', (ctx) => { calls.push('a'); ctx.fail('nope') })],
-      always: [defineStep('cleanup', () => { calls.push('cleanup') })],
+      steps: [
+        defineStep('a', (ctx) => {
+          calls.push('a')
+          ctx.fail('nope')
+        }),
+      ],
+      always: [
+        defineStep('cleanup', () => {
+          calls.push('cleanup')
+        }),
+      ],
     })
 
     const result = await runAction(action, undefined)
@@ -365,8 +481,17 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<undefined>({
       name: 'cleanup-crash',
-      steps: [defineStep('a', () => { calls.push('a'); throw new Error('boom') })],
-      always: [defineStep('cleanup', () => { calls.push('cleanup') })],
+      steps: [
+        defineStep('a', () => {
+          calls.push('a')
+          throw new Error('boom')
+        }),
+      ],
+      always: [
+        defineStep('cleanup', () => {
+          calls.push('cleanup')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -376,7 +501,11 @@ describe('runAction', () => {
     expect(calls).toEqual(['a', 'cleanup'])
     const errorId = result.ok ? undefined : result.meta?.errorId
     expect(errorId).toMatch(/^[0-9a-f]{12}$/)
-    expect(result).toEqual({ ok: false, error: 'boom', meta: { action: 'cleanup-crash', step: 'a', unexpected: true, errorId } })
+    expect(result).toEqual({
+      ok: false,
+      error: 'boom',
+      meta: { action: 'cleanup-crash', step: 'a', unexpected: true, errorId },
+    })
 
     errorSpy.mockRestore()
   })
@@ -385,10 +514,19 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<undefined, { id: number }>({
       name: 'cleanup-throws',
-      steps: [defineStep('a', (ctx) => { ctx.result = { id: 1 } })],
+      steps: [
+        defineStep('a', (ctx) => {
+          ctx.result = { id: 1 }
+        }),
+      ],
       always: [
-        defineStep('busy', () => { calls.push('busy'); throw new Error('cleanup failed') }),
-        defineStep('refresh', () => { calls.push('refresh') }),
+        defineStep('busy', () => {
+          calls.push('busy')
+          throw new Error('cleanup failed')
+        }),
+        defineStep('refresh', () => {
+          calls.push('refresh')
+        }),
       ],
     })
 
@@ -407,7 +545,11 @@ describe('runAction', () => {
     const action = defineAction<undefined>({
       name: 'cleanup-marker-throw',
       steps: [defineStep('a', () => {})],
-      always: [defineStep('misused', (ctx) => { ctx.fail('should not surface') })],
+      always: [
+        defineStep('misused', (ctx) => {
+          ctx.fail('should not surface')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -424,7 +566,11 @@ describe('runAction', () => {
     const action = defineAction<undefined>({
       name: 'cleanup-marker-throw-dev',
       steps: [defineStep('a', () => {})],
-      always: [defineStep('misused', (ctx) => { ctx.fail('should not surface') })],
+      always: [
+        defineStep('misused', (ctx) => {
+          ctx.fail('should not surface')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -441,10 +587,19 @@ describe('runAction', () => {
     const calls: string[] = []
     const action = defineAction<undefined>({
       name: 'cleanup-crash-dev',
-      steps: [defineStep('a', () => { calls.push('a') })],
+      steps: [
+        defineStep('a', () => {
+          calls.push('a')
+        }),
+      ],
       always: [
-        defineStep('busy', () => { calls.push('busy'); throw new TypeError('cleanup failed') }),
-        defineStep('refresh', () => { calls.push('refresh') }),
+        defineStep('busy', () => {
+          calls.push('busy')
+          throw new TypeError('cleanup failed')
+        }),
+        defineStep('refresh', () => {
+          calls.push('refresh')
+        }),
       ],
     })
 
@@ -460,7 +615,11 @@ describe('runAction', () => {
     const action = defineAction<undefined>({
       name: 'cleanup-crash-prod',
       steps: [defineStep('a', () => {})],
-      always: [defineStep('busy', () => { throw new TypeError('cleanup failed') })],
+      always: [
+        defineStep('busy', () => {
+          throw new TypeError('cleanup failed')
+        }),
+      ],
     })
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -477,8 +636,16 @@ describe('runAction', () => {
     let seen: { id: number } | undefined
     const action = defineAction<undefined, { id: number }>({
       name: 'cleanup-reads-result',
-      steps: [defineStep('a', (ctx) => { ctx.result = { id: 7 } })],
-      always: [defineStep('read', (ctx) => { seen = ctx.result })],
+      steps: [
+        defineStep('a', (ctx) => {
+          ctx.result = { id: 7 }
+        }),
+      ],
+      always: [
+        defineStep('read', (ctx) => {
+          seen = ctx.result
+        }),
+      ],
     })
 
     await runAction(action, undefined)
@@ -492,7 +659,9 @@ describe('runAction', () => {
       steps: [defineStep('a', () => {})],
       always: [
         defineStep('busy', () => {}),
-        defineStep('crashy', () => { throw new Error('boom') }),
+        defineStep('crashy', () => {
+          throw new Error('boom')
+        }),
       ],
     })
 

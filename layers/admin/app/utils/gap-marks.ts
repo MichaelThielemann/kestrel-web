@@ -6,7 +6,11 @@ import { insert, type RowErrorMap } from './row-errors'
 import type { BlockRow } from './block-tree'
 import type { Translate } from '../actions/types'
 
-export interface GapMark { field?: string, message: string, path?: string[] }
+export interface GapMark {
+  field?: string
+  message: string
+  path?: string[]
+}
 
 /** Where the empty required places of a form are marked: its own fields, its repeater rows and its blocks. */
 export interface GapMarks {
@@ -17,10 +21,15 @@ export interface GapMarks {
 
 export type MarkedForm = FormDefinitions
 
-function fieldIn(fields: FormDefinitions['fields'], path: readonly string[]): FormDefinitions['fields'][string] | undefined {
+function fieldIn(
+  fields: FormDefinitions['fields'],
+  path: readonly string[],
+): FormDefinitions['fields'][string] | undefined {
   const [name = '', , ...deeper] = path
   const field = fields[name]
-  return path.length <= 1 ? field : fieldIn(boundaryCast<FormDefinitions['fields']>(field?.options?.fields ?? {}, 'json'), deeper)
+  return path.length <= 1
+    ? field
+    : fieldIn(boundaryCast<FormDefinitions['fields']>(field?.options?.fields ?? {}, 'json'), deeper)
 }
 
 /**
@@ -45,7 +54,13 @@ export function rowPlace(fields: FormDefinitions['fields'], name: string, path: 
  * The mark for `error` in `blocks`, in the rows of a block's repeater at the place `rowPlace` gives; `null` where there
  * is no such place, also for a property the type of the block does not have.
  */
-export function blockPlace(t: Translate, lang: string | undefined, defs: FormDefinitions['blocks'], blocks: BlockRow[], error: BodyError): BlockError | null {
+export function blockPlace(
+  t: Translate,
+  lang: string | undefined,
+  defs: FormDefinitions['blocks'],
+  blocks: BlockRow[],
+  error: BodyError,
+): BlockError | null {
   const found = blockErrorFromPointer(t, lang, blocks, error)
   if (found?.field === undefined) return found
   const type = findInTree(blocks, found.blockId)?.block.type
@@ -82,7 +97,13 @@ function places(paths: readonly string[], form: MarkedForm, blocks: BlockRow[]):
   return [...found].map(([path, ends]) => [path, ranges.has(path) && ends === 1])
 }
 
-export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: BlockRow[], t: Translate, lang: string | undefined): GapMarks {
+export function gapMarks(
+  paths: readonly string[],
+  form: MarkedForm,
+  blocks: BlockRow[],
+  t: Translate,
+  lang: string | undefined,
+): GapMarks {
   const marks: GapMarks = { fields: [], rows: {}, blocks: new Map() }
   for (const [path, oneEnd] of places(paths, form, blocks)) {
     const [name = '', ...rest] = path.split('/').slice(1)
@@ -93,12 +114,17 @@ export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: Blo
       const { blockId, field } = place
       const inRows = Number.isInteger(Number(place.path?.[0])) ? place.path : undefined
       const said = marks.blocks.get(blockId) ?? []
-      if (!said.some((mark) => mark.field === field && mark.message === message && mark.path?.join('/') === inRows?.join('/'))) marks.blocks.set(blockId, [...said, { field, message, ...(inRows ? { path: inRows } : {}) }])
+      if (
+        !said.some(
+          (mark) => mark.field === field && mark.message === message && mark.path?.join('/') === inRows?.join('/'),
+        )
+      )
+        marks.blocks.set(blockId, [...said, { field, message, ...(inRows ? { path: inRows } : {}) }])
     } else if (!rest.length) {
       marks.fields.push(name)
     } else if (form.fields[name]?.type === 'repeater') {
       const place = rowPlace(form.fields, name, rest)
-      if (place) insert(marks.rows[name] ??= {}, place, message)
+      if (place) insert((marks.rows[name] ??= {}), place, message)
     } else if (!marks.fields.includes(name)) {
       marks.fields.push(name)
     }
@@ -106,15 +132,31 @@ export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: Blo
   return marks
 }
 
-export function nestedGaps(form: FormDefinitions, values: Record<string, unknown>, blocks: BlockRow[], t: Translate, lang: string | undefined): GapMarks {
-  return gapMarks(formGaps(form, values).paths.filter((path) => path.split('/').length > 2), form, blocks, t, lang)
+export function nestedGaps(
+  form: FormDefinitions,
+  values: Record<string, unknown>,
+  blocks: BlockRow[],
+  t: Translate,
+  lang: string | undefined,
+): GapMarks {
+  return gapMarks(
+    formGaps(form, values).paths.filter((path) => path.split('/').length > 2),
+    form,
+    blocks,
+    t,
+    lang,
+  )
 }
 
 /** The JSON Pointers of the blocks `ids`, from the list of blocks down. */
 export function blockPointers(blocks: BlockRow[], ids: ReadonlySet<string>, base = ''): string[] {
   return blocks.flatMap((block, index) => {
     const at = `${base}/${index}`
-    const nested = Object.entries(block.slots ?? {}).flatMap(([slot, children]) => (Array.isArray(children) ? blockPointers(boundaryCast<BlockRow[]>(children, 'json'), ids, `${at}/slots/${slot}`) : []))
+    const nested = Object.entries(block.slots ?? {}).flatMap(([slot, children]) =>
+      Array.isArray(children)
+        ? blockPointers(boundaryCast<BlockRow[]>(children, 'json'), ids, `${at}/slots/${slot}`)
+        : [],
+    )
     return ids.has(block.id) ? [at, ...nested] : nested
   })
 }

@@ -14,17 +14,27 @@ const text = computed(() => editingText(t, lang.value, props.names))
 const name = computed(() => editingRowText(t, lang.value, props.label, props.names))
 const anchor = useTemplateRef<HTMLElement>('anchor')
 
-watch(() => props.names.length > 0, (present) => {
-  const mark = anchor.value
-  if (present || !mark?.contains(document.activeElement)) return
-  mark.closest('tr, li')?.querySelector<HTMLElement>('a[href]')?.focus()
-}, { flush: 'pre' })
+watch(
+  () => props.names.length > 0,
+  (present) => {
+    const mark = anchor.value
+    if (present || !mark?.contains(document.activeElement)) return
+    mark.closest('tr, li')?.querySelector<HTMLElement>('a[href]')?.focus()
+  },
+  { flush: 'pre' },
+)
 </script>
 
 <template>
   <span v-if="text" ref="anchor" class="presence-mark">
     <KestrelUiTooltip touch keep-open>
-      <KestrelUiButton type="button" variant="bare" class="presence-mark__button" :tabindex="tabindex" :aria-label="name">
+      <KestrelUiButton
+        type="button"
+        variant="bare"
+        class="presence-mark__button"
+        :tabindex="tabindex"
+        :aria-label="name"
+      >
         <KestrelUiIcon :name="names.length === 1 ? 'user' : 'users'" :size="14" />
       </KestrelUiButton>
       <template #content>{{ text }}</template>

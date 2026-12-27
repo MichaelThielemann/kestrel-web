@@ -1,6 +1,13 @@
 import { ref, computed } from 'vue'
 import type { LibraryItem } from '../utils/library'
-import { resolveTargetItem, effectiveTargets, toOpItem, buildMenuItems, type MenuItemSpec, type OpItem } from '../utils/ops'
+import {
+  resolveTargetItem,
+  effectiveTargets,
+  toOpItem,
+  buildMenuItems,
+  type MenuItemSpec,
+  type OpItem,
+} from '../utils/ops'
 
 export function useMediaContextMenu(opts: {
   items: () => LibraryItem[]
@@ -17,12 +24,14 @@ export function useMediaContextMenu(opts: {
 }) {
   const targets = ref<LibraryItem[]>([])
 
-  const menuItems = computed<MenuItemSpec[]>(() => buildMenuItems({
-    targetCount: targets.value.length,
-    canRename: targets.value.length === 1 && targets.value[0] !== undefined && opts.canRename(targets.value[0]),
-    canMove: opts.canMove(targets.value),
-    canDelete: opts.canDelete(targets.value),
-  }))
+  const menuItems = computed<MenuItemSpec[]>(() =>
+    buildMenuItems({
+      targetCount: targets.value.length,
+      canRename: targets.value.length === 1 && targets.value[0] !== undefined && opts.canRename(targets.value[0]),
+      canMove: opts.canMove(targets.value),
+      canDelete: opts.canDelete(targets.value),
+    }),
+  )
 
   function onContextMenu(e: MouseEvent) {
     const all = opts.items()

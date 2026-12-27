@@ -67,6 +67,9 @@ export function toSiteSettings(doc: SettingsDocument): SiteSettings {
   }
 }
 
-export function metaDescription(pageDescription: string | null | undefined, siteDescription: string | null | undefined): string {
+export function metaDescription(
+  pageDescription: string | null | undefined,
+  siteDescription: string | null | undefined,
+): string {
   return pageDescription?.trim() || siteDescription?.trim() || ''
 }

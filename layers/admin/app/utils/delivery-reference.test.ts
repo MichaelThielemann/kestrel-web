@@ -3,7 +3,9 @@ import { deliveryReference } from './delivery-reference'
 
 describe('deliveryReference', () => {
   it('reads a run id', () => {
-    expect(deliveryReference('render failed (66d8c99e-3469-43c5-a883-c9749681133c)')).toBe('66d8c99e-3469-43c5-a883-c9749681133c')
+    expect(deliveryReference('render failed (66d8c99e-3469-43c5-a883-c9749681133c)')).toBe(
+      '66d8c99e-3469-43c5-a883-c9749681133c',
+    )
   })
 
   it('reads a request id of twelve hex characters', () => {

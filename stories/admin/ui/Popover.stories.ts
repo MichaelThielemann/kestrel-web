@@ -1,20 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { ref } from "vue";
-import Popover from "#kestrel-admin/components/ui/Popover.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import Popover from '#kestrel-admin/components/ui/Popover.vue'
 
 const meta = {
-  title: "Admin/UI/Popover",
+  title: 'Admin/UI/Popover',
   component: Popover,
-  args: { side: "bottom", align: "start" },
+  args: { side: 'bottom', align: 'start' },
   argTypes: {
-    side: { control: "inline-radio", options: ["top", "right", "bottom", "left"] },
-    align: { control: "inline-radio", options: ["start", "center", "end"] },
+    side: { control: 'inline-radio', options: ['top', 'right', 'bottom', 'left'] },
+    align: { control: 'inline-radio', options: ['start', 'center', 'end'] },
   },
   render: (args) => ({
     components: { Popover },
     setup() {
-      const open = ref(true);
-      return { args, open };
+      const open = ref(true)
+      return { args, open }
     },
     template: `
       <div style="padding: 8rem 4rem">
@@ -27,21 +27,21 @@ const meta = {
         </Popover>
       </div>`,
   }),
-} satisfies Meta<typeof Popover>;
+} satisfies Meta<typeof Popover>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Open: Story = {};
-export const Top: Story = { args: { side: "top" } };
-export const Right: Story = { args: { side: "right" } };
-export const Left: Story = { args: { side: "left", align: "end" } };
+export const Open: Story = {}
+export const Top: Story = { args: { side: 'top' } }
+export const Right: Story = { args: { side: 'right' } }
+export const Left: Story = { args: { side: 'left', align: 'end' } }
 export const Closed: Story = {
   render: (args) => ({
     components: { Popover },
     setup() {
-      const open = ref(false);
-      return { args, open };
+      const open = ref(false)
+      return { args, open }
     },
     template: `
       <div style="padding: 8rem 4rem">
@@ -53,13 +53,13 @@ export const Closed: Story = {
         </Popover>
       </div>`,
   }),
-};
+}
 export const LongText: Story = {
   render: (args) => ({
     components: { Popover },
     setup() {
-      const open = ref(true);
-      return { args, open };
+      const open = ref(true)
+      return { args, open }
     },
     template: `
       <div style="padding: 8rem 4rem">
@@ -71,13 +71,13 @@ export const LongText: Story = {
         </Popover>
       </div>`,
   }),
-};
+}
 export const WithAction: Story = {
   render: (args) => ({
     components: { Popover },
     setup() {
-      const open = ref(true);
-      return { args, open };
+      const open = ref(true)
+      return { args, open }
     },
     template: `
       <div style="padding: 8rem 4rem">
@@ -91,4 +91,4 @@ export const WithAction: Story = {
         </Popover>
       </div>`,
   }),
-};
+}

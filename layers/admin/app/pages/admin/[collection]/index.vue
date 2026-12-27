@@ -10,7 +10,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 definePageMeta({
   layout: 'admin',
   middleware: 'admin-auth',
-  key: (route) => `${String(route.params.collection)}::${typeof route.query.locale === 'string' ? route.query.locale : ''}`,
+  key: (route) =>
+    `${String(route.params.collection)}::${typeof route.query.locale === 'string' ? route.query.locale : ''}`,
 })
 
 function firstParam(value: string | string[] | undefined): string {
@@ -19,7 +20,9 @@ function firstParam(value: string | string[] | undefined): string {
 
 const route = useRoute()
 const collection = firstParam(route.params.collection)
-const localeParam = computed(() => (typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined))
+const localeParam = computed(() =>
+  typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined,
+)
 const { primary } = useContentLocales()
 
 const { t, lang } = useT()
@@ -27,12 +30,20 @@ const openedDirectly = useOpenedDirectly()
 const { collections } = useCollections()
 const capabilities = useCapabilities()
 const def = computed(() => collections.value.find((c) => c.name === collection) ?? null)
-const hasCapability = computed(() => def.value !== null && capabilities.hasVerb(collection, def.value.mode === 'single' ? 'get' : 'listAll'))
+const hasCapability = computed(
+  () => def.value !== null && capabilities.hasVerb(collection, def.value.mode === 'single' ? 'get' : 'listAll'),
+)
 
-const showTrash = computed(() => def.value?.mode === 'multi' && route.query.trash === '1' && capabilities.hasVerb(collection, 'trash'))
-const listLocale = computed(() => (def.value?.translatable ? (localeParam.value || primary.value) : undefined))
-const pluralTitle = computed(() => resolveLocalized(def.value?.label?.plural, lang.value) ?? humanizeFieldName(collection))
-const singletonTitle = computed(() => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection))
+const showTrash = computed(
+  () => def.value?.mode === 'multi' && route.query.trash === '1' && capabilities.hasVerb(collection, 'trash'),
+)
+const listLocale = computed(() => (def.value?.translatable ? localeParam.value || primary.value : undefined))
+const pluralTitle = computed(
+  () => resolveLocalized(def.value?.label?.plural, lang.value) ?? humanizeFieldName(collection),
+)
+const singletonTitle = computed(
+  () => resolveLocalized(def.value?.label?.singular, lang.value) ?? humanizeFieldName(collection),
+)
 
 if (def.value?.mode === 'single' && def.value.placement === 'system') {
   await navigateTo({ path: '/admin/system', query: { ...route.query, tab: collection } }, { replace: true })
@@ -43,18 +54,33 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
   <section class="collection">
     <template v-if="!def">
       <KestrelAdminBar :title="collection" />
-      <KestrelBlockedView class="collection__missing" icon="search" :title="t('collection.unknown', { name: collection })" />
+      <KestrelBlockedView
+        class="collection__missing"
+        icon="search"
+        :title="t('collection.unknown', { name: collection })"
+      />
     </template>
     <template v-else-if="!hasCapability">
       <KestrelAdminBar :title="pluralTitle" />
       <KestrelBlockedView :title="t('capability.unavailable')" />
     </template>
 
-    <KestrelCollectionTrash v-else-if="showTrash" :collection="collection" :plural="pluralTitle" :locale="listLocale" :schema="def" />
+    <KestrelCollectionTrash
+      v-else-if="showTrash"
+      :collection="collection"
+      :plural="pluralTitle"
+      :locale="listLocale"
+      :schema="def"
+    />
 
     <Suspense v-else-if="def.mode === 'multi' || def.placement !== 'system'" :suspensible="!openedDirectly">
       <KestrelCollectionList v-if="def.mode === 'multi'" :schema="def" :locale="listLocale" :title="pluralTitle" />
-      <KestrelSingletonEditor v-else :collection="collection" :title="singletonTitle" :locale-param="def.translatable ? localeParam : undefined" />
+      <KestrelSingletonEditor
+        v-else
+        :collection="collection"
+        :title="singletonTitle"
+        :locale-param="def.translatable ? localeParam : undefined"
+      />
       <template #fallback>
         <div class="list">
           <KestrelAdminBar :title="def.mode === 'multi' ? pluralTitle : singletonTitle" />

@@ -30,7 +30,12 @@ function stubMatchMedia(matches: boolean) {
 
 beforeEach(() => stubMatchMedia(false))
 
-interface Call { path: string, method: string, body?: unknown, query?: unknown }
+interface Call {
+  path: string
+  method: string
+  body?: unknown
+  query?: unknown
+}
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -43,8 +48,9 @@ const { schema, api } = vi.hoisted(() => {
     },
   }
   const api = {
-    calls: [] as { path: string, method: string, body?: unknown, query?: unknown }[],
-    answer: (_call: { path: string, method: string, body?: unknown, query?: unknown }): Promise<unknown> => Promise.resolve([]),
+    calls: [] as { path: string; method: string; body?: unknown; query?: unknown }[],
+    answer: (_call: { path: string; method: string; body?: unknown; query?: unknown }): Promise<unknown> =>
+      Promise.resolve([]),
   }
   return { schema, api }
 })
@@ -56,11 +62,14 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { method: string, path: string }, options?: { body?: unknown, query?: unknown }) => {
-  const call: Call = { path: route.path, method: route.method, body: options?.body, query: options?.query }
-  api.calls.push(call)
-  return api.answer(call)
-})
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (route: { method: string; path: string }, options?: { body?: unknown; query?: unknown }) => {
+    const call: Call = { path: route.path, method: route.method, body: options?.body, query: options?.query }
+    api.calls.push(call)
+    return api.answer(call)
+  },
+)
 
 const RATIOS = [
   { key: '3:2', sizes: ['teaser'], manual: false, fits: true, crop: null },
@@ -69,22 +78,47 @@ const RATIOS = [
 
 function photo(over: Partial<MediaItem['framing']> = {}): MediaItem {
   return {
-    id: 'm1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/harbour.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
-    alt: 'A harbour at dusk', title: null, description: null, variants: [], variantCounts: { done: 2, pending: 0, error: 0, failed: 0 },
-    focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
+    id: 'm1',
+    filename: 'harbour.jpg',
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: '/media/m1/harbour.jpg',
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 1200,
+    height: 800,
+    alt: 'A harbour at dusk',
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 2, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
   }
 }
 
 function hideFraming(): void {
   schema.mediaFields = ['id', 'alt']
-  onTestFinished(() => { delete schema.mediaFields })
+  onTestFinished(() => {
+    delete schema.mediaFields
+  })
 }
 
 async function mountEditor(item: MediaItem, sizes?: readonly string[]) {
   const wrapper = await mountSuspended(MediaCropEditor, {
     attachTo: document.body,
-    props: { open: true, item, ...(sizes ? { sizes } : {}), 'onUpdate:open': (open: boolean) => { void wrapper.setProps({ open }) } },
+    props: {
+      open: true,
+      item,
+      ...(sizes ? { sizes } : {}),
+      'onUpdate:open': (open: boolean) => {
+        void wrapper.setProps({ open })
+      },
+    },
   })
   await nextTick()
   return wrapper
@@ -92,23 +126,36 @@ async function mountEditor(item: MediaItem, sizes?: readonly string[]) {
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const qa = (selector: string) => Array.from(document.body.querySelectorAll<HTMLElement>(selector))
-const key = (el: Element | null, name: string, init: KeyboardEventInit = {}) => el?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }))
+const key = (el: Element | null, name: string, init: KeyboardEventInit = {}) =>
+  el?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }))
 const tabs = () => qa('[role="tab"]')
 const button = (label: string) => qa('button').find((b) => b.textContent?.trim() === label)
 
-
 const rect = (x: number) => ({ x, y: 0, w: 0.5, h: 0.75 })
-const toasts = () => useToast().items.map((item) => plainText(item.message)).join(' ')
-const versionOf = (query: unknown): unknown => (typeof query === 'object' && query !== null && 'expectedUpdatedAt' in query ? query.expectedUpdatedAt : undefined)
-const stale = () => new ApiError(409, 'the framing changed', 'CONFLICT', false, undefined, undefined, { reason: 'stale' })
+const toasts = () =>
+  useToast()
+    .items.map((item) => plainText(item.message))
+    .join(' ')
+const versionOf = (query: unknown): unknown =>
+  typeof query === 'object' && query !== null && 'expectedUpdatedAt' in query ? query.expectedUpdatedAt : undefined
+const stale = () =>
+  new ApiError(409, 'the framing changed', 'CONFLICT', false, undefined, undefined, { reason: 'stale' })
 
 function server(start: MediaItem) {
-  const state: { item: MediaItem, gone: boolean, picture: { width: number, height: number } | null } = { item: start, gone: false, picture: null }
+  const state: { item: MediaItem; gone: boolean; picture: { width: number; height: number } | null } = {
+    item: start,
+    gone: false,
+    picture: null,
+  }
   const store = (over: Partial<MediaItem['framing']>) => {
-    state.item = { ...state.item, framing: { ...state.item.framing, ...over, updatedAt: (state.item.framing.updatedAt ?? 0) + 1 } }
+    state.item = {
+      ...state.item,
+      framing: { ...state.item.framing, ...over, updatedAt: (state.item.framing.updatedAt ?? 0) + 1 },
+    }
   }
   api.answer = (call) => {
-    if (call.method === 'GET' && call.path === '/media/m1') return state.gone ? Promise.reject(new ApiError(404, 'no item', 'NOT_FOUND')) : Promise.resolve(state.item)
+    if (call.method === 'GET' && call.path === '/media/m1')
+      return state.gone ? Promise.reject(new ApiError(404, 'no item', 'NOT_FOUND')) : Promise.resolve(state.item)
     if (call.method !== 'PUT') return Promise.resolve([])
     if (state.gone) return Promise.reject(new ApiError(404, 'no item', 'NOT_FOUND'))
     const sent = parseFraming(call.body)
@@ -123,34 +170,48 @@ function server(start: MediaItem) {
   const replace = (width: number, height: number, size = 2) => {
     const fitted = refitFraming(state.item.framing, width, height).framing
     const kept = state.item.framing.focus !== null || Object.keys(state.item.framing.crops).length > 0
-    state.item = { ...state.item, size, updatedAt: state.item.updatedAt + 1, width, height, framing: { ...state.item.framing, width, height } }
+    state.item = {
+      ...state.item,
+      size,
+      updatedAt: state.item.updatedAt + 1,
+      width,
+      height,
+      framing: { ...state.item.framing, width, height },
+    }
     if (kept) store(fitted)
   }
   const replaceUnplanned = (width: number, height: number) => {
     state.picture = { width, height }
     state.item = { ...state.item, size: 2, updatedAt: state.item.updatedAt + 1 }
   }
-  vi.stubGlobal('Image', class {
-    onload: (() => void) | null = null
-    onerror: (() => void) | null = null
-    naturalWidth = 0
-    naturalHeight = 0
-    set src(_value: string) {
-      const size = state.picture ?? state.item.framing
-      queueMicrotask(() => {
-        Object.assign(this, { naturalWidth: size.width, naturalHeight: size.height })
-        this.onload?.()
-      })
-    }
-  })
+  vi.stubGlobal(
+    'Image',
+    class {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      naturalWidth = 0
+      naturalHeight = 0
+      set src(_value: string) {
+        const size = state.picture ?? state.item.framing
+        queueMicrotask(() => {
+          Object.assign(this, { naturalWidth: size.width, naturalHeight: size.height })
+          this.onload?.()
+        })
+      }
+    },
+  )
   return { state, store, replace, replaceUnplanned }
 }
 
 const puts = () => api.calls.filter((call) => call.method === 'PUT')
 const dialogs = () => qa('[role="dialog"]')
 const conflictDialog = () => dialogs().find((dialog) => dialog.querySelector('.conflict') !== null)
-const conflictButton = (label: string) => [...(conflictDialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((el) => el.textContent?.trim() === label)
-const labels = () => [...(conflictDialog()?.querySelectorAll('.conflict__label') ?? [])].map((el) => el.textContent?.trim())
+const conflictButton = (label: string) =>
+  [...(conflictDialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+    (el) => el.textContent?.trim() === label,
+  )
+const labels = () =>
+  [...(conflictDialog()?.querySelectorAll('.conflict__label') ?? [])].map((el) => el.textContent?.trim())
 
 async function setFocus() {
   const loaded = () => api.calls.some((call) => call.method === 'GET' && call.path === '/media/m1')
@@ -202,7 +263,9 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     expect(conflictDialog()?.textContent).toContain(en['mediaCrop.conflict.choose'])
     expect(q('[data-test="crop-rendering"]')?.textContent).toBe('')
     expect(conflictDialog()?.querySelectorAll('.media-crop-preview img')).toHaveLength(2)
-    const spoken = [...(conflictDialog()?.querySelectorAll('.framing-version__text') ?? [])].map((el) => el.textContent ?? '')
+    const spoken = [...(conflictDialog()?.querySelectorAll('.framing-version__text') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
     expect(spoken).toHaveLength(2)
     expect(spoken.join(' ')).not.toMatch(/\d/)
     expect(wrapper.emitted('saved')).toBeUndefined()
@@ -261,7 +324,12 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
 
   it('asks already when the framing it reads after opening differs in a place that was changed', async () => {
     let release: (item: unknown) => void = () => {}
-    api.answer = (call) => (call.path === '/media/m1' ? new Promise((resolve) => { release = resolve }) : Promise.resolve([]))
+    api.answer = (call) =>
+      call.path === '/media/m1'
+        ? new Promise((resolve) => {
+            release = resolve
+          })
+        : Promise.resolve([])
     const wrapper = await mountEditor(photo({ updatedAt: 3 }))
     key(q('.ui-rect-select__surface'), 'Enter')
     await nextTick()
@@ -274,7 +342,9 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     hideFraming()
     server(photo({ updatedAt: 3 }))
     const wrapper = await mountEditor(photo({ updatedAt: 3 }))
-    await vi.waitFor(() => expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknown']))
+    await vi.waitFor(() =>
+      expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknown']),
+    )
     expect(button(en['common.save'])?.hasAttribute('disabled')).toBe(true)
     expect(q('.ui-rect-select__surface')?.getAttribute('aria-disabled')).toBe('true')
     expect(q('.media-crop__panel')?.getAttribute('role')).toBeTruthy()
@@ -300,7 +370,10 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
   }
 
   async function takeMine() {
-    for (const el of [...(conflictDialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter((b) => b.textContent?.trim() === en['editor.conflictTakeMine'])) el.click()
+    for (const el of [...(conflictDialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter(
+      (b) => b.textContent?.trim() === en['editor.conflictTakeMine'],
+    ))
+      el.click()
     await nextTick()
     conflictButton(en['editor.conflictApply'])?.click()
   }
@@ -312,7 +385,9 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     replace(800, 1200)
     button(en['common.save'])?.click()
     await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
-    expect(conflictDialog()?.textContent).toContain(en['mediaCrop.conflict.replacedBody'].replace('{name}', 'harbour.jpg'))
+    expect(conflictDialog()?.textContent).toContain(
+      en['mediaCrop.conflict.replacedBody'].replace('{name}', 'harbour.jpg'),
+    )
     await takeMine()
     await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
     const crop = state.item.framing.crops['1:1']!
@@ -378,10 +453,14 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     store({ crops: { '1:1': { x: 0.25, y: 0.375, w: 1 / 6, h: 0.25 } } })
     button(en['common.save'])?.click()
     await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
-    const spoken = [...(conflictDialog()?.querySelectorAll('.framing-version__text') ?? [])].map((el) => el.textContent ?? '')
+    const spoken = [...(conflictDialog()?.querySelectorAll('.framing-version__text') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
     expect(spoken[0]).not.toBe(spoken[1])
     expect(spoken.join(' ')).not.toMatch(/\d/)
-    const captions = [...(conflictDialog()?.querySelectorAll('.framing-version__caption') ?? [])].map((el) => el.textContent?.trim())
+    const captions = [...(conflictDialog()?.querySelectorAll('.framing-version__caption') ?? [])].map((el) =>
+      el.textContent?.trim(),
+    )
     expect(captions).toEqual([en['mediaCrop.manual'], en['mediaCrop.manual']])
     wrapper.unmount()
   })
@@ -390,7 +469,9 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     hideFraming()
     server(photo({ updatedAt: 3 }))
     const wrapper = await mountEditor(photo({ updatedAt: 3 }))
-    await vi.waitFor(() => expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknownFix']))
+    await vi.waitFor(() =>
+      expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknownFix']),
+    )
     wrapper.unmount()
   })
 
@@ -400,7 +481,11 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     await zoom()
     replaceUnplanned(800, 1200)
     button(en['common.save'])?.click()
-    await vi.waitFor(() => expect(conflictDialog()?.textContent).toContain(en['mediaCrop.conflict.refitLimited_one'].replace('{keys}', '1:1')))
+    await vi.waitFor(() =>
+      expect(conflictDialog()?.textContent).toContain(
+        en['mediaCrop.conflict.refitLimited_one'].replace('{keys}', '1:1'),
+      ),
+    )
     expect(puts()).toHaveLength(0)
     await takeMine()
     await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
@@ -426,7 +511,8 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
   it('reports a fitted crop only once it is saved', async () => {
     const { replaceUnplanned } = server(photo({ updatedAt: null }))
     const answer = api.answer
-    api.answer = (call) => (call.method === 'PUT' ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : answer(call))
+    api.answer = (call) =>
+      call.method === 'PUT' ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : answer(call)
     useToast().items.length = 0
     const wrapper = await mountEditor(photo({ updatedAt: null }))
     await zoom()
@@ -452,7 +538,10 @@ describe('MediaCropEditor left around a save of a framing changed elsewhere', ()
     const answer = api.answer
     let release: (() => void) | undefined
     api.answer = async (call) => {
-      if (call.method === 'PUT') await new Promise<void>((resolve) => { release = resolve })
+      if (call.method === 'PUT')
+        await new Promise<void>((resolve) => {
+          release = resolve
+        })
       return answer(call)
     }
     const wrapper = await mountOnPage(MediaCropEditor, { open: true, item: photo({ updatedAt: 3 }) })
@@ -502,7 +591,9 @@ describe('MediaCropEditor left around a save of a framing changed elsewhere', ()
     let release: (() => void) | undefined
     api.answer = async (call) => {
       if (call.method !== 'PUT') return answer(call)
-      await new Promise<void>((resolve) => { release = resolve })
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
       throw new ApiError(500, 'broken', 'INTERNAL')
     }
     const wrapper = await mountOnPage(MediaCropEditor, { open: true, item: photo({ updatedAt: 3 }) })
@@ -513,7 +604,9 @@ describe('MediaCropEditor left around a save of a framing changed elsewhere', ()
 
     release?.()
 
-    await vi.waitFor(() => expect(toasts()).toContain(`${en['mediaCrop.conflict.leftFix']} ${en['reason.details.editor']}`))
+    await vi.waitFor(() =>
+      expect(toasts()).toContain(`${en['mediaCrop.conflict.leftFix']} ${en['reason.details.editor']}`),
+    )
     expect(toasts()).toContain(en['reason.serverError'])
   })
 

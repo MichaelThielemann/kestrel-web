@@ -11,7 +11,11 @@ const props = defineProps<{ refusals: TranslationRefusal[]; locale: string }>()
 const { t } = useT()
 const records = computed(() => publishedBelowRefs(props.refusals))
 const { labelOf, docOf } = useReferrerLabels(records)
-const text = computed(() => stackTexts(translationRefusalTexts(t, props.refusals, props.locale, (ref) => (docOf(ref) === null ? null : labelOf(ref)))))
+const text = computed(() =>
+  stackTexts(
+    translationRefusalTexts(t, props.refusals, props.locale, (ref) => (docOf(ref) === null ? null : labelOf(ref))),
+  ),
+)
 </script>
 
 <template>

@@ -17,7 +17,9 @@ describe('the answer to a redirected address', () => {
 
   async function open(path: string, redirect: Record<string, unknown>): Promise<void> {
     unregisterAll.push(registerEndpoint(`/api/site${path}`, { method: 'GET', handler: () => ({ redirect }) }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
     await mountSuspended(SitePage, { route: path })
   }
 

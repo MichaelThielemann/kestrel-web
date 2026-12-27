@@ -7,14 +7,27 @@ import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Document } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '../utils/localized'
 import { humanizeFieldName } from '../utils/humanize'
-import { blocksOf, snapshotValues, startPageAt, toSubmitResult, type StartPage, type SubmitResult } from '../utils/edit-form'
+import {
+  blocksOf,
+  snapshotValues,
+  startPageAt,
+  toSubmitResult,
+  type StartPage,
+  type SubmitResult,
+} from '../utils/edit-form'
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SavedCorrections, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import { pointersOf, type DisplayText } from '../utils/display-text'
-import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
+import {
+  mergedBlockValues,
+  ownVersionOver,
+  planRebase,
+  type SaveConflict,
+  type StoredRecord,
+} from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
 import type { FieldContentEqual } from '../utils/field-content'
@@ -87,9 +100,9 @@ export interface UseEditFormActionsOptions {
   recheckSession: () => Promise<void>
   editorOpen: () => boolean
   uploadsLeft?: () => readonly UploadRef[]
-  sayUploadsLeft?: (uploads: readonly UploadRef[], how: { published: boolean, merged: boolean }) => void
+  sayUploadsLeft?: (uploads: readonly UploadRef[], how: { published: boolean; merged: boolean }) => void
   replacing?: () => () => void
-  toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
+  toasts: { warning: (message: string) => number; dismiss: (id: number) => void }
   locale: Ref<string>
   contentLocales: () => readonly string[]
   primaryLocale: () => string
@@ -110,14 +123,67 @@ export interface UseEditFormActionsOptions {
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
-    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields, contentEqual, nullChanged,
-    fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, refusedGaps, goneBlocks, markGone, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, savedStatus, holdGaps, setInFlightSnapshot, onTranslationCopied, recheckSession,
-    editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
+    deps,
+    collection,
+    id,
+    mode,
+    deliveryEnabled,
+    hasDelivery,
+    workflow,
+    statusField,
+    values,
+    saving,
+    blocksField,
+    blockFields,
+    contentEqual,
+    nullChanged,
+    fields,
+    formError,
+    formErrorTone,
+    gone,
+    sessionExpired,
+    errors,
+    errorReasons,
+    rowErrors,
+    blockErrors,
+    fieldKeys,
+    dirtyKeys,
+    bodyFor,
+    setField,
+    writeField,
+    validateAll,
+    validateBlocksClientSide,
+    refusedGaps,
+    goneBlocks,
+    markGone,
+    applySaved,
+    loadDelivery,
+    snapshotDelivery,
+    trackDelivery,
+    noteDeliveryToast,
+    wasOnline,
+    savedStatus,
+    holdGaps,
+    setInFlightSnapshot,
+    onTranslationCopied,
+    recheckSession,
+    editorOpen,
+    toasts,
+    locale,
+    baseline,
+    loadedUpdatedAt,
+    readStored,
+    rebaseOnto,
   } = opts
 
   let unanswered: Record<string, unknown> | null = null
-  watch([baseline, loadedUpdatedAt], () => { unanswered = null }, { flush: 'sync' })
+  watch(
+    [baseline, loadedUpdatedAt],
+    () => {
+      unanswered = null
+    },
+    { flush: 'sync' },
+  )
   const conflict = shallowRef<SaveConflict | null>(null)
   const keptBlocks = shallowRef<ReadonlyMap<string, KeptReason>>(new Map())
 
@@ -135,9 +201,23 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (pointersOf(formError.value).length === 0) revealErrorFn?.()
   }
 
-  const marks = () => formMarks({ errors, rowErrors, blockErrors: blockErrors.value, held: opts.heldPlaces(), heldCause: opts.heldCause, values, blocksField: blocksField.value, schema: opts.placeSchema() }, deps.lang?.() ?? 'en', deps.t)
+  const marks = () =>
+    formMarks(
+      {
+        errors,
+        rowErrors,
+        blockErrors: blockErrors.value,
+        held: opts.heldPlaces(),
+        heldCause: opts.heldCause,
+        values,
+        blocksField: blocksField.value,
+        schema: opts.placeSchema(),
+      },
+      deps.lang?.() ?? 'en',
+      deps.t,
+    )
 
-  let followed: { shown: DisplayText, build: () => DisplayText } | null = null
+  let followed: { shown: DisplayText; build: () => DisplayText } | null = null
 
   function followMarks(): boolean {
     if (!followed || toRaw(formError.value) !== followed.shown) {
@@ -163,11 +243,13 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       deliveryEnabled: deliveryEnabled.value,
       hasDelivery: hasDelivery.value,
       workflow: () => workflow.value,
-      status: () => (statusField.value ? boundaryCast<string | undefined>(values[statusField.value], 'json') ?? '' : ''),
+      status: () =>
+        statusField.value ? (boundaryCast<string | undefined>(values[statusField.value], 'json') ?? '') : '',
       saving: () => saving.value,
       blocksField: () => blocksField.value,
       fieldKeys,
-      fieldLabel: (name) => resolveLocalized(fields.value[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name),
+      fieldLabel: (name) =>
+        resolveLocalized(fields.value[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name),
       locales: () => ({ locale: locale.value, locales: opts.contentLocales() }),
       dirtyKeys: () => dirtyKeys(),
       bodyFor: (keys) => {
@@ -243,9 +325,14 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       },
       goneBlocks: () => goneBlocks.value,
       markGoneBlocks: markGone,
-      marksInput: () => Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
+      marksInput: () =>
+        Object.values(errors).some(Boolean) ||
+        Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) ||
+        blockErrors.value.size > 0,
       applySaved,
-      sayCorrected: (saved) => { opts.corrected.value = saved },
+      sayCorrected: (saved) => {
+        opts.corrected.value = saved
+      },
       loadDelivery,
       snapshotDelivery,
       trackDelivery,
@@ -256,20 +343,25 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       revealError,
       expectedUpdatedAt: () => loadedUpdatedAt.value,
       readStored,
-      noteUnanswered: () => { unanswered = snapshotValues(values) },
-      rebasePlan: (stored, options) => planRebase({
-        sent: unanswered,
-        fieldKeys: fieldKeys(),
-        baseline: baseline.value,
-        values: snapshotValues(values),
-        stored: stored.values,
-        blocksField: blocksField.value,
-        blockFields: blockFields(),
-        locale: locale.value,
-        equal: contentEqual,
-        nullChanged,
-        ...(statusField.value ? { status: { field: statusField.value, publishing: options?.publishing === true } } : {}),
-      }),
+      noteUnanswered: () => {
+        unanswered = snapshotValues(values)
+      },
+      rebasePlan: (stored, options) =>
+        planRebase({
+          sent: unanswered,
+          fieldKeys: fieldKeys(),
+          baseline: baseline.value,
+          values: snapshotValues(values),
+          stored: stored.values,
+          blocksField: blocksField.value,
+          blockFields: blockFields(),
+          locale: locale.value,
+          equal: contentEqual,
+          nullChanged,
+          ...(statusField.value
+            ? { status: { field: statusField.value, publishing: options?.publishing === true } }
+            : {}),
+        }),
       rebaseOnto,
       showConflict: (next) => {
         conflict.value = next
@@ -317,7 +409,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()
-    if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.warning(deps.t('error.sessionExpiredShort'))
+    if (!result.ok && sessionExpired.value && editorOpen())
+      sessionToast = toasts.warning(deps.t('error.sessionExpiredShort'))
     if (result.ok) opts.onSaved?.()
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
@@ -329,24 +422,37 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return result
   }
 
-  let statusBeforeConflict: { field: string, value: string } | null = null
+  let statusBeforeConflict: { field: string; value: string } | null = null
 
   async function setStatus(next: string): Promise<SubmitResult> {
     const form = port()
     const previousStatus = form.status()
-    const result = await write(() => runAction(setStatusAction, { deps: trackedDeps, form, status: next, previousStatus }))
-    statusBeforeConflict = conflict.value?.kind === 'overlap' && statusField.value ? { field: statusField.value, value: previousStatus } : null
+    const result = await write(() =>
+      runAction(setStatusAction, { deps: trackedDeps, form, status: next, previousStatus }),
+    )
+    statusBeforeConflict =
+      conflict.value?.kind === 'overlap' && statusField.value
+        ? { field: statusField.value, value: previousStatus }
+        : null
     return result
   }
 
-  function forgetPendingStatus(): { field: string, value: string } | null {
+  function forgetPendingStatus(): { field: string; value: string } | null {
     const pending = statusBeforeConflict
     statusBeforeConflict = null
     return pending
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {
-    const result = await runAction(copyTranslationAction, { deps, form: port(), fields: fields.value, startPage: opts.startPage(), source, fromDefault: source === opts.primaryLocale(), confirmed })
+    const result = await runAction(copyTranslationAction, {
+      deps,
+      form: port(),
+      fields: fields.value,
+      startPage: opts.startPage(),
+      source,
+      fromDefault: source === opts.primaryLocale(),
+      confirmed,
+    })
     toastUnexpected(deps, result)
     if (result.ok) onTranslationCopied()
     return result.ok
@@ -358,11 +464,17 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     forgetPendingStatus()
     const own = snapshotValues(values)
     const merged = open.blockChoices
-      ? mergedBlockValues(open.blockChoices.resolve(new Set(mineBlocks)), { fieldKeys: fieldKeys(), stored: open.stored.values, blocksField: blocksField.value, locale: locale.value })
+      ? mergedBlockValues(open.blockChoices.resolve(new Set(mineBlocks)), {
+          fieldKeys: fieldKeys(),
+          stored: open.stored.values,
+          blocksField: blocksField.value,
+          locale: locale.value,
+        })
       : {}
     rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])), ...merged })
     const result = await submit()
-    if (result.ok && open.blockChoices?.kept.length) keptBlocks.value = new Map(open.blockChoices.kept.map((entry) => [entry.id, entry.reason]))
+    if (result.ok && open.blockChoices?.kept.length)
+      keptBlocks.value = new Map(open.blockChoices.kept.map((entry) => [entry.id, entry.reason]))
     if (conflict.value === open) conflict.value = null
     return result
   }
@@ -374,7 +486,11 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const pending = forgetPendingStatus()
     const keep = { ...open.keep }
     if (pending) Reflect.deleteProperty(keep, pending.field)
-    const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in keep) && key !== pending?.field).map((key) => [key, own[key]]))
+    const dropped = Object.fromEntries(
+      dirtyKeys()
+        .filter((key) => !(key in keep) && key !== pending?.field)
+        .map((key) => [key, own[key]]),
+    )
     conflict.value = null
     keptBlocks.value = new Map()
     rebaseOnto(open.stored, keep)
@@ -393,7 +509,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   async function recreate(): Promise<SubmitResult> {
     const open = conflict.value
-    const form: EditFormPort = { ...port(), id: mode.value === 'multi' ? 'new' : id, expectedUpdatedAt: () => null, versionHidden: () => false }
+    const form: EditFormPort = {
+      ...port(),
+      id: mode.value === 'multi' ? 'new' : id,
+      expectedUpdatedAt: () => null,
+      versionHidden: () => false,
+    }
     const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form, recreate: true }))
     if (result.ok) gone.value = false
     if (conflict.value === open) conflict.value = null
@@ -406,5 +527,23 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (pending) writeField(pending.field, pending.value)
   }
 
-  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict, followMarks, marks, port }
+  return {
+    dismissFailureToasts,
+    submit,
+    setStatus,
+    copyTranslation,
+    revealError,
+    revealMoves,
+    registerRevealError,
+    conflict,
+    keptBlocks,
+    resolveOverlap,
+    takeStored,
+    saveMine,
+    recreate,
+    dismissConflict,
+    followMarks,
+    marks,
+    port,
+  }
 }

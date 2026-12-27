@@ -1,88 +1,125 @@
-import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
-import type { ModuleDefinition } from "@michaelthielemann/kestrel/defineModule";
-import { pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
-import { checkPipelineOf, deriveTransferPipelines, type ExportRoute, type TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
-import type { WorkflowUi } from "../collections-ui/workflow";
-import { collectionVerbs } from "./capabilities";
-import { collectionNames, DEFAULT_COLLECTIONS } from "./collections";
-import type { CollectionModel } from "./collections";
-import type { PresetEntry } from "./compose";
-import { derivedPipelineName, type DerivedPipeline } from "./derived-names";
-import { anonymousHolds } from "./field-grants";
-import { isRecord, parsedConfigOf, valueOf } from "./module-config";
-import { describeRequestBound } from "./request-bound";
-import type { Feature, PresetSink } from "./checkPreset";
+import { effectiveModuleConfig } from '@michaelthielemann/kestrel'
+import type { TriggerConfig } from '@michaelthielemann/kestrel/defineConfig'
+import type { ModuleDefinition } from '@michaelthielemann/kestrel/defineModule'
+import { pipelineSteps, type PipelineDefinition } from '@michaelthielemann/kestrel/definePipeline'
+import {
+  checkPipelineOf,
+  deriveTransferPipelines,
+  type ExportRoute,
+  type TransferRoute,
+} from '@michaelthielemann/kestrel-transfer-default'
+import type { WorkflowUi } from '../collections-ui/workflow'
+import { collectionVerbs } from './capabilities'
+import { collectionNames, DEFAULT_COLLECTIONS } from './collections'
+import type { CollectionModel } from './collections'
+import type { PresetEntry } from './compose'
+import { derivedPipelineName, type DerivedPipeline } from './derived-names'
+import { anonymousHolds } from './field-grants'
+import { isRecord, parsedConfigOf, valueOf } from './module-config'
+import { describeRequestBound } from './request-bound'
+import type { Feature, PresetSink } from './checkPreset'
 
-export type { ExportRoute, TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
+export type { ExportRoute, TransferRoute } from '@michaelthielemann/kestrel-transfer-default'
 
-export const TRANSFER_MODULE = "@michaelthielemann/kestrel-transfer-default";
+export const TRANSFER_MODULE = '@michaelthielemann/kestrel-transfer-default'
 /** The `events-queue` lane the import, check and export pipelines of the `transfer` feature run in. */
-export const TRANSFER_LANE = "transfer";
+export const TRANSFER_LANE = 'transfer'
 /** The permissions of the `transfer` feature's routes. */
-export const TRANSFER_PERMISSIONS = ["transfer.export", "transfer.import"] as const;
+export const TRANSFER_PERMISSIONS = ['transfer.export', 'transfer.import'] as const
 /** Emitted by the routes that open an upload for an import or start an export. */
-export const TRANSFER_STARTED_EVENT = "transfer.started";
+export const TRANSFER_STARTED_EVENT = 'transfer.started'
 /** Emitted by the route that starts the import of a checked job. */
-export const TRANSFER_CONFIRMED_EVENT = "transfer.confirmed";
+export const TRANSFER_CONFIRMED_EVENT = 'transfer.confirmed'
 /** Emitted by the routes that cancel an import or an export. */
-export const TRANSFER_CANCELLED_EVENT = "transfer.cancelled";
+export const TRANSFER_CANCELLED_EVENT = 'transfer.cancelled'
 /** Emitted by the transfer module once a job ends, with `jobId`, `userId`, `kind`, the counts and the number of failed entries. */
-export const TRANSFER_FINISHED_EVENT = "transfer.finished";
+export const TRANSFER_FINISHED_EVENT = 'transfer.finished'
 /** Emitted by the transfer module once a job ends without finishing, with `jobId`, `userId`, `kind` and `reason`. */
-export const TRANSFER_FAILED_EVENT = "transfer.failed";
+export const TRANSFER_FAILED_EVENT = 'transfer.failed'
 /** The events of the transfer routes the `audit` feature records. */
-export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRMED_EVENT, TRANSFER_CANCELLED_EVENT] as const;
+export const TRANSFER_AUDITED_EVENTS = [
+  TRANSFER_STARTED_EVENT,
+  TRANSFER_CONFIRMED_EVENT,
+  TRANSFER_CANCELLED_EVENT,
+] as const
 
 /** The routes of the `transfer` feature behind `transfer.import`; they read, list, report and cancel jobs through the `:import` steps. */
-export const TRANSFER_IMPORT_ROUTES = ["createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport"] as const;
+export const TRANSFER_IMPORT_ROUTES = [
+  'createTransferUpload',
+  'uploadTransferPart',
+  'stageTransfer',
+  'readTransferJob',
+  'readRunningTransferJobs',
+  'checkTransferJob',
+  'confirmTransferJob',
+  'cancelTransferJob',
+  'retryTransferJob',
+  'readTransferReport',
+] as const
 /** The routes of the `transfer` feature behind `transfer.export`; they read, list, report and cancel exports through the `:export` steps. */
-export const TRANSFER_EXPORT_ROUTES = ["startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "readTransferExportReport"] as const;
-const UNSCOPED_STEPS: Readonly<Record<string, string>> = { "transfer.job": "transfer.readJob", "transfer.report": "transfer.readReport", "transfer.cancel": "transfer.cancelJob", "transfer.running": "transfer.readRunning" };
+export const TRANSFER_EXPORT_ROUTES = [
+  'startTransferExport',
+  'describeTransferExport',
+  'readTransferExport',
+  'readRunningTransferExports',
+  'downloadTransferExport',
+  'cancelTransferExport',
+  'readTransferExportReport',
+] as const
+const UNSCOPED_STEPS: Readonly<Record<string, string>> = {
+  'transfer.job': 'transfer.readJob',
+  'transfer.report': 'transfer.readReport',
+  'transfer.cancel': 'transfer.cancelJob',
+  'transfer.running': 'transfer.readRunning',
+}
 
-const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
-const REFERENCES_MODULE = "@michaelthielemann/kestrel-references-default";
-const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
-const AREA_COLLECTIONS = new Set(["media", "users"]);
+const EVENTS_QUEUE_MODULE = '@michaelthielemann/kestrel-events-queue'
+const REFERENCES_MODULE = '@michaelthielemann/kestrel-references-default'
+const AUTHZ_MODULE = '@michaelthielemann/kestrel-authz-roles'
+const AREA_COLLECTIONS = new Set(['media', 'users'])
 
 const MEDIA_ROUTES: readonly TransferRoute[] = [
-  { pipeline: "importMedia", save: "uploadMedia", kind: "upload" },
-  { pipeline: "importMediaDetails", save: "updateMedia", kind: "details" },
-];
-const FRAMING_ROUTE: TransferRoute = { pipeline: "importMediaFraming", save: "setMediaFraming", kind: "framing" };
+  { pipeline: 'importMedia', save: 'uploadMedia', kind: 'upload' },
+  { pipeline: 'importMediaDetails', save: 'updateMedia', kind: 'details' },
+]
+const FRAMING_ROUTE: TransferRoute = { pipeline: 'importMediaFraming', save: 'setMediaFraming', kind: 'framing' }
 const USER_ROUTES: readonly TransferRoute[] = [
-  { pipeline: "importUser", save: "createUser", kind: "user" },
-  { pipeline: "importUpdateUser", save: "updateUser", kind: "updateUser" },
-  { pipeline: "importActivateUser", save: "activateUser", kind: "activateUser" },
-  { pipeline: "importDeactivateUser", save: "deactivateUser", kind: "deactivateUser" },
-];
+  { pipeline: 'importUser', save: 'createUser', kind: 'user' },
+  { pipeline: 'importUpdateUser', save: 'updateUser', kind: 'updateUser' },
+  { pipeline: 'importActivateUser', save: 'activateUser', kind: 'activateUser' },
+  { pipeline: 'importDeactivateUser', save: 'deactivateUser', kind: 'deactivateUser' },
+]
 const AREA_EXPORTS: readonly ExportRoute[] = [
-  { pipeline: "exportMediaItems", read: "listMedia", area: "media" },
-  { pipeline: "exportUsers", read: "listUsers", area: "users" },
-];
+  { pipeline: 'exportMediaItems', read: 'listMedia', area: 'media' },
+  { pipeline: 'exportUsers', read: 'listUsers', area: 'users' },
+]
 
 /** What {@link presetTransferConfig} derives the transfer routes from: the options `presetModuleConfig()` and `definePreset()` get. */
 export interface PresetTransferOptions {
-  features: readonly Feature[];
-  collections?: Record<string, CollectionModel>;
-  collectionsUi?: Record<string, WorkflowUi>;
+  features: readonly Feature[]
+  collections?: Record<string, CollectionModel>
+  collectionsUi?: Record<string, WorkflowUi>
   /** Per collection, the `json` fields that hold a block tree; an export started with `omitHiddenBlocks` leaves their hidden blocks out. */
-  blockFields?: Readonly<Record<string, readonly string[]>>;
+  blockFields?: Readonly<Record<string, readonly string[]>>
 }
 
 /** The `routes` and `exports` of a `transfer-default` entry. */
 export interface PresetTransferConfig {
-  routes: TransferRoute[];
-  exports: ExportRoute[];
+  routes: TransferRoute[]
+  exports: ExportRoute[]
 }
 
-function contentRoute(collection: string, kind: "create" | "update" | "set", save: string | undefined): TransferRoute[] {
-  return save === undefined ? [] : [{ pipeline: derivedPipelineName("import", save), save, kind, collection }];
+function contentRoute(
+  collection: string,
+  kind: 'create' | 'update' | 'set',
+  save: string | undefined,
+): TransferRoute[] {
+  return save === undefined ? [] : [{ pipeline: derivedPipelineName('import', save), save, kind, collection }]
 }
 
 function contentRead(name: string, model: CollectionModel, ui: WorkflowUi | undefined): string | undefined {
-  const verbs = collectionVerbs(name, model, ui);
-  return model.kind === "multi" ? verbs.listAll : (verbs.getAny ?? verbs.get);
+  const verbs = collectionVerbs(name, model, ui)
+  return model.kind === 'multi' ? verbs.listAll : (verbs.getAny ?? verbs.get)
 }
 
 /**
@@ -94,36 +131,47 @@ function contentRead(name: string, model: CollectionModel, ui: WorkflowUi | unde
  * part only with the `redirects` feature. A hand-written `transfer-default` entry takes both lists from here.
  */
 export function presetTransferConfig(options: PresetTransferOptions): PresetTransferConfig {
-  const collections = options.collections ?? DEFAULT_COLLECTIONS;
-  const routes: TransferRoute[] = [];
-  const exports: ExportRoute[] = [];
+  const collections = options.collections ?? DEFAULT_COLLECTIONS
+  const routes: TransferRoute[] = []
+  const exports: ExportRoute[] = []
   for (const [name, model] of Object.entries(collections)) {
-    if (AREA_COLLECTIONS.has(name) || (name === "redirects" && !options.features.includes("redirects"))) continue;
-    const ui = options.collectionsUi?.[name];
-    const verbs = collectionVerbs(name, model, ui);
-    if (model.kind === "multi") routes.push(...contentRoute(name, "create", verbs.create), ...contentRoute(name, "update", verbs.update));
-    else routes.push(...contentRoute(name, "set", verbs.set));
-    const read = contentRead(name, model, ui);
-    const blockFields = options.blockFields?.[name] ?? [];
-    if (read !== undefined) exports.push({ pipeline: derivedPipelineName("export", collectionNames(name).plural), read, area: "content", collection: name, ...(blockFields.length === 0 ? {} : { blockFields: [...blockFields] }) });
+    if (AREA_COLLECTIONS.has(name) || (name === 'redirects' && !options.features.includes('redirects'))) continue
+    const ui = options.collectionsUi?.[name]
+    const verbs = collectionVerbs(name, model, ui)
+    if (model.kind === 'multi')
+      routes.push(...contentRoute(name, 'create', verbs.create), ...contentRoute(name, 'update', verbs.update))
+    else routes.push(...contentRoute(name, 'set', verbs.set))
+    const read = contentRead(name, model, ui)
+    const blockFields = options.blockFields?.[name] ?? []
+    if (read !== undefined)
+      exports.push({
+        pipeline: derivedPipelineName('export', collectionNames(name).plural),
+        read,
+        area: 'content',
+        collection: name,
+        ...(blockFields.length === 0 ? {} : { blockFields: [...blockFields] }),
+      })
   }
-  routes.push(...MEDIA_ROUTES, ...(options.features.includes("images") ? [FRAMING_ROUTE] : []), ...USER_ROUTES);
-  exports.push(...AREA_EXPORTS);
-  return { routes, exports };
+  routes.push(...MEDIA_ROUTES, ...(options.features.includes('images') ? [FRAMING_ROUTE] : []), ...USER_ROUTES)
+  exports.push(...AREA_EXPORTS)
+  return { routes, exports }
 }
 
 /** What a hand-written `events-queue` entry needs for the `transfer` feature; see {@link transferQueueConfig}. */
 export interface TransferQueueConfig {
-  lanes: Record<string, string[]>;
+  lanes: Record<string, string[]>
   /** The least `maxAttempts` the queue may have: one above the transfer module's own, which gives up first. */
-  maxAttempts: number;
+  maxAttempts: number
 }
 
 /** The transfer module's `maxAttempts` when its config names none. */
-export const TRANSFER_DEFAULT_MAX_ATTEMPTS = 3;
+export const TRANSFER_DEFAULT_MAX_ATTEMPTS = 3
 
 function derivedNames(routes: readonly TransferRoute[], exports: readonly ExportRoute[]): string[] {
-  return [...routes.flatMap((route) => [route.pipeline, checkPipelineOf(route.pipeline)]), ...exports.map((route) => route.pipeline)];
+  return [
+    ...routes.flatMap((route) => [route.pipeline, checkPipelineOf(route.pipeline)]),
+    ...exports.map((route) => route.pipeline),
+  ]
 }
 
 /**
@@ -133,77 +181,104 @@ function derivedNames(routes: readonly TransferRoute[], exports: readonly Export
  * module. Merge it into a hand-written entry: `lanes: { ...lanes, ...queue.lanes }` and
  * `maxAttempts: Math.max(maxAttempts, queue.maxAttempts)`.
  */
-export function transferQueueConfig(transfer: { routes: readonly TransferRoute[]; exports?: readonly ExportRoute[]; maxAttempts?: number }): TransferQueueConfig {
+export function transferQueueConfig(transfer: {
+  routes: readonly TransferRoute[]
+  exports?: readonly ExportRoute[]
+  maxAttempts?: number
+}): TransferQueueConfig {
   return {
     lanes: { [TRANSFER_LANE]: derivedNames(transfer.routes, transfer.exports ?? []) },
     maxAttempts: (transfer.maxAttempts ?? TRANSFER_DEFAULT_MAX_ATTEMPTS) + 1,
-  };
+  }
 }
 
 /** The roles with `transfer.export` and `transfer.import` added to each of `admins` that does not hold them yet. */
-export function withTransferRights(roles: Record<string, string[]>, admins: readonly string[]): Record<string, string[]> {
-  return Object.fromEntries(Object.entries(roles).map(([role, grants]) => {
-    if (!admins.includes(role)) return [role, grants];
-    const missing = TRANSFER_PERMISSIONS.filter((permission) => !anonymousHolds(grants, permission));
-    return [role, missing.length === 0 ? grants : [...grants, ...missing]];
-  }));
+export function withTransferRights(
+  roles: Record<string, string[]>,
+  admins: readonly string[],
+): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(roles).map(([role, grants]) => {
+      if (!admins.includes(role)) return [role, grants]
+      const missing = TRANSFER_PERMISSIONS.filter((permission) => !anonymousHolds(grants, permission))
+      return [role, missing.length === 0 ? grants : [...grants, ...missing]]
+    }),
+  )
 }
 
 interface Entry {
-  use: string;
-  config?: unknown;
-  defaults?: { from: string; values: Record<string, unknown> } | undefined;
+  use: string
+  config?: unknown
+  defaults?: { from: string; values: Record<string, unknown> } | undefined
 }
 
 function isRoute(value: unknown): value is TransferRoute {
-  return isRecord(value) && typeof value.pipeline === "string" && typeof value.save === "string" && typeof value.kind === "string";
+  return (
+    isRecord(value) &&
+    typeof value.pipeline === 'string' &&
+    typeof value.save === 'string' &&
+    typeof value.kind === 'string'
+  )
 }
 
 function isExportRoute(value: unknown): value is ExportRoute {
-  return isRecord(value) && typeof value.pipeline === "string" && typeof value.read === "string" && typeof value.area === "string";
+  return (
+    isRecord(value) &&
+    typeof value.pipeline === 'string' &&
+    typeof value.read === 'string' &&
+    typeof value.area === 'string'
+  )
 }
 
 function listOf<T>(value: unknown, guard: (item: unknown) => item is T): T[] {
-  return Array.isArray(value) ? value.filter(guard) : [];
+  return Array.isArray(value) ? value.filter(guard) : []
 }
 
 function writes(entry: Entry, key: string): boolean {
-  return isRecord(entry.config) && key in entry.config;
+  return isRecord(entry.config) && key in entry.config
 }
 
-const MEDIA_OWNER = "the media library";
-const ACCOUNTS_OWNER = "the user accounts";
-const MEDIA_KINDS: readonly string[] = ["upload", "details", "framing"];
+const MEDIA_OWNER = 'the media library'
+const ACCOUNTS_OWNER = 'the user accounts'
+const MEDIA_KINDS: readonly string[] = ['upload', 'details', 'framing']
 
 function ownerOf(collection: string | undefined, ofMedia: boolean): string {
-  return collection === undefined ? (ofMedia ? MEDIA_OWNER : ACCOUNTS_OWNER) : `collection "${collection}"`;
+  return collection === undefined ? (ofMedia ? MEDIA_OWNER : ACCOUNTS_OWNER) : `collection "${collection}"`
 }
 
 /** The import and export pipelines the `transfer-default` entry in `modules` names, with what each belongs to. */
 export function transferPipelines(modules: readonly { use: string; config?: unknown }[]): DerivedPipeline[] {
-  const entry = modules.find((candidate) => candidate.use === TRANSFER_MODULE);
-  const config = entry === undefined ? undefined : effectiveModuleConfig(entry);
-  if (!isRecord(config)) return [];
+  const entry = modules.find((candidate) => candidate.use === TRANSFER_MODULE)
+  const config = entry === undefined ? undefined : effectiveModuleConfig(entry)
+  if (!isRecord(config)) return []
   return [
-    ...listOf(config.routes, isRoute).map(({ pipeline, save, kind, collection }) => ({ pipeline, source: save, owner: ownerOf(collection, MEDIA_KINDS.includes(kind)) })),
-    ...listOf(config.exports, isExportRoute).map(({ pipeline, read, area, collection }) => ({ pipeline, source: read, owner: ownerOf(collection, area === "media") })),
-  ];
+    ...listOf(config.routes, isRoute).map(({ pipeline, save, kind, collection }) => ({
+      pipeline,
+      source: save,
+      owner: ownerOf(collection, MEDIA_KINDS.includes(kind)),
+    })),
+    ...listOf(config.exports, isExportRoute).map(({ pipeline, read, area, collection }) => ({
+      pipeline,
+      source: read,
+      owner: ownerOf(collection, area === 'media'),
+    })),
+  ]
 }
 
-function moduleOfStep(modules: readonly Pick<ModuleDefinition, "name">[]): (step: string) => string | undefined {
-  const owners = new Map<string, string | undefined>();
+function moduleOfStep(modules: readonly Pick<ModuleDefinition, 'name'>[]): (step: string) => string | undefined {
+  const owners = new Map<string, string | undefined>()
   for (const { name } of modules) {
-    const prefix = name.split("/", 1)[0] ?? name;
-    owners.set(prefix, owners.has(prefix) ? undefined : name);
+    const prefix = name.split('/', 1)[0] ?? name
+    owners.set(prefix, owners.has(prefix) ? undefined : name)
   }
-  return (step) => owners.get(step.split(".", 1)[0] ?? step);
+  return (step) => owners.get(step.split('.', 1)[0] ?? step)
 }
 
 /** What {@link withTransferPipelines} reads and returns. */
 export interface TransferWiring<E extends Entry> {
-  modules: readonly E[];
-  triggers: readonly TriggerConfig[];
-  pipelines: readonly PipelineDefinition[];
+  modules: readonly E[]
+  triggers: readonly TriggerConfig[]
+  pipelines: readonly PipelineDefinition[]
 }
 
 /**
@@ -213,62 +288,104 @@ export interface TransferWiring<E extends Entry> {
  * read pipeline is not in `pipelines` are left out, of the entry and of its `transfer` lane; written ones are kept,
  * so the module's boot check names them. Without such an entry everything is returned as given.
  */
-export function withTransferPipelines<E extends Entry>(wiring: TransferWiring<E>, definitions: readonly Pick<ModuleDefinition, "name">[]): TransferWiring<E> {
-  const entry = wiring.modules.find((candidate) => candidate.use === TRANSFER_MODULE);
-  if (entry === undefined) return wiring;
-  const effective = effectiveModuleConfig(entry);
-  const config = isRecord(effective) ? effective : {};
-  const { pipelines } = wiring;
-  const booted = new Set(pipelines.map((pipeline) => pipeline.name));
-  const routes = listOf(config.routes, isRoute).filter((route) => writes(entry, "routes") || booted.has(route.save));
-  const exports = listOf(config.exports, isExportRoute).filter((route) => writes(entry, "exports") || booted.has(route.read));
-  const derived = deriveTransferPipelines(pipelines, routes, { moduleOf: moduleOfStep(definitions) }, exports);
-  const lane = transferQueueConfig({ routes, exports }).lanes[TRANSFER_LANE] ?? [];
+export function withTransferPipelines<E extends Entry>(
+  wiring: TransferWiring<E>,
+  definitions: readonly Pick<ModuleDefinition, 'name'>[],
+): TransferWiring<E> {
+  const entry = wiring.modules.find((candidate) => candidate.use === TRANSFER_MODULE)
+  if (entry === undefined) return wiring
+  const effective = effectiveModuleConfig(entry)
+  const config = isRecord(effective) ? effective : {}
+  const { pipelines } = wiring
+  const booted = new Set(pipelines.map((pipeline) => pipeline.name))
+  const routes = listOf(config.routes, isRoute).filter((route) => writes(entry, 'routes') || booted.has(route.save))
+  const exports = listOf(config.exports, isExportRoute).filter(
+    (route) => writes(entry, 'exports') || booted.has(route.read),
+  )
+  const derived = deriveTransferPipelines(pipelines, routes, { moduleOf: moduleOfStep(definitions) }, exports)
+  const lane = transferQueueConfig({ routes, exports }).lanes[TRANSFER_LANE] ?? []
   const modules = wiring.modules.map((candidate): E => {
     if (candidate === entry && candidate.defaults !== undefined) {
-      return { ...candidate, defaults: { ...candidate.defaults, values: { ...candidate.defaults.values, ...(writes(entry, "routes") ? {} : { routes }), ...(writes(entry, "exports") ? {} : { exports }) } } };
+      return {
+        ...candidate,
+        defaults: {
+          ...candidate.defaults,
+          values: {
+            ...candidate.defaults.values,
+            ...(writes(entry, 'routes') ? {} : { routes }),
+            ...(writes(entry, 'exports') ? {} : { exports }),
+          },
+        },
+      }
     }
-    if (candidate.use !== EVENTS_QUEUE_MODULE || candidate.defaults === undefined) return candidate;
-    const lanes = candidate.defaults.values.lanes;
-    const written = isRecord(candidate.config) && isRecord(candidate.config.lanes) && TRANSFER_LANE in candidate.config.lanes;
-    if (written || !isRecord(lanes) || !(TRANSFER_LANE in lanes)) return candidate;
-    return { ...candidate, defaults: { ...candidate.defaults, values: { ...candidate.defaults.values, lanes: { ...lanes, [TRANSFER_LANE]: lane } } } };
-  });
-  return { modules, triggers: [...wiring.triggers, ...derived.triggers], pipelines: [...pipelines, ...derived.pipelines] };
+    if (candidate.use !== EVENTS_QUEUE_MODULE || candidate.defaults === undefined) return candidate
+    const lanes = candidate.defaults.values.lanes
+    const written =
+      isRecord(candidate.config) && isRecord(candidate.config.lanes) && TRANSFER_LANE in candidate.config.lanes
+    if (written || !isRecord(lanes) || !(TRANSFER_LANE in lanes)) return candidate
+    return {
+      ...candidate,
+      defaults: {
+        ...candidate.defaults,
+        values: { ...candidate.defaults.values, lanes: { ...lanes, [TRANSFER_LANE]: lane } },
+      },
+    }
+  })
+  return {
+    modules,
+    triggers: [...wiring.triggers, ...derived.triggers],
+    pipelines: [...pipelines, ...derived.pipelines],
+  }
 }
 
 function strings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
 function rolesHolding(modules: readonly { use: string; config?: unknown }[], permission: string): string[] {
-  const config = parsedConfigOf(modules, AUTHZ_MODULE);
-  const roles = config === undefined ? undefined : valueOf(config, "roles");
-  return isRecord(roles) ? Object.entries(roles).filter(([, grants]) => anonymousHolds(strings(grants), permission)).map(([role]) => role) : [];
+  const config = parsedConfigOf(modules, AUTHZ_MODULE)
+  const roles = config === undefined ? undefined : valueOf(config, 'roles')
+  return isRecord(roles)
+    ? Object.entries(roles)
+        .filter(([, grants]) => anonymousHolds(strings(grants), permission))
+        .map(([role]) => role)
+    : []
 }
 
-function numberOf(modules: readonly { use: string; config?: unknown }[], use: typeof EVENTS_QUEUE_MODULE | typeof TRANSFER_MODULE, key: string): number | undefined {
-  const config = parsedConfigOf(modules, use);
-  const value = config === undefined ? undefined : valueOf(config, key);
-  return typeof value === "number" ? value : undefined;
+function numberOf(
+  modules: readonly { use: string; config?: unknown }[],
+  use: typeof EVENTS_QUEUE_MODULE | typeof TRANSFER_MODULE,
+  key: string,
+): number | undefined {
+  const config = parsedConfigOf(modules, use)
+  const value = config === undefined ? undefined : valueOf(config, key)
+  return typeof value === 'number' ? value : undefined
 }
 
-function kindOf(pipeline: string): "import" | "export" | undefined {
-  if ((TRANSFER_IMPORT_ROUTES as readonly string[]).includes(pipeline)) return "import";
-  if ((TRANSFER_EXPORT_ROUTES as readonly string[]).includes(pipeline)) return "export";
-  return undefined;
+function kindOf(pipeline: string): 'import' | 'export' | undefined {
+  if ((TRANSFER_IMPORT_ROUTES as readonly string[]).includes(pipeline)) return 'import'
+  if ((TRANSFER_EXPORT_ROUTES as readonly string[]).includes(pipeline)) return 'export'
+  return undefined
 }
 
-function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]>, overridden: ReadonlySet<string>, sink: PresetSink): void {
+function checkTransferOverrides(
+  pipelines: Record<string, readonly PresetEntry[]>,
+  overridden: ReadonlySet<string>,
+  sink: PresetSink,
+): void {
   for (const name of overridden) {
-    const entries = pipelines[name];
-    if (entries === undefined) continue;
-    const kind = kindOf(name);
+    const entries = pipelines[name]
+    if (entries === undefined) continue
+    const kind = kindOf(name)
     for (const entry of pipelineSteps(entries)) {
-      const scoped = UNSCOPED_STEPS[entry];
-      if (scoped === undefined) continue;
-      const replacement = kind === undefined ? `"${scoped}:import" or "${scoped}:export"` : `"${scoped}:${kind}"`;
-      sink.report({ code: "preset/transfer-unscoped-step", pipeline: name, message: `preset: override for "${name}" runs "${entry}", which serves import and export jobs alike – a holder of one transfer permission would read, list or cancel the jobs of the other; run ${replacement} instead` });
+      const scoped = UNSCOPED_STEPS[entry]
+      if (scoped === undefined) continue
+      const replacement = kind === undefined ? `"${scoped}:import" or "${scoped}:export"` : `"${scoped}:${kind}"`
+      sink.report({
+        code: 'preset/transfer-unscoped-step',
+        pipeline: name,
+        message: `preset: override for "${name}" runs "${entry}", which serves import and export jobs alike – a holder of one transfer permission would read, list or cancel the jobs of the other; run ${replacement} instead`,
+      })
     }
   }
 }
@@ -281,46 +398,83 @@ function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]
  * `richtext` fields, so an import can rewrite them; an override in `overridden` runs no step that serves both kinds
  * of job.
  */
-export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly { use: string; config?: unknown }[], pipelines: Record<string, readonly PresetEntry[]>, sink: PresetSink, overridden: ReadonlySet<string> = new Set()): void {
-  if (!features.has("transfer")) return;
-  checkTransferOverrides(pipelines, overridden, sink);
-  if (!features.has("eventsQueue")) {
-    sink.report({ code: "preset/transfer-needs-events-queue", message: 'preset: feature "transfer" needs the "eventsQueue" feature – every entry of an import or export runs as a queued event, retried and in a lane of its own' });
+export function checkTransfer(
+  features: ReadonlySet<Feature>,
+  modules: readonly { use: string; config?: unknown }[],
+  pipelines: Record<string, readonly PresetEntry[]>,
+  sink: PresetSink,
+  overridden: ReadonlySet<string> = new Set(),
+): void {
+  if (!features.has('transfer')) return
+  checkTransferOverrides(pipelines, overridden, sink)
+  if (!features.has('eventsQueue')) {
+    sink.report({
+      code: 'preset/transfer-needs-events-queue',
+      message:
+        'preset: feature "transfer" needs the "eventsQueue" feature – every entry of an import or export runs as a queued event, retried and in a lane of its own',
+    })
   }
-  const transfer = parsedConfigOf(modules, TRANSFER_MODULE);
-  if (transfer === undefined) return;
-  const routes = listOf(valueOf(transfer, "routes"), isRoute);
-  const exports = listOf(valueOf(transfer, "exports"), isExportRoute);
-  const composed = Object.entries(pipelines).map(([name, steps]): PipelineDefinition => ({ name, steps }));
-  for (const route of [...routes.map((route) => ({ pipeline: route.pipeline, source: route.save })), ...exports.map((route) => ({ pipeline: route.pipeline, source: route.read }))]) {
-    if (Object.hasOwn(pipelines, route.source)) continue;
-    sink.warn({ code: "preset/transfer-source-missing", pipeline: route.pipeline, message: `preset: feature "transfer" derives "${route.pipeline}" from pipeline "${route.source}", which the preset does not compose, so that part of a transfer file is not imported or exported unless pipelines/index.ts defines it`, hint: `define "${route.source}" in pipelines/index.ts, or remove the route of "${route.pipeline}"` });
+  const transfer = parsedConfigOf(modules, TRANSFER_MODULE)
+  if (transfer === undefined) return
+  const routes = listOf(valueOf(transfer, 'routes'), isRoute)
+  const exports = listOf(valueOf(transfer, 'exports'), isExportRoute)
+  const composed = Object.entries(pipelines).map(([name, steps]): PipelineDefinition => ({ name, steps }))
+  for (const route of [
+    ...routes.map((route) => ({ pipeline: route.pipeline, source: route.save })),
+    ...exports.map((route) => ({ pipeline: route.pipeline, source: route.read })),
+  ]) {
+    if (Object.hasOwn(pipelines, route.source)) continue
+    sink.warn({
+      code: 'preset/transfer-source-missing',
+      pipeline: route.pipeline,
+      message: `preset: feature "transfer" derives "${route.pipeline}" from pipeline "${route.source}", which the preset does not compose, so that part of a transfer file is not imported or exported unless pipelines/index.ts defines it`,
+      hint: `define "${route.source}" in pipelines/index.ts, or remove the route of "${route.pipeline}"`,
+    })
   }
-  const derived = deriveTransferPipelines(composed, routes, { describe: describeRequestBound }, exports);
+  const derived = deriveTransferPipelines(composed, routes, { describe: describeRequestBound }, exports)
   for (const refused of derived.refused) {
-    if (refused.step === undefined) continue;
-    sink.report({ code: "preset/transfer-request-bound", pipeline: refused.pipeline, message: `preset: feature "transfer" cannot import or export through pipeline "${refused.pipeline}": ${refused.message} – move the step out of that pipeline, or exclude its transfer route` });
+    if (refused.step === undefined) continue
+    sink.report({
+      code: 'preset/transfer-request-bound',
+      pipeline: refused.pipeline,
+      message: `preset: feature "transfer" cannot import or export through pipeline "${refused.pipeline}": ${refused.message} – move the step out of that pipeline, or exclude its transfer route`,
+    })
   }
   if (modules.some((entry) => entry.use === EVENTS_QUEUE_MODULE)) {
-    const queue = parsedConfigOf(modules, EVENTS_QUEUE_MODULE);
-    const lanes = queue === undefined ? undefined : valueOf(queue, "lanes");
-    const laned = new Set(isRecord(lanes) ? Object.values(lanes).flatMap(strings) : []);
-    const unlaned = derived.pipelines.map((pipeline) => pipeline.name).filter((name) => !laned.has(name));
+    const queue = parsedConfigOf(modules, EVENTS_QUEUE_MODULE)
+    const lanes = queue === undefined ? undefined : valueOf(queue, 'lanes')
+    const laned = new Set(isRecord(lanes) ? Object.values(lanes).flatMap(strings) : [])
+    const unlaned = derived.pipelines.map((pipeline) => pipeline.name).filter((name) => !laned.has(name))
     if (unlaned.length > 0) {
-      sink.report({ code: "preset/transfer-lane", pipeline: unlaned[0], message: `preset: module "${EVENTS_QUEUE_MODULE}" runs ${unlaned.map((name) => `"${name}"`).join(", ")} in no lane – a long import would hold up the editors' events; merge transferQueueConfig() into the entry, or use presetModuleConfig()` });
+      sink.report({
+        code: 'preset/transfer-lane',
+        pipeline: unlaned[0],
+        message: `preset: module "${EVENTS_QUEUE_MODULE}" runs ${unlaned.map((name) => `"${name}"`).join(', ')} in no lane – a long import would hold up the editors' events; merge transferQueueConfig() into the entry, or use presetModuleConfig()`,
+      })
     }
-    const queueAttempts = numberOf(modules, EVENTS_QUEUE_MODULE, "maxAttempts");
-    const transferAttempts = numberOf(modules, TRANSFER_MODULE, "maxAttempts") ?? TRANSFER_DEFAULT_MAX_ATTEMPTS;
+    const queueAttempts = numberOf(modules, EVENTS_QUEUE_MODULE, 'maxAttempts')
+    const transferAttempts = numberOf(modules, TRANSFER_MODULE, 'maxAttempts') ?? TRANSFER_DEFAULT_MAX_ATTEMPTS
     if (queueAttempts !== undefined && queueAttempts <= transferAttempts) {
-      sink.report({ code: "preset/transfer-attempts", message: `preset: module "${EVENTS_QUEUE_MODULE}" gives up after ${String(queueAttempts)} attempts, not later than "${TRANSFER_MODULE}" (${String(transferAttempts)}) – an entry would end in the dead letters instead of failing in the report; raise the queue's maxAttempts to at least ${String(transferAttempts + 1)}` });
+      sink.report({
+        code: 'preset/transfer-attempts',
+        message: `preset: module "${EVENTS_QUEUE_MODULE}" gives up after ${String(queueAttempts)} attempts, not later than "${TRANSFER_MODULE}" (${String(transferAttempts)}) – an entry would end in the dead letters instead of failing in the report; raise the queue's maxAttempts to at least ${String(transferAttempts + 1)}`,
+      })
     }
   }
   for (const permission of TRANSFER_PERMISSIONS) {
-    if (rolesHolding(modules, permission).length > 0) continue;
-    sink.warn({ code: "preset/transfer-no-role", message: `preset: no role of "${AUTHZ_MODULE}" holds "${permission}", so nobody can use that part of the transfer routes`, hint: "grant it to the administrators' role" });
+    if (rolesHolding(modules, permission).length > 0) continue
+    sink.warn({
+      code: 'preset/transfer-no-role',
+      message: `preset: no role of "${AUTHZ_MODULE}" holds "${permission}", so nobody can use that part of the transfer routes`,
+      hint: "grant it to the administrators' role",
+    })
   }
-  const references = parsedConfigOf(modules, REFERENCES_MODULE);
-  if (references !== undefined && valueOf(references, "richtextLinks") !== true) {
-    sink.warn({ code: "preset/transfer-richtext-links", message: `preset: module "${REFERENCES_MODULE}" does not index the links in richtext fields (richtextLinks): an import with new ids cannot rewrite them, so it is refused for collections that hold such links`, hint: "set richtextLinks: true, or build the list with presetModuleConfig()" });
+  const references = parsedConfigOf(modules, REFERENCES_MODULE)
+  if (references !== undefined && valueOf(references, 'richtextLinks') !== true) {
+    sink.warn({
+      code: 'preset/transfer-richtext-links',
+      message: `preset: module "${REFERENCES_MODULE}" does not index the links in richtext fields (richtextLinks): an import with new ids cannot rewrite them, so it is refused for collections that hold such links`,
+      hint: 'set richtextLinks: true, or build the list with presetModuleConfig()',
+    })
   }
 }

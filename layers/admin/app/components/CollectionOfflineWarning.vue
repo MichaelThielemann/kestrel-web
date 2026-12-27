@@ -4,7 +4,10 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { formatCount } from '../utils/count-format'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const props = withDefaults(defineProps<{ count: number, unknown?: number, single?: boolean, languages?: readonly string[] }>(), { unknown: 0, single: false, languages: () => [] })
+const props = withDefaults(
+  defineProps<{ count: number; unknown?: number; single?: boolean; languages?: readonly string[] }>(),
+  { unknown: 0, single: false, languages: () => [] },
+)
 const { t, lang } = useT()
 
 const form = (n: number) => (props.single ? 'single' : pluralRule(lang.value, n))
@@ -18,5 +21,7 @@ const offline = computed(() => {
 
 <template>
   <KestrelUiAlert v-if="count > 0" variant="warning">{{ offline }}</KestrelUiAlert>
-  <KestrelUiAlert v-if="unknown > 0" variant="info">{{ t(`list.stateUnknown_${form(unknown)}`, { n: formatCount(unknown, lang) }) }}</KestrelUiAlert>
+  <KestrelUiAlert v-if="unknown > 0" variant="info">{{
+    t(`list.stateUnknown_${form(unknown)}`, { n: formatCount(unknown, lang) })
+  }}</KestrelUiAlert>
 </template>

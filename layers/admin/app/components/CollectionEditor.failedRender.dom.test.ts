@@ -11,17 +11,32 @@ const { schema } = vi.hoisted(() => {
   const body: SerializedField = { type: 'json', required: false, unique: false, localized: true, label: 'Body' }
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [{
-      name: 'failedPages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: false, seo: false, status: false, layoutField: false,
-      blocks: { enabled: true, hideable: true }, editor: 'blocks', nav: true, placement: 'rail',
-      fields: { title, body }, fieldLayout: [], editorOwned: ['body'],
-      capabilities: {
-        readAny: { method: 'GET', path: '/admin/failedPages/:id' },
-        update: { method: 'PATCH', path: '/failedPages/:id' },
-        publishStatus: { method: 'GET', path: '/admin/publish-status/failedPages/:id' },
-        rerender: { method: 'POST', path: '/admin/rerender/failedPages/:id' },
+    collections: [
+      {
+        name: 'failedPages',
+        mode: 'multi',
+        translatable: true,
+        routed: true,
+        published: true,
+        hasSlug: false,
+        seo: false,
+        status: false,
+        layoutField: false,
+        blocks: { enabled: true, hideable: true },
+        editor: 'blocks',
+        nav: true,
+        placement: 'rail',
+        fields: { title, body },
+        fieldLayout: [],
+        editorOwned: ['body'],
+        capabilities: {
+          readAny: { method: 'GET', path: '/admin/failedPages/:id' },
+          update: { method: 'PATCH', path: '/failedPages/:id' },
+          publishStatus: { method: 'GET', path: '/admin/publish-status/failedPages/:id' },
+          rerender: { method: 'POST', path: '/admin/rerender/failedPages/:id' },
+        },
       },
-    }],
+    ],
     features: ['delivery'],
     capabilities: {},
   }
@@ -36,19 +51,56 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 const unregisterAll: (() => void)[] = []
-afterEach(() => { unregisterAll.splice(0).forEach((unregister) => unregister()) })
+afterEach(() => {
+  unregisterAll.splice(0).forEach((unregister) => unregister())
+})
 
-const stored: Document = { id: 'p1', title: 'Start', body: [{ id: 'b1', type: 'hero', props: { heading: 'Hello' } }, { id: 'b2', type: 'hero', props: { heading: 'There' } }], createdAt: 0, updatedAt: 5, _translations: { en: true } }
+const stored: Document = {
+  id: 'p1',
+  title: 'Start',
+  body: [
+    { id: 'b1', type: 'hero', props: { heading: 'Hello' } },
+    { id: 'b2', type: 'hero', props: { heading: 'There' } },
+  ],
+  createdAt: 0,
+  updatedAt: 5,
+  _translations: { en: true },
+}
 
 async function editorOf(problems: string) {
   const state = { reason: problems as string | null, rendered: [] as string[] }
-  const status = () => [{ locale: 'en', path: '/start', state: 'live', error: null, publishedAt: 1, updatedAt: 6, sourceUpdatedAt: 5, stale: state.reason !== null, staleSince: null, staleFailed: state.reason !== null, staleError: state.reason, withheld: null }]
+  const status = () => [
+    {
+      locale: 'en',
+      path: '/start',
+      state: 'live',
+      error: null,
+      publishedAt: 1,
+      updatedAt: 6,
+      sourceUpdatedAt: 5,
+      stale: state.reason !== null,
+      staleSince: null,
+      staleFailed: state.reason !== null,
+      staleError: state.reason,
+      withheld: null,
+    },
+  ]
   unregisterAll.push(
     registerEndpoint('/api/admin/failedPages/p1', { method: 'GET', handler: () => stored }),
     registerEndpoint('/api/admin/publish-status/failedPages/p1', { method: 'GET', handler: status }),
-    registerEndpoint('/api/admin/rerender/failedPages/p1', { method: 'POST', handler: () => { state.rendered.push('p1'); state.reason = null; return stored } }),
+    registerEndpoint('/api/admin/rerender/failedPages/p1', {
+      method: 'POST',
+      handler: () => {
+        state.rendered.push('p1')
+        state.reason = null
+        return stored
+      },
+    }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'failedPages', id: 'p1', actions: false }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'failedPages', id: 'p1', actions: false },
+    attachTo: document.body,
+  })
   await vi.waitFor(() => expect(wrapper.find('[data-block-id="b1"] .block-tree__node-label').exists()).toBe(true))
   await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
   await vi.waitFor(() => expect(wrapper.find('.editor3__kept').exists()).toBe(true))
@@ -57,7 +109,9 @@ async function editorOf(problems: string) {
 
 describe('the fields of a block the last render of the page failed on', () => {
   it('offer to render the page again for a data source that did not answer, and drop the mark once it went through', async () => {
-    const { wrapper, state } = await editorOf('/start: Block "hero" (position 1, id b1) could not read its data source: ECONNREFUSED')
+    const { wrapper, state } = await editorOf(
+      '/start: Block "hero" (position 1, id b1) could not read its data source: ECONNREFUSED',
+    )
     const alert = wrapper.get('.editor3__kept')
     expect(alert.text()).toContain(en['editorStatus.failure.source'])
     expect(alert.get('button').text()).toBe(en['editorStatus.rerender'])
@@ -71,7 +125,9 @@ describe('the fields of a block the last render of the page failed on', () => {
   })
 
   it('say where the cause of an error is found and offer the same, and the structure how many failures it does not mark', async () => {
-    const { wrapper } = await editorOf('/start: Block "hero" (position 1, id b1) failed to render: TypeError\n15 more; the server log has the message')
+    const { wrapper } = await editorOf(
+      '/start: Block "hero" (position 1, id b1) failed to render: TypeError\n15 more; the server log has the message',
+    )
     const alert = wrapper.get('.editor3__kept')
     expect(alert.text()).toContain(en['editorStatus.failure.block'])
     expect(alert.text()).toContain(en['editorStatus.failure.adminOne'])

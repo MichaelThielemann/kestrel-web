@@ -19,5 +19,8 @@ export function restoreCommand(time: string): string {
 
 /** Splits a translated message that carries slot markers into text runs and the code values the markers stand for. */
 export function messageParts(text: string, codes: Partial<Record<string, string>>): MessagePart[] {
-  return text.split(/([\uE000-\uE002])/).filter((part) => part !== '').map((part) => ({ text: part, code: codes[part] }))
+  return text
+    .split(/([\uE000-\uE002])/)
+    .filter((part) => part !== '')
+    .map((part) => ({ text: part, code: codes[part] }))
 }

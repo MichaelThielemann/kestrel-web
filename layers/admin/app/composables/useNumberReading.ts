@@ -17,12 +17,13 @@ export interface NumberInputReading {
 export function useNumberReading() {
   const { t, lang } = useT()
   const reading = shallowRef<NumberInputReading>({ problem: null, shown: false, text: '', readAs: null })
-  const messageOf = (problem: NumberProblem) => causeAndFix(t, t(`numberInput.${problem}`), t(`numberInput.${problem}.fix`))
+  const messageOf = (problem: NumberProblem) =>
+    causeAndFix(t, t(`numberInput.${problem}`), t(`numberInput.${problem}.fix`))
   const error = computed<DisplayText | null>(() => {
     const { problem, shown } = reading.value
     return problem && shown ? { message: t(`numberInput.${problem}`), fix: t(`numberInput.${problem}.fix`) } : null
   })
-  const adjusted = shallowRef<{ typed: string, now: string, said: string } | null>(null)
+  const adjusted = shallowRef<{ typed: string; now: string; said: string } | null>(null)
   const note = computed(() => {
     if (adjusted.value) return adjusted.value.said
     return reading.value.readAs === null ? null : t('numberInput.readAs', { value: reading.value.readAs })
@@ -32,11 +33,15 @@ export function useNumberReading() {
     const held = adjusted.value
     if (held && (next.problem !== null || (next.text !== held.typed && next.text !== held.now))) adjusted.value = null
   }
-  const adjust = (typed: number, now: number, range: { min: number, max: number }, as?: 'limited') => {
+  const adjust = (typed: number, now: number, range: { min: number; max: number }, as?: 'limited') => {
     const written = (value: number) => writeNumberText(value, lang.value)
     const outside = typed < range.min || typed > range.max
     const key = as ?? (outside ? 'limitedRange' : Math.abs(typed - now) < 1 ? 'rounded' : 'limited')
-    adjusted.value = { typed: written(typed), now: written(now), said: t(`numberInput.${key}`, { value: written(now), min: written(range.min), max: written(range.max) }) }
+    adjusted.value = {
+      typed: written(typed),
+      now: written(now),
+      said: t(`numberInput.${key}`, { value: written(now), min: written(range.min), max: written(range.max) }),
+    }
   }
   return { error, note, onReading, messageOf, adjust }
 }

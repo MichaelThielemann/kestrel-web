@@ -28,7 +28,7 @@ export interface SnapScene {
   height: number
   cropWidth: number
   cropHeight: number
-  focus: { x: number, y: number } | null
+  focus: { x: number; y: number } | null
   threshold: number
 }
 
@@ -50,10 +50,17 @@ interface SnapCandidate {
   kind: SnapGuide['kind']
 }
 
-function snapAxis(centre: number, size: number, span: number, focus: number | null, threshold: number): SnapCandidate | null {
+function snapAxis(
+  centre: number,
+  size: number,
+  span: number,
+  focus: number | null,
+  threshold: number,
+): SnapCandidate | null {
   if (size - span <= 2 + EDGE_TOLERANCE) return null
   const candidates: SnapCandidate[] = [{ centre: size / 2, at: 1 / 2, kind: 'image' }]
-  if (focus !== null) for (const at of SNAP_LINES) candidates.push({ centre: focus + (1 / 2 - at) * span, at, kind: 'focus' })
+  if (focus !== null)
+    for (const at of SNAP_LINES) candidates.push({ centre: focus + (1 / 2 - at) * span, at, kind: 'focus' })
   let best: SnapCandidate | null = null
   for (const candidate of candidates) {
     if (candidate.centre < span / 2 - EDGE_TOLERANCE || candidate.centre > size - span / 2 + EDGE_TOLERANCE) continue

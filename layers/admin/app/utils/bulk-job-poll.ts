@@ -50,7 +50,9 @@ export function createJobPoll({ read, apply, trouble, hidden }: JobPollPorts): J
   function schedule(): void {
     clear()
     if (stopped || nextMs === null || hidden()) return
-    timer = setTimeout(() => { void refresh() }, nextMs)
+    timer = setTimeout(() => {
+      void refresh()
+    }, nextMs)
   }
 
   function answered(jobs: readonly BulkJob[]): void {

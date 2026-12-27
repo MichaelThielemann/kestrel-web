@@ -9,7 +9,7 @@ function blocksOf(selector: string): string[] {
 }
 
 describe('site.css', () => {
-  it('takes the body\'s background and text colour from the site\'s colour variables', () => {
+  it("takes the body's background and text colour from the site's colour variables", () => {
     const body = blocksOf('body.site-body').join('\n')
     expect(body).toMatch(/margin:\s*0/)
     expect(body).toMatch(/background:\s*var\(--site-bg\)/)
@@ -23,7 +23,7 @@ describe('site.css', () => {
     for (const selector of definitions) expect(selector).toMatch(/body\.site-body/)
   })
 
-  it('resets links under :where(.site) so a block\'s own rules win whatever the order of the bundles', () => {
+  it("resets links under :where(.site) so a block's own rules win whatever the order of the bundles", () => {
     const reset = blocksOf(':where(.site) a').join('\n')
     expect(reset).toMatch(/color:\s*inherit/)
     expect(reset).toMatch(/text-decoration:\s*none/)
@@ -32,12 +32,12 @@ describe('site.css', () => {
     expect(sitePrefixed).not.toMatch(/text-decoration:\s*none/)
   })
 
-  it('underlines on hover and rings on focus at the specificity of the reset, so a block\'s own hover and focus rules win', () => {
+  it("underlines on hover and rings on focus at the specificity of the reset, so a block's own hover and focus rules win", () => {
     expect(blocksOf(':where(.site) a:where(:hover)').join('\n')).toMatch(/text-decoration:\s*underline/)
     expect(blocksOf(':where(.site) a:where(:focus-visible)').join('\n')).toMatch(/outline:\s*2px solid/)
   })
 
-  it('marks links in the main content only inside the opt-in classes, below the specificity of a block\'s own class and with button-like links left out', () => {
+  it("marks links in the main content only inside the opt-in classes, below the specificity of a block's own class and with button-like links left out", () => {
     const rule = css.match(/:where\(\.site__main--links, \.site-links\) a:where\(:not\(([^)]*)\)\)\s*\{([^}]*)\}/)
     expect(rule?.[2]).toMatch(/color:\s*var\(--color-accent\)/)
     expect(rule?.[2]).toMatch(/text-decoration:\s*underline/)
@@ -57,10 +57,12 @@ describe('site.css', () => {
   })
 
   it('colours the current section and the current page in the accent colour and sets only the current page in bold', () => {
-    const colour = css.match(/\.site__nav a\[aria-current\],\s*\.site__locales \[aria-current\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    const colour =
+      css.match(/\.site__nav a\[aria-current\],\s*\.site__locales \[aria-current\]\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(colour).toMatch(/color:\s*var\(--color-accent\)/)
     expect(colour).not.toMatch(/font-weight/)
-    const bold = css.match(/\.site__nav a\[aria-current="page"\],\s*\.site__locales \[aria-current\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    const bold =
+      css.match(/\.site__nav a\[aria-current="page"\],\s*\.site__locales \[aria-current\]\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(bold).toMatch(/font-weight:\s*var\(--weight-bold\)/)
   })
 })

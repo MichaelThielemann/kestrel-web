@@ -23,7 +23,12 @@ const LIST_PROBLEMS = {
 
 type UnderKey = (typeof LIST_PROBLEMS)[keyof typeof LIST_PROBLEMS]['under']
 
-export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.decimals' | 'validation.minEntries' | 'validation.maxEntries' | UnderKey
+export type ValidationKey =
+  | Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`>
+  | 'validation.decimals'
+  | 'validation.minEntries'
+  | 'validation.maxEntries'
+  | UnderKey
 
 /** A rejected value as a catalog key and the values its text names; `useEditFormValidation` translates it. */
 export interface ValidationProblem {
@@ -50,11 +55,16 @@ const DATE_RANGE_PROBLEMS = {
   invalid: INVALID_DATE_TIME,
 } satisfies Record<NonNullable<ReturnType<typeof dateRangeProblem>>, ValidationProblem>
 
-function listProblem(field: FieldDef, value: unknown, { under, over }: (typeof LIST_PROBLEMS)[keyof typeof LIST_PROBLEMS]): ValidationProblem | null {
+function listProblem(
+  field: FieldDef,
+  value: unknown,
+  { under, over }: (typeof LIST_PROBLEMS)[keyof typeof LIST_PROBLEMS],
+): ValidationProblem | null {
   if (!Array.isArray(value)) return null
   const { min, max } = entryLimits(field)
   const count = value.length
-  if (min !== undefined && count < min) return { key: under, params: { count, min }, ...(field.required ? {} : { mayStayEmpty: true }) }
+  if (min !== undefined && count < min)
+    return { key: under, params: { count, min }, ...(field.required ? {} : { mayStayEmpty: true }) }
   return max !== undefined && count > max ? { key: over, params: { n: count, max } } : null
 }
 
@@ -65,21 +75,33 @@ export function overLength(text: string, max: number | undefined): ValidationPro
 }
 
 function allowsOf(options: { rules?: readonly unknown[] } | undefined, pattern: string): Localized | undefined {
-  const rule = boundaryCast<{ pattern: string, description?: Localized }[]>(options?.rules ?? [], 'host').find((one) => one.pattern === pattern)
+  const rule = boundaryCast<{ pattern: string; description?: Localized }[]>(options?.rules ?? [], 'host').find(
+    (one) => one.pattern === pattern,
+  )
   return rule?.description
 }
 
-function ruleProblem(field: FieldOf<'text'> | FieldOf<'richtext'>, value: string, kind: ValueKind): ValidationProblem | null {
+function ruleProblem(
+  field: FieldOf<'text'> | FieldOf<'richtext'>,
+  value: string,
+  kind: ValueKind,
+): ValidationProblem | null {
   const [broken] = brokenValueRules(value, valueRules(field.options), kind, ruleMatcher.value)
   if (broken === undefined) return null
   const mayStayEmpty = field.required ? {} : { mayStayEmpty: true as const }
   if (typeof broken === 'string') return { key: `validation.rule.${broken}`, ...mayStayEmpty }
   const allows = allowsOf(field.options, broken.pattern)
-  return allows === undefined ? { key: 'validation.rule.patternRefused', ...mayStayEmpty } : { key: 'validation.rule.pattern', allows, ...mayStayEmpty }
+  return allows === undefined
+    ? { key: 'validation.rule.patternRefused', ...mayStayEmpty }
+    : { key: 'validation.rule.pattern', allows, ...mayStayEmpty }
 }
 
 /** What is wrong with `value` in `field`, or null; of several causes the first of `fieldProblems`. */
-export function validateField(field: FieldDef, value: unknown, options: { entryField?: boolean } = {}): ValidationProblem | null {
+export function validateField(
+  field: FieldDef,
+  value: unknown,
+  options: { entryField?: boolean } = {},
+): ValidationProblem | null {
   if (fieldIs(field, 'dateRange')) {
     const mode = dateRangeMode(field)
     const problem = dateRangeProblem(value, !!field.required, mode)
@@ -88,14 +110,20 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
   if (isEmptyValue(value)) {
     if (fieldIs(field, 'choice')) {
       if (field.options.multiple && value === '') return INVALID_SELECTIONS
-      if (!field.options.multiple && (Array.isArray(value) || (value === '' && !field.options.choices.some((one) => one.value === '')))) return INVALID_SELECTION
+      if (
+        !field.options.multiple &&
+        (Array.isArray(value) || (value === '' && !field.options.choices.some((one) => one.value === '')))
+      )
+        return INVALID_SELECTION
     }
     if (!field.required) return null
     return fieldIs(field, 'choice') && field.options.multiple ? { key: 'validation.selectAtLeastOne' } : REQUIRED
   }
 
   if (fieldIs(field, 'slug')) {
-    return typeof value === 'string' && options.entryField && value.length > SLUG_MAX_LENGTH ? { key: 'validation.addressTooLong', params: { max: SLUG_MAX_LENGTH } } : null
+    return typeof value === 'string' && options.entryField && value.length > SLUG_MAX_LENGTH
+      ? { key: 'validation.addressTooLong', params: { max: SLUG_MAX_LENGTH } }
+      : null
   }
 
   if (fieldIs(field, 'text')) {
@@ -113,7 +141,8 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     const { decimals } = opts ?? {}
     const [min, max] = [valueBound(opts?.min), valueBound(opts?.max)]
     if (numberIsInteger(opts) && !Number.isInteger(value)) return { key: 'validation.integer' }
-    if (isDecimals(decimals) && !withinDecimals(value, decimals)) return { key: 'validation.decimals', params: { count: decimals } }
+    if (isDecimals(decimals) && !withinDecimals(value, decimals))
+      return { key: 'validation.decimals', params: { count: decimals } }
     if (min !== undefined && value < min) return { key: 'validation.min', params: { min } }
     if (max !== undefined && value > max) return { key: 'validation.max', params: { max } }
     return null
@@ -129,7 +158,8 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     return null
   }
 
-  if (fieldIs(field, 'repeater') || fieldIs(field, 'media') || fieldIs(field, 'relation')) return listProblem(field, value, LIST_PROBLEMS[field.type])
+  if (fieldIs(field, 'repeater') || fieldIs(field, 'media') || fieldIs(field, 'relation'))
+    return listProblem(field, value, LIST_PROBLEMS[field.type])
 
   if (fieldIs(field, 'datetime')) {
     return typeof value === 'number' && Number.isFinite(value) ? null : INVALID_DATE_TIME
@@ -147,7 +177,8 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     const opts = field.options
     const allowed = new Set(choiceValues(opts))
     if (opts.multiple) {
-      if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTIONS
+      if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !allowed.has(v)))
+        return INVALID_SELECTIONS
       return listProblem(field, value, LIST_PROBLEMS.choice)
     }
     return typeof value === 'string' && allowed.has(value) ? null : INVALID_SELECTION
@@ -157,7 +188,11 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
 }
 
 /** Everything that is wrong with `value` in `field`: a list can hold what its field does not offer and have too few or too many entries at once. */
-export function fieldProblems(field: FieldDef, value: unknown, options: { entryField?: boolean } = {}): ValidationProblem[] {
+export function fieldProblems(
+  field: FieldDef,
+  value: unknown,
+  options: { entryField?: boolean } = {},
+): ValidationProblem[] {
   const problem = validateField(field, value, options)
   const count = problem?.key === 'validation.invalidSelections' ? listProblem(field, value, LIST_PROBLEMS.choice) : null
   return [problem, count].filter((one) => one !== null)

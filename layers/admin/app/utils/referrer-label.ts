@@ -17,13 +17,29 @@ export function referrerKey(ref: RecordRef): string {
 }
 
 /** The singular name of a collection in `lang`, else its plural name, else its technical name spelled out. */
-export function collectionLabel(collection: Pick<AdminCollection, 'name' | 'label'> | undefined, type: string, lang: string): string {
-  return resolveLocalized(collection?.label?.singular, lang) ?? resolveLocalized(collection?.label?.plural, lang) ?? humanizeFieldName(collection?.name ?? type)
+export function collectionLabel(
+  collection: Pick<AdminCollection, 'name' | 'label'> | undefined,
+  type: string,
+  lang: string,
+): string {
+  return (
+    resolveLocalized(collection?.label?.singular, lang) ??
+    resolveLocalized(collection?.label?.plural, lang) ??
+    humanizeFieldName(collection?.name ?? type)
+  )
 }
 
 /** The plural name of a collection in `lang`, else its singular name, else its technical name spelled out. */
-export function collectionTypeLabel(collection: Pick<AdminCollection, 'name' | 'label'> | undefined, type: string, lang: string): string {
-  return resolveLocalized(collection?.label?.plural, lang) ?? resolveLocalized(collection?.label?.singular, lang) ?? humanizeFieldName(collection?.name ?? type)
+export function collectionTypeLabel(
+  collection: Pick<AdminCollection, 'name' | 'label'> | undefined,
+  type: string,
+  lang: string,
+): string {
+  return (
+    resolveLocalized(collection?.label?.plural, lang) ??
+    resolveLocalized(collection?.label?.singular, lang) ??
+    humanizeFieldName(collection?.name ?? type)
+  )
 }
 
 /** What an editor reads for a record: the collection's name for a single document or a record not loaded, else its title, else `untitled`; never its id. */
@@ -31,7 +47,7 @@ export function referrerLabel(
   ref: ReferenceTo,
   doc: Record<string, unknown> | null | undefined,
   fields: Record<string, SerializedField> | undefined,
-  collection: { single: boolean, label: string, untitled: string },
+  collection: { single: boolean; label: string; untitled: string },
 ): string {
   if (collection.single || !doc) return collection.label
   const title = doc && fields ? recordTitle(fields, doc) : ''
@@ -58,7 +74,11 @@ export function referrerPath(ref: ReferenceTo): string {
 }
 
 /** Where a record is edited: the collection's own page for a single document, else the record's page. */
-export function referrerHref(ref: ReferenceTo, collections: readonly Pick<AdminCollection, 'name' | 'mode'>[], query = ''): string {
+export function referrerHref(
+  ref: ReferenceTo,
+  collections: readonly Pick<AdminCollection, 'name' | 'mode'>[],
+  query = '',
+): string {
   const single = collections.find((c) => c.name === ref.type)?.mode === 'single'
   return `${single ? `/admin/${ref.type}` : referrerPath(ref)}${query}`
 }
@@ -67,7 +87,11 @@ export function referrerHref(ref: ReferenceTo, collections: readonly Pick<AdminC
  * The locale a link to a referrer opens: `current` when the referrer uses the target there, else its first locale
  * among the `configured` content locales; none when it lists none of them, so the editor opens in its own default.
  */
-export function referrerLocale(ref: ReferenceTo, current: string | undefined, configured: readonly string[]): string | undefined {
+export function referrerLocale(
+  ref: ReferenceTo,
+  current: string | undefined,
+  configured: readonly string[],
+): string | undefined {
   const locales = (ref.locales ?? []).filter((l) => configured.includes(l))
   return current !== undefined && locales.includes(current) ? current : locales[0]
 }
@@ -83,8 +107,6 @@ const TECHNICAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export function isTechnicalId(value: string): boolean {
   return TECHNICAL_ID.test(value)
 }
-
-
 
 /** What `fieldPathLabel` reads a path against. */
 export interface FieldPathContext {
@@ -104,7 +126,10 @@ function segmentsOf(path: string): string[] {
 }
 
 const isPosition = (segment: string): boolean => /^\d+$/.test(segment)
-const asRecord = (value: unknown): Record<string, unknown> | undefined => (typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : undefined)
+const asRecord = (value: unknown): Record<string, unknown> | undefined =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : undefined
 
 function nestedFields(field: SerializedField | undefined): Record<string, SerializedField> | undefined {
   const inner = asRecord(asRecord(field?.options)?.fields)
@@ -122,7 +147,10 @@ export function fieldPathLabel(path: string, context: FieldPathContext): string 
   const [head, ...rest] = segmentsOf(path)
   const field = head === undefined ? undefined : context.fields?.[head]
   if (head === undefined || field === undefined) return context.fallback
-  const parts = [resolveLocalized(field.label, context.lang) ?? (head === 'seo' ? context.t('seo.sectionLabel') : humanizeFieldName(head))]
+  const parts = [
+    resolveLocalized(field.label, context.lang) ??
+      (head === 'seo' ? context.t('seo.sectionLabel') : humanizeFieldName(head)),
+  ]
   let value: unknown = context.doc?.[head]
   let block: SerializedBlock | undefined
   let inner: Record<string, SerializedField> | undefined = nestedFields(field)
@@ -138,7 +166,10 @@ export function fieldPathLabel(path: string, context: FieldPathContext): string 
     if (block !== undefined && segment === 'props') continue
     const sub = block?.fields[segment] ?? inner?.[segment]
     const seoKey = head === 'seo' ? SEO_LABELS[segment] : undefined
-    parts.push(resolveLocalized(sub?.label, context.lang) ?? (seoKey === undefined ? humanizeFieldName(segment) : context.t(seoKey)))
+    parts.push(
+      resolveLocalized(sub?.label, context.lang) ??
+        (seoKey === undefined ? humanizeFieldName(segment) : context.t(seoKey)),
+    )
     value = asRecord(value)?.[segment] ?? asRecord(asRecord(value)?.props)?.[segment]
     inner = nestedFields(sub)
     if (sub !== undefined) block = undefined

@@ -11,41 +11,62 @@ function memoryStore(initial: Record<string, DraftEntry> = {}) {
   const puts: string[] = []
   const store: DraftStore = {
     get: (key) => Promise.resolve(entries.get(key)),
-    put: (key, entry) => { entries.set(key, entry); puts.push(key); return Promise.resolve() },
-    remove: (key) => { entries.delete(key); return Promise.resolve() },
+    put: (key, entry) => {
+      entries.set(key, entry)
+      puts.push(key)
+      return Promise.resolve()
+    },
+    remove: (key) => {
+      entries.delete(key)
+      return Promise.resolve()
+    },
   }
   return { store, entries, puts }
 }
 
 const SITE = '/'
-const key = (account: string, collection: string, id: string, locale: string, site = SITE) => draftKey(site, account, collection, id, locale)
+const key = (account: string, collection: string, id: string, locale: string, site = SITE) =>
+  draftKey(site, account, collection, id, locale)
 const KEY = key('u1', 'pages', 'p1', 'de')
-const entry = (values: Record<string, unknown>, updatedAt: number | null = 100): DraftEntry => ({ values, updatedAt, savedAt: 1 })
+const entry = (values: Record<string, unknown>, updatedAt: number | null = 100): DraftEntry => ({
+  values,
+  updatedAt,
+  savedAt: 1,
+})
 
-async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftStore }, loaded: Record<string, unknown> = { title: 'Saved', teaser: '' }) {
+async function mountDraft(
+  over: Partial<UseEditDraftOptions> & { store: DraftStore },
+  loaded: Record<string, unknown> = { title: 'Saved', teaser: '' },
+) {
   const values = reactive<Record<string, unknown>>({ ...loaded })
   const baseline = { ...loaded }
   const applied: [string, unknown][] = []
   let draft!: ReturnType<typeof useEditDraft>
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      draft = useEditDraft({
-        site: SITE,
-        account: 'u1',
-        collection: 'pages',
-        id: 'p1',
-        locale: () => 'de',
-        values,
-        dirtyKeys: () => Object.keys(values).filter((name) => JSON.stringify(values[name]) !== JSON.stringify(baseline[name])),
-        loadedUpdatedAt: () => 100,
-        fieldKeys: () => ['title', 'teaser'],
-        apply: (name, value) => { applied.push([name, value]); values[name] = value },
-        delayMs: 500,
-        ...over,
-      })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        draft = useEditDraft({
+          site: SITE,
+          account: 'u1',
+          collection: 'pages',
+          id: 'p1',
+          locale: () => 'de',
+          values,
+          dirtyKeys: () =>
+            Object.keys(values).filter((name) => JSON.stringify(values[name]) !== JSON.stringify(baseline[name])),
+          loadedUpdatedAt: () => 100,
+          fieldKeys: () => ['title', 'teaser'],
+          apply: (name, value) => {
+            applied.push([name, value])
+            values[name] = value
+          },
+          delayMs: 500,
+          ...over,
+        })
+        return () => h('div')
+      },
+    }),
+  )
   return { wrapper, values, baseline, applied, draft }
 }
 
@@ -61,7 +82,11 @@ describe('useEditDraft', () => {
 
   describe('with a field that stands for a stored null', () => {
     const equal = (_: string, a: unknown, b: unknown): boolean => (a || null) === (b || null)
-    const nulls = (...names: string[]) => ({ equal, isNull: (name: string) => names.includes(name), nullDiffers: (name: string, isNull: boolean) => names.includes(name) !== isNull })
+    const nulls = (...names: string[]) => ({
+      equal,
+      isNull: (name: string) => names.includes(name),
+      nullDiffers: (name: string, isNull: boolean) => names.includes(name) !== isNull,
+    })
 
     it('names it in the draft', async () => {
       const { store, entries } = memoryStore()
@@ -70,14 +95,25 @@ describe('useEditDraft', () => {
       values.title = ''
       values.teaser = 'Typed'
       draft.afterSave()
-      await vi.waitFor(() => expect(entries.get(KEY)).toMatchObject({ values: { title: '', teaser: 'Typed' }, nulls: ['title'] }))
+      await vi.waitFor(() =>
+        expect(entries.get(KEY)).toMatchObject({ values: { title: '', teaser: 'Typed' }, nulls: ['title'] }),
+      )
       wrapper.unmount()
     })
 
-    it.each([[['teaser'], [], true], [[], ['teaser'], false]])('offers a draft that differs in nothing else, and restores it: %j over %j', async (kept, stored, isNull) => {
+    it.each([
+      [['teaser'], [], true],
+      [[], ['teaser'], false],
+    ])('offers a draft that differs in nothing else, and restores it: %j over %j', async (kept, stored, isNull) => {
       const { store } = memoryStore({ [KEY]: { ...entry({ teaser: '' }), nulls: kept } })
       const applied: unknown[] = []
-      const { wrapper, draft } = await mountDraft({ store, ...nulls(...stored), apply: (...args) => { applied.push(args) } })
+      const { wrapper, draft } = await mountDraft({
+        store,
+        ...nulls(...stored),
+        apply: (...args) => {
+          applied.push(args)
+        },
+      })
       await draft.begin()
       expect(draft.offer.value?.changes).toEqual({ teaser: '' })
       draft.restore()
@@ -88,7 +124,13 @@ describe('useEditDraft', () => {
     it('takes a draft written before the names were kept as it is', async () => {
       const { store } = memoryStore({ [KEY]: entry({ title: 'Typed', teaser: '' }) })
       const applied: unknown[] = []
-      const { wrapper, draft } = await mountDraft({ store, ...nulls('teaser'), apply: (...args) => { applied.push(args) } })
+      const { wrapper, draft } = await mountDraft({
+        store,
+        ...nulls('teaser'),
+        apply: (...args) => {
+          applied.push(args)
+        },
+      })
       await draft.begin()
       expect(draft.offer.value?.changes).toEqual({ title: 'Typed' })
       draft.restore()
@@ -334,7 +376,10 @@ describe('useEditDraft', () => {
   })
 
   it('does not offer a German draft in the English editor, nor one of another site on the same origin', async () => {
-    const { store } = memoryStore({ [key('u1', 'pages', 'p1', 'de')]: entry({ title: 'Deutsch' }), [key('u1', 'pages', 'p1', 'en', '/other/')]: entry({ title: 'Other site' }) })
+    const { store } = memoryStore({
+      [key('u1', 'pages', 'p1', 'de')]: entry({ title: 'Deutsch' }),
+      [key('u1', 'pages', 'p1', 'en', '/other/')]: entry({ title: 'Other site' }),
+    })
     const { draft } = await mountDraft({ store, locale: () => 'en' })
     await draft.begin()
 
@@ -342,7 +387,11 @@ describe('useEditDraft', () => {
   })
 
   it('goes on without an offer when reading the stored draft never answers', async () => {
-    const hanging: DraftStore = { get: () => new Promise(() => undefined), put: () => Promise.resolve(), remove: () => Promise.resolve() }
+    const hanging: DraftStore = {
+      get: () => new Promise(() => undefined),
+      put: () => Promise.resolve(),
+      remove: () => Promise.resolve(),
+    }
     const { draft } = await mountDraft({ store: hanging })
     const begun = draft.begin()
     await vi.advanceTimersByTimeAsync(2000)
@@ -352,7 +401,11 @@ describe('useEditDraft', () => {
   })
 
   it('keeps one draft per account, collection, record and language', async () => {
-    const other = { [key('u2', 'pages', 'p1', 'de')]: entry({ title: 'Other account' }), [key('u1', 'pages', 'p1', 'en')]: entry({ title: 'English' }), [key('u1', 'news', 'p1', 'de')]: entry({ title: 'Other type' }) }
+    const other = {
+      [key('u2', 'pages', 'p1', 'de')]: entry({ title: 'Other account' }),
+      [key('u1', 'pages', 'p1', 'en')]: entry({ title: 'English' }),
+      [key('u1', 'news', 'p1', 'de')]: entry({ title: 'Other type' }),
+    }
     const { store } = memoryStore(other)
     const { draft } = await mountDraft({ store })
     await draft.begin()
@@ -368,7 +421,10 @@ describe('useEditDraft', () => {
     values.title = 'Brand new'
     await vi.advanceTimersByTimeAsync(500)
 
-    expect(entries.get(key('u1', 'pages', 'new', 'de'))).toMatchObject({ values: { title: 'Brand new' }, updatedAt: null })
+    expect(entries.get(key('u1', 'pages', 'new', 'de'))).toMatchObject({
+      values: { title: 'Brand new' },
+      updatedAt: null,
+    })
   })
 
   it('keeps nothing without a signed-in account', async () => {
@@ -384,7 +440,11 @@ describe('useEditDraft', () => {
   })
 
   it('goes on without a draft when the storage fails', async () => {
-    const failing: DraftStore = { get: () => Promise.reject(new Error('blocked')), put: () => Promise.reject(new Error('blocked')), remove: () => Promise.reject(new Error('blocked')) }
+    const failing: DraftStore = {
+      get: () => Promise.reject(new Error('blocked')),
+      put: () => Promise.reject(new Error('blocked')),
+      remove: () => Promise.reject(new Error('blocked')),
+    }
     const { values, draft } = await mountDraft({ store: failing })
     await draft.begin()
 

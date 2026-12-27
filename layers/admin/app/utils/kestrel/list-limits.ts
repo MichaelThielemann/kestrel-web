@@ -24,7 +24,10 @@ export function clampPerPage(n: unknown, maxLimit: number | undefined = FALLBACK
 }
 
 /** The page size a remembered choice stands for in a list: the size itself where the list offers it, the largest offered size where only other lists offer it, else `undefined`. */
-export function rememberedPerPage(stored: unknown, maxLimit: number | undefined = FALLBACK_MAX_LIMIT): number | undefined {
+export function rememberedPerPage(
+  stored: unknown,
+  maxLimit: number | undefined = FALLBACK_MAX_LIMIT,
+): number | undefined {
   const offered = perPageOptionsFor(maxLimit)
   const size = typeof stored === 'string' ? Number(stored) : stored
   if (typeof size !== 'number') return undefined

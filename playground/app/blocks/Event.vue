@@ -5,13 +5,20 @@ const props = defineProps({
   zone: timeZoneField({ label: { en: 'Time zone', de: 'Zeitzone' } }),
   doors: timeField({ step: 15, label: { en: 'Doors open', de: 'Einlass' } }),
   period: dateRangeField({ required: true, label: { en: 'Period', de: 'Zeitraum' } }),
-  days: dateRangeField({ mode: 'date', label: { en: 'Opening days', de: 'Öffnungstage' }, fromLabel: { en: 'Opens', de: 'Öffnet' }, toLabel: { en: 'Closes', de: 'Schließt' } }),
+  days: dateRangeField({
+    mode: 'date',
+    label: { en: 'Opening days', de: 'Öffnungstage' },
+    fromLabel: { en: 'Opens', de: 'Öffnet' },
+    toLabel: { en: 'Closes', de: 'Schließt' },
+  }),
   hours: dateRangeField({ mode: 'time', label: { en: 'Opening hours', de: 'Öffnungszeiten' } }),
 })
 defineBlock({ label: { en: 'Event', de: 'Termin' }, icon: 'calendar' })
 
 const locale = useSiteLocale()
-const startsText = computed(() => formatFieldDate(props.starts, locale.value, 'datetime', undefined, props.zone ?? undefined))
+const startsText = computed(() =>
+  formatFieldDate(props.starts, locale.value, 'datetime', undefined, props.zone ?? undefined),
+)
 const doorsText = computed(() => formatFieldTime(props.doors, locale.value))
 const periodText = computed(() => formatFieldDateRange(props.period, locale.value))
 const daysText = computed(() => formatFieldDateRange(props.days, locale.value, 'date'))

@@ -1,5 +1,18 @@
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
-import { PRESETS, matchPreset, fitScale, fillWidth, resolveDim, clampDim, DIM_MIN, WIDTH_MAX, HEIGHT_MAX, type Dim, type ViewportMode, type ViewportPreset } from '../utils/preview-viewport'
+import {
+  PRESETS,
+  matchPreset,
+  fitScale,
+  fillWidth,
+  resolveDim,
+  clampDim,
+  DIM_MIN,
+  WIDTH_MAX,
+  HEIGHT_MAX,
+  type Dim,
+  type ViewportMode,
+  type ViewportPreset,
+} from '../utils/preview-viewport'
 import { usePreviewViewport } from './usePreviewViewport'
 
 function contentBox(el: HTMLElement) {
@@ -104,5 +117,21 @@ export function usePreviewFrame(stage: Ref<HTMLElement | null>, desktopWidth: nu
     ro = null
   })
 
-  return { presets, width, height, fit, mode, shownWidth, activePreset, scale, scalePct, canvasStyle, viewportStyle, selectPreset, selectMode, fitToWidth, commitDim }
+  return {
+    presets,
+    width,
+    height,
+    fit,
+    mode,
+    shownWidth,
+    activePreset,
+    scale,
+    scalePct,
+    canvasStyle,
+    viewportStyle,
+    selectPreset,
+    selectMode,
+    fitToWidth,
+    commitDim,
+  }
 }

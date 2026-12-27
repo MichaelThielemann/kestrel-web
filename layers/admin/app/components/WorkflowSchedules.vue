@@ -19,21 +19,47 @@ const { formatMoment } = useAdminFormat()
 </script>
 
 <template>
-  <KestrelUiAlert v-if="failure" variant="warning" class="workflow-schedules__failed"><KestrelUiMessageLines :text="failure" /></KestrelUiAlert>
+  <KestrelUiAlert v-if="failure" variant="warning" class="workflow-schedules__failed"
+    ><KestrelUiMessageLines :text="failure"
+  /></KestrelUiAlert>
   <ul v-if="schedules.length" class="workflow-schedules" role="list" :aria-label="t('workflow.scheduleListLabel')">
     <li v-for="schedule in schedules" :key="schedule.id" class="workflow-schedules__item">
       <KestrelUiAlert v-if="schedule.state === 'missed'" variant="warning">
         <p>{{ t('workflow.missed', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</p>
         <KestrelUiFailureLines v-bind="missedReason(schedule.blocked, locale, t, lang)" />
-        <template v-if="canCancel(schedule.transition)" #actions><KestrelUiButton type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.missedRemove') }}</KestrelUiButton></template>
+        <template v-if="canCancel(schedule.transition)" #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            :disabled="busy"
+            @click="emit('cancel', schedule.transition)"
+            >{{ t('workflow.missedRemove') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
       <div v-else class="workflow-schedules__pending">
         <KestrelUiIcon name="clock" :size="16" />
         <span class="workflow-schedules__text">
-          <span>{{ t('workflow.scheduled', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</span>
-          <span v-if="schedule.by.name" class="workflow-schedules__by">{{ t('workflow.scheduledBy', { name: schedule.by.name }) }}</span>
+          <span>{{
+            t('workflow.scheduled', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) })
+          }}</span>
+          <span v-if="schedule.by.name" class="workflow-schedules__by">{{
+            t('workflow.scheduledBy', { name: schedule.by.name })
+          }}</span>
         </span>
-        <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" :aria-label="t('workflow.unscheduleLabel', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) })" @click="emit('cancel', schedule.transition)">{{ t('workflow.unschedule') }}</KestrelUiButton>
+        <KestrelUiButton
+          v-if="canCancel(schedule.transition)"
+          type="button"
+          variant="secondary"
+          size="sm"
+          :disabled="busy"
+          :aria-label="
+            t('workflow.unscheduleLabel', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) })
+          "
+          @click="emit('cancel', schedule.transition)"
+          >{{ t('workflow.unschedule') }}</KestrelUiButton
+        >
       </div>
     </li>
   </ul>

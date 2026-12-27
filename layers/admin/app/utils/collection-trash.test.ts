@@ -23,7 +23,15 @@ describe('trashComesBack', () => {
   it('is live without steps, and for a caller who holds a step into the live state', () => {
     expect(trashComesBack(undefined, workflow)).toBe('live')
     expect(trashComesBack([{ to: 'published', run }], workflow)).toBe('live')
-    expect(trashComesBack([{ to: 'review', run }, { to: 'published', run }], workflow)).toBe('live')
+    expect(
+      trashComesBack(
+        [
+          { to: 'review', run },
+          { to: 'published', run },
+        ],
+        workflow,
+      ),
+    ).toBe('live')
   })
 
   it('is draft when the served steps into the live state carry no capability for the caller', () => {
@@ -51,21 +59,42 @@ describe('trashName', () => {
 
 describe('trashProblems for a refused row', () => {
   const t = (key: string) => key
-  const outcome = (over: Partial<TrashRestoreOutcome>): TrashRestoreOutcome => ({ id: 'e1', kind: 'document', restored: false, locales: [], kept: [], lines: ['Title: required.'], refusal: 'other', ...over })
+  const outcome = (over: Partial<TrashRestoreOutcome>): TrashRestoreOutcome => ({
+    id: 'e1',
+    kind: 'document',
+    restored: false,
+    locales: [],
+    kept: [],
+    lines: ['Title: required.'],
+    refusal: 'other',
+    ...over,
+  })
   const problem = (over: Partial<TrashRestoreOutcome>) => trashProblems(t, [outcome(over)], () => 'Home')[0]
 
   it('leaves the general sentence out where the lines name the cause, and keeps whom to ask about the rest and the server text', () => {
     const technical = [{ text: 'raw', server: true }]
 
-    expect(problem({ named: true, message: { message: 'trash.refusal.other', fix: 'reason.details.editor', technical, unworded: 'part' } })?.text)
-      .toEqual({ message: '', technical, fix: 'reason.details.editor', unworded: 'part' })
+    expect(
+      problem({
+        named: true,
+        message: { message: 'trash.refusal.other', fix: 'reason.details.editor', technical, unworded: 'part' },
+      })?.text,
+    ).toEqual({ message: '', technical, fix: 'reason.details.editor', unworded: 'part' })
   })
 
   it('puts the cause behind the language of a translation that stayed, and several under it', () => {
-    const reason = (lines: string[]) => problem({ restored: true, kept: [{ id: 'e2', locale: 'en', refusal: 'other', named: true, message: 'raw', lines, fix: 'Do this.' }] })?.parts?.[0]?.reason
+    const reason = (lines: string[]) =>
+      problem({
+        restored: true,
+        kept: [{ id: 'e2', locale: 'en', refusal: 'other', named: true, message: 'raw', lines, fix: 'Do this.' }],
+      })?.parts?.[0]?.reason
 
     expect(reason(['Address taken.'])).toEqual({ message: 'EN: Address taken.', fix: 'Do this.' })
-    expect(reason(['Address taken.', 'Title: required.'])).toEqual({ message: 'EN:', lines: ['Address taken.', 'Title: required.'], fix: 'Do this.' })
+    expect(reason(['Address taken.', 'Title: required.'])).toEqual({
+      message: 'EN:',
+      lines: ['Address taken.', 'Title: required.'],
+      fix: 'Do this.',
+    })
   })
 
   it('keeps both where no line names a cause', () => {
@@ -75,8 +104,12 @@ describe('trashProblems for a refused row', () => {
   })
 
   it('asks nobody where the reason of the refusal is a sentence of its own', () => {
-    expect(problem({ refusal: 'references', message: { message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'part' } })?.text)
-      .toEqual({ message: 'trash.refusal.references', fix: 'trash.refusal.references.fix', unworded: 'part' })
+    expect(
+      problem({
+        refusal: 'references',
+        message: { message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'part' },
+      })?.text,
+    ).toEqual({ message: 'trash.refusal.references', fix: 'trash.refusal.references.fix', unworded: 'part' })
   })
 
   it.each([

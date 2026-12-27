@@ -30,8 +30,10 @@ function files(dir: string, accept: (file: string) => boolean): string[] {
   return out
 }
 
-const sources = SCANNED.flatMap((dir) => files(join(ROOT, dir), (file) => !TEST_OR_FIXTURE.test(file)))
-  .map((file) => ({ file: relative(ROOT, file), text: readFileSync(file, 'utf8') }))
+const sources = SCANNED.flatMap((dir) => files(join(ROOT, dir), (file) => !TEST_OR_FIXTURE.test(file))).map((file) => ({
+  file: relative(ROOT, file),
+  text: readFileSync(file, 'utf8'),
+}))
 
 function wordPattern(name: string, flags = ''): RegExp {
   return new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`, flags)
@@ -52,7 +54,8 @@ function unreferencedExports(): string[] {
         if (/@public\b/.test(tsdocBefore(own, match.index))) continue
         const usedInFile = (own.match(wordPattern(name, 'g')) ?? []).length > 1
         const word = wordPattern(name)
-        if (!usedInFile && !sources.some((source) => source.file !== rel && word.test(source.text))) out.push(`${rel}: ${name}`)
+        if (!usedInFile && !sources.some((source) => source.file !== rel && word.test(source.text)))
+          out.push(`${rel}: ${name}`)
       }
     }
   }

@@ -21,11 +21,23 @@ const emit = defineEmits<{ retry: [id: string]; retryFailed: []; cancel: []; clo
 const { t } = useT()
 const { has } = useFeatures()
 
-const phases = computed(() => new Map(props.items.map((item) => {
-  const id = item.result?.id
-  const source = id ? (props.variantResults?.get(id) ?? item.result) : undefined
-  return [item.id, uploadVariantPhase(item, { images: has('images'), source, stalled: id ? props.stalledIds?.has(id) === true : false })]
-})))
+const phases = computed(
+  () =>
+    new Map(
+      props.items.map((item) => {
+        const id = item.result?.id
+        const source = id ? (props.variantResults?.get(id) ?? item.result) : undefined
+        return [
+          item.id,
+          uploadVariantPhase(item, {
+            images: has('images'),
+            source,
+            stalled: id ? props.stalledIds?.has(id) === true : false,
+          }),
+        ]
+      }),
+    ),
+)
 const run = computed(() => uploadRunView(props.summary, t, props.items, [...phases.value.values()]))
 const countText = computed(() => run.value.countText)
 
@@ -38,7 +50,9 @@ function retryRow(id: string) {
   emit('retry', id)
   void nextTick(() => {
     const rows = list.value?.querySelectorAll<HTMLElement>(':scope > li') ?? []
-    Array.from(rows).find((row) => row.dataset.uploadId === id)?.focus()
+    Array.from(rows)
+      .find((row) => row.dataset.uploadId === id)
+      ?.focus()
   })
 }
 let keepFocus = false
@@ -47,7 +61,10 @@ function refocus() {
   if (!keepFocus || !import.meta.client) return
   const active = document.activeElement
   if (actions.value?.contains(active)) return
-  if (active && active !== document.body) { keepFocus = false; return }
+  if (active && active !== document.body) {
+    keepFocus = false
+    return
+  }
   actions.value?.querySelector<HTMLElement>('button')?.focus()
 }
 
@@ -58,13 +75,22 @@ function act(name: 'retryFailed' | 'cancel') {
   void nextTick(refocus)
 }
 
-const endAction = computed(() => props.summary.finished
-  ? { text: t('common.close'), label: t('media.upload.closePanel'), run: () => emit('close') }
-  : { text: t('common.cancel'), label: t('media.upload.cancelAll'), run: () => act('cancel') })
+const endAction = computed(() =>
+  props.summary.finished
+    ? { text: t('common.close'), label: t('media.upload.closePanel'), run: () => emit('close') }
+    : { text: t('common.cancel'), label: t('media.upload.cancelAll'), run: () => act('cancel') },
+)
 
-watch(() => props.summary.finished, () => { void nextTick(refocus) })
+watch(
+  () => props.summary.finished,
+  () => {
+    void nextTick(refocus)
+  },
+)
 
-const sessionExpired = computed(() => props.items.some((item) => item.status === 'failed' && item.code === 'UNAUTHENTICATED'))
+const sessionExpired = computed(() =>
+  props.items.some((item) => item.status === 'failed' && item.code === 'UNAUTHENTICATED'),
+)
 </script>
 
 <template>
@@ -72,7 +98,10 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
     <header class="media-upload-panel__head">
       <div class="media-upload-panel__summary">
         <p class="media-upload-panel__count">
-          <span class="media-upload-panel__status" :class="run.status.tone ? `media-upload-panel__status--${run.status.tone}` : undefined">
+          <span
+            class="media-upload-panel__status"
+            :class="run.status.tone ? `media-upload-panel__status--${run.status.tone}` : undefined"
+          >
             <KestrelUiMark v-if="run.status.busy" :size="16" busy />
             <KestrelUiIcon v-else-if="run.status.icon" :name="run.status.icon" :size="16" />
             {{ run.status.text }}
@@ -86,15 +115,41 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
         <span>{{ announcement }}</span>
       </div>
       <div ref="actions" class="media-upload-panel__actions">
-        <KestrelUiButton v-if="retryableFailed" size="sm" variant="secondary" icon="rotate-cw" @click="act('retryFailed')">{{ t('media.upload.retryFailed') }}</KestrelUiButton>
-        <KestrelUiButton size="sm" variant="secondary" :aria-label="endAction.label" @click="endAction.run">{{ endAction.text }}</KestrelUiButton>
+        <KestrelUiButton
+          v-if="retryableFailed"
+          size="sm"
+          variant="secondary"
+          icon="rotate-cw"
+          @click="act('retryFailed')"
+          >{{ t('media.upload.retryFailed') }}</KestrelUiButton
+        >
+        <KestrelUiButton size="sm" variant="secondary" :aria-label="endAction.label" @click="endAction.run">{{
+          endAction.text
+        }}</KestrelUiButton>
       </div>
-      <KestrelUiProgress class="media-upload-panel__overall" :value="run.bar.value" :label="t('media.upload.overall')" :value-text="countText" :tone="run.bar.tone" />
+      <KestrelUiProgress
+        class="media-upload-panel__overall"
+        :value="run.bar.value"
+        :label="t('media.upload.overall')"
+        :value-text="countText"
+        :tone="run.bar.tone"
+      />
       <KestrelSessionExpiredNotice v-if="sessionExpired" class="media-upload-panel__alert" />
     </header>
-    <KestrelUiRowList ref="listRows" class="media-upload-panel__list" tabindex="0" :aria-label="t('media.upload.panelLabel')">
+    <KestrelUiRowList
+      ref="listRows"
+      class="media-upload-panel__list"
+      tabindex="0"
+      :aria-label="t('media.upload.panelLabel')"
+    >
       <li v-for="item in items" :key="item.id" :data-upload-id="item.id" tabindex="-1">
-        <KestrelMediaUploadRow :item="item" :preview="previewFor?.(item.id)" :retryable="canRetry(item)" :variants="phases.get(item.id)" @retry="retryRow" />
+        <KestrelMediaUploadRow
+          :item="item"
+          :preview="previewFor?.(item.id)"
+          :retryable="canRetry(item)"
+          :variants="phases.get(item.id)"
+          @retry="retryRow"
+        />
       </li>
     </KestrelUiRowList>
   </section>

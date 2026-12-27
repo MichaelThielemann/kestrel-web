@@ -5,7 +5,13 @@ import type { ApiClient, ApiRequestOptions } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
 import { makeReauthInterceptor } from '../utils/reauth'
 import { setRequestId } from '#kestrel-core/app/utils/request-id'
-import { ApiError, readRefusal, refuseAnswerFromFront, toApiError, type AnswerContext } from '#kestrel-core/app/utils/api-error'
+import {
+  ApiError,
+  readRefusal,
+  refuseAnswerFromFront,
+  toApiError,
+  type AnswerContext,
+} from '#kestrel-core/app/utils/api-error'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
@@ -27,7 +33,9 @@ export function useAdminApi(): ApiClient {
       const outcome = await navigateTo(to)
       return outcome !== false && !isNavigationFailure(outcome)
     },
-    refreshSchema: () => { void useSchema().refresh() },
+    refreshSchema: () => {
+      void useSchema().refresh()
+    },
     hasUnsavedChanges,
     idleMinutes: () => idleMinutesReached(idleLimit.value, Date.now()),
   })
@@ -36,11 +44,21 @@ export function useAdminApi(): ApiClient {
     await readRefusal(ctx)
     return onReauth(ctx)
   }
-  const base = { baseURL: MOUNT_PATH, retry: 0, credentials: 'same-origin', onRequest: setRequestId, onResponse: refuseAnswerFromFront } as const
+  const base = {
+    baseURL: MOUNT_PATH,
+    retry: 0,
+    credentials: 'same-origin',
+    onRequest: setRequestId,
+    onResponse: refuseAnswerFromFront,
+  } as const
   const client = $fetch.create({ ...base, onResponseError })
   const unloading = $fetch.create(base)
   const reauth = useReauth()
-  const once = async <T>(route: ApiRoute, { background, keepalive, quiet, changesNothing, ...options }: ApiRequestOptions, asAccount: AsAccount): Promise<T> => {
+  const once = async <T>(
+    route: ApiRoute,
+    { background, keepalive, quiet, changesNothing, ...options }: ApiRequestOptions,
+    asAccount: AsAccount,
+  ): Promise<T> => {
     try {
       const refused = background === true ? guard.held() : null
       if (refused !== null) throw refused

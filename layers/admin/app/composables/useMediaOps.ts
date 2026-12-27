@@ -8,9 +8,14 @@ export function useMediaOps() {
   const error = ref<DisplayText | null>(null)
   const errorTone = ref<'warning' | null>(null)
   const port: BusyPort = {
-    setBusy: (on) => { busy.value = on },
+    setBusy: (on) => {
+      busy.value = on
+    },
     busy: () => busy.value,
-    setError: (message, tone) => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
+    setError: (message, tone) => {
+      error.value = message
+      errorTone.value = message === null ? null : (tone ?? null)
+    },
   }
   return { busy, error, errorTone, port }
 }

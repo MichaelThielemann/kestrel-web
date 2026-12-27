@@ -3,10 +3,7 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const WEEK = 7 * DAY
 
-export type SavedAgo =
-  | { kind: 'moment' }
-  | { kind: 'ago'; text: string }
-  | { kind: 'date' }
+export type SavedAgo = { kind: 'moment' } | { kind: 'ago'; text: string } | { kind: 'date' }
 
 /**
  * How long ago a record was stored, in the coarse steps an editor reads at a glance: under a minute is a moment,

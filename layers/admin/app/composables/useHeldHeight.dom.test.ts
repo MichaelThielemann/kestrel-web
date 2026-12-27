@@ -9,7 +9,12 @@ const Host = defineComponent({
   setup() {
     const box = useTemplateRef<HTMLElement>('box')
     const held = useHeldHeight(box, () => text.value)
-    return () => h('form', [h('div', { ref: 'box', class: 'box', style: { minBlockSize: held.value } }, text.value), h('input', { class: 'a' }), h('button', { class: 'b', type: 'button' })])
+    return () =>
+      h('form', [
+        h('div', { ref: 'box', class: 'box', style: { minBlockSize: held.value } }, text.value),
+        h('input', { class: 'a' }),
+        h('button', { class: 'b', type: 'button' }),
+      ])
   },
 })
 

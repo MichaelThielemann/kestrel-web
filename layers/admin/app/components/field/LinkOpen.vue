@@ -15,7 +15,14 @@ const text = computed(() => t(props.newTab ? 'field.link.openNewTab' : 'field.li
     <NuxtLink v-if="to" :to="to" class="ui-link__open" :aria-label="text">
       <UiIcon :name="icon" :size="16" />
     </NuxtLink>
-    <a v-else :href="href" class="ui-link__open" :target="newTab ? '_blank' : undefined" rel="noopener noreferrer" :aria-label="text">
+    <a
+      v-else
+      :href="href"
+      class="ui-link__open"
+      :target="newTab ? '_blank' : undefined"
+      rel="noopener noreferrer"
+      :aria-label="text"
+    >
       <UiIcon :name="icon" :size="16" />
     </a>
     <template #content>{{ text }}</template>

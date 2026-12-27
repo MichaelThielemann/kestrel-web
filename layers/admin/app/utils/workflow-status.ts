@@ -2,7 +2,10 @@ import type { Localized, SerializedCollection, SerializedField, Workflow } from 
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 
-export interface StatusChoice { value: string; label: Localized }
+export interface StatusChoice {
+  value: string
+  label: Localized
+}
 
 type WorkflowCollection = Pick<SerializedCollection, 'workflow' | 'fields'>
 
@@ -11,8 +14,14 @@ function isLocalized(value: unknown): value is Localized {
 }
 
 function isStatusChoice(value: unknown): value is StatusChoice {
-  return typeof value === 'object' && value !== null && 'value' in value && 'label' in value
-    && typeof value.value === 'string' && isLocalized(value.label)
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'value' in value &&
+    'label' in value &&
+    typeof value.value === 'string' &&
+    isLocalized(value.label)
+  )
 }
 
 /** The choices of a field that takes one of several values; none for any other field. */
@@ -42,15 +51,30 @@ export function statusChoices(collection: WorkflowCollection, word?: AdminWord):
   const workflow = collection.workflow
   const field = workflow ? collection.fields[workflow.field] : undefined
   const choices = choicesOf(field)
-  return workflow === undefined || word === undefined ? choices : choices.map((choice) => namedChoice(choice, workflow, word))
+  return workflow === undefined || word === undefined
+    ? choices
+    : choices.map((choice) => namedChoice(choice, workflow, word))
 }
 
 /** The workflow status field with its choices named as `statusChoices()` names them; any other field as it is. */
-export function withStatusWords(name: string, field: SerializedField, workflow: Workflow | undefined, word: AdminWord): SerializedField {
+export function withStatusWords(
+  name: string,
+  field: SerializedField,
+  workflow: Workflow | undefined,
+  word: AdminWord,
+): SerializedField {
   const raw: unknown = field.options?.choices
   if (workflow === undefined || name !== workflow.field || !Array.isArray(raw)) return field
   const choices: unknown[] = raw
-  return { ...field, options: { ...field.options, choices: choices.map((choice): unknown => (isStatusChoice(choice) ? namedChoice(choice, workflow, word) : choice)) } }
+  return {
+    ...field,
+    options: {
+      ...field.options,
+      choices: choices.map((choice): unknown =>
+        isStatusChoice(choice) ? namedChoice(choice, workflow, word) : choice,
+      ),
+    },
+  }
 }
 
 /** The label of a status value in the admin language; the value in words when no choice carries it. */
@@ -63,7 +87,12 @@ export function statusLabel(choices: readonly StatusChoice[], value: string, lan
  * The status name to show next to a record that is not live, or `undefined` for a live record and for
  * collections without a workflow. A record without a status counts as a draft.
  */
-export function statusHint(collection: WorkflowCollection, doc: Record<string, unknown>, lang: string, word?: AdminWord): string | undefined {
+export function statusHint(
+  collection: WorkflowCollection,
+  doc: Record<string, unknown>,
+  lang: string,
+  word?: AdminWord,
+): string | undefined {
   const workflow = collection.workflow
   if (!workflow) return undefined
   const raw = doc[workflow.field]

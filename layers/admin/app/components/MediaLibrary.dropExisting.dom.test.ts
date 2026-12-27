@@ -29,7 +29,9 @@ const unregisterAll: (() => void)[] = []
 
 beforeEach(async () => {
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-  unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'team', count: 2 }] }))
+  unregisterAll.push(
+    registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'team', count: 2 }] }),
+  )
   unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
   unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
   await useSchema().load()
@@ -41,7 +43,14 @@ afterEach(() => {
 
 function folderEntry(name: string, children?: unknown[]) {
   let read = false
-  const file = { isFile: true, isDirectory: false, name: 'note.txt', file: (ok: (f: File) => void) => { ok(new File(['x'], 'note.txt', { type: 'text/plain' })) } }
+  const file = {
+    isFile: true,
+    isDirectory: false,
+    name: 'note.txt',
+    file: (ok: (f: File) => void) => {
+      ok(new File(['x'], 'note.txt', { type: 'text/plain' }))
+    },
+  }
   const readEntries = (ok: (batch: unknown[]) => void) => {
     const batch = read ? [] : (children ?? [file])
     read = true
@@ -60,30 +69,43 @@ describe('MediaLibrary, a dropped folder', () => {
     await wrapper.trigger('drop', { dataTransfer: { types: ['Files'], items, files: [] } })
 
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="upload-existing-folders"]')).not.toBeNull())
-    const lines = Array.from(document.body.querySelectorAll('[data-test="upload-existing-folders"] li')).map((li) => li.textContent ?? '')
+    const lines = Array.from(document.body.querySelectorAll('[data-test="upload-existing-folders"] li')).map(
+      (li) => li.textContent ?? '',
+    )
     expect(lines).toHaveLength(1)
     expect(lines[0]).toContain('team')
   })
 
   async function mountWithFailingFolders(status: number, code: string) {
-    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'POST', handler: (event) => {
-      setResponseStatus(event, status)
-      return { error: 'boom', code }
-    } }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'POST', handler: () => ({ id: 'f1', filename: 'note.txt' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/folders', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, status)
+          return { error: 'boom', code }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media', { method: 'POST', handler: () => ({ id: 'f1', filename: 'note.txt' }) }),
+    )
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('[data-test="folder-team"]').exists()).toBe(true))
     return wrapper
   }
 
-  async function drop(wrapper: Awaited<ReturnType<typeof mountWithFailingFolders>>, entries: ReturnType<typeof folderEntry>[]) {
+  async function drop(
+    wrapper: Awaited<ReturnType<typeof mountWithFailingFolders>>,
+    entries: ReturnType<typeof folderEntry>[],
+  ) {
     const items = entries.map((entry) => ({ webkitGetAsEntry: () => entry }))
     await wrapper.trigger('drop', { dataTransfer: { types: ['Files'], items, files: [] } })
   }
 
   const dialog = () => document.body.querySelector('.ui-dialog__content')
-  const dialogButton = (label: string) => Array.from(dialog()?.querySelectorAll('button') ?? []).find((button) => button.textContent?.trim() === label)
+  const dialogButton = (label: string) =>
+    Array.from(dialog()?.querySelectorAll('button') ?? []).find((button) => button.textContent?.trim() === label)
   const grouped = (names: string) => `${names}: ${en['media.folderCreateFailed']}`
 
   it('offers the other files and says once, above them, which empty folders could not be created', async () => {
@@ -104,10 +126,15 @@ describe('MediaLibrary, a dropped folder', () => {
   it('names three folders and counts the rest', async () => {
     const wrapper = await mountWithFailingFolders(500, 'INTERNAL')
 
-    await drop(wrapper, ['a', 'b', 'c', 'd'].map((name) => folderEntry(name, [])))
+    await drop(
+      wrapper,
+      ['a', 'b', 'c', 'd'].map((name) => folderEntry(name, [])),
+    )
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-folder-failure"]').exists()).toBe(true))
-    expect(wrapper.get('[data-test="media-folder-failure"]').text()).toContain(grouped(en['list.outcomeMore'].replace('{names}', '“a”, “b”, “c”').replace('{n}', '1')))
+    expect(wrapper.get('[data-test="media-folder-failure"]').text()).toContain(
+      grouped(en['list.outcomeMore'].replace('{names}', '“a”, “b”, “c”').replace('{n}', '1')),
+    )
   })
 
   it('shows the failure on the page, where it can be dismissed, when nothing is left to upload', async () => {
@@ -147,7 +174,11 @@ describe('MediaLibrary, a dropped folder', () => {
 
     await drop(wrapper, [folderEntry('hollow', []), folderEntry('fresh')])
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain(`“hollow”: ${en['media.folderConflict']}`))
+    await vi.waitFor(() =>
+      expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain(
+        `“hollow”: ${en['media.folderConflict']}`,
+      ),
+    )
     expect(dialog()?.querySelector('.ui-alert--error')).toBeNull()
   })
 })

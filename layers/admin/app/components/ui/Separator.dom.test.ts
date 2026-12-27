@@ -27,7 +27,11 @@ describe('Separator', () => {
 
   it('takes what follows it as a group, so that the line wraps with it instead of ending a row', async () => {
     const bar = defineComponent({
-      render: () => h('div', [h('button', 'a'), h(Separator, { size: 'sm' }, { default: () => [h('button', 'b'), h('button', 'c')] })]),
+      render: () =>
+        h('div', [
+          h('button', 'a'),
+          h(Separator, { size: 'sm' }, { default: () => [h('button', 'b'), h('button', 'c')] }),
+        ]),
     })
     const wrapper = await mountSuspended(bar, { attachTo: document.body })
     const group = wrapper.get('.ui-separator-group')
@@ -40,9 +44,18 @@ describe('Separator', () => {
 
   it('does not show first, last or double when the neighbours fold away', async () => {
     const shown = ref({ a: true, b: true, c: true })
-    const item = (name: 'a' | 'b' | 'c') => withDirectives(h('span', { style: 'display: contents' }, [h('button', name)]), [[vShow, shown.value[name]]])
+    const item = (name: 'a' | 'b' | 'c') =>
+      withDirectives(h('span', { style: 'display: contents' }, [h('button', name)]), [[vShow, shown.value[name]]])
     const bar = defineComponent({
-      render: () => h('div', [item('a'), h(Separator), item('b'), h(Separator), item('c'), h('span', { style: 'position: absolute' }, 'hint')]),
+      render: () =>
+        h('div', [
+          item('a'),
+          h(Separator),
+          item('b'),
+          h(Separator),
+          item('c'),
+          h('span', { style: 'position: absolute' }, 'hint'),
+        ]),
     })
     const wrapper = await mountSuspended(bar, { attachTo: document.body })
     const visible = () => wrapper.findAll('.ui-separator').map((line) => line.attributes('data-dangling') === undefined)

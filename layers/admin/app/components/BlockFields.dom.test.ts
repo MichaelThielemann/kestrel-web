@@ -20,7 +20,7 @@ const fields: SerializedBlock['fields'] = {
 }
 
 describe('BlockFields', () => {
-  it('renders fields inside the rows the block\'s fieldLayout declares', async () => {
+  it("renders fields inside the rows the block's fieldLayout declares", async () => {
     const def: SerializedBlock = {
       name: 'hero',
       label: 'Hero',
@@ -40,26 +40,45 @@ describe('BlockFields', () => {
 
   it('says of a block whose type is no longer offered that it is not, to whom may edit', async () => {
     const def: SerializedBlock = { name: 'hero', label: 'Hero', fields, offered: false }
-    const note = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) => wrapper.findAll('.block-fields__note').map((node) => node.text())
+    const note = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) =>
+      wrapper.findAll('.block-fields__note').map((node) => node.text())
 
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
     expect(note(wrapper)).toEqual([en['blocks.notOfferedNote']])
     expect(wrapper.findAll('input')).toHaveLength(3)
 
-    expect(note(await mountSuspended(BlockFields, { props: { block, def: { ...def, offered: undefined }, locale: 'en' } }))).toEqual([])
-    expect(note(await mountSuspended(BlockFields, { props: { block, def, locale: 'en' }, global: { provide: { [viewOnlyKey]: ref(true) } } }))).toEqual([])
+    expect(
+      note(await mountSuspended(BlockFields, { props: { block, def: { ...def, offered: undefined }, locale: 'en' } })),
+    ).toEqual([])
+    expect(
+      note(
+        await mountSuspended(BlockFields, {
+          props: { block, def, locale: 'en' },
+          global: { provide: { [viewOnlyKey]: ref(true) } },
+        }),
+      ),
+    ).toEqual([])
   })
 
   it('names a server problem inside a field without rows at the field itself, once', async () => {
-    const def: SerializedBlock = { name: 'hero', label: 'Hero', fields: { period: { type: 'dateRange', required: true, unique: false } } }
-    const errors = [{ field: 'period', path: ['from'], message: 'This field is required.' }, { field: 'period', path: ['to'], message: 'This field is required.' }]
+    const def: SerializedBlock = {
+      name: 'hero',
+      label: 'Hero',
+      fields: { period: { type: 'dateRange', required: true, unique: false } },
+    }
+    const errors = [
+      { field: 'period', path: ['from'], message: 'This field is required.' },
+      { field: 'period', path: ['to'], message: 'This field is required.' },
+    ]
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', errors } })
 
     expect(wrapper.findAll('.ui-field__error').map((error) => error.text())).toEqual(['This field is required.'])
   })
 
   it('titles a block without a label by its humanized type', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { id: 'b2', type: 'call_to_action', props: {} }, def: undefined, locale: 'en' } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { id: 'b2', type: 'call_to_action', props: {} }, def: undefined, locale: 'en' },
+    })
 
     expect(wrapper.get('.block-fields__title').text()).toBe('Call to action')
   })
@@ -73,7 +92,9 @@ describe('BlockFields', () => {
 
   it('offers the alias input and reports an edit when the collection holds block aliases', async () => {
     const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true },
+    })
 
     const input = wrapper.get<HTMLInputElement>('.block-alias input')
     expect(input.element.value).toBe('Teaser')
@@ -90,7 +111,7 @@ describe('BlockFields', () => {
     rows.forEach((row) => expect(row.findAll('.ui-field-cell')).toHaveLength(1))
   })
 
-  it('hands its fields the names of the block\'s image sizes in the order the block declares them', async () => {
+  it("hands its fields the names of the block's image sizes in the order the block declares them", async () => {
     const SizesProbe = defineComponent({
       setup() {
         const sizes = inject(blockImageSizesKey, null)
@@ -106,7 +127,10 @@ describe('BlockFields', () => {
         { name: 'hero-tall', width: 720, height: 960, fit: 'cover', format: 'webp', quality: 82 },
       ],
     }
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' }, global: { stubs: { KestrelFieldLayout: SizesProbe } } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en' },
+      global: { stubs: { KestrelFieldLayout: SizesProbe } },
+    })
 
     expect(wrapper.get('[data-test="block-sizes"]').text()).toBe('hero-wide,hero-tall')
     await wrapper.setProps({ def: { name: 'hero', label: 'Hero', fields } })
@@ -117,13 +141,24 @@ describe('BlockFields', () => {
 describe('BlockFields and input a field cannot turn into a value', () => {
   it('lets a JSON prop report under the scope of its block', async () => {
     const markInvalid = vi.fn<EditorFormContext['markInvalid']>()
-    const def: SerializedBlock = { name: 'hero', label: 'Hero', fields: { data: { type: 'json', required: false, unique: false } } }
+    const def: SerializedBlock = {
+      name: 'hero',
+      label: 'Hero',
+      fields: { data: { type: 'json', required: false, unique: false } },
+    }
     const wrapper = await mountSuspended(BlockFields, {
       props: { block: { id: 'b7', type: 'hero', props: { data: { a: 1 } } }, def, locale: 'en' },
       global: { provide: { [editorFormContextKey]: boundaryCast<EditorFormContext>({ markInvalid }, 'host') } },
     })
     await wrapper.get('textarea').setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b7', expect.any(Symbol), true, expect.any(String), expect.any(String), expect.stringMatching(/^blocks:b7\//))
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'blocks:b7',
+      expect.any(Symbol),
+      true,
+      expect.any(String),
+      expect.any(String),
+      expect.stringMatching(/^blocks:b7\//),
+    )
     wrapper.unmount()
   })
 })
@@ -139,7 +174,15 @@ describe('BlockFields and the language of the edited content', () => {
     },
   }
   const mountBlock = (localized?: boolean) =>
-    mountSuspended(BlockFields, { props: { block: { ...block, props: { title: 'Hello', teaser: 'Hi', body: '<p>Hello</p>' } }, def, locale: 'en', ...(localized === undefined ? {} : { localized }) }, attachTo: document.body })
+    mountSuspended(BlockFields, {
+      props: {
+        block: { ...block, props: { title: 'Hello', teaser: 'Hi', body: '<p>Hello</p>' } },
+        def,
+        locale: 'en',
+        ...(localized === undefined ? {} : { localized }),
+      },
+      attachTo: document.body,
+    })
 
   it('puts the edited locale on the text and rich-text props of a block in a localized body', async () => {
     const wrapper = await mountBlock(true)
@@ -151,15 +194,20 @@ describe('BlockFields and the language of the edited content', () => {
     wrapper.unmount()
   })
 
-  it.each([false, undefined])('leaves the props of a block alone when its body is not localized: %s', async (localized) => {
-    const wrapper = await mountBlock(localized)
-    await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
-    expect(wrapper.find('[lang]').exists()).toBe(false)
-    wrapper.unmount()
-  })
+  it.each([false, undefined])(
+    'leaves the props of a block alone when its body is not localized: %s',
+    async (localized) => {
+      const wrapper = await mountBlock(localized)
+      await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
+      expect(wrapper.find('[lang]').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
 
   it('leaves the alias input alone', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', localized: true, aliasable: true } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', localized: true, aliasable: true },
+    })
     expect(wrapper.get('.block-alias input').attributes('lang')).toBeUndefined()
   })
 })
@@ -167,7 +215,8 @@ describe('BlockFields and the language of the edited content', () => {
 describe('BlockFields visibility toggle', () => {
   const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
   const position = { canUp: true, canDown: true }
-  const toggleIn = (wrapper: { find: (selector: string) => { exists: () => boolean } }) => wrapper.find(`button[aria-label="${en['blocks.inspectorHide']}"]`)
+  const toggleIn = (wrapper: { find: (selector: string) => { exists: () => boolean } }) =>
+    wrapper.find(`button[aria-label="${en['blocks.inspectorHide']}"]`)
 
   it('offers no toggle for a visible block where blocks cannot be hidden', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', position } })
@@ -185,7 +234,9 @@ describe('BlockFields visibility toggle', () => {
   })
 
   it('shows a hidden block as pressed, names it Hidden in the head and shows it again when pressed', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true, position } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true, position },
+    })
     const toggle = wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`)
     expect(toggle.attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('.block-fields__head .block-fields__hidden').text()).toBe(en['blocks.hiddenMarker'])
@@ -201,11 +252,16 @@ describe('BlockFields visibility toggle', () => {
     expect(note.text()).toBe(en['blocks.hiddenNote'])
     expect(note.classes()).toContain('block-fields__note--described')
     expect(en['blocks.hiddenNote']).toMatch(/not mean confidential.*exports/)
-    expect(wrapper.findAll('button').some((b) => b.attributes('aria-label') === `Help for ${en['blocks.inspectorHide']}`)).toBe(true)
+    expect(
+      wrapper.findAll('button').some((b) => b.attributes('aria-label') === `Help for ${en['blocks.inspectorHide']}`),
+    ).toBe(true)
   })
 
   it('offers the toggle for a hidden block where blocks cannot be hidden, prints that it cannot be hidden again, and keeps focus in the pane once shown', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', position }, attachTo: document.body })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { ...block, hidden: true }, def, locale: 'en', position },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     const toggle = wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`)
     expect(toggle.attributes('aria-pressed')).toBe('true')
@@ -221,12 +277,17 @@ describe('BlockFields visibility toggle', () => {
   })
 
   it('keeps the toggle disabled while the fields are', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, disabled: true, position } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', hideable: true, disabled: true, position },
+    })
     expect(wrapper.get(`button[aria-label="${en['blocks.inspectorHide']}"]`).attributes('disabled')).toBeDefined()
   })
 
   it('shows the visibility as text without a toggle to a reader who may not write', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true }, global: { provide: { [viewOnlyKey]: ref(true) } } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { ...block, hidden: true }, def, locale: 'en', hideable: true },
+      global: { provide: { [viewOnlyKey]: ref(true) } },
+    })
     expect(toggleIn(wrapper).exists()).toBe(false)
     expect(wrapper.get('.block-fields__hidden').text()).toBe(en['blocks.hiddenMarker'])
     expect(wrapper.get<HTMLInputElement>('input[readonly]').element.value).toBe(en['switch.off'])
@@ -239,18 +300,24 @@ describe('BlockFields head and alias', () => {
   it('shows the icon of the block type in a tile beside its name', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
     expect(wrapper.get('.block-fields__tile svg').attributes('data-icon')).toBe('image')
-    const plain = await mountSuspended(BlockFields, { props: { block, def: { ...def, icon: undefined }, locale: 'en' } })
+    const plain = await mountSuspended(BlockFields, {
+      props: { block, def: { ...def, icon: undefined }, locale: 'en' },
+    })
     expect(plain.get('.block-fields__tile svg').attributes('data-icon')).toBe('layout-grid')
   })
 
   it('moves the block with the arrows every row of a list has', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', position: { canUp: true, canDown: true } } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', position: { canUp: true, canDown: true } },
+    })
     const icon = (name: string) => wrapper.get(`button[aria-label="${name}"] svg`).attributes('data-icon')
     expect([icon(en['blocks.inspectorUp']), icon(en['blocks.inspectorDown'])]).toEqual(['arrow-up', 'arrow-down'])
   })
 
   it('folds the alias away until it is opened, and shows the alias value on the closed row', async () => {
-    const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true } })
+    const wrapper = await mountSuspended(BlockFields, {
+      props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true },
+    })
     const toggle = wrapper.get('.block-alias summary')
     expect(wrapper.get('details.block-alias').attributes('open')).toBeUndefined()
     expect(toggle.text()).toContain('Teaser')
@@ -276,17 +343,25 @@ describe('BlockFields head and alias', () => {
     expect(wrapper.get('.block-alias').text()).toContain('Alias is too long.')
     expect(wrapper.find('.block-fields__alert').exists()).toBe(false)
 
-    const own = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ field: 'alias', message: 'No block alias.' }] } })
+    const own = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', aliasable: true, errors: [{ field: 'alias', message: 'No block alias.' }] },
+    })
     expect(own.get('.block-alias').attributes('open')).toBeUndefined()
 
-    const started = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ message: 'Alias is too long.', alias: true }] } })
+    const started = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', aliasable: true, errors: [{ message: 'Alias is too long.', alias: true }] },
+    })
     expect(started.get('.block-alias').attributes('open')).toBeDefined()
   })
 
   it('offers the visibility toggle for a hideable or hidden block without a position, and not in view-only mode', async () => {
-    const hideable = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', hideable: true, position: { canUp: false, canDown: false } } })
+    const hideable = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', hideable: true, position: { canUp: false, canDown: false } },
+    })
     expect(hideable.find('.block-fields-toolbar [aria-pressed]').exists()).toBe(true)
-    const plain = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', position: { canUp: false, canDown: false } } })
+    const plain = await mountSuspended(BlockFields, {
+      props: { block, def, locale: 'en', position: { canUp: false, canDown: false } },
+    })
     expect(plain.find('.block-fields-toolbar [aria-pressed]').exists()).toBe(false)
     const viewOnly = await mountSuspended(BlockFields, {
       props: { block, def, locale: 'en', hideable: true, position: { canUp: false, canDown: false } },

@@ -13,8 +13,12 @@ describe('Checkbox', () => {
 
   it('wraps a standalone checkbox in a label that is the click target and keeps the caller attributes on the input', async () => {
     const wrapper = await mountSuspended(Checkbox, {
-      props: { 'modelValue': false, 'standalone': true, 'onUpdate:modelValue': (v: boolean) => wrapper.setProps({ modelValue: v }) },
-      attrs: { 'aria-label': 'Select a.jpg', 'tabindex': '-1' },
+      props: {
+        modelValue: false,
+        standalone: true,
+        'onUpdate:modelValue': (v: boolean) => wrapper.setProps({ modelValue: v }),
+      },
+      attrs: { 'aria-label': 'Select a.jpg', tabindex: '-1' },
       attachTo: document.body,
     })
 
@@ -31,7 +35,11 @@ describe('Checkbox', () => {
 
   it('stands before its own text in one label that is the click target, with the caller attributes on the input', async () => {
     const wrapper = await mountSuspended(Checkbox, {
-      props: { 'modelValue': false, 'label': 'Account active', 'onUpdate:modelValue': (v: boolean) => wrapper.setProps({ modelValue: v }) },
+      props: {
+        modelValue: false,
+        label: 'Account active',
+        'onUpdate:modelValue': (v: boolean) => wrapper.setProps({ modelValue: v }),
+      },
       attrs: { 'aria-describedby': 'why' },
       slots: { default: () => 'after' },
       attachTo: document.body,

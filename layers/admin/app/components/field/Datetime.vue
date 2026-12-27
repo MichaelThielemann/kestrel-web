@@ -23,13 +23,23 @@ const viewOnly = useViewOnly()
 const zone = useDateZone(() => props.zone)
 const zoneBlocks = computed(() => zone.blocked.value)
 
-const unreadable = computed(() => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)))
+const unreadable = computed(
+  () => model.value != null && model.value !== '' && !(typeof model.value === 'number' && Number.isFinite(model.value)),
+)
 const stored = computed(() => (typeof model.value === 'number' && Number.isFinite(model.value) ? model.value : null))
 const showsUtc = computed(() => zoneBlocks.value && stored.value !== null)
 const shownZone = computed(() => (showsUtc.value ? 'UTC' : zone.name.value))
 const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => (zoneBlocks.value && !zone.own.value ? t('field.datetime.zone_unavailable') : undefined))
-const shownError = computed(() => (unreadable.value ? t(viewOnly.value ? 'field.datetime.unreadableStored' : 'field.datetime.unreadable', { value: storedValueText(model.value) }) : incomplete.value ? null : props.error))
+const shownError = computed(() =>
+  unreadable.value
+    ? t(viewOnly.value ? 'field.datetime.unreadableStored' : 'field.datetime.unreadable', {
+        value: storedValueText(model.value),
+      })
+    : incomplete.value
+      ? null
+      : props.error,
+)
 const root = ref<HTMLElement | null>(null)
 function clearStored() {
   model.value = null
@@ -45,13 +55,23 @@ const { held, incomplete, onIncomplete } = useHeldDate<HeldClock>({
 
 const single = computed<string | null>({
   get: () => (zoneBlocks.value && !showsUtc.value ? null : storedToIso(model.value, precision.value, shownZone.value)),
-  set: (v) => { if (!zoneBlocks.value) model.value = isoToStored(v, precision.value, zone.name.value) },
+  set: (v) => {
+    if (!zoneBlocks.value) model.value = isoToStored(v, precision.value, zone.name.value)
+  },
 })
 </script>
 
 <template>
   <div ref="root" class="field-datetime">
-    <UiField class="field-datetime__field" :id="id" :label="label" :hint="hint" :warning="notice ?? gap" :error="shownError" :required="required">
+    <UiField
+      class="field-datetime__field"
+      :id="id"
+      :label="label"
+      :hint="hint"
+      :warning="notice ?? gap"
+      :error="shownError"
+      :required="required"
+    >
       <template #default="f">
         <UiDatePicker
           ref="picker"
@@ -72,11 +92,28 @@ const single = computed<string | null>({
         />
       </template>
     </UiField>
-    <UiButton v-if="unreadable && !viewOnly" type="button" :disabled="disabled" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>
+    <UiButton
+      v-if="unreadable && !viewOnly"
+      type="button"
+      :disabled="disabled"
+      data-test="datetime-clear-stored"
+      size="sm"
+      variant="secondary"
+      icon="x"
+      @click="clearStored"
+      >{{ t('field.datetime.clearStored') }}</UiButton
+    >
   </div>
 </template>
 
 <style lang="scss" scoped>
-.field-datetime { display: flex; flex-direction: column; gap: var(--k-space-6); align-items: flex-start; }
-.field-datetime__field { align-self: stretch; }
+.field-datetime {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-6);
+  align-items: flex-start;
+}
+.field-datetime__field {
+  align-self: stretch;
+}
 </style>

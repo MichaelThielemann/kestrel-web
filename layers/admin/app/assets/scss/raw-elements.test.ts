@@ -64,7 +64,8 @@ function classesOf(element: Node): string[] {
   for (const prop of element.props ?? []) {
     if (prop.type === ATTRIBUTE && prop.name === 'class') classes.push(...classTokens(prop.value?.content ?? ''))
     if (prop.type === DIRECTIVE && prop.name === 'bind' && prop.arg?.content === 'class') {
-      for (const literal of (prop.exp?.content ?? '').matchAll(/(['"`])([^'"`]*)\1/g)) classes.push(...classTokens(literal[2] ?? ''))
+      for (const literal of (prop.exp?.content ?? '').matchAll(/(['"`])([^'"`]*)\1/g))
+        classes.push(...classTokens(literal[2] ?? ''))
     }
   }
   return classes
@@ -72,7 +73,7 @@ function classesOf(element: Node): string[] {
 
 function walk(node: Node, found: Found[], inList = false, ancestors: string[] = []): void {
   const element = node.type === ELEMENT
-  const tag = (element ? node.tag ?? '' : '').toLowerCase()
+  const tag = (element ? (node.tag ?? '') : '').toLowerCase()
   const classes = element ? classesOf(node) : []
   const itemOfList = tag === 'li' && inList
   if ((RAW_TAGS.has(tag) || LINK_TAGS.has(tag)) && !itemOfList) {
@@ -95,8 +96,14 @@ function stylesOf(css: string): Styles {
     if ((group[1] ?? '').trim().startsWith('@')) continue
     selectors.push(...(group[1] ?? '').split(',').map((selector) => selector.trim()))
   }
-  const classes = new Set(selectors.flatMap((selector) => [...selector.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((match) => match[1] ?? '')))
-  return { classes, selectors, linkDefault: selectors.some((selector) => /(^|[\s(,])a(?![\w-])/.test(selector) && !selector.includes('.ui-')) }
+  const classes = new Set(
+    selectors.flatMap((selector) => [...selector.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((match) => match[1] ?? '')),
+  )
+  return {
+    classes,
+    selectors,
+    linkDefault: selectors.some((selector) => /(^|[\s(,])a(?![\w-])/.test(selector) && !selector.includes('.ui-')),
+  }
 }
 
 function styleBlocks(source: Source): string {
@@ -117,13 +124,17 @@ function unstyled(source: string, styles: Styles): Found[] {
     const tag = element.tag.toLowerCase()
     if (LINK_TAGS.has(tag)) return !styles.linkDefault
     if (element.classes.some((name) => styles.classes.has(name))) return false
-    return !element.ancestors.some((name) => styles.selectors.some((selector) => selector.includes(`.${name}`) && targetsTag(selector, tag)))
+    return !element.ancestors.some((name) =>
+      styles.selectors.some((selector) => selector.includes(`.${name}`) && targetsTag(selector, tag)),
+    )
   })
 }
 
 const ADMIN_ROOTS = ['components', 'pages', 'layouts']
 const sources = sfcSources(ADMIN_ROOTS)
-const corpus = stylesOf([compile(fileURLToPath(new URL('./main.scss', import.meta.url))).css, ...sources.map(styleBlocks)].join('\n'))
+const corpus = stylesOf(
+  [compile(fileURLToPath(new URL('./main.scss', import.meta.url))).css, ...sources.map(styleBlocks)].join('\n'),
+)
 
 const EXCEPTIONS: { file: string; tag: string; reason: string }[] = []
 
@@ -149,7 +160,10 @@ describe('raw elements in admin components', () => {
       expect(entry.reason.length, key(entry.file, entry.tag)).toBeGreaterThan(20)
       const source = sources.find((candidate) => candidate.name === entry.file)
       expect(source, entry.file).toBeDefined()
-      expect(unstyled(source?.source ?? '', corpus).some((element) => element.tag.toLowerCase() === entry.tag.toLowerCase()), key(entry.file, entry.tag)).toBe(true)
+      expect(
+        unstyled(source?.source ?? '', corpus).some((element) => element.tag.toLowerCase() === entry.tag.toLowerCase()),
+        key(entry.file, entry.tag),
+      ).toBe(true)
     }
   })
 
@@ -167,10 +181,22 @@ describe('raw elements in admin components', () => {
   })
 
   it('accepts a list, disclosure or summary through its own class, a bound class or a rule of an ancestor class', () => {
-    const styles = stylesOf('.plain { margin: 0 } .is-open { margin: 0 } .group summary { cursor: pointer } .group > ul { margin: 0 }')
+    const styles = stylesOf(
+      '.plain { margin: 0 } .is-open { margin: 0 } .group summary { cursor: pointer } .group > ul { margin: 0 }',
+    )
     expect(unstyled('<template><ul class="plain"><li>x</li></ul></template>', styles)).toEqual([])
-    expect(unstyled(`<template><details :class="{ 'is-open': open }"><summary class="plain">x</summary></details></template>`, styles)).toEqual([])
-    expect(unstyled('<template><div class="group"><details class="plain"><summary>x</summary></details><ul><li>x</li></ul></div></template>', styles)).toEqual([])
+    expect(
+      unstyled(
+        `<template><details :class="{ 'is-open': open }"><summary class="plain">x</summary></details></template>`,
+        styles,
+      ),
+    ).toEqual([])
+    expect(
+      unstyled(
+        '<template><div class="group"><details class="plain"><summary>x</summary></details><ul><li>x</li></ul></div></template>',
+        styles,
+      ),
+    ).toEqual([])
     expect(unstyled('<template><KestrelUiButton>x</KestrelUiButton></template>', styles)).toEqual([])
   })
 
@@ -179,18 +205,30 @@ describe('raw elements in admin components', () => {
     expect(unstyled('<template><ul><li>x</li></ul></template>', styles)).toHaveLength(1)
     expect(unstyled('<template><ul class="other"><li>x</li></ul></template>', styles)).toHaveLength(1)
     expect(unstyled('<template><li>x</li></template>', styles)).toHaveLength(1)
-    expect(unstyled('<template><details class="plain"><summary>x</summary></details></template>', styles).map((element) => element.tag)).toEqual(['summary'])
+    expect(
+      unstyled('<template><details class="plain"><summary>x</summary></details></template>', styles).map(
+        (element) => element.tag,
+      ),
+    ).toEqual(['summary'])
   })
 
   it('takes the items of the kit row list as list items', () => {
     const styles = stylesOf('.plain { margin: 0 }')
     expect(unstyled('<template><KestrelUiRowList><li>x</li></KestrelUiRowList></template>', styles)).toEqual([])
-    expect(unstyled('<template><KestrelUiRowList><ul><li>x</li></ul></KestrelUiRowList></template>', styles).map((element) => element.tag)).toEqual(['ul'])
+    expect(
+      unstyled('<template><KestrelUiRowList><ul><li>x</li></ul></KestrelUiRowList></template>', styles).map(
+        (element) => element.tag,
+      ),
+    ).toEqual(['ul'])
   })
 
   it('does not take the rule of a sibling element for the style of this one', () => {
     const styles = stylesOf('.group > ul { margin: 0 }')
-    expect(unstyled('<template><div class="group"><ol><li>x</li></ol></div></template>', styles).map((element) => element.tag)).toEqual(['ol'])
+    expect(
+      unstyled('<template><div class="group"><ol><li>x</li></ol></div></template>', styles).map(
+        (element) => element.tag,
+      ),
+    ).toEqual(['ol'])
   })
 
   it('leaves a link without a class to the admin link style, which exists', () => {
@@ -205,14 +243,19 @@ describe('raw elements in admin components', () => {
   })
 })
 
-const KIT_TAGS: Record<string, string> = { code: 'KestrelUiCode', dl: 'KestrelUiFactList', details: 'KestrelUiDisclosure' }
+const KIT_TAGS: Record<string, string> = {
+  code: 'KestrelUiCode',
+  dl: 'KestrelUiFactList',
+  details: 'KestrelUiDisclosure',
+}
 
 const KIT_EXCEPTIONS: { file: string; tag: string; reason: string }[] = []
 
 function elementsOfTheKit(source: string): { tag: string; line: number }[] {
   const found: { tag: string; line: number }[] = []
   const visit = (node: Node): void => {
-    if (node.type === ELEMENT && Object.hasOwn(KIT_TAGS, node.tag ?? '')) found.push({ tag: node.tag ?? '', line: node.loc.start.line })
+    if (node.type === ELEMENT && Object.hasOwn(KIT_TAGS, node.tag ?? ''))
+      found.push({ tag: node.tag ?? '', line: node.loc.start.line })
     for (const child of node.children ?? []) visit(child)
   }
   const ast = parse(source).descriptor.template?.ast
@@ -237,12 +280,16 @@ describe('elements the kit has a primitive for', () => {
     for (const entry of KIT_EXCEPTIONS) {
       expect(entry.reason.length, key(entry.file, entry.tag)).toBeGreaterThan(20)
       const source = outsideKit.find((candidate) => candidate.name === entry.file)
-      expect(elementsOfTheKit(source?.source ?? '').map((element) => element.tag), key(entry.file, entry.tag)).toContain(entry.tag)
+      expect(
+        elementsOfTheKit(source?.source ?? '').map((element) => element.tag),
+        key(entry.file, entry.tag),
+      ).toContain(entry.tag)
     }
   })
 
   it('reports each of the three elements, however deep, and no primitive', () => {
-    const template = '<template><div><p><code>a</code></p><dl><dt>b</dt></dl><details><summary>c</summary></details><KestrelUiCode>d</KestrelUiCode></div></template>'
+    const template =
+      '<template><div><p><code>a</code></p><dl><dt>b</dt></dl><details><summary>c</summary></details><KestrelUiCode>d</KestrelUiCode></div></template>'
     expect(elementsOfTheKit(template).map((element) => element.tag)).toEqual(['code', 'dl', 'details'])
   })
 

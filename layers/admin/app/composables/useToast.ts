@@ -34,7 +34,12 @@ export interface ToastOptions {
 /** Why a toast's timeout is held: the pointer rests on it, or focus is inside it. */
 export type ToastHold = 'hover' | 'focus'
 
-interface Timer { handle: ReturnType<typeof setTimeout> | null; remaining: number; startedAt: number; holds: Set<ToastHold> }
+interface Timer {
+  handle: ReturnType<typeof setTimeout> | null
+  remaining: number
+  startedAt: number
+  holds: Set<ToastHold>
+}
 
 /**
  * The toast queue. A toast that says what to do, carries a folded text of the server or has the timeout 0 stays until it
@@ -81,18 +86,26 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
   }
 
   function evict(newest: number): void {
-    for (let timed = items.filter((t) => timers.has(t.id)); timed.length > limit; timed = items.filter((t) => timers.has(t.id))) {
-      const victim = timed.find((t) => !t.action && t.id !== newest) ?? (timed.every((t) => t.action) ? timed[0] : undefined)
+    for (
+      let timed = items.filter((t) => timers.has(t.id));
+      timed.length > limit;
+      timed = items.filter((t) => timers.has(t.id))
+    ) {
+      const victim =
+        timed.find((t) => !t.action && t.id !== newest) ?? (timed.every((t) => t.action) ? timed[0] : undefined)
       if (!victim) return
       dismiss(victim.id)
     }
   }
 
-  const stays = (message: DisplayText): boolean => fixOf(message) !== undefined || technicalOf(message).some((part) => part.server)
+  const stays = (message: DisplayText): boolean =>
+    fixOf(message) !== undefined || technicalOf(message).some((part) => part.server)
 
   function replaceSame(type: ToastType, message: DisplayText): void {
     const said = plainText(message)
-    const same = items.find((toast) => toast.type === type && !toast.action && !closing.has(toast.id) && plainText(toast.message) === said)
+    const same = items.find(
+      (toast) => toast.type === type && !toast.action && !closing.has(toast.id) && plainText(toast.message) === said,
+    )
     if (same) dismiss(same.id)
   }
 
@@ -136,7 +149,14 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     if (!toast) return
     stopConfirming(id)
     toast.confirmed = instead === null
-    if (instead === null) confirming.set(id, setTimeout(() => { confirming.delete(id); toast.confirmed = false }, CONFIRMED_MS))
+    if (instead === null)
+      confirming.set(
+        id,
+        setTimeout(() => {
+          confirming.delete(id)
+          toast.confirmed = false
+        }, CONFIRMED_MS),
+      )
     else toast.message = instead
   }
 
@@ -158,7 +178,8 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     for (const id of [...closing.keys()]) closed(id)
   }
 
-  const withAction = (type: ToastType) => (m: DisplayText, action: ToastAction, t?: number) => push(type, m, t === undefined ? { action } : { action, timeout: t })
+  const withAction = (type: ToastType) => (m: DisplayText, action: ToastAction, t?: number) =>
+    push(type, m, t === undefined ? { action } : { action, timeout: t })
 
   return {
     items,

@@ -4,7 +4,11 @@ import type { RowPart } from '../utils/row-title'
 import { useRecordOptions } from './useRecordOptions'
 
 /** The words for a row's `part`: a file by its name in `fileNames`, a link by its target; `''` while a name is not known. */
-export function useRowPartText(part: () => RowPart | null, locale: () => string, fileNames: () => ReadonlyMap<string, string>): ComputedRef<string> {
+export function useRowPartText(
+  part: () => RowPart | null,
+  locale: () => string,
+  fileNames: () => ReadonlyMap<string, string>,
+): ComputedRef<string> {
   const internal = () => {
     const value = part()
     return value?.kind === 'link' && value.link.type === 'internal' ? value.link : null

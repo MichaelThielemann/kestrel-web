@@ -1,7 +1,7 @@
-import type { BlockNode, PageSeo, PublicPageDocument } from "#kestrel-core/app/types/api";
-import { boundaryCast } from "#kestrel/cast";
+import type { BlockNode, PageSeo, PublicPageDocument } from '#kestrel-core/app/types/api'
+import { boundaryCast } from '#kestrel/cast'
 
-export const PREVIEW_PREFIX = "kestrel:preview:";
+export const PREVIEW_PREFIX = 'kestrel:preview:'
 
 export interface PreviewDocument {
   id: string
@@ -34,78 +34,78 @@ export interface PreviewBlockNames {
 }
 
 export function buildPreviewDocument(
-  base: Pick<PreviewDocument, "id" | "slug" | "title" | "body" | "seo" | "layout">,
+  base: Pick<PreviewDocument, 'id' | 'slug' | 'title' | 'body' | 'seo' | 'layout'>,
   fieldNames: string[],
   values: Record<string, unknown>,
 ): PreviewDocument {
-  const document: PreviewDocument = { ...base };
-  for (const name of fieldNames) document[name] = values[name];
-  return document;
+  const document: PreviewDocument = { ...base }
+  for (const name of fieldNames) document[name] = values[name]
+  return document
 }
 
 export function previewPageDocument(document: PreviewDocument): PublicPageDocument {
-  return { ...document, status: null, shareImage: null };
+  return { ...document, status: null, shareImage: null }
 }
 
 export function previewKey(pageId: string | null | undefined): string {
-  const trimmed = (pageId ?? "").trim();
-  return trimmed || "new";
+  const trimmed = (pageId ?? '').trim()
+  return trimmed || 'new'
 }
 
 export function previewStorageKey(key: string): string {
-  return `${PREVIEW_PREFIX}${key}`;
+  return `${PREVIEW_PREFIX}${key}`
 }
 
 export function previewChannelName(key: string): string {
-  return `${PREVIEW_PREFIX}${key}`;
+  return `${PREVIEW_PREFIX}${key}`
 }
 
 export function previewTabPath(key: string): string {
-  return `/_preview/${key}`;
+  return `/_preview/${key}`
 }
 
 export function publishPreview(key: string, snapshot: PreviewSnapshot): void {
-  if (typeof window === "undefined") return;
-  let serialized: string;
+  if (typeof window === 'undefined') return
+  let serialized: string
   try {
-    serialized = JSON.stringify(snapshot);
+    serialized = JSON.stringify(snapshot)
   } catch {
-    return;
+    return
   }
   try {
-    window.sessionStorage.setItem(previewStorageKey(key), serialized);
+    window.sessionStorage.setItem(previewStorageKey(key), serialized)
   } catch {
-    return;
+    return
   }
-  if (typeof BroadcastChannel === "undefined") return;
-  const channel = new BroadcastChannel(previewChannelName(key));
-  channel.postMessage(serialized);
-  channel.close();
+  if (typeof BroadcastChannel === 'undefined') return
+  const channel = new BroadcastChannel(previewChannelName(key))
+  channel.postMessage(serialized)
+  channel.close()
 }
 
 export function readPreviewSnapshot(key: string): PreviewSnapshot | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === 'undefined') return null
   try {
-    const raw = window.sessionStorage.getItem(previewStorageKey(key));
-    return raw ? boundaryCast<PreviewSnapshot>(JSON.parse(raw), "json") : null;
+    const raw = window.sessionStorage.getItem(previewStorageKey(key))
+    return raw ? boundaryCast<PreviewSnapshot>(JSON.parse(raw), 'json') : null
   } catch {
-    return null;
+    return null
   }
 }
 
 export function subscribePreview(key: string, onUpdate: (snapshot: PreviewSnapshot) => void): () => void {
-  if (typeof BroadcastChannel === "undefined") return () => {};
-  const channel = new BroadcastChannel(previewChannelName(key));
+  if (typeof BroadcastChannel === 'undefined') return () => {}
+  const channel = new BroadcastChannel(previewChannelName(key))
   const handler = (e: MessageEvent<string>) => {
     try {
-      onUpdate(boundaryCast<PreviewSnapshot>(JSON.parse(e.data), "json"));
+      onUpdate(boundaryCast<PreviewSnapshot>(JSON.parse(e.data), 'json'))
     } catch {
-      return;
+      return
     }
-  };
-  channel.addEventListener("message", handler);
+  }
+  channel.addEventListener('message', handler)
   return () => {
-    channel.removeEventListener("message", handler);
-    channel.close();
-  };
+    channel.removeEventListener('message', handler)
+    channel.close()
+  }
 }

@@ -36,11 +36,22 @@ export interface GapSchema {
 }
 
 /** The fields of a form from top to bottom: as `layout` arranges them, then those it leaves out, with `seoFields` at the end. */
-export function formOrder(fields: Record<string, unknown>, layout: readonly LayoutNode[] | undefined, seoFields: readonly string[] = []): string[] {
-  return [...new Set([...layoutFieldNames(layout ?? []), ...Object.keys(fields).filter((name) => !seoFields.includes(name)), ...seoFields])]
+export function formOrder(
+  fields: Record<string, unknown>,
+  layout: readonly LayoutNode[] | undefined,
+  seoFields: readonly string[] = [],
+): string[] {
+  return [
+    ...new Set([
+      ...layoutFieldNames(layout ?? []),
+      ...Object.keys(fields).filter((name) => !seoFields.includes(name)),
+      ...seoFields,
+    ]),
+  ]
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The groups of the `gaps` of an answer; entries of another shape are left out. */
 export function gapGroups(value: unknown): GapGroup[] {
@@ -52,18 +63,30 @@ export function gapGroups(value: unknown): GapGroup[] {
   })
 }
 
-const nodeOf = (value: unknown): BlockNode | undefined => (isRecord(value) && typeof value.type === 'string' ? boundaryCast<BlockNode>(value, 'json') : undefined)
+const nodeOf = (value: unknown): BlockNode | undefined =>
+  isRecord(value) && typeof value.type === 'string' ? boundaryCast<BlockNode>(value, 'json') : undefined
 
 function sharedLabel(blocks: readonly SerializedBlock[], name: string, lang: string): string | null {
-  const labels = new Set(blocks.flatMap((def) => (def.fields[name] ? [resolveLocalized(def.fields[name].label, lang)] : [])))
+  const labels = new Set(
+    blocks.flatMap((def) => (def.fields[name] ? [resolveLocalized(def.fields[name].label, lang)] : [])),
+  )
   const [label] = labels
-  return labels.size === 1 ? label ?? null : null
+  return labels.size === 1 ? (label ?? null) : null
 }
 
-function hiddenAt(path: readonly string[], fields: Record<string, SerializedField>, holder: unknown, inProps: boolean): HiddenField | undefined {
+function hiddenAt(
+  path: readonly string[],
+  fields: Record<string, SerializedField>,
+  holder: unknown,
+  inProps: boolean,
+): HiddenField | undefined {
   const field = fields[path.at(-1) ?? '']
   if (!isRecord(holder) || !field?.condition) return undefined
-  const defaults = inProps ? Object.fromEntries(Object.entries(fields).flatMap(([key, other]) => (other.default === undefined ? [] : [[key, other.default]]))) : {}
+  const defaults = inProps
+    ? Object.fromEntries(
+        Object.entries(fields).flatMap(([key, other]) => (other.default === undefined ? [] : [[key, other.default]])),
+      )
+    : {}
   const values = { ...defaults, ...holder }
   return isFieldVisible(field, values) ? undefined : { path, field, beside: fields, values }
 }
@@ -82,7 +105,13 @@ const layoutOf = (options: unknown): readonly LayoutNode[] | undefined => {
   return Array.isArray(layout) ? boundaryCast<LayoutNode[]>(layout, 'json') : undefined
 }
 
-function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hidden: HiddenField | undefined, position: Step[], parts: string[], end?: PlaceEnd } {
+function walkPlace(
+  pointer: string,
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+): { name: string; hidden: HiddenField | undefined; position: Step[]; parts: string[]; end?: PlaceEnd } {
   let hidden: HiddenField | undefined
   let end: PlaceEnd | undefined
   let names = schema.order ?? Object.keys(schema.fields)
@@ -124,9 +153,13 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
       continue
     }
     let node = nodeOf(row)
-    const named = (entry: BlockNode | undefined, position: number) => (entry
-      ? t('editor.conflictBlockLabel', { block: blockTypeLabel({ id: entry.id ?? '', type: entry.type, props: {} }, defs[entry.type], lang), position })
-      : unnamed(position))
+    const named = (entry: BlockNode | undefined, position: number) =>
+      entry
+        ? t('editor.conflictBlockLabel', {
+            block: blockTypeLabel({ id: entry.id ?? '', type: entry.type, props: {} }, defs[entry.type], lang),
+            position,
+          })
+        : unnamed(position)
     parts.push(named(node, index + 1))
     while (tokens[i] === 'slots') {
       const slot = tokens[i + 1] ?? ''
@@ -167,7 +200,14 @@ function byPosition(a: { position: readonly Step[] }, b: { position: readonly St
   return a.position.length - b.position.length
 }
 
-function walked<P>(places: readonly P[], pointerOf: (place: P) => string, document: GapDocument, schema: GapSchema, lang: string, t: Translate) {
+function walked<P>(
+  places: readonly P[],
+  pointerOf: (place: P) => string,
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+) {
   return places.map((place) => ({ place, ...walkPlace(pointerOf(place), document, schema, lang, t) })).sort(byPosition)
 }
 
@@ -178,7 +218,13 @@ export const inFormOrder = <P>(...of: Parameters<typeof walked<P>>): P[] => walk
  * The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way; one
  * that starts with a position names a row and not its list. A field `schema` does not hold reads as its name in words.
  */
-export function placeName(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
+export function placeName(
+  pointer: string,
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+): string {
   return walkPlace(pointer, document, schema, lang, t).name
 }
 
@@ -189,12 +235,20 @@ export const placeValue = (...of: Parameters<typeof placeName>): unknown => walk
  * One name for `pointers`, places outside the blocks that differ only in the rows on the way: the name `placeName` gives,
  * with how many rows there are where they are not the same.
  */
-export function rowsName(pointers: readonly [string, ...string[]], document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
+export function rowsName(
+  pointers: readonly [string, ...string[]],
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+): string {
   const all = pointers.map(tokensOf)
-  return walkPlace(pointers[0], document, schema, lang, t).parts.map((part, at) => {
-    const rows = new Set(all.map((tokens) => tokens.slice(0, at + 1).join('/'))).size
-    return Number.isInteger(Number(all[0]?.[at])) && rows > 1 ? t('gaps.rows', { n: rows }) : part
-  }).join(PATH)
+  return walkPlace(pointers[0], document, schema, lang, t)
+    .parts.map((part, at) => {
+      const rows = new Set(all.map((tokens) => tokens.slice(0, at + 1).join('/'))).size
+      return Number.isInteger(Number(all[0]?.[at])) && rows > 1 ? t('gaps.rows', { n: rows }) : part
+    })
+    .join(PATH)
 }
 
 /** A place a notice names and, in an editor, leads to. */
@@ -212,7 +266,14 @@ export interface PlaceLink {
   hiddenBy?: string
 }
 
-function placed(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown: string | undefined) {
+function placed(
+  groups: readonly GapGroup[],
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+  shown: string | undefined,
+) {
   const all = new Map<string, Omit<PlaceLink, 'label'>>()
   for (const group of groups) {
     const here = group.locale === undefined || group.locale === shown
@@ -221,7 +282,11 @@ function placed(groups: readonly GapGroup[], document: GapDocument, schema: GapS
       const hiddenBy = hidden && hidingFields(hidden, lang).join(', ')
       const place = hiddenBy ? `${name} ${t('gaps.hiddenBy', { fields: hiddenBy })}` : name
       const label = here ? place : `${place} (${group.locale?.toUpperCase()})`
-      if (!all.has(label)) all.set(label, { ...(hiddenBy ? { hiddenBy } : {}), ...(here ? (hiddenBy ? {} : { pointer }) : { locale: group.locale }) })
+      if (!all.has(label))
+        all.set(label, {
+          ...(hiddenBy ? { hiddenBy } : {}),
+          ...(here ? (hiddenBy ? {} : { pointer }) : { locale: group.locale }),
+        })
     }
   }
   return [...all]
@@ -238,7 +303,14 @@ export interface ListedPlaces {
 export const listedOf = (all: number, unnamed = 0): number => (all === SHOWN + 1 && unnamed === 0 ? all : SHOWN)
 
 /** The places of empty required fields, over all languages, each language in the order of the form; places that read alike are named once and a language is named when it is not `shown`. */
-export function gapList(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): ListedPlaces {
+export function gapList(
+  groups: readonly GapGroup[],
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+  shown?: string,
+): ListedPlaces {
   const all = placed(groups, document, schema, lang, t, shown)
   const unnamed = groups.reduce((sum, group) => sum + Math.max(0, group.total - group.paths.length), 0)
   const links = all.slice(0, listedOf(all.length, unnamed)).map(([label, place]) => ({ label, ...place }))
@@ -256,7 +328,8 @@ export function gapPlaces(...of: Parameters<typeof gapList>): string {
 export const countOf = ({ lines, rest }: ListedPlaces): number => lines.length + rest
 
 /** The lines of a notice for `places`, the last one with how many more there are. */
-export const placeLines = (t: Translate, { lines, rest }: ListedPlaces): string[] => (rest > 0 ? [...lines, t('gaps.rest', { n: rest })] : lines)
+export const placeLines = (t: Translate, { lines, rest }: ListedPlaces): string[] =>
+  rest > 0 ? [...lines, t('gaps.rest', { n: rest })] : lines
 
 /** A refused place by its name, with what is wrong there and where a link to it leads. */
 export interface MarkedPlace {
@@ -281,7 +354,12 @@ export function listedPlaces(places: readonly MarkedPlace[], unnamed = 0): Liste
   const shown = [...lines].slice(0, listedOf(lines.size, unnamed))
   return {
     lines: shown.map(([line]) => line),
-    links: shown.map(([, { label, pointer, place, locale }]) => ({ label, ...(pointer === undefined ? {} : { pointer }), ...(place === undefined ? {} : { place }), ...(locale === undefined ? {} : { locale }) })),
+    links: shown.map(([, { label, pointer, place, locale }]) => ({
+      label,
+      ...(pointer === undefined ? {} : { pointer }),
+      ...(place === undefined ? {} : { place }),
+      ...(locale === undefined ? {} : { locale }),
+    })),
     rest: lines.size - shown.length + unnamed,
   }
 }
@@ -295,12 +373,26 @@ export interface FormMark {
 }
 
 /** The places of `marks` in the document shown, in the order of the form; one a condition hides names the fields that hide it and leads where `pastHidden` says. */
-export function markedPlaces(marks: readonly FormMark[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): MarkedPlace[] {
-  return walked(marks, (mark) => mark.pointer, document, schema, lang, t).map(({ place: { pointer, cause: said, label: own }, name, hidden, end }) => {
-    const label = own ?? name
-    const cause = choiceRefusal(t, lang, end?.field, end?.value, said)
-    if (hidden === undefined) return { label, pointer, cause }
-    const hiddenBy = hidingFields(hidden, lang)
-    return { label: `${label} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`, pointer: pastHidden(hidden), place: pointer, cause, hiddenBy }
-  })
+export function markedPlaces(
+  marks: readonly FormMark[],
+  document: Record<string, unknown>,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+): MarkedPlace[] {
+  return walked(marks, (mark) => mark.pointer, document, schema, lang, t).map(
+    ({ place: { pointer, cause: said, label: own }, name, hidden, end }) => {
+      const label = own ?? name
+      const cause = choiceRefusal(t, lang, end?.field, end?.value, said)
+      if (hidden === undefined) return { label, pointer, cause }
+      const hiddenBy = hidingFields(hidden, lang)
+      return {
+        label: `${label} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`,
+        pointer: pastHidden(hidden),
+        place: pointer,
+        cause,
+        hiddenBy,
+      }
+    },
+  )
 }

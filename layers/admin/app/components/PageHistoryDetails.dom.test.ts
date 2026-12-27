@@ -44,7 +44,13 @@ const baseProps = {
 
 describe('PageHistoryDetails', () => {
   it('shows the status by its label in the language of the admin, not as the stored value', async () => {
-    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false, statusChoices: [{ value: 'draft', label: { en: 'Draft', de: 'Entwurf' } }] } })
+    const wrapper = await mountSuspended(PageHistoryDetails, {
+      props: {
+        ...baseProps,
+        canRestore: false,
+        statusChoices: [{ value: 'draft', label: { en: 'Draft', de: 'Entwurf' } }],
+      },
+    })
     expect(wrapper.text()).toContain('Draft')
     expect(wrapper.text()).not.toContain('draft')
   })
@@ -52,7 +58,9 @@ describe('PageHistoryDetails', () => {
   it('leaves out the size and the status an account with a field grant does not get, and says that fields are missing', async () => {
     const { bytes: _, ...sizeless } = summary
     const terms = (wrapper: VueWrapper) => wrapper.findAll('dt').map((term) => term.text())
-    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...sizeless, status: null }, canRestore: false, partial: true } })
+    const wrapper = await mountSuspended(PageHistoryDetails, {
+      props: { ...baseProps, summary: { ...sizeless, status: null }, canRestore: false, partial: true },
+    })
     expect(terms(wrapper)).not.toContain(en['revisions.size'])
     expect(terms(wrapper)).not.toContain(en['revisions.status'])
     expect(wrapper.text()).toContain(en['revisions.partial'])
@@ -63,13 +71,22 @@ describe('PageHistoryDetails', () => {
 
   it('states the status once, as a status pill', async () => {
     const statusChoices = [{ value: 'published', label: { en: 'Published', de: 'Veröffentlicht' } }]
-    const live = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...summary, status: 'published', live: true }, canRestore: false, statusChoices } })
+    const live = await mountSuspended(PageHistoryDetails, {
+      props: {
+        ...baseProps,
+        summary: { ...summary, status: 'published', live: true },
+        canRestore: false,
+        statusChoices,
+      },
+    })
     const pills = live.findAll('dd .ui-badge')
     expect(pills.map((pill) => [pill.text(), pill.attributes('data-variant')])).toEqual([['Published', 'success']])
     expect(live.findAll('dd').filter((value) => value.text().includes('Published'))).toHaveLength(1)
     const draft = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false } })
     expect(draft.get('dd .ui-badge').attributes('data-variant')).toBe('muted')
-    const unknown = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...summary, status: null }, canRestore: false } })
+    const unknown = await mountSuspended(PageHistoryDetails, {
+      props: { ...baseProps, summary: { ...summary, status: null }, canRestore: false },
+    })
     expect(unknown.find('dd .ui-badge').exists()).toBe(false)
   })
 
@@ -81,7 +98,9 @@ describe('PageHistoryDetails', () => {
   })
 
   it('sends the name of a version as it was typed, and an emptied one as removed', async () => {
-    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...summary, label: 'Before' }, canRestore: false } })
+    const wrapper = await mountSuspended(PageHistoryDetails, {
+      props: { ...baseProps, summary: { ...summary, label: 'Before' }, canRestore: false },
+    })
     const field = wrapper.get<HTMLInputElement>('.history-details__label input')
     const save = wrapper.get<HTMLButtonElement>(`[aria-label="${en['revisions.labelSaveLabel']}"]`)
     expect(save.element.disabled).toBe(true)
@@ -106,7 +125,14 @@ describe('PageHistoryDetails', () => {
     async function mountDiff(snapshotBody: unknown[], editorBody: unknown[]) {
       const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'T', body: snapshotBody } }, 'json')
       return mountSuspended(PageHistoryDetails, {
-        props: { ...baseProps, canRestore: true, detail, values: { title: 'T', body: editorBody }, fieldKeys: ['title', 'body'], blocksField: 'body' },
+        props: {
+          ...baseProps,
+          canRestore: true,
+          detail,
+          values: { title: 'T', body: editorBody },
+          fieldKeys: ['title', 'body'],
+          blocksField: 'body',
+        },
       })
     }
 
@@ -137,14 +163,20 @@ describe('PageHistoryDetails', () => {
     })
 
     it('shows only the content line when a block has no id', async () => {
-      const wrapper = await mountDiff([{ type: 'hero', props: { heading: 'Old' } }], [{ type: 'hero', props: { heading: 'New' } }])
+      const wrapper = await mountDiff(
+        [{ type: 'hero', props: { heading: 'Old' } }],
+        [{ type: 'hero', props: { heading: 'New' } }],
+      )
 
       expect(wrapper.text()).toContain(en['revisions.diffBlockContent'])
       expect(wrapper.find('.history-details__blocks').exists()).toBe(false)
     })
 
     it('names a block hidden or shown in the editor', async () => {
-      const wrapper = await mountDiff([hero('a', 'A'), { ...hero('b', 'B'), hidden: true }], [{ ...hero('a', 'A'), hidden: true }, hero('b', 'B')])
+      const wrapper = await mountDiff(
+        [hero('a', 'A'), { ...hero('b', 'B'), hidden: true }],
+        [{ ...hero('a', 'A'), hidden: true }, hero('b', 'B')],
+      )
       const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())
 
       expect(items).toEqual(['Hero 1: hidden in the editor', 'Hero 2: shown in the editor'])
@@ -158,18 +190,39 @@ describe('PageHistoryDetails', () => {
     })
 
     it('names a changed field by its label and falls back to the humanized key', async () => {
-      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old', slug: 'a', body: [] } }, 'json')
+      const detail = boundaryCast<RevisionDetail>(
+        { ...summary, snapshot: { title: 'Old', slug: 'a', body: [] } },
+        'json',
+      )
       const wrapper = await mountSuspended(PageHistoryDetails, {
-        props: { ...baseProps, canRestore: false, detail, fieldLabels: { title: 'Titel' }, values: { title: 'New', slug: 'b', body: [] }, fieldKeys: ['title', 'slug', 'body'], blocksField: 'body' },
+        props: {
+          ...baseProps,
+          canRestore: false,
+          detail,
+          fieldLabels: { title: 'Titel' },
+          values: { title: 'New', slug: 'b', body: [] },
+          fieldKeys: ['title', 'slug', 'body'],
+          blocksField: 'body',
+        },
       })
 
       expect(wrapper.text()).toContain('Changed fields: Titel, Slug')
     })
 
     it('shows the changed fields next to the block changes', async () => {
-      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old', body: [hero('a', 'Old')] } }, 'json')
+      const detail = boundaryCast<RevisionDetail>(
+        { ...summary, snapshot: { title: 'Old', body: [hero('a', 'Old')] } },
+        'json',
+      )
       const wrapper = await mountSuspended(PageHistoryDetails, {
-        props: { ...baseProps, canRestore: false, detail, values: { title: 'New', body: [hero('a', 'New')] }, fieldKeys: ['title', 'body'], blocksField: 'body' },
+        props: {
+          ...baseProps,
+          canRestore: false,
+          detail,
+          values: { title: 'New', body: [hero('a', 'New')] },
+          fieldKeys: ['title', 'body'],
+          blocksField: 'body',
+        },
       })
 
       expect(wrapper.text()).toContain('Changed fields: Title')
@@ -177,9 +230,22 @@ describe('PageHistoryDetails', () => {
     })
 
     it('names a field one side does not have apart from the changed ones', async () => {
-      const mount = async (snapshot: Record<string, unknown>, values: Record<string, unknown>, against: 'editor' | 'version' = 'editor') => {
+      const mount = async (
+        snapshot: Record<string, unknown>,
+        values: Record<string, unknown>,
+        against: 'editor' | 'version' = 'editor',
+      ) => {
         const wrapper = await mountSuspended(PageHistoryDetails, {
-          props: { ...baseProps, canRestore: false, against, detail: boundaryCast<RevisionDetail>({ ...summary, snapshot }, 'json'), fieldLabels: { title: 'Title', accent: 'Accent' }, values, fieldKeys: ['title', 'accent'], blocksField: '' },
+          props: {
+            ...baseProps,
+            canRestore: false,
+            against,
+            detail: boundaryCast<RevisionDetail>({ ...summary, snapshot }, 'json'),
+            fieldLabels: { title: 'Title', accent: 'Accent' },
+            values,
+            fieldKeys: ['title', 'accent'],
+            blocksField: '',
+          },
         })
         onTestFinished(() => wrapper.unmount())
         return wrapper.text()
@@ -201,7 +267,14 @@ describe('PageHistoryDetails', () => {
     it('offers the differences where a field is missing on one side only, and not where nothing differs', async () => {
       const button = async (values: Record<string, unknown>) => {
         const wrapper = await mountSuspended(PageHistoryDetails, {
-          props: { ...baseProps, canRestore: false, detail: boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old' } }, 'json'), values, fieldKeys: ['title', 'accent'], blocksField: '' },
+          props: {
+            ...baseProps,
+            canRestore: false,
+            detail: boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old' } }, 'json'),
+            values,
+            fieldKeys: ['title', 'accent'],
+            blocksField: '',
+          },
         })
         onTestFinished(() => wrapper.unmount())
         return wrapper.findAll('button').find((entry) => entry.text() === en['revisions.showDifferences'])
@@ -215,7 +288,15 @@ describe('PageHistoryDetails', () => {
       async function mountAliases(before: unknown, after: unknown) {
         const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { body, blockAliases: before } }, 'json')
         const wrapper = await mountSuspended(PageHistoryDetails, {
-          props: { ...baseProps, canRestore: false, detail, fieldLabels: { blockAliases: 'Block aliases' }, values: { body, blockAliases: after }, fieldKeys: ['body', 'blockAliases'], blocksField: 'body' },
+          props: {
+            ...baseProps,
+            canRestore: false,
+            detail,
+            fieldLabels: { blockAliases: 'Block aliases' },
+            values: { body, blockAliases: after },
+            fieldKeys: ['body', 'blockAliases'],
+            blocksField: 'body',
+          },
         })
         onTestFinished(() => wrapper.unmount())
         return wrapper
@@ -230,7 +311,10 @@ describe('PageHistoryDetails', () => {
       })
 
       it('names each block with its old and its new alias', async () => {
-        const wrapper = await mountAliases({ en: { a: 'Intro', b: 'Team' }, de: { b: 'Gruppe', x: 'Start' } }, { en: { a: 'Opening' }, de: { b: 'Team', x: 'Anfang' } })
+        const wrapper = await mountAliases(
+          { en: { a: 'Intro', b: 'Team' }, de: { b: 'Gruppe', x: 'Start' } },
+          { en: { a: 'Opening' }, de: { b: 'Team', x: 'Anfang' } },
+        )
         expect(wrapper.text()).toContain('Changed fields: Block aliases')
         expect(wrapper.findAll('.history-details__blocks li').map((li) => li.text())).toEqual([
           'Hero 1: alias "Intro" → "Opening"',
@@ -242,9 +326,20 @@ describe('PageHistoryDetails', () => {
     })
 
     it('does not list an empty field although the editor holds an object for it', async () => {
-      const detail = boundaryCast<RevisionDetail>({ ...summary, snapshot: { title: 'Old', period: null, body: [] } }, 'json')
+      const detail = boundaryCast<RevisionDetail>(
+        { ...summary, snapshot: { title: 'Old', period: null, body: [] } },
+        'json',
+      )
       const wrapper = await mountSuspended(PageHistoryDetails, {
-        props: { ...baseProps, canRestore: false, detail, values: { title: 'New', period: { from: null, to: null }, body: [] }, emptyValues: { period: { from: null, to: null } }, fieldKeys: ['title', 'period', 'body'], blocksField: 'body' },
+        props: {
+          ...baseProps,
+          canRestore: false,
+          detail,
+          values: { title: 'New', period: { from: null, to: null }, body: [] },
+          emptyValues: { period: { from: null, to: null } },
+          fieldKeys: ['title', 'period', 'body'],
+          blocksField: 'body',
+        },
       })
 
       expect(wrapper.text()).toContain('Changed fields: Title')
@@ -264,7 +359,9 @@ describe('the name of a version', () => {
     expect(reason()).toBe(en['editor.noChangesToSave'])
     await input.setValue('x'.repeat(201))
     expect(section.get('.ui-field__counter').text()).toBe('201 / 200')
-    expect(section.get('.ui-field__warning .ui-message-lines__message').text()).toBe(interpolate(en['validation.overLength'], { n: 201, max: 200 }))
+    expect(section.get('.ui-field__warning .ui-message-lines__message').text()).toBe(
+      interpolate(en['validation.overLength'], { n: 201, max: 200 }),
+    )
     expect(save().attributes('disabled')).toBeDefined()
     expect(reason()).toBe(en['input.textTooLong'])
     await input.setValue('x'.repeat(200))

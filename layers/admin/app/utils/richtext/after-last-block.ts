@@ -7,14 +7,14 @@ function isOpenedEmpty(node: ProseMirrorNode): boolean {
   return node.type.name === 'paragraph' && node.attrs.opened === true && node.content.size === 0
 }
 
-function openedEmpty(state: EditorState): { from: number, to: number } | null {
+function openedEmpty(state: EditorState): { from: number; to: number } | null {
   const last = state.doc.lastChild
   if (!last || !isOpenedEmpty(last)) return null
   return { from: state.doc.content.size - last.nodeSize, to: state.doc.content.size }
 }
 
 function movedIn(state: EditorState): Transaction | null {
-  let found: { from: number, to: number } | undefined
+  let found: { from: number; to: number } | undefined
   state.doc.descendants((node, pos) => {
     if (!isOpenedEmpty(node)) return
     const at = state.doc.resolve(pos)
@@ -60,12 +60,19 @@ export const WriteAfterLastBlock = Extension.create({
   name: 'writeAfterLastBlock',
   priority: 1000,
   addGlobalAttributes() {
-    return [{ types: ['paragraph'], attributes: { opened: { default: false, rendered: false, keepOnSplit: false, parseHTML: () => false } } }]
+    return [
+      {
+        types: ['paragraph'],
+        attributes: { opened: { default: false, rendered: false, keepOnSplit: false, parseHTML: () => false } },
+      },
+    ]
   },
   addProseMirrorPlugins() {
     const remove = (state: EditorState) => {
       const opened = openedEmpty(state)
-      return opened && state.tr.delete(opened.from, opened.to).setMeta('preventUpdate', true).setMeta('addToHistory', false)
+      return (
+        opened && state.tr.delete(opened.from, opened.to).setMeta('preventUpdate', true).setMeta('addToHistory', false)
+      )
     }
     const open = (view: EditorView, event: MouseEvent): boolean => {
       const { doc, schema } = view.state
@@ -75,7 +82,9 @@ export const WriteAfterLastBlock = Extension.create({
       if (event.clientY <= last.getBoundingClientRect().bottom) return false
       const at = doc.content.size
       const tr = view.state.tr.insert(at, paragraph.create({ opened: true }))
-      tr.setSelection(TextSelection.create(tr.doc, at + 1)).setMeta('preventUpdate', true).setMeta('addToHistory', false)
+      tr.setSelection(TextSelection.create(tr.doc, at + 1))
+        .setMeta('preventUpdate', true)
+        .setMeta('addToHistory', false)
       view.dispatch(tr)
       view.focus()
       event.preventDefault()
@@ -83,7 +92,9 @@ export const WriteAfterLastBlock = Extension.create({
     }
     const close = (view: EditorView, event: FocusEvent): boolean => {
       const next = event.relatedTarget
-      const staysInField = next instanceof Element && (view.dom.closest('.ui-richtext')?.contains(next) === true || next.closest('.admin-portal') !== null)
+      const staysInField =
+        next instanceof Element &&
+        (view.dom.closest('.ui-richtext')?.contains(next) === true || next.closest('.admin-portal') !== null)
       const tr = staysInField ? null : remove(view.state)
       if (tr) view.dispatch(tr)
       return false
@@ -97,18 +108,20 @@ export const WriteAfterLastBlock = Extension.create({
       if (event.key !== 'Tab') event.preventDefault()
       return true
     }
-    return [new Plugin({
-      appendTransaction(transactions, _before, state) {
-        if (transactions.some((tr) => tr.docChanged)) {
-          const used = movedIn(state) ?? keepWritten(state)
-          if (used) return used
-        }
-        const opened = openedEmpty(state)
-        const { from, to } = state.selection
-        if (!opened || (from > opened.from && to < opened.to)) return null
-        return remove(state)
-      },
-      props: { handleKeyDown: takeBack, handleDOMEvents: { mousedown: open, keydown: takeBack, blur: close } },
-    })]
+    return [
+      new Plugin({
+        appendTransaction(transactions, _before, state) {
+          if (transactions.some((tr) => tr.docChanged)) {
+            const used = movedIn(state) ?? keepWritten(state)
+            if (used) return used
+          }
+          const opened = openedEmpty(state)
+          const { from, to } = state.selection
+          if (!opened || (from > opened.from && to < opened.to)) return null
+          return remove(state)
+        },
+        props: { handleKeyDown: takeBack, handleDOMEvents: { mousedown: open, keydown: takeBack, blur: close } },
+      }),
+    ]
   },
 })

@@ -7,7 +7,9 @@ import SeoFields from './SeoFields.vue'
 
 const value = { title: 'About us', description: 'We build sites.' }
 
-const schema: { search?: boolean, locales: { all: string[], primary: string, prefixPrimary: boolean } } = { locales: { all: ['en'], primary: 'en', prefixPrimary: false } }
+const schema: { search?: boolean; locales: { all: string[]; primary: string; prefixPrimary: boolean } } = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+}
 
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
@@ -27,7 +29,9 @@ describe('SeoFields language of the edited content', () => {
   })
 
   it.each([false, undefined])('leaves both inputs alone when the seo field is not localized: %s', async (localized) => {
-    const wrapper = await mountSuspended(SeoFields, { props: { value, locale: 'en', ...(localized === undefined ? {} : { localized }) } })
+    const wrapper = await mountSuspended(SeoFields, {
+      props: { value, locale: 'en', ...(localized === undefined ? {} : { localized }) },
+    })
     expect(wrapper.find('[lang]').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -45,7 +49,9 @@ describe('SeoFields language of the edited content', () => {
     wrapper.unmount()
   })
   it('shows a title written as rich text without its tags, in the preview and as the placeholder', async () => {
-    const wrapper = await mountSuspended(SeoFields, { props: { value: { title: '', description: '' }, pageTitle: '<h1>Our story</h1><p>so far</p>', locale: 'en' } })
+    const wrapper = await mountSuspended(SeoFields, {
+      props: { value: { title: '', description: '' }, pageTitle: '<h1>Our story</h1><p>so far</p>', locale: 'en' },
+    })
     expect(wrapper.get('.seo-preview__title').text()).toBe('Our story so far')
     expect(wrapper.get('input').attributes('placeholder')).toBe('Our story so far')
     wrapper.unmount()
@@ -53,7 +59,10 @@ describe('SeoFields language of the edited content', () => {
 })
 
 describe('SeoFields noindex while the site has a search', () => {
-  it.each([[true, 'seo.noindexLabelSearch', 'seo.sectionHintSearch'], [false, 'seo.noindexLabel', 'seo.sectionHint']] as const)('says what noindex takes the page out of, with search %s', async (search, label, hint) => {
+  it.each([
+    [true, 'seo.noindexLabelSearch', 'seo.sectionHintSearch'],
+    [false, 'seo.noindexLabel', 'seo.sectionHint'],
+  ] as const)('says what noindex takes the page out of, with search %s', async (search, label, hint) => {
     schema.search = search
     const wrapper = await mountSuspended(SeoFields, { props: { value, locale: 'en' } })
     expect(wrapper.text()).toContain(en[label])

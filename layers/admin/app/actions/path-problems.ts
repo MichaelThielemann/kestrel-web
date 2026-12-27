@@ -1,7 +1,13 @@
 import type { ApiErrorDetails, ApiFieldError, ApiPathConflict } from '#kestrel-admin/types/api'
 import type { ActionDeps } from './types'
 import { PARENT_FIELD, SLUG_FIELD } from '../composables/usePathPreview'
-import { isParentCode, isTreeReason, parentReasonText, treeReasonText, type UneditableRecord } from '../utils/path-reasons'
+import {
+  isParentCode,
+  isTreeReason,
+  parentReasonText,
+  treeReasonText,
+  type UneditableRecord,
+} from '../utils/path-reasons'
 import { humanizeFieldName } from '../utils/humanize'
 import { seesServerDetail } from '../utils/reason-text'
 import { isLanguageRefusal, languageRefusal } from '../utils/language-refusal'
@@ -24,25 +30,46 @@ export interface PathProblems {
   languageFix?: string
 }
 
-function takenStatement(deps: ActionDeps, startPage: boolean, { path, locale }: { path: string, locale: string }, conflict: ApiPathConflict | undefined): { message: string, fix: string } {
+function takenStatement(
+  deps: ActionDeps,
+  startPage: boolean,
+  { path, locale }: { path: string; locale: string },
+  conflict: ApiPathConflict | undefined,
+): { message: string; fix: string } {
   const holder = conflict && deps.capabilities.hasVerb(conflict.type, 'readAny') ? conflict.label : undefined
   return takenAddress(deps.t, { startPage, path, locale, holder })
 }
 
 const PATH_REASONS: readonly string[] = ['taken', 'locale', 'reserved']
 
-function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: readonly ApiPathConflict[], startPage: boolean, record?: UneditableRecord): string | undefined {
+function pathProblemText(
+  deps: ActionDeps,
+  field: ApiFieldError,
+  conflicts: readonly ApiPathConflict[],
+  startPage: boolean,
+  record?: UneditableRecord,
+): string | undefined {
   const { reason, path, locale } = field
   const parentField = field.field === PARENT_FIELD
   const pathReason = reason !== undefined && PATH_REASONS.includes(reason)
-  if (isTreeReason(reason)) return treeReasonText(deps.t, field, deps.collectionLabel ?? humanizeFieldName, record) ?? deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
+  if (isTreeReason(reason))
+    return (
+      treeReasonText(deps.t, field, deps.collectionLabel ?? humanizeFieldName, record) ??
+      deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
+    )
   if (!parentField && field.field !== SLUG_FIELD && !pathReason) return undefined
   const unknown = deps.t(parentField ? 'field.parent.reason.unknown' : 'field.slug.reason.unknown')
   if (reason === undefined) return parentField ? unknown : undefined
   if (reason === 'locale' && field.segment !== undefined) return deps.t('field.slug.locale', { slug: field.segment })
-  if (reason === 'reserved' && path !== undefined && field.reservedPath !== undefined) return deps.t('field.slug.reason.reserved', { path, reserved: field.reservedPath })
+  if (reason === 'reserved' && path !== undefined && field.reservedPath !== undefined)
+    return deps.t('field.slug.reason.reserved', { path, reserved: field.reservedPath })
   if (reason === 'taken' && path !== undefined && locale !== undefined) {
-    return takenStatement(deps, startPage, { path, locale }, conflicts.find((entry) => entry.path === path && entry.locale === locale)).message
+    return takenStatement(
+      deps,
+      startPage,
+      { path, locale },
+      conflicts.find((entry) => entry.path === path && entry.locale === locale),
+    ).message
   }
   if (isParentCode(reason)) return parentReasonText(deps.t, reason)
   return unknown
@@ -60,15 +87,23 @@ function pathProblemText(deps: ActionDeps, field: ApiFieldError, conflicts: read
  * With `startPage`, for an address left empty at top level, a taken path is worded as the start page's and belongs to the address,
  * also where the answer lays it on the parent.
  */
-export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails | undefined, record?: UneditableRecord, startPage = false): PathProblems {
+export function localizedPathProblems(
+  deps: ActionDeps,
+  details: ApiErrorDetails | undefined,
+  record?: UneditableRecord,
+  startPage = false,
+): PathProblems {
   const conflicts = details?.conflicts ?? []
   if (details === undefined) return { details, text: '', texts: [], rest: [] }
   const texts: string[] = []
   const rest: ApiFieldError[] = []
   const language = languageRefusal(deps.t, details)
   const fields = (details.fields ?? []).map((entry) => {
-    const field = startPage && entry.field === PARENT_FIELD && entry.reason === 'taken' ? { ...entry, field: SLUG_FIELD } : entry
-    const text = isLanguageRefusal(field.reason) ? language?.message : pathProblemText(deps, field, conflicts, startPage, record)
+    const field =
+      startPage && entry.field === PARENT_FIELD && entry.reason === 'taken' ? { ...entry, field: SLUG_FIELD } : entry
+    const text = isLanguageRefusal(field.reason)
+      ? language?.message
+      : pathProblemText(deps, field, conflicts, startPage, record)
     if (text === undefined) {
       rest.push(field)
       return field
@@ -86,10 +121,18 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
   const unhomed = record !== undefined && (details.fields ?? []).some((field) => field.reason === 'homeHasNoChildren')
   return {
     ...(unhomed ? { fix: deps.t('trash.tree.homeHasNoChildren.fix') } : {}),
-    ...(cascade ? { fix: deps.t(seesServerDetail() ? 'reason.site.cascadeTooLarge.adminFix' : 'reason.askAdministrator') } : {}),
+    ...(cascade
+      ? { fix: deps.t(seesServerDetail() ? 'reason.site.cascadeTooLarge.adminFix' : 'reason.askAdministrator') }
+      : {}),
     ...(language ? { languageFix: language.fix } : {}),
-    details: { ...details, fields, conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })) },
-    ...(fields.some(needsOtherAddress) ? { addressFix: deps.t(startPage ? 'field.slug.homeTaken.fix' : 'field.slug.taken.fix') } : {}),
+    details: {
+      ...details,
+      fields,
+      conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })),
+    },
+    ...(fields.some(needsOtherAddress)
+      ? { addressFix: deps.t(startPage ? 'field.slug.homeTaken.fix' : 'field.slug.taken.fix') }
+      : {}),
     text: [...new Set(fields.map((field) => field.message))].join('; '),
     texts,
     rest,

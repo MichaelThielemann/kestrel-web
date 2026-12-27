@@ -31,7 +31,10 @@ async function form() {
   let wrapper: VueWrapper | null = null
   const show = () => wrapper?.setProps({ modelValue: values.items })
   const history = useEditFormHistory({ values, versions, onRestore: () => undefined })
-  const context = boundaryCast<EditorFormContext>({ markInvalid: vi.fn(), restores: computed(() => history.restores.value), ownStep: history.ownStep }, 'host')
+  const context = boundaryCast<EditorFormContext>(
+    { markInvalid: vi.fn(), restores: computed(() => history.restores.value), ownStep: history.ownStep },
+    'host',
+  )
   wrapper = await mountSuspended(Repeater, {
     attachTo: document.body,
     props: {
@@ -67,7 +70,8 @@ async function form() {
   return { wrapper, labels, type, press, undo: () => step(history.undo), redo: () => step(history.redo) }
 }
 
-const button = (key: 'move_down' | 'duplicate_label' | 'remove_label', n: number, title: string) => `button[aria-label="${label(`field.repeater.${key}`, { row: rowName(n, title) })}"]`
+const button = (key: 'move_down' | 'duplicate_label' | 'remove_label', n: number, title: string) =>
+  `button[aria-label="${label(`field.repeater.${key}`, { row: rowName(n, title) })}"]`
 
 const ACTIONS: readonly [string, string, number, string[]][] = [
   ['adding a row', '.ui-repeater__add', 0, ['Typed', 'Two', '']],
@@ -78,21 +82,24 @@ const ACTIONS: readonly [string, string, number, string[]][] = [
 ]
 
 describe('every row action is an undo step of its own', () => {
-  it.each(ACTIONS)('%s right after typing leaves the typed text to its own step, and typing right after it too', async (_name, selector, at, after) => {
-    const { labels, type, press, undo, redo } = await form()
-    await type('Typed')
-    await press(selector, at)
-    expect(labels()).toEqual(after)
+  it.each(ACTIONS)(
+    '%s right after typing leaves the typed text to its own step, and typing right after it too',
+    async (_name, selector, at, after) => {
+      const { labels, type, press, undo, redo } = await form()
+      await type('Typed')
+      await press(selector, at)
+      expect(labels()).toEqual(after)
 
-    await undo()
-    expect(labels()).toEqual(['Typed', 'Two'])
-    await redo()
-    expect(labels()).toEqual(after)
+      await undo()
+      expect(labels()).toEqual(['Typed', 'Two'])
+      await redo()
+      expect(labels()).toEqual(after)
 
-    await type('Later')
-    await undo()
-    expect(labels()).toEqual(after)
-  })
+      await type('Later')
+      await undo()
+      expect(labels()).toEqual(after)
+    },
+  )
 
   it('putting a deleted row back from the toast is a step of its own too', async () => {
     const { labels, type, press, undo } = await form()

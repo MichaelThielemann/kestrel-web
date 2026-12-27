@@ -14,8 +14,17 @@ describe('KestrelUiTooltip', () => {
 
   it('opens on a tap on a trigger that is inactive and swallows its click', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
-    const wrapper = await mountSuspended(Tooltip, { props: { touch: true }, slots: { default: () => h('button', { 'aria-disabled': 'true' }, 'Trigger'), content: () => 'Saved a minute ago' }, attachTo: document.body })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const wrapper = await mountSuspended(Tooltip, {
+      props: { touch: true },
+      slots: {
+        default: () => h('button', { 'aria-disabled': 'true' }, 'Trigger'),
+        content: () => 'Saved a minute ago',
+      },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     const trigger = wrapper.get('button').element
 
@@ -27,7 +36,10 @@ describe('KestrelUiTooltip', () => {
   })
 
   it('stays closed when a script focuses the trigger without a visible focus, and opens on the focus of the keyboard', async () => {
-    const wrapper = await mountSuspended(Tooltip, { slots: { default: () => h('button', 'Trigger'), content: () => 'Replace' }, attachTo: document.body })
+    const wrapper = await mountSuspended(Tooltip, {
+      slots: { default: () => h('button', 'Trigger'), content: () => 'Replace' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     const trigger = wrapper.get('button').element
     const visible = vi.spyOn(trigger, 'matches').mockReturnValue(false)
@@ -42,7 +54,10 @@ describe('KestrelUiTooltip', () => {
   })
 
   it('closes when it is switched off while it is open and stays closed when it is switched on again', async () => {
-    const wrapper = await mountSuspended(Tooltip, { slots: { default: () => h('button', 'Trigger'), content: () => 'Nothing to save' }, attachTo: document.body })
+    const wrapper = await mountSuspended(Tooltip, {
+      slots: { default: () => h('button', 'Trigger'), content: () => 'Nothing to save' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     wrapper.get('button').element.focus()
     await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')).not.toBeNull())

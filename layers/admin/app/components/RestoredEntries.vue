@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RestoredNotice } from '../utils/restore-notes'
 
-defineProps<{ heading: string, notices: readonly RestoredNotice[] }>()
+defineProps<{ heading: string; notices: readonly RestoredNotice[] }>()
 </script>
 
 <template>

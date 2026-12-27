@@ -10,10 +10,17 @@ function characterText(t: Translate, character: string): string {
 }
 
 /** Why `name` cannot be the name of a folder, with the characters in it that are not allowed; `null` for one that can. */
-export function folderNameRefusal(t: Translate, name: string): { message: string, fix: string } | null {
+export function folderNameRefusal(t: Translate, name: string): { message: string; fix: string } | null {
   if (name === '' || isValidFolderName(name)) return null
-  const refused = [...new Set(Array.from(name.normalize('NFC')).filter((character) => !isValidFolderName(`n${character}`)).map((character) => characterText(t, character)))]
-  if (refused.length === 0) return { message: t('media.folderName.dots', { name }), fix: t('media.folderName.dots.fix') }
+  const refused = [
+    ...new Set(
+      Array.from(name.normalize('NFC'))
+        .filter((character) => !isValidFolderName(`n${character}`))
+        .map((character) => characterText(t, character)),
+    ),
+  ]
+  if (refused.length === 0)
+    return { message: t('media.folderName.dots', { name }), fix: t('media.folderName.dots.fix') }
   const named = refused.slice(0, NAMED).join(', ')
   const characters = refused.length > NAMED ? t('gaps.more', { places: named, n: refused.length - NAMED }) : named
   return { message: t('media.folderName.refused', { characters }), fix: t('media.folderName.refused.fix') }

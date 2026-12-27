@@ -22,17 +22,30 @@ export interface Problem {
   hiddenBy?: readonly string[]
 }
 
-const typesOf = (t: Translate, { part, references }: Problem) => (part === 'wrong' ? acceptLabel(t, references?.[0]?.accept ?? []) : '')
+const typesOf = (t: Translate, { part, references }: Problem) =>
+  part === 'wrong' ? acceptLabel(t, references?.[0]?.accept ?? []) : ''
 
 /**
  * `problems` with those of one field put together, over all rows, that say the same: the place names how many rows there
  * are, and the cause how many files or entries.
  */
-export function groupedProblems(problems: readonly Problem[], document: GapDocument, schema: GapSchema, lang: string, t: Translate): Problem[] {
+export function groupedProblems(
+  problems: readonly Problem[],
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+): Problem[] {
   const groups = new Map<string, [Problem, ...Problem[]]>()
   for (const problem of problems) {
     const { pointer, part, cause, stops, hiddenBy = [] } = problem
-    const key = JSON.stringify([pointer.replace(/\/\d+(?=\/|$)/g, '/*'), part ?? cause, typesOf(t, problem), stops, hiddenBy])
+    const key = JSON.stringify([
+      pointer.replace(/\/\d+(?=\/|$)/g, '/*'),
+      part ?? cause,
+      typesOf(t, problem),
+      stops,
+      hiddenBy,
+    ])
     const group = groups.get(key)
     if (group) group.push(problem)
     else groups.set(key, [problem])
@@ -44,8 +57,16 @@ export function groupedProblems(problems: readonly Problem[], document: GapDocum
     const name = rowsName([first.pointer, ...others.map(({ pointer }) => pointer)], document, schema, lang, t)
     return {
       ...first,
-      where: others.length === 0 ? first.where : hiddenBy.length === 0 ? name : `${name} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`,
-      cause: part === undefined || count === 1 ? first.cause : t(`editor.unshown.cause.${part}`, { count, types: typesOf(t, first) }),
+      where:
+        others.length === 0
+          ? first.where
+          : hiddenBy.length === 0
+            ? name
+            : `${name} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`,
+      cause:
+        part === undefined || count === 1
+          ? first.cause
+          : t(`editor.unshown.cause.${part}`, { count, types: typesOf(t, first) }),
     }
   })
 }

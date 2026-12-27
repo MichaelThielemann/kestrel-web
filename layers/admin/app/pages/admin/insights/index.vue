@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { INSIGHTS_TABS, insightsTabFromQuery, isInsightsTab, type InsightsTabId } from '#kestrel-admin/utils/insights-tabs'
+import {
+  INSIGHTS_TABS,
+  insightsTabFromQuery,
+  isInsightsTab,
+  type InsightsTabId,
+} from '#kestrel-admin/utils/insights-tabs'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
@@ -23,7 +28,8 @@ if (!openedDirectly) await loaded
 
 const view = computed(() => {
   if (!hasManifestCapability.value) return 'missing'
-  if (availability.value === 'notFound' || availability.value === 'forbidden' || availability.value === 'error') return availability.value
+  if (availability.value === 'notFound' || availability.value === 'forbidden' || availability.value === 'error')
+    return availability.value
   return manifest.value ? 'ready' : 'loading'
 })
 
@@ -33,14 +39,26 @@ function setTab(tab: InsightsTabId) {
   return router.replace({ query: { ...route.query, tab } })
 }
 
-const tabItems = computed(() => INSIGHTS_TABS.map((id) => ({ id, label: t(`insights.tabs.${id}`), count: id === 'config' && manifest.value ? configNotOkCount(manifest.value) : 0 })))
+const tabItems = computed(() =>
+  INSIGHTS_TABS.map((id) => ({
+    id,
+    label: t(`insights.tabs.${id}`),
+    count: id === 'config' && manifest.value ? configNotOkCount(manifest.value) : 0,
+  })),
+)
 
 const facts = computed(() => {
   if (!manifest.value) return []
   const modules = manifest.value.modules.length
   const pipelines = manifest.value.pipelines.length
-  const moduleText = t(pluralRule(lang.value, modules) === 'one' ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: modules })
-  const pipelineText = t(pluralRule(lang.value, pipelines) === 'one' ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: pipelines })
+  const moduleText = t(
+    pluralRule(lang.value, modules) === 'one' ? 'insights.moduleCount_one' : 'insights.moduleCount_other',
+    { count: modules },
+  )
+  const pipelineText = t(
+    pluralRule(lang.value, pipelines) === 'one' ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other',
+    { count: pipelines },
+  )
   return [t('insights.coreVersion', { version: manifest.value.core.version }), moduleText, pipelineText]
 })
 
@@ -58,7 +76,11 @@ function onTabSelect(id: string) {
 <template>
   <section class="insights">
     <KestrelAdminBar tabbed :title="t('insights.title')">
-      <template v-if="manifest" #context="{ end }"><KestrelUiDotList :inline="end"><span v-for="(fact, n) in facts" :key="n" class="insights__fact">{{ fact }}</span></KestrelUiDotList></template>
+      <template v-if="manifest" #context="{ end }"
+        ><KestrelUiDotList :inline="end"
+          ><span v-for="(fact, n) in facts" :key="n" class="insights__fact">{{ fact }}</span></KestrelUiDotList
+        ></template
+      >
       <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
           class="insights__tablist"
@@ -78,17 +100,41 @@ function onTabSelect(id: string) {
       <KestrelUiLiveStatus :message="recovered" />
       <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
-      <KestrelUiLoadingText v-if="view === 'loading'" class="insights__loading">{{ t('common.loading') }}</KestrelUiLoadingText>
-      <KestrelBlockedView v-else-if="view === 'missing'" class="insights__missing" :title="t('capability.unavailable')" />
+      <KestrelUiLoadingText v-if="view === 'loading'" class="insights__loading">{{
+        t('common.loading')
+      }}</KestrelUiLoadingText>
+      <KestrelBlockedView
+        v-else-if="view === 'missing'"
+        class="insights__missing"
+        :title="t('capability.unavailable')"
+      />
       <KestrelUiAlert v-else-if="view === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelBlockedView v-else-if="view === 'forbidden'" :title="t('insights.forbidden')" />
       <KestrelUiAlert v-else-if="view === 'error'" variant="error">
         <KestrelUiMessageLines :text="error" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            @click="reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
 
       <div v-else-if="view === 'ready' && manifest" class="insights__tabs">
-        <div v-for="tab in INSIGHTS_TABS" :id="`insights-panel-${tab}`" :key="tab" role="tabpanel" class="insights__panel" :aria-labelledby="`insights-tab-${tab}`" :hidden="tab !== activeTab">
+        <div
+          v-for="tab in INSIGHTS_TABS"
+          :id="`insights-panel-${tab}`"
+          :key="tab"
+          role="tabpanel"
+          class="insights__panel"
+          :aria-labelledby="`insights-tab-${tab}`"
+          :hidden="tab !== activeTab"
+        >
           <template v-if="tab === activeTab">
             <KestrelInsightsConfig v-if="tab === 'config'" :manifest="manifest" />
             <KestrelInsightsModules v-else-if="tab === 'modules'" :manifest="manifest" />

@@ -58,4 +58,5 @@ export interface HeldClock {
 }
 
 /** What a held date and time read as, to be shown to the person who typed them; `typed` is the text of parts that make no date. */
-export const heldClockText = ({ date, time, rejected }: HeldClock, typed: string | null = null): string => [typed ?? date, rejected ?? time].filter(Boolean).join(' ')
+export const heldClockText = ({ date, time, rejected }: HeldClock, typed: string | null = null): string =>
+  [typed ?? date, rejected ?? time].filter(Boolean).join(' ')

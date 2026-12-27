@@ -25,7 +25,8 @@ async function mountPane(phone: boolean) {
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node instanceof Element) added.push(...(node.matches('.block-preview') ? [node] : node.querySelectorAll('.block-preview')))
+        if (node instanceof Element)
+          added.push(...(node.matches('.block-preview') ? [node] : node.querySelectorAll('.block-preview')))
       }
     }
   })

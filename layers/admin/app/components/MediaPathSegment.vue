@@ -12,7 +12,9 @@ const clipped = useTruncated(labelEl, () => props.text)
 
 <template>
   <KestrelUiTooltip :disabled="!clipped">
-    <KestrelUiButton type="button" variant="ghost" size="sm" :icon="icon" v-bind="$attrs"><span ref="labelEl" class="media-path-segment__label" :class="labelClass"><slot /></span></KestrelUiButton>
+    <KestrelUiButton type="button" variant="ghost" size="sm" :icon="icon" v-bind="$attrs"
+      ><span ref="labelEl" class="media-path-segment__label" :class="labelClass"><slot /></span
+    ></KestrelUiButton>
     <template #content>{{ text }}</template>
   </KestrelUiTooltip>
 </template>

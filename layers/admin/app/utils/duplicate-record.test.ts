@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { copyBody, hasTranslation, skippedUniqueFields, slugFieldsOf } from './duplicate-record'
 
-const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra })
+const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({
+  type,
+  required: false,
+  unique: false,
+  ...extra,
+})
 
 const fields: Record<string, SerializedField> = {
   slug: field('slug', { unique: true, localized: true }),
@@ -27,7 +32,12 @@ const source = {
   slug: 'about',
   title: 'About us',
   body: [
-    { id: 'a', type: 'hero', props: { heading: 'Hi' }, slots: { items: [{ id: 'b', type: 'card', props: { text: 'x' } }] } },
+    {
+      id: 'a',
+      type: 'hero',
+      props: { heading: 'Hi' },
+      slots: { items: [{ id: 'b', type: 'card', props: { text: 'x' } }] },
+    },
     { id: 'c', type: 'prose', props: { body: '<p>y</p>' } },
   ],
   blockAliases: { de: { a: 'top', b: 'first-card', gone: 'stale' }, en: { c: 'english-only' } },
@@ -36,11 +46,24 @@ const source = {
   summary: null,
 }
 
-const base = { fields, source, locale: 'de', translatable: true, workflow, blocksEnabled: true, titleSuffix: '(copy)', genId: counter() }
+const base = {
+  fields,
+  source,
+  locale: 'de',
+  translatable: true,
+  workflow,
+  blocksEnabled: true,
+  titleSuffix: '(copy)',
+  genId: counter(),
+}
 
 describe('copyBody', () => {
   it('carries an empty required text, which a new entry needs, and leaves out any other field without a value', () => {
-    const drafts = { ...fields, intro: field('richtext', { required: true }), level: field('choice', { required: true }) }
+    const drafts = {
+      ...fields,
+      intro: field('richtext', { required: true }),
+      level: field('choice', { required: true }),
+    }
     const body = copyBody({ ...base, fields: drafts, source: { ...source, title: null, intro: null, level: null } })
     expect(body).toMatchObject({ title: null, intro: null })
     expect(Object.keys(body)).not.toContain('level')
@@ -71,7 +94,12 @@ describe('copyBody', () => {
   it('gives every block, nested ones too, a new id and keeps types, props and slots', () => {
     const body = copyBody({ ...base, genId: counter() })
     expect(body.body).toEqual([
-      { id: 'new-1', type: 'hero', props: { heading: 'Hi' }, slots: { items: [{ id: 'new-2', type: 'card', props: { text: 'x' } }] } },
+      {
+        id: 'new-1',
+        type: 'hero',
+        props: { heading: 'Hi' },
+        slots: { items: [{ id: 'new-2', type: 'card', props: { text: 'x' } }] },
+      },
       { id: 'new-3', type: 'prose', props: { body: '<p>y</p>' } },
     ])
   })
@@ -98,7 +126,12 @@ describe('copyBody', () => {
 
   it('drops the resolved path of an internal link', () => {
     const link = { type: 'internal', collection: 'pages', id: 'p2', path: '/x', broken: false }
-    const body = copyBody({ ...base, source: { ...source, summary: link }, fields: { ...fields, summary: field('json') }, genId: counter() })
+    const body = copyBody({
+      ...base,
+      source: { ...source, summary: link },
+      fields: { ...fields, summary: field('json') },
+      genId: counter(),
+    })
     expect(body.summary).toEqual({ type: 'internal', collection: 'pages', id: 'p2' })
   })
 })
@@ -140,11 +173,26 @@ describe('a copy of a record with hidden blocks', () => {
   it('keeps every hidden block hidden under its new id', () => {
     const withHidden = {
       ...source,
-      body: [{ id: 'a', type: 'hero', props: {}, hidden: true, slots: { items: [{ id: 'b', type: 'card', props: {}, hidden: true }] } }, { id: 'c', type: 'prose', props: {} }],
+      body: [
+        {
+          id: 'a',
+          type: 'hero',
+          props: {},
+          hidden: true,
+          slots: { items: [{ id: 'b', type: 'card', props: {}, hidden: true }] },
+        },
+        { id: 'c', type: 'prose', props: {} },
+      ],
     }
     const body = copyBody({ ...base, source: withHidden, genId: counter() })
     expect(body.body).toEqual([
-      { id: 'new-1', type: 'hero', props: {}, hidden: true, slots: { items: [{ id: 'new-2', type: 'card', props: {}, hidden: true }] } },
+      {
+        id: 'new-1',
+        type: 'hero',
+        props: {},
+        hidden: true,
+        slots: { items: [{ id: 'new-2', type: 'card', props: {}, hidden: true }] },
+      },
       { id: 'new-3', type: 'prose', props: {} },
     ])
   })

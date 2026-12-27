@@ -42,14 +42,20 @@ export interface SharedVariantSubscribeOptions {
 const pollers = shallowReactive(new Map<string, Poller>())
 
 function clearTimer(poller: Poller): void {
-  if (poller.timer !== null) { clearTimeout(poller.timer); poller.timer = null }
+  if (poller.timer !== null) {
+    clearTimeout(poller.timer)
+    poller.timer = null
+  }
 }
 
 function stop(poller: Poller): void {
   poller.active = false
   poller.restart = false
   clearTimer(poller)
-  if (poller.onVisible) { document.removeEventListener('visibilitychange', poller.onVisible); poller.onVisible = null }
+  if (poller.onVisible) {
+    document.removeEventListener('visibilitychange', poller.onVisible)
+    poller.onVisible = null
+  }
   for (const subscription of poller.subscriptions) subscription.waiting = false
 }
 
@@ -61,7 +67,9 @@ onAccountReset(() => {
 function schedule(id: string, poller: Poller, ms: number): void {
   clearTimer(poller)
   if (!poller.active || poller.inFlight || document.hidden) return
-  poller.timer = setTimeout(() => { void poll(id, poller) }, ms)
+  poller.timer = setTimeout(() => {
+    void poll(id, poller)
+  }, ms)
 }
 
 function nextDelay(poller: Poller): number {
@@ -96,7 +104,10 @@ async function poll(id: string, poller: Poller): Promise<void> {
     poller.inFlight = false
   }
   if (!poller.active) return
-  if (unauthorized) { stop(poller); return }
+  if (unauthorized) {
+    stop(poller)
+    return
+  }
   if (poller.restart) {
     poller.restart = false
     schedule(id, poller, 0)
@@ -105,7 +116,11 @@ async function poll(id: string, poller: Poller): Promise<void> {
   const item = items?.find((candidate) => candidate.id === id)
   if (item) {
     const previous = poller.entry.value
-    if (!previous || previous.variantCounts.pending !== item.variantCounts.pending || previous.available !== item.available) {
+    if (
+      !previous ||
+      previous.variantCounts.pending !== item.variantCounts.pending ||
+      previous.available !== item.available
+    ) {
       poller.step = 0
       poller.lastChangeAt = Date.now()
     }
@@ -130,7 +145,9 @@ function start(id: string, poller: Poller, fresh: boolean): void {
   if (fresh) poller.entry.value = undefined
   if (!poller.active) {
     poller.active = true
-    poller.onVisible = () => { if (!document.hidden) schedule(id, poller, 0) }
+    poller.onVisible = () => {
+      if (!document.hidden) schedule(id, poller, 0)
+    }
     document.addEventListener('visibilitychange', poller.onVisible, { passive: true })
   }
   if (poller.inFlight) {
@@ -199,7 +216,10 @@ export function useSharedVariantWatch() {
 
   const fetchItems: FetchItems = (id) => {
     if (!capabilities.has('listMedia')) return null
-    return api<{ items: MediaItem[] }>(capabilities.route('listMedia'), { query: { ids: id, locale: primary.value }, background: true }).then((page) => page.items)
+    return api<{ items: MediaItem[] }>(capabilities.route('listMedia'), {
+      query: { ids: id, locale: primary.value },
+      background: true,
+    }).then((page) => page.items)
   }
 
   function subscribe(id: string, callbacks: VariantTrackCallbacks, options: SharedVariantSubscribeOptions = {}): void {

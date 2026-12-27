@@ -11,7 +11,9 @@ const props = defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()
 const { stats, loadStats } = useInsights()
 
-onMounted(() => { void loadStats() })
+onMounted(() => {
+  void loadStats()
+})
 
 const filter = ref('')
 const showModules = ref(false)
@@ -28,7 +30,9 @@ function segmentsOf(steps: InsightsPipelineStep[]): StepSegment[] {
   return stepSegments(steps)
 }
 
-const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
+const hasAtomicGroup = computed(() =>
+  props.manifest.pipelines.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')),
+)
 </script>
 
 <template>
@@ -37,7 +41,12 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
       v-model="filter"
       :label="t('insights.filterLabel')"
       :placeholder="t('insights.pipelinesSearchPlaceholder')"
-      :count="t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, { shown: filtered.length, total: manifest.pipelines.length })"
+      :count="
+        t(`insights.pipelineListCount_${pluralRule(lang, manifest.pipelines.length)}`, {
+          shown: filtered.length,
+          total: manifest.pipelines.length,
+        })
+      "
     >
       <KestrelUiSwitch v-model="showModules" :label="t('insights.showModules')" />
       <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
@@ -59,23 +68,49 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
             <td class="ui-table__cell--code"><KestrelInsightsName :name="p.name" /></td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
-                  <KestrelInsightsStepChip v-if="segment.kind === 'step'" :spec="segment.step.spec" :module="segment.step.module" :show-module="showModules" />
+                <template
+                  v-for="segment in segmentsOf(p.steps)"
+                  :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec"
+                >
+                  <KestrelInsightsStepChip
+                    v-if="segment.kind === 'step'"
+                    :spec="segment.step.spec"
+                    :module="segment.step.module"
+                    :show-module="showModules"
+                  />
                   <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')">
-                    <KestrelInsightsStepChip v-for="s in segment.steps" :key="s.spec" :spec="s.spec" :module="s.module" :show-module="showModules" />
+                    <KestrelInsightsStepChip
+                      v-for="s in segment.steps"
+                      :key="s.spec"
+                      :spec="s.spec"
+                      :module="s.module"
+                      :show-module="showModules"
+                    />
                   </span>
                 </template>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div v-if="triggersOf(manifest, p.name).length" class="insights-chips">
-                <KestrelUiBadge v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelInsightsName :name="tr.label" /></KestrelUiBadge>
+                <KestrelUiBadge
+                  v-for="tr in triggersOf(manifest, p.name)"
+                  :key="`${tr.kind}:${tr.label}`"
+                  variant="outline"
+                  wrap
+                  class="insights-chip"
+                  ><KestrelInsightsName :name="tr.label"
+                /></KestrelUiBadge>
               </div>
               <KestrelUiEmptyText v-else as="span" />
             </td>
             <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.count" /></td>
             <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.failed" /></td>
-            <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : null" /></td>
+            <td data-numeric>
+              <KestrelUiEmptyText
+                as="span"
+                :value="statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : null"
+              />
+            </td>
           </tr>
         </template>
       </KestrelUiTable>

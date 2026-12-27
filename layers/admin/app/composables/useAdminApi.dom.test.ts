@@ -43,7 +43,13 @@ const removeRoutes: (() => void)[] = []
 beforeAll(() => {
   const router = useRouter()
   removeRoutes.push(router.addRoute({ path: PROBE_PATH, component: defineComponent({ render: () => null }) }))
-  removeRoutes.push(router.addRoute({ path: BLOCKED_PATH, component: defineComponent({ render: () => null }), beforeEnter: () => false }))
+  removeRoutes.push(
+    router.addRoute({
+      path: BLOCKED_PATH,
+      component: defineComponent({ render: () => null }),
+      beforeEnter: () => false,
+    }),
+  )
 })
 
 afterAll(() => removeRoutes.splice(0).forEach((remove) => remove()))
@@ -74,17 +80,22 @@ describe('the write mark of a failed request', () => {
     ['a write', {}, true],
     ['a request that changes nothing', { changesNothing: true }, false],
   ])('of %s', async (_case, options, write) => {
-    unregisterAll.push(registerEndpoint('/api/write-mark', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 502)
-        setResponseHeader(event, 'content-type', 'text/html')
-        return '<html>502</html>'
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/write-mark', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 502)
+          setResponseHeader(event, 'content-type', 'text/html')
+          return '<html>502</html>'
+        },
+      }),
+    )
     const { wrapper, call } = await mountProbe()
 
-    await expect(call({ method: 'POST', path: '/write-mark' }, options)).rejects.toMatchObject({ reached: false, write })
+    await expect(call({ method: 'POST', path: '/write-mark' }, options)).rejects.toMatchObject({
+      reached: false,
+      write,
+    })
     wrapper.unmount()
   })
 })
@@ -103,15 +114,33 @@ describe('the admin client is intercepted on its own, with no global patching', 
 
   it('refetches the schema on a 403 and redirects to login on a 401, with no admin.vue ever mounted', async () => {
     let schemaRequests = 0
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => { schemaRequests++; return schema } }))
-    unregisterAll.push(registerEndpoint('/api/probe-403', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 403; return { error: 'forbidden', code: 'FORBIDDEN', retryable: false } },
-    }))
-    unregisterAll.push(registerEndpoint('/api/probe-401', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => {
+          schemaRequests++
+          return schema
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/probe-403', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 403
+          return { error: 'forbidden', code: 'FORBIDDEN', retryable: false }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/probe-401', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
 
     const { wrapper, call } = await mountProbe()
 
@@ -127,10 +156,15 @@ describe('the admin client is intercepted on its own, with no global patching', 
   })
 
   it('adds the idle limit to the sign-in redirect of a 401 once the limit has run out, on any request', async () => {
-    unregisterAll.push(registerEndpoint('/api/probe-401', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-401', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
     const { wrapper, call } = await mountProbe()
 
     useIdleLimit().value = { endsAt: Date.now() + 600_000, minutes: 15 }
@@ -148,19 +182,34 @@ describe('the admin client is intercepted on its own, with no global patching', 
   })
 
   it('resets the session only once the redirect navigation has settled, never before', async () => {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({
+          token: 'seeded-token',
+          identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } },
+        }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/probe-401', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-401', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
 
     const auth = useAuth()
     await auth.login('ada', 'secret')
-    const stopWatch = watch(() => auth.authenticated.value, (value) => { if (!value) callOrder.push('reset') })
+    const stopWatch = watch(
+      () => auth.authenticated.value,
+      (value) => {
+        if (!value) callOrder.push('reset')
+      },
+    )
 
     const { wrapper, call } = await mountProbe()
 
@@ -173,15 +222,25 @@ describe('the admin client is intercepted on its own, with no global patching', 
   })
 
   function sessionAndExpiredProbe() {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({
+          token: 'seeded-token',
+          identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } },
+        }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/probe-401', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-401', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
   }
 
   it('keeps the session when the redirect to login answers false', async () => {
@@ -219,7 +278,10 @@ describe('the admin client is intercepted on its own, with no global patching', 
     await auth.login('ada', 'secret')
 
     const { wrapper, call } = await mountProbe({ dirty: () => true })
-    const refused = await call({ method: 'GET', path: '/probe-401' }).then(() => null, (e: unknown) => e)
+    const refused = await call({ method: 'GET', path: '/probe-401' }).then(
+      () => null,
+      (e: unknown) => e,
+    )
 
     if (!(refused instanceof ApiError)) throw new Error('expected an ApiError')
     expect(refused.code).toBe('UNAUTHENTICATED')
@@ -243,14 +305,24 @@ describe('the admin client is intercepted on its own, with no global patching', 
   })
 
   it('never carries the reauth interceptor onto a plain useApi() call, even right after an admin 401', async () => {
-    unregisterAll.push(registerEndpoint('/api/probe-401', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
-    }))
-    unregisterAll.push(registerEndpoint('/api/public-403', {
-      method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 403; return { error: 'forbidden', code: 'FORBIDDEN', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-401', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/public-403', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 403
+          return { error: 'forbidden', code: 'FORBIDDEN', retryable: false }
+        },
+      }),
+    )
 
     const { wrapper, call, plainCall } = await mountProbe()
 
@@ -281,21 +353,34 @@ describe('every admin request carries a fresh request id', () => {
 
   it('sends a new x-request-id on each call of both clients and keeps it on the error of a refused call', async () => {
     const seen: (string | undefined)[] = []
-    unregisterAll.push(registerEndpoint('/api/probe-ok', { method: 'GET', handler: (event) => { seen.push(event.node.req.headers['x-request-id']?.toString()); return { ok: true } } }))
-    unregisterAll.push(registerEndpoint('/api/probe-409', {
-      method: 'GET',
-      handler: (event) => {
-        seen.push(event.node.req.headers['x-request-id']?.toString())
-        event.node.res.statusCode = 409
-        return { error: 'conflict', code: 'CONFLICT', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-ok', {
+        method: 'GET',
+        handler: (event) => {
+          seen.push(event.node.req.headers['x-request-id']?.toString())
+          return { ok: true }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/probe-409', {
+        method: 'GET',
+        handler: (event) => {
+          seen.push(event.node.req.headers['x-request-id']?.toString())
+          event.node.res.statusCode = 409
+          return { error: 'conflict', code: 'CONFLICT', retryable: false }
+        },
+      }),
+    )
 
     const { wrapper, call, plainCall } = await mountProbe()
 
     await call({ method: 'GET', path: '/probe-ok' })
     await plainCall('/probe-ok')
-    const refused = await call({ method: 'GET', path: '/probe-409' }).then(() => null, (e: unknown) => e)
+    const refused = await call({ method: 'GET', path: '/probe-409' }).then(
+      () => null,
+      (e: unknown) => e,
+    )
 
     expect(seen).toHaveLength(3)
     for (const id of seen) expect(id).toMatch(/^[0-9a-f]{12}$/)
@@ -310,14 +395,19 @@ describe('every admin request carries a fresh request id', () => {
   })
 
   it('marks a background request with x-kestrel-background and keeps its request id, and leaves other requests unmarked', async () => {
-    const seen: { background: string | undefined, id: string | undefined }[] = []
-    unregisterAll.push(registerEndpoint('/api/probe-ok', {
-      method: 'GET',
-      handler: (event) => {
-        seen.push({ background: event.node.req.headers['x-kestrel-background']?.toString(), id: event.node.req.headers['x-request-id']?.toString() })
-        return { ok: true }
-      },
-    }))
+    const seen: { background: string | undefined; id: string | undefined }[] = []
+    unregisterAll.push(
+      registerEndpoint('/api/probe-ok', {
+        method: 'GET',
+        handler: (event) => {
+          seen.push({
+            background: event.node.req.headers['x-kestrel-background']?.toString(),
+            id: event.node.req.headers['x-request-id']?.toString(),
+          })
+          return { ok: true }
+        },
+      }),
+    )
 
     const { wrapper, call } = await mountProbe()
     await call({ method: 'GET', path: '/probe-ok' }, { background: true })
@@ -331,7 +421,11 @@ describe('every admin request carries a fresh request id', () => {
   it('counts a write a person made, not a background one, as a change that reloads the record lists', async () => {
     unregisterAll.push(registerEndpoint('/api/probe-write', { method: 'POST', handler: () => ({ ok: true }) }))
     let loads = 0
-    const list = () => sharedRecordList('probe-list', () => { loads++; return Promise.resolve([]) }).records
+    const list = () =>
+      sharedRecordList('probe-list', () => {
+        loads++
+        return Promise.resolve([])
+      }).records
     await list()
 
     const { wrapper, call } = await mountProbe()
@@ -346,19 +440,32 @@ describe('every admin request carries a fresh request id', () => {
   })
 
   it('sends a request that outlives the page without asking to sign in again on its 401', async () => {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
-    unregisterAll.push(registerEndpoint('/api/probe-leave', {
-      method: 'DELETE',
-      handler: (event) => { event.node.res.statusCode = 401; return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({
+          token: 'seeded-token',
+          identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } },
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/probe-leave', {
+        method: 'DELETE',
+        handler: (event) => {
+          event.node.res.statusCode = 401
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
     const auth = useAuth()
     await auth.login('ada', 'secret')
 
     const { wrapper, call } = await mountProbe()
-    const refused = await call({ method: 'DELETE', path: '/probe-leave' }, { background: true, keepalive: true }).then(() => null, (e: unknown) => e)
+    const refused = await call({ method: 'DELETE', path: '/probe-leave' }, { background: true, keepalive: true }).then(
+      () => null,
+      (e: unknown) => e,
+    )
 
     if (!(refused instanceof ApiError)) throw new Error('expected an ApiError')
     expect(refused.status).toBe(401)
@@ -368,17 +475,22 @@ describe('every admin request carries a fresh request id', () => {
   })
 
   it('marks a page a proxy wrote in place of an answer as not reached, without its HTML as the message', async () => {
-    unregisterAll.push(registerEndpoint('/api/probe-proxy', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 502
-        event.node.res.setHeader('content-type', 'text/html')
-        return '<html><body>502 Bad Gateway</body></html>'
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-proxy', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 502
+          event.node.res.setHeader('content-type', 'text/html')
+          return '<html><body>502 Bad Gateway</body></html>'
+        },
+      }),
+    )
 
     const { wrapper, plainCall } = await mountProbe()
-    const refused = await plainCall('/probe-proxy').then(() => null, (e: unknown) => e)
+    const refused = await plainCall('/probe-proxy').then(
+      () => null,
+      (e: unknown) => e,
+    )
 
     if (!(refused instanceof ApiError)) throw new Error('expected an ApiError')
     expect(refused.status).toBe(502)
@@ -390,17 +502,22 @@ describe('every admin request carries a fresh request id', () => {
   })
 
   it('rejects a sign-in page an auth proxy answered with 200 in place of the save as not reached, on both clients', async () => {
-    unregisterAll.push(registerEndpoint('/api/probe-signin', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.setHeader('content-type', 'text/html; charset=utf-8')
-        return '<html><body><form action="/sso/login">Sign in</form></body></html>'
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/probe-signin', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.setHeader('content-type', 'text/html; charset=utf-8')
+          return '<html><body><form action="/sso/login">Sign in</form></body></html>'
+        },
+      }),
+    )
 
     const { wrapper, call, plainCall } = await mountProbe()
     for (const request of [() => call({ method: 'GET', path: '/probe-signin' }), () => plainCall('/probe-signin')]) {
-      const refused = await request().then(() => null, (e: unknown) => e)
+      const refused = await request().then(
+        () => null,
+        (e: unknown) => e,
+      )
 
       if (!(refused instanceof ApiError)) throw new Error('expected an ApiError')
       expect(refused.status).toBe(200)

@@ -15,7 +15,9 @@ import {
   slugFromWire,
   slugToWire,
   stripLinkResolution,
-  toSubmitResult, writeKeys } from './edit-form'
+  toSubmitResult,
+  writeKeys,
+} from './edit-form'
 import { registerFieldEmpty } from './field-empty'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -65,7 +67,10 @@ describe('slugFromWire', () => {
   it('sends a blank field as the configured home slug', () => {
     expect(slugToWire('', 'start')).toBe('start')
     expect(slugToWire('about-us', 'start')).toBe('about-us')
-    expect(buildBody(['slug'], { slug: '' }, ['slug'], true, 'en', { field: 'slug', slug: 'start' })).toEqual({ locale: 'en', slug: 'start' })
+    expect(buildBody(['slug'], { slug: '' }, ['slug'], true, 'en', { field: 'slug', slug: 'start' })).toEqual({
+      locale: 'en',
+      slug: 'start',
+    })
   })
 
   it('round-trips a save + reload of a regular slug', () => {
@@ -134,7 +139,9 @@ describe('empty value of a registered field type', () => {
 })
 
 describe('assertFormField', () => {
-  const fields: Record<string, SerializedField> = { title: { type: 'text', required: false, unique: false, localized: true } }
+  const fields: Record<string, SerializedField> = {
+    title: { type: 'text', required: false, unique: false, localized: true },
+  }
 
   it('accepts a field the collection serves', () => {
     expect(() => assertFormField('title', fields, 'pages')).not.toThrow()
@@ -204,9 +211,7 @@ describe('stripLinkResolution', () => {
     const value = [
       {
         heading: 'Section',
-        blocks: [
-          { kind: 'link', target: { type: 'internal', collection: 'pages', id: 'p1', path: '/x' } },
-        ],
+        blocks: [{ kind: 'link', target: { type: 'internal', collection: 'pages', id: 'p1', path: '/x' } }],
       },
     ]
     expect(stripLinkResolution(value)).toEqual([
@@ -217,19 +222,32 @@ describe('stripLinkResolution', () => {
   it('leaves plain values and objects without a type discriminator untouched', () => {
     expect(stripLinkResolution('plain')).toBe('plain')
     expect(stripLinkResolution(null)).toBeNull()
-    expect(stripLinkResolution({ path: '/not-a-link', broken: 'also not' })).toEqual({ path: '/not-a-link', broken: 'also not' })
+    expect(stripLinkResolution({ path: '/not-a-link', broken: 'also not' })).toEqual({
+      path: '/not-a-link',
+      broken: 'also not',
+    })
   })
 })
 
 const t = catalogTranslate('en')
 
 describe('blockErrorFromPointer', () => {
-  const block = (id: string, overrides: Partial<BlockRow> = {}): BlockRow => ({ id, type: 'text', props: {}, ...overrides })
+  const block = (id: string, overrides: Partial<BlockRow> = {}): BlockRow => ({
+    id,
+    type: 'text',
+    props: {},
+    ...overrides,
+  })
 
   it('captures the remaining pointer as a path when the error points into a repeater row', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0/props/tiles/0/link', message: 'must be object' }
-    expect(blockErrorFromPointer(t, 'en', blocks, error)).toEqual({ blockId: 'b1', field: 'tiles', message: 'This field is required.', path: ['0', 'link'] })
+    expect(blockErrorFromPointer(t, 'en', blocks, error)).toEqual({
+      blockId: 'b1',
+      field: 'tiles',
+      message: 'This field is required.',
+      path: ['0', 'link'],
+    })
   })
 
   it('leaves path undefined for a plain field-level error', () => {
@@ -243,13 +261,23 @@ describe('blockErrorFromPointer', () => {
     const child = block('c1')
     const parent = block('b1', { slots: { items: [child] } })
     const error = { pointer: '/0/slots/items/0/props/tiles/2/link', message: 'must be object' }
-    expect(blockErrorFromPointer(t, 'en', [parent], error)).toEqual({ blockId: 'c1', field: 'tiles', message: 'This field is required.', path: ['2', 'link'] })
+    expect(blockErrorFromPointer(t, 'en', [parent], error)).toEqual({
+      blockId: 'c1',
+      field: 'tiles',
+      message: 'This field is required.',
+      path: ['2', 'link'],
+    })
   })
 
   it('falls back to deriving the field from the message when the pointer has no props segment', () => {
     const blocks = [block('b1')]
     const error = { pointer: '/0', message: "must have required property 'heading'" }
-    expect(blockErrorFromPointer(t, 'en', blocks, error)).toEqual({ blockId: 'b1', field: 'heading', message: 'This field is required.', path: undefined })
+    expect(blockErrorFromPointer(t, 'en', blocks, error)).toEqual({
+      blockId: 'b1',
+      field: 'heading',
+      message: 'This field is required.',
+      path: undefined,
+    })
   })
 
   it('returns null when the block index cannot be resolved', () => {
@@ -266,10 +294,7 @@ describe('blockRowErrors', () => {
   })
 
   it('ignores errors without a path or without a field', () => {
-    const errors = [
-      { field: 'heading', message: 'bad' },
-      { message: 'no field either' },
-    ]
+    const errors = [{ field: 'heading', message: 'bad' }, { message: 'no field either' }]
     expect(blockRowErrors(errors)).toEqual({})
   })
 
@@ -336,12 +361,23 @@ describe('hasAdditionalPropertiesProblem', () => {
   })
 
   it('does not read the wording of a problem', () => {
-    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '$.locale', message: 'is not allowed by additionalProperties: false' }] })).toBe(false)
-    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '/', message: 'unexpected property "locale"' }] })).toBe(false)
+    expect(
+      hasAdditionalPropertiesProblem({
+        problems: [{ path: '$.locale', message: 'is not allowed by additionalProperties: false' }],
+      }),
+    ).toBe(false)
+    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '/', message: 'unexpected property "locale"' }] })).toBe(
+      false,
+    )
   })
 
   it('stays false without a refused property', () => {
-    expect(hasAdditionalPropertiesProblem({ problems: [{ path: '$.title', message: "must have required property 'title'" }], unknownProperties: [] })).toBe(false)
+    expect(
+      hasAdditionalPropertiesProblem({
+        problems: [{ path: '$.title', message: "must have required property 'title'" }],
+        unknownProperties: [],
+      }),
+    ).toBe(false)
     expect(hasAdditionalPropertiesProblem({})).toBe(false)
     expect(hasAdditionalPropertiesProblem(undefined)).toBe(false)
   })
@@ -351,41 +387,116 @@ describe('fieldErrorsFromDetails', () => {
   const keys = ['title', 'slug', 'status']
 
   it('maps structured field errors to the form fields', () => {
-    expect(fieldErrorsFromDetails({ fields: [{ field: 'title', message: 'is required' }, { field: 'slug', message: 'is not unique' }] }, keys))
-      .toEqual([{ field: 'title', message: 'is required' }, { field: 'slug', message: 'is not unique' }])
+    expect(
+      fieldErrorsFromDetails(
+        {
+          fields: [
+            { field: 'title', message: 'is required' },
+            { field: 'slug', message: 'is not unique' },
+          ],
+        },
+        keys,
+      ),
+    ).toEqual([
+      { field: 'title', message: 'is required' },
+      { field: 'slug', message: 'is not unique' },
+    ])
   })
 
   it('drops fields the form does not know and keeps the first message per field', () => {
-    expect(fieldErrorsFromDetails({ fields: [{ field: 'nope', message: 'x' }, { field: 'title', message: 'first' }, { field: 'title', message: 'second' }] }, keys))
-      .toEqual([{ field: 'title', message: 'first' }])
+    expect(
+      fieldErrorsFromDetails(
+        {
+          fields: [
+            { field: 'nope', message: 'x' },
+            { field: 'title', message: 'first' },
+            { field: 'title', message: 'second' },
+          ],
+        },
+        keys,
+      ),
+    ).toEqual([{ field: 'title', message: 'first' }])
   })
 
   it('reads a top-level schema problem as the error of its field, after the structured field errors', () => {
-    expect(fieldErrorsFromDetails({ fields: [{ field: 'slug', message: 'is not unique' }], problems: [{ path: '$.title', message: 'must be string' }, { path: '/status', message: 'must be string' }, { path: '$.slug', message: 'must be string' }] }, keys))
-      .toEqual([{ field: 'slug', message: 'is not unique' }, { field: 'title', message: 'must be string' }, { field: 'status', message: 'must be string' }])
+    expect(
+      fieldErrorsFromDetails(
+        {
+          fields: [{ field: 'slug', message: 'is not unique' }],
+          problems: [
+            { path: '$.title', message: 'must be string' },
+            { path: '/status', message: 'must be string' },
+            { path: '$.slug', message: 'must be string' },
+          ],
+        },
+        keys,
+      ),
+    ).toEqual([
+      { field: 'slug', message: 'is not unique' },
+      { field: 'title', message: 'must be string' },
+      { field: 'status', message: 'must be string' },
+    ])
   })
 
   it('reads a problem per locale as the error of its field only for the locale being edited', () => {
     const where = { locale: 'de', locales: ['de', 'en'] }
-    expect(fieldErrorsFromDetails({ problems: [{ path: '$.title.en', message: 'x' }, { path: '/slug/de', message: 'y' }] }, keys, where))
-      .toEqual([{ field: 'slug', message: 'y' }])
+    expect(
+      fieldErrorsFromDetails(
+        {
+          problems: [
+            { path: '$.title.en', message: 'x' },
+            { path: '/slug/de', message: 'y' },
+          ],
+        },
+        keys,
+        where,
+      ),
+    ).toEqual([{ field: 'slug', message: 'y' }])
     expect(fieldErrorsFromDetails({ problems: [{ path: '$.title.de', message: 'x' }] }, keys)).toEqual([])
   })
 
   it('lists the problems of other locales with their language', () => {
     const where = { locale: 'de', locales: ['de', 'en'] }
-    expect(otherLocaleProblems({ problems: [{ path: '$.title.en', message: 'x' }, { path: '$.title.de', message: 'y' }, { path: '$.title.nope', message: 'z' }] }, keys, where))
-      .toEqual([{ field: 'title', locale: 'en', message: 'x' }])
+    expect(
+      otherLocaleProblems(
+        {
+          problems: [
+            { path: '$.title.en', message: 'x' },
+            { path: '$.title.de', message: 'y' },
+            { path: '$.title.nope', message: 'z' },
+          ],
+        },
+        keys,
+        where,
+      ),
+    ).toEqual([{ field: 'title', locale: 'en', message: 'x' }])
   })
 
   it('leaves schema problems inside a field, on the document or on an unknown field to the callers that read them', () => {
-    expect(fieldErrorsFromDetails({ problems: [{ path: '$.title.de', message: 'x' }, { path: '/0/props/a', message: 'x' }, { path: '$', message: 'x' }, { path: '$.nope', message: 'x' }] }, keys)).toEqual([])
+    expect(
+      fieldErrorsFromDetails(
+        {
+          problems: [
+            { path: '$.title.de', message: 'x' },
+            { path: '/0/props/a', message: 'x' },
+            { path: '$', message: 'x' },
+            { path: '$.nope', message: 'x' },
+          ],
+        },
+        keys,
+      ),
+    ).toEqual([])
   })
 
   it('ignores malformed entries and missing details', () => {
     expect(fieldErrorsFromDetails(undefined, keys)).toEqual([])
     expect(fieldErrorsFromDetails({}, keys)).toEqual([])
-    expect(fieldErrorsFromDetails({ fields: [boundaryCast<{ field: string, message: string }>({ field: 'title' }, 'json')] }, keys)).toEqual([])
+    expect(
+      fieldErrorsFromDetails(
+        { fields: [boundaryCast<{ field: string; message: string }>({ field: 'title' }, 'json')] },
+        keys,
+      ),
+    ).toEqual([])
   })
 })
 
@@ -396,13 +507,18 @@ describe('bodyErrorsOf', () => {
     { pointer: '/2/slots/items/0/props/heading', message: 'must be string' },
   ]
 
-  it('reads the block problems of a booted kestrel\'s answer from its problems, whatever its message says', () => {
+  it("reads the block problems of a booted kestrel's answer from its problems, whatever its message says", () => {
     expect(bodyErrorsOf({ ...answeredFailure('blockSchema'), message: 'refused' }, 'pages.body')).toEqual(pointers)
   })
 
   it('reads one problem of a value that fits neither its type nor the null branch', () => {
-    const problems = [{ path: '/0/props/heading', message: 'must be string' }, { path: '/0/props/heading', message: 'must be null' }]
-    expect(bodyErrorsOf({ message: 'refused', step: 'validate.check:pages.body', details: { problems } }, 'pages.body')).toEqual([{ pointer: '/0/props/heading', message: 'must be string' }])
+    const problems = [
+      { path: '/0/props/heading', message: 'must be string' },
+      { path: '/0/props/heading', message: 'must be null' },
+    ]
+    expect(
+      bodyErrorsOf({ message: 'refused', step: 'validate.check:pages.body', details: { problems } }, 'pages.body'),
+    ).toEqual([{ pointer: '/0/props/heading', message: 'must be string' }])
   })
 
   it('reads nothing from the message of an answer without step or problems', () => {

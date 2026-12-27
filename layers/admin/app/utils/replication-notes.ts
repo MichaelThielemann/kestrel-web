@@ -108,18 +108,32 @@ const ALONE_SUMMARY = 'replication.noteAction'
 const UNKNOWN_SUMMARY = 'replication.notes.unknown'
 
 /** The summary key and tone of a note: `null` stands for the lone `note` of an older kestrel, a code this admin does not know reads as a neutral further hint; both in the warning tone. */
-export function replicationNoteView(code: string | null, text: string, facts: ReplicationNoteFacts = {}): ReplicationNoteView {
+export function replicationNoteView(
+  code: string | null,
+  text: string,
+  facts: ReplicationNoteFacts = {},
+): ReplicationNoteView {
   if (code === null) return { code, summaryKey: ALONE_SUMMARY, tone: 'warning', text }
   if (!isNoteCode(code)) return { code, summaryKey: UNKNOWN_SUMMARY, tone: 'warning', text }
   const tone = REPLICATION_NOTE_TONES[code]
   if (code === 'write-back-failed') {
     const reason = facts.reason ?? ''
-    const unknownCause = facts.failing !== true || Object.hasOwn(WRITE_BACK_SUMMARIES, reason) ? undefined : 'replication.fix.support'
-    const fixKey = facts.failing === false ? undefined : WRITE_BACK_FIXES[reason] ?? unknownCause
-    return { code, summaryKey: writeBackSummary(facts), ...(fixKey === undefined ? {} : { fixKey }), ...(facts.failing === true ? { failing: true } : {}), tone, text }
+    const unknownCause =
+      facts.failing !== true || Object.hasOwn(WRITE_BACK_SUMMARIES, reason) ? undefined : 'replication.fix.support'
+    const fixKey = facts.failing === false ? undefined : (WRITE_BACK_FIXES[reason] ?? unknownCause)
+    return {
+      code,
+      summaryKey: writeBackSummary(facts),
+      ...(fixKey === undefined ? {} : { fixKey }),
+      ...(facts.failing === true ? { failing: true } : {}),
+      tone,
+      text,
+    }
   }
-  if (code === 'superseded-generation') return { code, summaryKey: `replication.notes.${code}`, superseded: facts.superseded, tone, text }
-  if (code === 'restore-applied') return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }
+  if (code === 'superseded-generation')
+    return { code, summaryKey: `replication.notes.${code}`, superseded: facts.superseded, tone, text }
+  if (code === 'restore-applied')
+    return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }
   if (code !== 'replica-unused') return { code, summaryKey: `replication.notes.${code}`, tone, text }
   const replica = readUnusedReplica(text)
   const suffix = replica.dataAt === undefined ? '' : '.at'
@@ -132,7 +146,11 @@ type Translate = (key: string, params?: Record<string, unknown>) => string
 export const wholeSecond = (ms: number): number => ms - (ms % 1000)
 
 /** The first sentence of a note in the admin language: what happened, and why. */
-export function replicationNoteLabel(t: Translate, view: ReplicationNoteView, formatMoment: (ms: number) => string): string {
+export function replicationNoteLabel(
+  t: Translate,
+  view: ReplicationNoteView,
+  formatMoment: (ms: number) => string,
+): string {
   const dataAt = view.replica?.dataAt
   return dataAt === undefined ? t(view.summaryKey) : t(view.summaryKey, { at: formatMoment(wholeSecond(dataAt)) })
 }
@@ -140,14 +158,19 @@ export function replicationNoteLabel(t: Translate, view: ReplicationNoteView, fo
 /** The hints of a replication status by their codes; a status without `notes` but with a `note` yields that text alone. */
 export function replicationNotes(status: ReplicationStatusWithNote | null | undefined): ReplicationNoteView[] {
   if (!status) return []
-  if (Array.isArray(status.notes)) return status.notes.map((n) => replicationNoteView(typeof n.code === 'string' ? n.code : '', n.text, noteFacts(n)))
+  if (Array.isArray(status.notes))
+    return status.notes.map((n) => replicationNoteView(typeof n.code === 'string' ? n.code : '', n.text, noteFacts(n)))
   return typeof status.note === 'string' && status.note !== '' ? [replicationNoteView(null, status.note)] : []
 }
 
 function noteFacts(note: ReplicationStatusNote): ReplicationNoteFacts {
-  if (note.code === 'superseded-generation' && 'supersededGeneration' in note) return { superseded: { generation: note.supersededGeneration, keptUntil: note.keptUntil } }
+  if (note.code === 'superseded-generation' && 'supersededGeneration' in note)
+    return { superseded: { generation: note.supersededGeneration, keptUntil: note.keptUntil } }
   if (note.code !== 'write-back-failed') return {}
-  return { ...('reason' in note ? { reason: note.reason } : {}), ...('failing' in note ? { failing: note.failing } : {}) }
+  return {
+    ...('reason' in note ? { reason: note.reason } : {}),
+    ...('failing' in note ? { failing: note.failing } : {}),
+  }
 }
 
 /** The strongest tone among the hints. */

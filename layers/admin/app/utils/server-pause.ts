@@ -12,7 +12,7 @@ interface PauseWords {
   failed?: Pick<PauseWords, 'cause' | 'fix' | 'adminFix'>
   names?: 'migrations'
   lasting?: true
-  short?: { cause: CatalogKey, measured?: CatalogKey, failed?: CatalogKey }
+  short?: { cause: CatalogKey; measured?: CatalogKey; failed?: CatalogKey }
 }
 
 const PAUSES: Readonly<Record<string, PauseWords>> = {
@@ -21,7 +21,11 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
     measured: 'pause.indexBuilding.percent',
     fix: 'pause.wait.fix',
     failed: { cause: 'pause.indexFailed', fix: 'pause.indexFailed.fix', adminFix: 'pause.indexFailed.adminFix' },
-    short: { cause: 'pause.indexBuilding.short', measured: 'pause.indexBuilding.short.percent', failed: 'pause.indexFailed.short' },
+    short: {
+      cause: 'pause.indexBuilding.short',
+      measured: 'pause.indexBuilding.short.percent',
+      failed: 'pause.indexFailed.short',
+    },
   },
   'site-paths-building': {
     cause: 'reason.site.site-paths-building',
@@ -31,7 +35,12 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
   },
   'rebuild-outdated': { cause: 'reason.site.rebuild-outdated', fix: 'reason.site.rebuild-outdated.fix' },
   'paths-building': { cause: 'reason.delivery.paths-building', fix: 'reason.delivery.paths-building.fix' },
-  'paths-failed': { cause: 'reason.delivery.paths-failed', fix: 'pause.informAdmin.fix', adminFix: 'reason.delivery.paths-failed.adminFix', lasting: true },
+  'paths-failed': {
+    cause: 'reason.delivery.paths-failed',
+    fix: 'pause.informAdmin.fix',
+    adminFix: 'reason.delivery.paths-failed.adminFix',
+    lasting: true,
+  },
   'paths-stopping': { cause: 'reason.delivery.paths-stopping', fix: 'reason.delivery.paths-stopping.fix' },
   'reference-index-migration-pending': {
     cause: 'pause.migrationPending',
@@ -68,7 +77,14 @@ export interface PauseTrace {
 export function pauseOf(trace: PauseTrace): ServerPause | null {
   const details = trace.details
   const reason = details?.reason
-  if (trace.status !== 503 || trace.reached === false || details === undefined || reason === undefined || !Object.hasOwn(PAUSES, reason)) return null
+  if (
+    trace.status !== 503 ||
+    trace.reached === false ||
+    details === undefined ||
+    reason === undefined ||
+    !Object.hasOwn(PAUSES, reason)
+  )
+    return null
   const failed: unknown = details.failed
   const member = PAUSES[reason]!.names
   const listed: unknown = member === undefined ? undefined : Reflect.get(details, member)
@@ -104,11 +120,16 @@ export function pauseShort(t: Translate, pause: ServerPause): string {
 }
 
 /** The cause of `pause` and what to do about it. `files` words it for the media library, where a move to the trash stays possible. */
-export function pauseText(t: Translate, pause: ServerPause, files = false): ReasonText & Pick<FailureParts, 'technical'> {
+export function pauseText(
+  t: Translate,
+  pause: ServerPause,
+  files = false,
+): ReasonText & Pick<FailureParts, 'technical'> {
   const known = PAUSES[pause.reason]!
   const words = pause.failed && known.failed ? known.failed : known
   const percent = pausePercent(pause)
-  const full = words === known && known.measured && percent !== undefined ? t(known.measured, { percent }) : t(words.cause)
+  const full =
+    words === known && known.measured && percent !== undefined ? t(known.measured, { percent }) : t(words.cause)
   const cause = files && known.short ? `${pauseShort(t, pause)} ${t('pause.noFinalDelete')}` : full
   const manages = seesServerDetail()
   return {

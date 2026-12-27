@@ -7,7 +7,10 @@ describe('KestrelUiTextInput', () => {
   const clearing = `button[aria-label="${en['input.clearSearch']}"]`
 
   it('clears a search with a named button of its own and keeps the focus in the field', async () => {
-    const wrapper = await mountSuspended(TextInput, { props: { modelValue: 'fox', type: 'search' }, attachTo: document.body })
+    const wrapper = await mountSuspended(TextInput, {
+      props: { modelValue: 'fox', type: 'search' },
+      attachTo: document.body,
+    })
     await wrapper.get(clearing).trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([['']])
     expect(document.activeElement).toBe(wrapper.get('input').element)

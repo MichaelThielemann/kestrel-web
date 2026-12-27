@@ -7,7 +7,10 @@ import { useUnsavedGuard } from '../composables/useUnsavedGuard'
 import IdleSessionDialog from './IdleSessionDialog.vue'
 
 const allow = vi.hoisted(() => vi.fn())
-vi.mock('../composables/useUnsavedGuard', async (original) => ({ ...await original<typeof import('../composables/useUnsavedGuard')>(), allowDiscard: allow }))
+vi.mock('../composables/useUnsavedGuard', async (original) => ({
+  ...(await original<typeof import('../composables/useUnsavedGuard')>()),
+  allowDiscard: allow,
+}))
 
 const { idle, auth } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -36,7 +39,9 @@ mockNuxtImport('useIdleSession', () => () => ({
 mockNuxtImport('useAuth', () => () => ({ logout: auth.logout }))
 
 function button(name: string): HTMLButtonElement {
-  const found = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].find((b) => b.textContent?.trim() === name)
+  const found = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].find(
+    (b) => b.textContent?.trim() === name,
+  )
   if (!found) throw new Error(`no button ${name}`)
   return found
 }
@@ -44,7 +49,11 @@ function button(name: string): HTMLButtonElement {
 async function mountDialog(options: { dirty?: boolean } = {}) {
   const Host = defineComponent({
     setup() {
-      if (options.dirty) useUnsavedGuard(() => true, () => ({ title: 'Discard?', text: '', confirm: 'Discard' }))
+      if (options.dirty)
+        useUnsavedGuard(
+          () => true,
+          () => ({ title: 'Discard?', text: '', confirm: 'Discard' }),
+        )
       return () => h(IdleSessionDialog)
     },
   })
@@ -68,7 +77,9 @@ describe('IdleSessionDialog', () => {
     expect(body?.textContent).toContain(en['session.idle.text'].replace('{minutes}', '15'))
     expect(document.body.querySelector('.idle-session__countdown strong')?.textContent).toBe('1:35')
     expect(document.body.querySelector('.idle-session__countdown')?.getAttribute('aria-hidden')).toBe('true')
-    expect(document.body.querySelector('.idle-session__sr')?.textContent).toBe(en['session.idle.remaining_other'].replace('{minutes}', '2'))
+    expect(document.body.querySelector('.idle-session__sr')?.textContent).toBe(
+      en['session.idle.remaining_other'].replace('{minutes}', '2'),
+    )
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['session.idle.title'])
     await vi.waitFor(() => expect(document.activeElement).toBe(button(en['session.idle.extend'])))
     button(en['session.idle.extend']).click()
@@ -89,7 +100,11 @@ describe('IdleSessionDialog', () => {
     const confirm = vi.spyOn(window, 'confirm')
     const wrapper = await mountDialog({ dirty: true })
     button(en['session.idle.signOut']).click()
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['session.idle.discardConfirm']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(
+        en['session.idle.discardConfirm'],
+      ),
+    )
     expect(confirm).not.toHaveBeenCalled()
     expect(auth.logout).not.toHaveBeenCalled()
     expect(document.body.querySelector('.idle-session__countdown strong')?.textContent).toBe('1:35')
@@ -127,7 +142,12 @@ describe('IdleSessionDialog', () => {
   })
 
   it('shows why extending failed above the buttons, with the error id, while the warning stays open', async () => {
-    idle.failure = { error: new ApiError(503, 'unavailable', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'req-42', reached: true }) }
+    idle.failure = {
+      error: new ApiError(503, 'unavailable', 'INTERNAL', false, undefined, undefined, undefined, {
+        requestId: 'req-42',
+        reached: true,
+      }),
+    }
     const wrapper = await mountDialog()
     const alert = document.body.querySelector('.idle-session .ui-alert--error')
     expect(alert?.getAttribute('role')).toBe('alert')
@@ -140,14 +160,17 @@ describe('IdleSessionDialog', () => {
   it('names a failed extension without an error id when the answer had the wrong shape', async () => {
     idle.failure = { error: undefined }
     const wrapper = await mountDialog()
-    expect(document.body.querySelector('.idle-session .ui-alert--error')?.textContent).toBe(`${en['session.idle.extendFailed']}Fix: ${en['session.idle.extendFailed.fix']}`)
+    expect(document.body.querySelector('.idle-session .ui-alert--error')?.textContent).toBe(
+      `${en['session.idle.extendFailed']}Fix: ${en['session.idle.extendFailed.fix']}`,
+    )
     wrapper.unmount()
   })
 
   it('does not announce the whole body as an alert, only the move to the ended view through a polite status', async () => {
     const wrapper = await mountDialog()
     expect(document.body.querySelector('.idle-session[role]')).toBeNull()
-    const status = (): Element | null => document.body.querySelector('.idle-session [role="status"][aria-live="polite"]')
+    const status = (): Element | null =>
+      document.body.querySelector('.idle-session [role="status"][aria-live="polite"]')
     expect(status()?.textContent).toBe('')
     idle.state = 'expired'
     await vi.waitFor(() => expect(status()?.textContent).toBe(en['session.idle.expiredTitle']))
@@ -174,7 +197,9 @@ describe('IdleSessionDialog', () => {
     idle.state = 'expired'
     const wrapper = await mountDialog()
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['session.idle.expiredTitle'])
-    expect(document.body.querySelector('.idle-session')?.textContent).toContain(en['session.idle.expiredText'].replace('{minutes}', '15'))
+    expect(document.body.querySelector('.idle-session')?.textContent).toContain(
+      en['session.idle.expiredText'].replace('{minutes}', '15'),
+    )
     const link = document.body.querySelector<HTMLAnchorElement>('a.idle-session__sign-in')
     expect(link?.getAttribute('href')).toBe('/admin/login')
     expect(link?.getAttribute('target')).toBe('_blank')

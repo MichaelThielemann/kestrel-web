@@ -32,7 +32,12 @@ export type BlockNamer = (location: readonly (string | number)[], prop: string) 
  * A namer for the blocks of one version: the block by its type label and position, the prop by its field label.
  * `unnamed` words a block the version no longer holds a node for.
  */
-export function blockNamer(blocks: unknown, definitions: readonly SerializedBlock[], lang: string, unnamed: (position: number) => string): BlockNamer {
+export function blockNamer(
+  blocks: unknown,
+  definitions: readonly SerializedBlock[],
+  lang: string,
+  unnamed: (position: number) => string,
+): BlockNamer {
   const byType = new Map(definitions.map((def) => [def.name, def]))
   return (location, prop) => {
     let list = asBlocks(blocks)
@@ -44,8 +49,11 @@ export function blockNamer(blocks: unknown, definitions: readonly SerializedBloc
     const position = Number(location[location.length - 1]) + 1
     const def = node === undefined ? undefined : byType.get(node.type)
     return {
-      block: node === undefined ? unnamed(position) : `${resolveLocalized(def?.label, lang) ?? humanizeFieldName(node.type)} ${position}`,
-      field: node === undefined ? '' : resolveLocalized(def?.fields[prop]?.label, lang) ?? humanizeFieldName(prop),
+      block:
+        node === undefined
+          ? unnamed(position)
+          : `${resolveLocalized(def?.label, lang) ?? humanizeFieldName(node.type)} ${position}`,
+      field: node === undefined ? '' : (resolveLocalized(def?.fields[prop]?.label, lang) ?? humanizeFieldName(prop)),
     }
   }
 }
@@ -72,19 +80,25 @@ export interface ProblemWording {
 
 const BLOCK_PROP_PATH = /^\/?(\d+(?:\/slots\/[^/]+\/\d+)*)\/props\/([^/]+)/
 
-const asLocation = (path: string): (string | number)[] => path.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part))
+const asLocation = (path: string): (string | number)[] =>
+  path.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part))
 
 function placeName(path: string, labels: Record<string, string>, wording: ProblemWording): string | undefined {
   const segments = segmentsOf(path)
   const [first] = segments
   if (first !== undefined && /^\d+$/.test(first)) return wording.position(segments, wording.checked)
   const field = wording.checked ?? first
-  return field === undefined ? undefined : labels[field] ?? humanizeFieldName(field)
+  return field === undefined ? undefined : (labels[field] ?? humanizeFieldName(field))
 }
 
-function blockProblems(problems: readonly { path: string, message: string }[], labels: Record<string, string>, wording: ProblemWording, said: ReadonlySet<string | null>): string[] {
+function blockProblems(
+  problems: readonly { path: string; message: string }[],
+  labels: Record<string, string>,
+  wording: ProblemWording,
+  said: ReadonlySet<string | null>,
+): string[] {
   const lines: string[] = []
-  const places = new Map<string, { place: ProblemPlace, texts: string[] }>()
+  const places = new Map<string, { place: ProblemPlace; texts: string[] }>()
   for (const problem of problems) {
     const at = BLOCK_PROP_PATH.exec(problem.path)
     if (!at) {
@@ -102,13 +116,20 @@ function blockProblems(problems: readonly { path: string, message: string }[], l
   for (const { place, texts } of places.values()) {
     const informative = texts.filter((text) => !wording.redundant(text))
     for (const text of new Set((informative.length > 0 ? informative : texts).map(wording.message))) {
-      if (text !== null) lines.push(place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`)
+      if (text !== null)
+        lines.push(place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`)
     }
   }
   return lines
 }
 
-function placedLine(field: string, path: readonly (string | number)[], text: string, labels: Record<string, string>, wording: ProblemWording): string {
+function placedLine(
+  field: string,
+  path: readonly (string | number)[],
+  text: string,
+  labels: Record<string, string>,
+  wording: ProblemWording,
+): string {
   const propAt = path.lastIndexOf('props')
   const prop = path[propAt + 1]
   const [row, ...inRow] = propAt > 0 ? path.slice(propAt + 2) : path
@@ -119,7 +140,11 @@ function placedLine(field: string, path: readonly (string | number)[], text: str
 }
 
 /** One line for each thing a refused restore names, in the admin's words: by field label or block name, never by its path. */
-export function restoreProblems(details: ApiErrorDetails | undefined, labels: Record<string, string>, wording: ProblemWording): string[] {
+export function restoreProblems(
+  details: ApiErrorDetails | undefined,
+  labels: Record<string, string>,
+  wording: ProblemWording,
+): string[] {
   const lines: string[] = []
   const said = new Set<string | null>()
   const referring = new Set((details?.refs ?? []).map((ref) => ref.field))
@@ -139,16 +164,17 @@ export function restoreProblems(details: ApiErrorDetails | undefined, labels: Re
     lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${wording.missing(ref.to)}`)
   }
   const { unread } = wording
-  if (unread !== undefined && unread.field !== '') lines.push(`${wording.position(unread.pointer.split('/').slice(2), unread.field)}: ${unread.cause}`)
+  if (unread !== undefined && unread.field !== '')
+    lines.push(`${wording.position(unread.pointer.split('/').slice(2), unread.field)}: ${unread.cause}`)
   return [...new Set(lines)]
 }
 
 export type RestoreConsequence =
-  | { kind: 'status', change: 'offline' | 'live' | 'republish', allLocales: boolean, files: boolean }
-  | { kind: 'address', from: string, to: string, allLocales: boolean, redirect: boolean }
-  | { kind: 'parent', allLocales: boolean, redirect: boolean }
-  | { kind: 'shared', fields: string[] }
-  | { kind: 'hidden' | 'shown', blocks: BlockNode[] }
+  | { kind: 'status'; change: 'offline' | 'live' | 'republish'; allLocales: boolean; files: boolean }
+  | { kind: 'address'; from: string; to: string; allLocales: boolean; redirect: boolean }
+  | { kind: 'parent'; allLocales: boolean; redirect: boolean }
+  | { kind: 'shared'; fields: string[] }
+  | { kind: 'hidden' | 'shown'; blocks: BlockNode[] }
 
 /** The saved record and the settings of its collection that decide what restoring a version changes beyond its content. */
 export interface RestoreBaseline {
@@ -158,7 +184,7 @@ export interface RestoreBaseline {
   /** What the editor holds for a field stored as `null`; for a date range or the status that is not `null` itself. */
   emptyValues: Record<string, unknown>
   blocksField: string
-  workflow: { field: string, live: string } | undefined
+  workflow: { field: string; live: string } | undefined
   startPage: StartPage | undefined
   /** The fields a restore of one language writes for every language. */
   sharedFields: readonly string[]
@@ -170,13 +196,24 @@ export interface RestoreBaseline {
 
 const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : ''}`
 
-function heldAgainst(snapshot: Record<string, unknown>, { savedValues, fieldKeys, blocksField, emptyValues, startPage }: RestoreBaseline, locale?: string) {
-  const comparable = fieldKeys.includes('slug') && 'slug' in snapshot ? { ...snapshot, slug: slugFromWire(snapshot.slug, startPage?.field === 'slug' ? startPage.slug : undefined) } : snapshot
-  return { comparable, diff: diffRevision(comparable, savedValues, fieldKeys, blocksField, undefined, emptyValues, locale) }
+function heldAgainst(
+  snapshot: Record<string, unknown>,
+  { savedValues, fieldKeys, blocksField, emptyValues, startPage }: RestoreBaseline,
+  locale?: string,
+) {
+  const comparable =
+    fieldKeys.includes('slug') && 'slug' in snapshot
+      ? { ...snapshot, slug: slugFromWire(snapshot.slug, startPage?.field === 'slug' ? startPage.slug : undefined) }
+      : snapshot
+  return {
+    comparable,
+    diff: diffRevision(comparable, savedValues, fieldKeys, blocksField, undefined, emptyValues, locale),
+  }
 }
 
 /** Whether `snapshot` holds what the saved record holds. */
-export const holdsSaved = (snapshot: Record<string, unknown>, baseline: RestoreBaseline, locale?: string): boolean => heldAgainst(snapshot, baseline, locale).diff.equal
+export const holdsSaved = (snapshot: Record<string, unknown>, baseline: RestoreBaseline, locale?: string): boolean =>
+  heldAgainst(snapshot, baseline, locale).diff.equal
 
 /**
  * What restoring `snapshot` does to the saved record besides replacing its content: the status change and what it
@@ -186,12 +223,17 @@ export const holdsSaved = (snapshot: Record<string, unknown>, baseline: RestoreB
  * live before and after the restore. `locale` is the language of the version: its own block aliases are nothing a
  * restore changes in every language.
  */
-export function restoreConsequences(snapshot: Record<string, unknown> | null, baseline: RestoreBaseline, locale?: string): RestoreConsequence[] {
+export function restoreConsequences(
+  snapshot: Record<string, unknown> | null,
+  baseline: RestoreBaseline,
+  locale?: string,
+): RestoreConsequence[] {
   if (snapshot === null) return []
   const { savedValues, workflow } = baseline
   const { comparable, diff } = heldAgainst(snapshot, baseline, locale)
   const changed = new Set(diff.fields)
-  if (diff.aliases.length > 0 && diff.aliases.every((change) => change.locale === locale)) changed.delete(BLOCK_ALIASES_FIELD)
+  if (diff.aliases.length > 0 && diff.aliases.every((change) => change.locale === locale))
+    changed.delete(BLOCK_ALIASES_FIELD)
   const everyLocale = (field: string) => baseline.sharedFields.includes(field)
   const consequences: RestoreConsequence[] = []
 
@@ -203,18 +245,34 @@ export function restoreConsequences(snapshot: Record<string, unknown> | null, ba
     willBeLive = typeof restored === 'string' ? restored === workflow.live : wasLive
     if (wasLive || willBeLive) {
       const change = wasLive ? (willBeLive ? 'republish' : 'offline') : 'live'
-      consequences.push({ kind: 'status', change, allLocales: everyLocale(workflow.field), files: baseline.delivery && change === 'offline' })
+      consequences.push({
+        kind: 'status',
+        change,
+        allLocales: everyLocale(workflow.field),
+        files: baseline.delivery && change === 'offline',
+      })
     }
   }
   const redirect = baseline.redirects && wasLive && willBeLive
   if (changed.has('slug')) {
-    consequences.push({ kind: 'address', from: pathOf(savedValues.slug), to: pathOf(comparable.slug), allLocales: everyLocale('slug'), redirect })
+    consequences.push({
+      kind: 'address',
+      from: pathOf(savedValues.slug),
+      to: pathOf(comparable.slug),
+      allLocales: everyLocale('slug'),
+      redirect,
+    })
   }
   if (changed.has('parent')) consequences.push({ kind: 'parent', allLocales: everyLocale('parent'), redirect })
-  const shared = baseline.sharedFields.filter((field) => changed.has(field) && field !== 'slug' && field !== 'parent' && field !== workflow?.field)
+  const shared = baseline.sharedFields.filter(
+    (field) => changed.has(field) && field !== 'slug' && field !== 'parent' && field !== workflow?.field,
+  )
   if (shared.length > 0) consequences.push({ kind: 'shared', fields: shared })
   if (baseline.blocksField !== '') {
-    const turned = visibilityChanges(asBlocks(savedValues[baseline.blocksField]), asBlocks(comparable[baseline.blocksField]))
+    const turned = visibilityChanges(
+      asBlocks(savedValues[baseline.blocksField]),
+      asBlocks(comparable[baseline.blocksField]),
+    )
     if (turned.shown.length > 0) consequences.push({ kind: 'shown', blocks: turned.shown })
     if (turned.hidden.length > 0) consequences.push({ kind: 'hidden', blocks: turned.hidden })
   }

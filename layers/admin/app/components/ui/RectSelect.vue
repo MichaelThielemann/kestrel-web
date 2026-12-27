@@ -5,12 +5,21 @@ import { computed, reactive, ref, useId } from 'vue'
 import { usePointerDrag, type PointerDragPoint } from '../../composables/usePointerDrag'
 import type { MediaRect } from '../../types/api'
 import {
-  DEFAULT_RECT, RECT_HANDLES, moveRect, nudgeRect, rectFromPoints, resizeRect, setRectField,
-  type RectField, type RectHandle,
+  DEFAULT_RECT,
+  RECT_HANDLES,
+  moveRect,
+  nudgeRect,
+  rectFromPoints,
+  resizeRect,
+  setRectField,
+  type RectField,
+  type RectHandle,
 } from '../../utils/rect-select'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{ src: string, alt: string, label: string, disabled?: boolean }>(), { disabled: false })
+const props = withDefaults(defineProps<{ src: string; alt: string; label: string; disabled?: boolean }>(), {
+  disabled: false,
+})
 
 const model = defineModel<MediaRect | null>({ default: null })
 const help = defineModel<boolean>('help', { default: false })
@@ -23,7 +32,7 @@ const readings = { x: useNumberReading(), y: useNumberReading(), w: useNumberRea
 const isPoint = computed(() => model.value !== null && model.value.w === 0 && model.value.h === 0)
 const handles = computed<readonly RectHandle[]>(() => (model.value && !isPoint.value ? RECT_HANDLES : []))
 
-let mode: { kind: 'draw' } | { kind: 'move' } | { kind: 'resize', handle: RectHandle } = { kind: 'draw' }
+let mode: { kind: 'draw' } | { kind: 'move' } | { kind: 'resize'; handle: RectHandle } = { kind: 'draw' }
 let startRect: MediaRect = DEFAULT_RECT
 let drawnOver: MediaRect | null = null
 let drawn: MediaRect | null = null
@@ -57,7 +66,13 @@ function onEnd(): void {
   drawn = null
 }
 
-usePointerDrag(surface, { start: onStart, move: onMove, end: onEnd, disabled: () => props.disabled, threshold: DRAG_THRESHOLD })
+usePointerDrag(surface, {
+  start: onStart,
+  move: onMove,
+  end: onEnd,
+  disabled: () => props.disabled,
+  threshold: DRAG_THRESHOLD,
+})
 
 defineExpose({ focus: () => surface.value?.focus() })
 
@@ -91,7 +106,7 @@ function percent(value: number): number {
 }
 
 const live = (field: RectField): number | null => (model.value ? percent(model.value[field]) : null)
-const typed = reactive(new Map<RectField, { value: number | null, rect: MediaRect | null }>())
+const typed = reactive(new Map<RectField, { value: number | null; rect: MediaRect | null }>())
 const held = useHeldNumbers()
 
 function fieldValue(field: RectField): number | null {
@@ -125,11 +140,12 @@ function commitNumber(field: RectField): void {
   if (!entry) return
   typed.delete(field)
   const now = live(field)
-  if (entry.value !== null && now !== null && now !== entry.value) readings[field].adjust(entry.value, now, { min: 0, max: 100 })
+  if (entry.value !== null && now !== null && now !== entry.value)
+    readings[field].adjust(entry.value, now, { min: 0, max: 100 })
   if (field === 'x' || field === 'y') sayShrunk(field === 'x' ? 'w' : 'h', entry.rect)
 }
 
-let typedSize: { rect: MediaRect, w: number, h: number } | null = null
+let typedSize: { rect: MediaRect; w: number; h: number } | null = null
 
 function sameRect(a: MediaRect, b: MediaRect): boolean {
   return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
@@ -166,7 +182,7 @@ const rectStyle = computed(() => {
         @keydown="onKeydown"
         @dblclick="onDoubleClick"
       >
-        <img :src="src" :alt="alt" class="ui-rect-select__image" draggable="false">
+        <img :src="src" :alt="alt" class="ui-rect-select__image" draggable="false" />
         <div v-if="model" class="ui-rect-select__clip" aria-hidden="true">
           <div class="ui-rect-select__scrim" :class="{ 'ui-rect-select__scrim--point': isPoint }" :style="rectStyle" />
         </div>
@@ -176,7 +192,14 @@ const rectStyle = computed(() => {
           :class="{ 'ui-rect-select__rect--point': isPoint }"
           :style="rectStyle"
         >
-          <span v-for="handle in handles" :key="handle" class="ui-rect-select__handle" :class="`ui-rect-select__handle--${handle}`" :data-handle="handle" aria-hidden="true" />
+          <span
+            v-for="handle in handles"
+            :key="handle"
+            class="ui-rect-select__handle"
+            :class="`ui-rect-select__handle--${handle}`"
+            :data-handle="handle"
+            aria-hidden="true"
+          />
         </div>
       </div>
       <span :id="keysId" class="ui-rect-select__sr">{{ t('rectSelect.keys') }}</span>
@@ -189,7 +212,13 @@ const rectStyle = computed(() => {
       </KestrelUiInfoToggle>
       <KestrelUiFieldset :label="t('rectSelect.fields')" class="ui-rect-select__fields">
         <div class="ui-rect-select__grid">
-          <KestrelUiField v-for="field in FIELDS" :key="field" :label="t(`rectSelect.${field}`)" :error="readings[field].error.value" :note="readings[field].note.value">
+          <KestrelUiField
+            v-for="field in FIELDS"
+            :key="field"
+            :label="t(`rectSelect.${field}`)"
+            :error="readings[field].error.value"
+            :note="readings[field].note.value"
+          >
             <template #default="f">
               <KestrelUiNumberInput
                 v-bind="f"
@@ -312,14 +341,46 @@ const rectStyle = computed(() => {
       background: var(--k-bg-surface);
     }
 
-    &--nw { left: 0; top: 0; cursor: nwse-resize; }
-    &--n { left: 50%; top: 0; cursor: ns-resize; }
-    &--ne { left: 100%; top: 0; cursor: nesw-resize; }
-    &--e { left: 100%; top: 50%; cursor: ew-resize; }
-    &--se { left: 100%; top: 100%; cursor: nwse-resize; }
-    &--s { left: 50%; top: 100%; cursor: ns-resize; }
-    &--sw { left: 0; top: 100%; cursor: nesw-resize; }
-    &--w { left: 0; top: 50%; cursor: ew-resize; }
+    &--nw {
+      left: 0;
+      top: 0;
+      cursor: nwse-resize;
+    }
+    &--n {
+      left: 50%;
+      top: 0;
+      cursor: ns-resize;
+    }
+    &--ne {
+      left: 100%;
+      top: 0;
+      cursor: nesw-resize;
+    }
+    &--e {
+      left: 100%;
+      top: 50%;
+      cursor: ew-resize;
+    }
+    &--se {
+      left: 100%;
+      top: 100%;
+      cursor: nwse-resize;
+    }
+    &--s {
+      left: 50%;
+      top: 100%;
+      cursor: ns-resize;
+    }
+    &--sw {
+      left: 0;
+      top: 100%;
+      cursor: nesw-resize;
+    }
+    &--w {
+      left: 0;
+      top: 50%;
+      cursor: ew-resize;
+    }
   }
 
   &__sr {

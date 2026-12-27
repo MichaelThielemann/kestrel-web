@@ -20,7 +20,8 @@ export function useCapabilities(): CapabilitiesApi {
     maxLimit: (pipeline: StaticPipelineName) => resolver.value.maxLimit(pipeline),
     verbMaxLimit: (collection: string, verb: CollectionVerb) => resolver.value.verbMaxLimit(collection, verb),
     hasVerb: (collection: string, verb: CollectionVerb) => resolver.value.hasVerb(collection, verb),
-    verbRoute: (collection: string, verb: CollectionVerb, params?: RouteParams) => resolver.value.verbRoute(collection, verb, params),
+    verbRoute: (collection: string, verb: CollectionVerb, params?: RouteParams) =>
+      resolver.value.verbRoute(collection, verb, params),
     url: apiUrl,
   }
 }

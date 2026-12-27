@@ -8,7 +8,14 @@ function setup() {
   return { shown, markInvalid, inputs: keptInputs({ markInvalid, shown: (_key, path) => shown.has(path) }) }
 }
 
-const broken = { key: 'blocks:b2', label: 'Data', message: 'not JSON', draft: '{ "a": ', text: '{ "a": ', stamp: 'null' }
+const broken = {
+  key: 'blocks:b2',
+  label: 'Data',
+  message: 'not JSON',
+  draft: '{ "a": ',
+  text: '{ "a": ',
+  stamp: 'null',
+}
 
 describe('keptInputs', () => {
   it('counts a kept input as held until its field takes it back, which works once', () => {
@@ -33,7 +40,13 @@ describe('keptInputs', () => {
   })
 
   it.each([
-    ['its field is no longer part of the entry', (shown: Set<string>, _inputs: ReturnType<typeof keptInputs>) => { shown.clear(); _inputs.prune() }],
+    [
+      'its field is no longer part of the entry',
+      (shown: Set<string>, _inputs: ReturnType<typeof keptInputs>) => {
+        shown.clear()
+        _inputs.prune()
+      },
+    ],
     ['the changes are discarded', (_shown: Set<string>, inputs: ReturnType<typeof keptInputs>) => inputs.clear()],
   ])('drops the input once %s', (_case, drop) => {
     const { shown, markInvalid, inputs } = setup()

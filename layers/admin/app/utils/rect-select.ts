@@ -56,7 +56,12 @@ export function resizeRect(rect: MediaRect, handle: RectHandle, dx: number, dy: 
  * The rectangle with one field set to `value` and kept inside the image. A position takes its size along that axis
  * from `size` (the rectangle's own by default) and shrinks it as far as the image edge requires.
  */
-export function setRectField(rect: MediaRect, field: RectField, value: number, size: { w: number, h: number } = rect): MediaRect {
+export function setRectField(
+  rect: MediaRect,
+  field: RectField,
+  value: number,
+  size: { w: number; h: number } = rect,
+): MediaRect {
   if (field === 'w') return { ...rect, w: Math.min(unit(value), 1 - rect.x) }
   if (field === 'h') return { ...rect, h: Math.min(unit(value), 1 - rect.y) }
   const position = unit(value)
@@ -71,7 +76,7 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 
-export function nudgeRect(rect: MediaRect, key: string, mode: { large: boolean, resize: boolean }): MediaRect | null {
+export function nudgeRect(rect: MediaRect, key: string, mode: { large: boolean; resize: boolean }): MediaRect | null {
   const direction = ARROWS[key]
   if (!direction) return null
   const step = mode.large ? LARGE_STEP : SMALL_STEP

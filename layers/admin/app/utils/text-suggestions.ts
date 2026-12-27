@@ -83,7 +83,10 @@ const providers = shallowReactive<Record<string, TextSuggestionProvider>>({})
 const DEFAULT_FIELDS: readonly SuggestedField[] = ['alt', 'description']
 
 function acceptsContentType(provider: TextSuggestionProvider, contentType: string): boolean {
-  return provider.contentTypes.some((accepted) => accepted === contentType || (accepted.endsWith('/*') && contentType.startsWith(accepted.slice(0, -1))))
+  return provider.contentTypes.some(
+    (accepted) =>
+      accepted === contentType || (accepted.endsWith('/*') && contentType.startsWith(accepted.slice(0, -1))),
+  )
 }
 
 /** Adds a provider to the media viewer. Without one the viewer offers no suggestion; call it from a Nuxt plugin. The server checks `tool` and `model` when a text taken from the provider is saved. */
@@ -96,7 +99,9 @@ export function registerTextSuggestionProvider(provider: TextSuggestionProvider)
  * `image/*`; `undefined` when none does, and then the viewer offers no suggestion.
  */
 export function resolveTextSuggestionProvider(contentType: string, locale: string): TextSuggestionProvider | undefined {
-  return Object.values(providers).find((provider) => provider.locales.includes(locale) && acceptsContentType(provider, contentType))
+  return Object.values(providers).find(
+    (provider) => provider.locales.includes(locale) && acceptsContentType(provider, contentType),
+  )
 }
 
 /** The fields `provider` fills: its own `fields`, else `alt` and `description`. */

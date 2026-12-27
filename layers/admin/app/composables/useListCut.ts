@@ -33,21 +33,25 @@ function cut(list: HTMLElement): void {
  * shows. The rows are measured, so names that wrap count with their real height; `options` names what changes them.
  */
 export function useListCut(target: Readonly<Ref<HTMLElement | null>>, options: () => unknown): void {
-  watch([target, options], ([list], _previous, onCleanup) => {
-    if (list === null || typeof ResizeObserver === 'undefined') return
-    let frame = 0
-    const later = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => cut(list))
-    }
-    const observer = new ResizeObserver(later)
-    observer.observe(list)
-    window.addEventListener('resize', later, { passive: true })
-    cut(list)
-    onCleanup(() => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      window.removeEventListener('resize', later)
-    })
-  }, { flush: 'post', immediate: true })
+  watch(
+    [target, options],
+    ([list], _previous, onCleanup) => {
+      if (list === null || typeof ResizeObserver === 'undefined') return
+      let frame = 0
+      const later = () => {
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(() => cut(list))
+      }
+      const observer = new ResizeObserver(later)
+      observer.observe(list)
+      window.addEventListener('resize', later, { passive: true })
+      cut(list)
+      onCleanup(() => {
+        cancelAnimationFrame(frame)
+        observer.disconnect()
+        window.removeEventListener('resize', later)
+      })
+    },
+    { flush: 'post', immediate: true },
+  )
 }

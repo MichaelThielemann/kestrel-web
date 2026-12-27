@@ -9,17 +9,44 @@ import MediaTooSmall from './MediaTooSmall.vue'
 import Tooltip from './ui/Tooltip.vue'
 
 const item = (id: string, width: number, height: number): MediaItem => ({
-  id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}.jpg`, available: true,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-  alt: 'A picture', title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null,
+  id,
+  filename: `${id}.jpg`,
+  folder: '',
+  contentType: 'image/jpeg',
+  size: 1,
+  path: `/media/${id}.jpg`,
+  available: true,
+  createdAt: 1,
+  updatedAt: 1,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: 'A picture',
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
   framing: { updatedAt: null, focus: null, crops: {}, width, height, ratios: [] },
 })
 
 async function library(items: MediaItem[], judged = true, noteId?: string) {
   const Host = defineComponent({
     setup() {
-      if (judged) provide(pictureJudgeKey, usePictureJudge(() => [{ width: 1200, fit: 'inside' }], () => true))
-      return () => h('div', items.map((entry) => h(MediaTooSmall, { item: entry, noteId })))
+      if (judged)
+        provide(
+          pictureJudgeKey,
+          usePictureJudge(
+            () => [{ width: 1200, fit: 'inside' }],
+            () => true,
+          ),
+        )
+      return () =>
+        h(
+          'div',
+          items.map((entry) => h(MediaTooSmall, { item: entry, noteId })),
+        )
     },
   })
   return mountSuspended(Host)

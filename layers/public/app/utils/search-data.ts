@@ -2,7 +2,15 @@ import { dataFileReader } from './data-files'
 import { exportedFileAt, jsonObject, loadExportedFile, type ExportedFile } from './exported-file'
 import { loadSearchEngine, type SearchEngine } from './search-engine'
 import { readSources, searchSourcesOf, sourceEntries } from './search-sources'
-import { createSiteSearchIndex, normalizeSearchToken, parseSiteSearchFile, type SiteSearchCollection, type SiteSearchEntry, type SiteSearchIndex, type SiteSearchNormalize } from './site-search'
+import {
+  createSiteSearchIndex,
+  normalizeSearchToken,
+  parseSiteSearchFile,
+  type SiteSearchCollection,
+  type SiteSearchEntry,
+  type SiteSearchIndex,
+  type SiteSearchNormalize,
+} from './site-search'
 
 /** An index over the entries of a search, shared by the uses with the same `normalize`. */
 export interface HeldIndex {
@@ -33,7 +41,13 @@ export function searchDataAt(app: object, url: string): ExportedFile<SearchData>
 }
 
 /** Loads the index file at `url`, then the data files it names, and MiniSearch beside them. */
-export function loadSearchData(file: ExportedFile<SearchData>, url: string, user: symbol, app: object, baseURL: string): Promise<void> {
+export function loadSearchData(
+  file: ExportedFile<SearchData>,
+  url: string,
+  user: symbol,
+  app: object,
+  baseURL: string,
+): Promise<void> {
   const loading = loadSearchEngine()
   loading.catch(() => {})
   return loadExportedFile(file, url, user, async (raw, known, signal) => {
@@ -44,7 +58,11 @@ export function loadSearchData(file: ExportedFile<SearchData>, url: string, user
     signal.addEventListener('abort', reader.release, { once: true })
     const again = known?.incomplete === true && 'missing'
     const locale = typeof value?.locale === 'string' ? value.locale : ''
-    const { lists, revisions, incomplete } = await readSources(searchSourcesOf(value, parsed.collections), locale, (path, renew) => reader.read(path, renew || again))
+    const { lists, revisions, incomplete } = await readSources(
+      searchSourcesOf(value, parsed.collections),
+      locale,
+      (path, renew) => reader.read(path, renew || again),
+    )
     if (known?.raw === raw && (known.revisions === revisions || (incomplete && !known.incomplete))) return known
     return {
       raw,
@@ -64,7 +82,12 @@ export function holdIndex(data: SearchData, locale: string, normalize: SiteSearc
   if (!held) {
     const built = createSiteSearchIndex(data.Engine, data.entries, locale, normalize)
     const fresh: HeldIndex = { built, users: new Set() }
-    built.then((index) => { fresh.ready = index }, () => data.indexes.delete(normalize))
+    built.then(
+      (index) => {
+        fresh.ready = index
+      },
+      () => data.indexes.delete(normalize),
+    )
     data.indexes.set(normalize, fresh)
     held = fresh
   }
@@ -75,5 +98,6 @@ export function holdIndex(data: SearchData, locale: string, normalize: SiteSearc
 /** Takes `user` off an index, which goes with its last user unless it compares words the usual way. */
 export function dropIndex(data: SearchData, normalize: SiteSearchNormalize, user: symbol): void {
   const held = data.indexes.get(normalize)
-  if (held?.users.delete(user) && held.users.size === 0 && normalize !== normalizeSearchToken) data.indexes.delete(normalize)
+  if (held?.users.delete(user) && held.users.size === 0 && normalize !== normalizeSearchToken)
+    data.indexes.delete(normalize)
 }

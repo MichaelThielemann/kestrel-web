@@ -28,6 +28,8 @@ describe('layers/admin nuxt.config security headers', () => {
 
   it('leaves every other route without these headers', async () => {
     const rules = await loadRouteRules()
-    expect(Object.keys(rules).filter((pattern) => pattern !== '/admin/**' && rules[pattern]?.headers !== undefined)).toEqual([])
+    expect(
+      Object.keys(rules).filter((pattern) => pattern !== '/admin/**' && rules[pattern]?.headers !== undefined),
+    ).toEqual([])
   })
 })

@@ -46,10 +46,13 @@ describe('mergeAdminI18n', () => {
   })
 
   it('starts a regional tag of a shipped language from that language, whatever the order of the overrides', () => {
-    const merged = mergeAdminI18n({
-      'de-DE': { 'nav.dashboard': 'Start' },
-      de: { 'common.save': 'Sichern' },
-    }, [])
+    const merged = mergeAdminI18n(
+      {
+        'de-DE': { 'nav.dashboard': 'Start' },
+        de: { 'common.save': 'Sichern' },
+      },
+      [],
+    )
     expect(merged.langs).toEqual(['en', 'de', 'de-DE'])
     expect(merged.catalogs['de-DE']?.['common.cancel']).toBe(de['common.cancel'])
     expect(merged.catalogs['de-DE']?.['common.save']).toBe('Sichern')
@@ -58,7 +61,9 @@ describe('mergeAdminI18n', () => {
   })
 
   it('does not start a regional tag of an unshipped language from anything', () => {
-    expect(mergeAdminI18n({ 'fr-CA': { 'common.save': 'Sauvegarder' } }, []).catalogs['fr-CA']).toEqual({ 'common.save': 'Sauvegarder' })
+    expect(mergeAdminI18n({ 'fr-CA': { 'common.save': 'Sauvegarder' } }, []).catalogs['fr-CA']).toEqual({
+      'common.save': 'Sauvegarder',
+    })
   })
 
   it('accepts a field.type override for a type the admin does not ship', () => {
@@ -73,7 +78,9 @@ describe('mergeAdminI18n', () => {
   })
 
   it('reports keys that no catalog defines', () => {
-    const overrides: Record<string, Record<string, string>> = { fr: { 'common.save': 'Enregistrer', 'common.notAKey': 'x' } }
+    const overrides: Record<string, Record<string, string>> = {
+      fr: { 'common.save': 'Enregistrer', 'common.notAKey': 'x' },
+    }
     expect(mergeAdminI18n(overrides, []).unknownKeys).toEqual({ fr: ['common.notAKey'] })
   })
 })

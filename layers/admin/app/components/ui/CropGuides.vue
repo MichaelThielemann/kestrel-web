@@ -32,8 +32,28 @@ const percent = (at: number) => `${Math.round(at * 100000) / 1000}%`
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(to right, transparent calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px)),
-    linear-gradient(to bottom, transparent calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 - 0.5px), var(--k-media-edge) calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 - 0.5px), var(--k-media-edge) calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px));
+    linear-gradient(
+      to right,
+      transparent calc(100% / 3 - 0.5px),
+      var(--k-media-edge) calc(100% / 3 - 0.5px),
+      var(--k-media-edge) calc(100% / 3 + 0.5px),
+      transparent calc(100% / 3 + 0.5px),
+      transparent calc(200% / 3 - 0.5px),
+      var(--k-media-edge) calc(200% / 3 - 0.5px),
+      var(--k-media-edge) calc(200% / 3 + 0.5px),
+      transparent calc(200% / 3 + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(100% / 3 - 0.5px),
+      var(--k-media-edge) calc(100% / 3 - 0.5px),
+      var(--k-media-edge) calc(100% / 3 + 0.5px),
+      transparent calc(100% / 3 + 0.5px),
+      transparent calc(200% / 3 - 0.5px),
+      var(--k-media-edge) calc(200% / 3 - 0.5px),
+      var(--k-media-edge) calc(200% / 3 + 0.5px),
+      transparent calc(200% / 3 + 0.5px)
+    );
 
   &__line {
     position: absolute;

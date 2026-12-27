@@ -9,7 +9,14 @@ import { emptyOutcome, type FieldSource, type EmptyShows } from '../../utils/fie
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import DateZone from './DateZone.vue'
-import { dateInstantOf, dateZoneName, moveDateToZone, siteZoneInHelpKey, zoneFieldName, zoneFieldsOf } from '../../utils/kestrel/zone-field'
+import {
+  dateInstantOf,
+  dateZoneName,
+  moveDateToZone,
+  siteZoneInHelpKey,
+  zoneFieldName,
+  zoneFieldsOf,
+} from '../../utils/kestrel/zone-field'
 import { humanizeFieldName } from '../../utils/humanize'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import type { FieldDef, LayoutNode, LayoutTrack, Localized } from '#kestrel-admin/types/kestrel'
@@ -36,16 +43,24 @@ const emit = defineEmits<{ update: [name: string, value: unknown] }>()
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 
-const nodes = computed<LayoutNode[]>(() =>
-  props.layout ?? Object.keys(props.fields).map((f) => ({ kind: 'row', fields: [f], tracks: [1] })),
+const nodes = computed<LayoutNode[]>(
+  () => props.layout ?? Object.keys(props.fields).map((f) => ({ kind: 'row', fields: [f], tracks: [1] })),
 )
 
-interface RenderRow { key: string; fields: string[]; cols: string; zone?: string }
-type RenderNode = { kind: 'row'; key: string; row: RenderRow } | { kind: 'group'; key: string; label: Localized; hint?: Localized; rows: RenderRow[] }
+interface RenderRow {
+  key: string
+  fields: string[]
+  cols: string
+  zone?: string
+}
+type RenderNode =
+  | { kind: 'row'; key: string; row: RenderRow }
+  | { kind: 'group'; key: string; label: Localized; hint?: Localized; rows: RenderRow[] }
 
 const zoneOwned = computed(() => zoneFieldsOf(props.fields))
 provide(siteZoneInHelpKey, inject(siteZoneInHelpKey, null) ?? computed(() => zoneOwned.value.size > 0))
-const isVisible = (name: string) => !!props.fields[name] && !zoneOwned.value.has(name) && isFieldVisible(props.fields[name], props.values)
+const isVisible = (name: string) =>
+  !!props.fields[name] && !zoneOwned.value.has(name) && isFieldVisible(props.fields[name], props.values)
 
 function zoneOf(name: string): FieldZone | undefined {
   const field = props.fields[name]
@@ -66,10 +81,18 @@ const zoneInfo = computed(() => {
   const info: Record<string, { label: string; at: number | undefined; keeps: boolean }> = {}
   for (const zone of zoneOwned.value) {
     const users = zoneUsers(zone)
-    const names = users.map((name) => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
+    const names = users.map(
+      (name) => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name),
+    )
     const base = resolveLocalized(props.fields[zone]?.label, lang.value) ?? t('field.zone.label')
-    const at = users.map((name) => dateInstantOf(props.fields[name]!, props.values[name])).find((instant) => instant !== undefined)
-    info[zone] = { label: `${base} (${t('field.zone.forFields', { names: new Intl.ListFormat(lang.value, { style: 'long', type: 'conjunction' }).format(names) })})`, at, keeps: at !== undefined }
+    const at = users
+      .map((name) => dateInstantOf(props.fields[name]!, props.values[name]))
+      .find((instant) => instant !== undefined)
+    info[zone] = {
+      label: `${base} (${t('field.zone.forFields', { names: new Intl.ListFormat(lang.value, { style: 'long', type: 'conjunction' }).format(names) })})`,
+      at,
+      keeps: at !== undefined,
+    }
   }
   return info
 })
@@ -97,7 +120,11 @@ const holdsNothing = (value: unknown): boolean =>
   value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
 const canonical = (value: unknown): string => JSON.stringify(value ?? null)
 
-interface SourceView { text: string, empty: boolean, same: boolean }
+interface SourceView {
+  text: string
+  empty: boolean
+  same: boolean
+}
 const sourceFor = (name: string): SourceView | null => {
   const field = props.fields[name]
   if (!props.source || !field?.localized) return null
@@ -111,14 +138,23 @@ const noteId = (name: string): string => `${noteIds}-${name}`
 const emptyShows = (name: string): EmptyShows | undefined => {
   const field = props.fields[name]
   const source = props.source
-  if (!source?.empty || !field?.localized || field.required || isBlank(dropEmpty(source.values[name])) || !isBlank(dropEmpty(props.values[name]))) return undefined
+  if (
+    !source?.empty ||
+    !field?.localized ||
+    field.required ||
+    isBlank(dropEmpty(source.values[name])) ||
+    !isBlank(dropEmpty(props.values[name]))
+  )
+    return undefined
   return emptyOutcome(source.empty, name)
 }
 const canUnset = (name: string): boolean => !viewOnly.value && !props.locked?.includes(name)
-const fieldLabel = (name: string): string => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name)
+const fieldLabel = (name: string): string =>
+  resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name)
 const CHOICE_CHROME_CH = 5
 const longestChoice = (field: FieldDef | undefined): number | undefined => {
-  if (field === undefined || !fieldIs(field, 'choice') || field.options.multiple || field.options.display === 'buttons') return undefined
+  if (field === undefined || !fieldIs(field, 'choice') || field.options.multiple || field.options.display === 'buttons')
+    return undefined
   return Math.max(0, ...field.options.choices.map((c) => (resolveLocalized(c.label, lang.value) ?? c.value).length))
 }
 const trackToCss = (t: LayoutTrack, field: FieldDef | undefined): string => {
@@ -131,7 +167,10 @@ function pruneRow(index: number, fields: string[], tracks: LayoutTrack[] = []): 
   const kept: string[] = []
   const cols: string[] = []
   fields.forEach((name, i) => {
-    if (isVisible(name)) { kept.push(name); cols.push(trackToCss(tracks[i] ?? 1, props.fields[name])) }
+    if (isVisible(name)) {
+      kept.push(name)
+      cols.push(trackToCss(tracks[i] ?? 1, props.fields[name]))
+    }
   })
   return { key: `row ${index}`, fields: kept, cols: cols.join(' ') || '1fr' }
 }
@@ -149,7 +188,15 @@ const renderNodes = computed<RenderNode[]>(() => {
   }
   return nodes.value.flatMap((node, i): RenderNode[] =>
     node.kind === 'group'
-      ? [{ kind: 'group', key: `group ${i}`, label: node.label, ...(node.hint ? { hint: node.hint } : {}), rows: node.rows.flatMap((r, at) => withZones(pruneRow(at, r.fields, r.tracks))) }]
+      ? [
+          {
+            kind: 'group',
+            key: `group ${i}`,
+            label: node.label,
+            ...(node.hint ? { hint: node.hint } : {}),
+            rows: node.rows.flatMap((r, at) => withZones(pruneRow(at, r.fields, r.tracks))),
+          },
+        ]
       : withZones(pruneRow(i, node.fields, node.tracks)).map((row): RenderNode => ({ kind: 'row', key: row.key, row })),
   )
 })
@@ -157,17 +204,19 @@ const renderNodes = computed<RenderNode[]>(() => {
 
 <template>
   <template v-for="node in renderNodes" :key="node.key">
-
-    <div v-if="node.kind === 'group'" class="ui-field-group" role="group" :aria-label="resolveLocalized(node.label, lang) ?? undefined">
+    <div
+      v-if="node.kind === 'group'"
+      class="ui-field-group"
+      role="group"
+      :aria-label="resolveLocalized(node.label, lang) ?? undefined"
+    >
       <div class="ui-field-group__legend">
-        <KestrelSectionLabel :label="resolveLocalized(node.label, lang) ?? ''" :hint="resolveLocalized(node.hint, lang)" />
+        <KestrelSectionLabel
+          :label="resolveLocalized(node.label, lang) ?? ''"
+          :hint="resolveLocalized(node.hint, lang)"
+        />
       </div>
-      <div
-        v-for="row in node.rows"
-        :key="row.key"
-        class="ui-field-row"
-        :style="{ '--ui-field-cols': row.cols }"
-      >
+      <div v-for="row in node.rows" :key="row.key" class="ui-field-row" :style="{ '--ui-field-cols': row.cols }">
         <div v-for="fname in row.fields" :key="fname" class="ui-field-cell" :data-field-key="fname">
           <FieldRenderer
             :field="fields[fname]!"
@@ -183,8 +232,27 @@ const renderNodes = computed<RenderNode[]>(() => {
             :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
           />
-          <FieldEmptyNote v-if="emptyShows(fname)" :id="noteId(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :shows="emptyShows(fname)!" :can-unset="canUnset(fname)" :locked="disabled" @unset="source!.empty!.unset(fname)" />
-        <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
+          <FieldEmptyNote
+            v-if="emptyShows(fname)"
+            :id="noteId(fname)"
+            :name="fieldLabel(fname)"
+            :locale="source!.locale"
+            :shows="emptyShows(fname)!"
+            :can-unset="canUnset(fname)"
+            :locked="disabled"
+            @unset="source!.empty!.unset(fname)"
+          />
+          <FieldSourceView
+            v-if="sourceFor(fname)"
+            :name="fieldLabel(fname)"
+            :locale="source!.locale"
+            :text="sourceFor(fname)!.text"
+            :empty="sourceFor(fname)!.empty"
+            :same="sourceFor(fname)!.same"
+            :can-copy="!viewOnly"
+            :locked="disabled"
+            @copy="source!.copy(fname)"
+          />
         </div>
         <div v-if="row.zone" class="ui-field-cell">
           <DateZone
@@ -219,8 +287,27 @@ const renderNodes = computed<RenderNode[]>(() => {
           :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"
         />
-        <FieldEmptyNote v-if="emptyShows(fname)" :id="noteId(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :shows="emptyShows(fname)!" :can-unset="canUnset(fname)" :locked="disabled" @unset="source!.empty!.unset(fname)" />
-        <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
+        <FieldEmptyNote
+          v-if="emptyShows(fname)"
+          :id="noteId(fname)"
+          :name="fieldLabel(fname)"
+          :locale="source!.locale"
+          :shows="emptyShows(fname)!"
+          :can-unset="canUnset(fname)"
+          :locked="disabled"
+          @unset="source!.empty!.unset(fname)"
+        />
+        <FieldSourceView
+          v-if="sourceFor(fname)"
+          :name="fieldLabel(fname)"
+          :locale="source!.locale"
+          :text="sourceFor(fname)!.text"
+          :empty="sourceFor(fname)!.empty"
+          :same="sourceFor(fname)!.same"
+          :can-copy="!viewOnly"
+          :locked="disabled"
+          @copy="source!.copy(fname)"
+        />
       </div>
       <div v-if="node.row.zone" class="ui-field-cell">
         <DateZone
@@ -270,11 +357,15 @@ const renderNodes = computed<RenderNode[]>(() => {
   }
 
   @media (max-width: 48rem) {
-    .ui-field-row { grid-template-columns: 1fr; }
+    .ui-field-row {
+      grid-template-columns: 1fr;
+    }
   }
 
   @container (max-width: 22rem) {
-    .ui-field-row { grid-template-columns: 1fr; }
+    .ui-field-row {
+      grid-template-columns: 1fr;
+    }
   }
 }
 </style>

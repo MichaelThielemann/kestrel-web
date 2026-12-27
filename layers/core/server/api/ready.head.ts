@@ -1,1 +1,1 @@
-export { default } from "./ready.get";
+export { default } from './ready.get'

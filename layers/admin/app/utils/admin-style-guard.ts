@@ -10,5 +10,10 @@ const SCOPED = /[?&]scoped[=&]/
 export function isProtectedStyle(devId: string, href: string, hasDataKestrel: boolean): boolean {
   if (hasDataKestrel) return true
   if (SCOPED.test(devId)) return true
-  return KESTREL_OWNED.test(devId) || KESTREL_OWNED.test(href) || KESTREL_EXTENSION.test(devId) || KESTREL_EXTENSION.test(href)
+  return (
+    KESTREL_OWNED.test(devId) ||
+    KESTREL_OWNED.test(href) ||
+    KESTREL_EXTENSION.test(devId) ||
+    KESTREL_EXTENSION.test(href)
+  )
 }

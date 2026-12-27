@@ -26,11 +26,24 @@ const { t } = useT()
             <span class="blocks-source__name">{{ block.name }}</span>
             <span v-if="block.excerpt" class="blocks-source__excerpt">{{ block.excerpt }}</span>
           </span>
-          <template #content><span class="blocks-source__full">{{ block.text }}</span></template>
+          <template #content
+            ><span class="blocks-source__full">{{ block.text }}</span></template
+          >
         </KestrelUiTooltip>
       </li>
     </ol>
-    <KestrelUiButton v-if="canCopy" type="button" variant="secondary" size="sm" icon="copy" class="blocks-source__copy" :disabled="locked" :aria-label="t('translationSource.copyBlocksLabel', { locale: locale.toUpperCase() })" @click="emit('copy')">{{ t('translationSource.copyBlocks') }}</KestrelUiButton>
+    <KestrelUiButton
+      v-if="canCopy"
+      type="button"
+      variant="secondary"
+      size="sm"
+      icon="copy"
+      class="blocks-source__copy"
+      :disabled="locked"
+      :aria-label="t('translationSource.copyBlocksLabel', { locale: locale.toUpperCase() })"
+      @click="emit('copy')"
+      >{{ t('translationSource.copyBlocks') }}</KestrelUiButton
+    >
   </KestrelUiDisclosure>
 </template>
 

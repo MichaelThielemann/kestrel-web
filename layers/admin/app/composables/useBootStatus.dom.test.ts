@@ -7,10 +7,13 @@ import { holdSystemManager } from '../utils/reason-text'
 import { useBootStatus } from './useBootStatus'
 
 const SECRET = 'rollback failed, the store refuses every call'
-const failedBoot = { method: 'GET' as const, handler: (event: Parameters<typeof setResponseStatus>[0]) => {
-  setResponseStatus(event, 503)
-  return { ready: false, state: 'failed', code: 'failed', error: `persistence/sqlite: ${SECRET}` }
-} }
+const failedBoot = {
+  method: 'GET' as const,
+  handler: (event: Parameters<typeof setResponseStatus>[0]) => {
+    setResponseStatus(event, 503)
+    return { ready: false, state: 'failed', code: 'failed', error: `persistence/sqlite: ${SECRET}` }
+  },
+}
 
 let status: ReturnType<typeof useBootStatus> | undefined
 
@@ -49,6 +52,10 @@ describe('useBootStatus', () => {
     holdSystemManager(true)
     const shown = await booted()
 
-    expect(technicalOf(shown).filter((part) => part.server).map((part) => part.text)).toEqual([SECRET])
+    expect(
+      technicalOf(shown)
+        .filter((part) => part.server)
+        .map((part) => part.text),
+    ).toEqual([SECRET])
   })
 })

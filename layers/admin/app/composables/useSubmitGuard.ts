@@ -14,8 +14,7 @@ export function useSubmitGuard(busy: Ref<boolean>) {
       running.value = true
       try {
         await run()
-      }
-      finally {
+      } finally {
         running.value = false
       }
     }

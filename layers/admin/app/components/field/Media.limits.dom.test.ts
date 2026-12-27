@@ -8,7 +8,16 @@ import { interpolate } from '#kestrel-admin/composables/useT'
 import FieldMedia from './Media.vue'
 
 beforeEach(() => {
-  const base: MediaQueryList = { matches: false, media: '', onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }
+  const base: MediaQueryList = {
+    matches: false,
+    media: '',
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }
   window.matchMedia = (media: string) => ({ ...base, media })
 })
 
@@ -17,35 +26,70 @@ const { schema, apiHandler } = vi.hoisted(() => {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [],
     features: [],
-    capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' }, uploadMedia: { method: 'POST', path: '/media' } },
+    capabilities: {
+      listMedia: { method: 'GET', path: '/media' },
+      listMediaFolders: { method: 'GET', path: '/media/folders' },
+      uploadMedia: { method: 'POST', path: '/media' },
+    },
   }
-  const apiHandler = { fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }) }
+  const apiHandler = {
+    fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }),
+  }
   return { schema, apiHandler }
 })
 
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), clear: () => {} }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 mockNuxtImport('useAdminApi', () => () => (path: string, options?: unknown) => apiHandler.fn(path, options))
 
 function mediaItem(id: string): MediaItem {
   return {
-    id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: 'x', title: null, description: null, variants: [], variantCounts: { done: 1, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: `${id}.jpg`,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: `/media/${id}/${id}.jpg`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: 'x',
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 1, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
 function idsOf(options: unknown): string[] {
   if (typeof options !== 'object' || options === null || !('query' in options)) return []
   const query = options.query
-  return typeof query === 'object' && query !== null && 'ids' in query && typeof query.ids === 'string' ? query.ids.split(',').filter(Boolean) : []
+  return typeof query === 'object' && query !== null && 'ids' in query && typeof query.ids === 'string'
+    ? query.ids.split(',').filter(Boolean)
+    : []
 }
 
-const gallery = (max?: number): FieldDef => ({ type: 'media', label: 'Gallery', options: { multiple: true, accept: 'any', ...(max === undefined ? {} : { max }) } })
+const gallery = (max?: number): FieldDef => ({
+  type: 'media',
+  label: 'Gallery',
+  options: { multiple: true, accept: 'any', ...(max === undefined ? {} : { max }) },
+})
 
 const PickerStub = defineComponent({
   props: { open: { type: Boolean, default: false } },
   emits: ['confirm'],
-  template: '<button data-test="stub-confirm" type="button" @click="$emit(\'confirm\', [\'f1\', \'f2\', \'f3\'])">confirm</button>',
+  template:
+    "<button data-test=\"stub-confirm\" type=\"button\" @click=\"$emit('confirm', ['f1', 'f2', 'f3'])\">confirm</button>",
 })
 
 describe('field/Media file limit', () => {
@@ -57,11 +101,12 @@ describe('field/Media file limit', () => {
     document.body.innerHTML = ''
   })
 
-  const mount = (max: number | undefined, modelValue: string[], gap?: string) => mountSuspended(FieldMedia, {
-    props: { field: gallery(max), name: 'Gallery', locale: 'en', modelValue, gap },
-    global: { stubs: { KestrelMediaPicker: PickerStub } },
-    attachTo: document.body,
-  })
+  const mount = (max: number | undefined, modelValue: string[], gap?: string) =>
+    mountSuspended(FieldMedia, {
+      props: { field: gallery(max), name: 'Gallery', locale: 'en', modelValue, gap },
+      global: { stubs: { KestrelMediaPicker: PickerStub } },
+      attachTo: document.body,
+    })
   const addButton = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get('.field-media__pick')
 
   it('counts the files against the limit and leaves the add button open below it', async () => {
@@ -117,7 +162,11 @@ describe('field/Media file limit', () => {
     })
     await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename')).toHaveLength(1))
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(interpolate(en['field.media.pickCapped_one'], { count: 1, max: 2 })))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(
+        interpolate(en['field.media.pickCapped_one'], { count: 1, max: 2 }),
+      ),
+    )
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f1', 'f2']])
     wrapper.unmount()
   })
@@ -130,7 +179,11 @@ describe('field/Media file limit', () => {
     })
     await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename')).toHaveLength(2))
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(interpolate(en['field.media.pickFull'], { max: 2 })))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(
+        interpolate(en['field.media.pickFull'], { max: 2 }),
+      ),
+    )
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f1', 'f2']])
     wrapper.unmount()
   })
@@ -170,11 +223,29 @@ describe('field/Media stored file of another type', () => {
   })
 
   it('warns that a stored file is not of a type its field accepts, naming both', async () => {
-    apiHandler.fn = (_path, options) => Promise.resolve({ items: idsOf(options).map((id) => ({ ...mediaItem(id), filename: `${id}.pdf`, contentType: 'application/pdf' })), total: 0 })
+    apiHandler.fn = (_path, options) =>
+      Promise.resolve({
+        items: idsOf(options).map((id) => ({
+          ...mediaItem(id),
+          filename: `${id}.pdf`,
+          contentType: 'application/pdf',
+        })),
+        total: 0,
+      })
     const wrapper = await mountSuspended(FieldMedia, {
-      props: { field: { type: 'media', label: 'Cover', options: { accept: 'image' } } satisfies FieldDef, name: 'Cover', fieldKey: 'cover', locale: 'en', modelValue: 'f1' },
+      props: {
+        field: { type: 'media', label: 'Cover', options: { accept: 'image' } } satisfies FieldDef,
+        name: 'Cover',
+        fieldKey: 'cover',
+        locale: 'en',
+        modelValue: 'f1',
+      },
       attachTo: document.body,
     })
-    await vi.waitFor(() => expect(wrapper.text()).toContain(interpolate(en['field.media.typeNotAccepted'], { types: 'images', type: 'PDF' })))
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(
+        interpolate(en['field.media.typeNotAccepted'], { types: 'images', type: 'PDF' }),
+      ),
+    )
   })
 })

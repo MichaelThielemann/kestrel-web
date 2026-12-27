@@ -12,19 +12,43 @@ export type BadgeProps = {
   evenMark?: boolean
 } & (
   | { variant: 'counter'; tone?: 'accent' | 'danger' | 'warning'; size?: 'sm'; tinted?: never; dashed?: never }
-  | { variant: 'outline'; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'strong'; size?: never; tinted?: boolean; dashed?: boolean }
-  | { variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'chip'; tone?: never; size?: never; tinted?: never; dashed?: never }
+  | {
+      variant: 'outline'
+      tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'strong'
+      size?: never
+      tinted?: boolean
+      dashed?: boolean
+    }
+  | {
+      variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'chip'
+      tone?: never
+      size?: never
+      tinted?: never
+      dashed?: never
+    }
 )
 </script>
 
 <script setup lang="ts">
-const props = withDefaults(
-  defineProps<BadgeProps>(),
-  { tone: undefined, size: undefined, icon: undefined, dot: false, wrap: false, wordless: false, evenMark: false, tinted: false, dashed: false },
-)
+const props = withDefaults(defineProps<BadgeProps>(), {
+  tone: undefined,
+  size: undefined,
+  icon: undefined,
+  dot: false,
+  wrap: false,
+  wordless: false,
+  evenMark: false,
+  tinted: false,
+  dashed: false,
+})
 
 const shape = computed(() => props.variant ?? 'muted')
-const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = { info: 'info', success: 'success', warning: 'warning', danger: 'error' }
+const tones: Partial<Record<NonNullable<typeof props.variant>, NoticeTone>> = {
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+}
 const dotTone = computed(() => {
   const tone = tones[shape.value]
   return tone === 'error' ? 'danger' : (tone ?? 'neutral')
@@ -47,7 +71,15 @@ const clipped = computed(() => overflowing.value && !props.wordless)
 </script>
 
 <template>
-  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap, 'ui-badge--wordless': wordless, 'ui-badge--even-mark': evenMark }" :data-variant="shape" :data-tone="shownTone" :data-size="size" :data-tinted="tinted || undefined" :data-dashed="dashed || undefined">
+  <span
+    class="ui-badge"
+    :class="{ 'ui-badge--wrap': wrap, 'ui-badge--wordless': wordless, 'ui-badge--even-mark': evenMark }"
+    :data-variant="shape"
+    :data-tone="shownTone"
+    :data-size="size"
+    :data-tinted="tinted || undefined"
+    :data-dashed="dashed || undefined"
+  >
     <KestrelUiIcon v-if="glyph" :name="glyph" :size="12" class="ui-badge__icon" />
     <KestrelUiStatusDot v-else-if="marked" :tone="dotTone" class="ui-badge__dot" />
     <KestrelUiTooltip :disabled="!clipped" touch>

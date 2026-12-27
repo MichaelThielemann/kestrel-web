@@ -14,27 +14,29 @@ afterEach(() => {
 })
 
 function serveMedia(id: string, altByLocale: Record<string, string | null>): void {
-  unregister.push(registerEndpoint(`/api/media/${id}`, {
-    method: 'GET',
-    handler: (event) => {
-      const locale = String(getQuery(event).locale ?? '')
-      requestedLocales.push(locale)
-      return {
-        id,
-        path: `/media/${id}/photo.jpg`,
-        filename: 'photo.jpg',
-        contentType: 'image/jpeg',
-        size: 12345,
-        width: 1200,
-        height: 900,
-        alt: altByLocale[locale] ?? null,
-        title: null,
-        description: null,
-        provenance: { origin: 'human' },
-        variants: [],
-      }
-    },
-  }))
+  unregister.push(
+    registerEndpoint(`/api/media/${id}`, {
+      method: 'GET',
+      handler: (event) => {
+        const locale = String(getQuery(event).locale ?? '')
+        requestedLocales.push(locale)
+        return {
+          id,
+          path: `/media/${id}/photo.jpg`,
+          filename: 'photo.jpg',
+          contentType: 'image/jpeg',
+          size: 12345,
+          width: 1200,
+          height: 900,
+          alt: altByLocale[locale] ?? null,
+          title: null,
+          description: null,
+          provenance: { origin: 'human' },
+          variants: [],
+        }
+      },
+    }),
+  )
 }
 
 async function altOf(block: Component, id: string, props: Record<string, unknown>): Promise<string | undefined> {

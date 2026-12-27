@@ -3,10 +3,19 @@ import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { joinedRows, type PlacedRemoval } from './removal-rows'
 
 const t = catalogTranslate('en')
-const row = (at: number, items = '1 anchor'): PlacedRemoval => ({ pointer: `/body/0/props/lines/${at}/text`, place: `Hours (position 1) › Lines › Row ${at + 1} › Text`, items })
-const block = (at: number): PlacedRemoval => ({ pointer: `/body/${at}`, place: `Card (position ${at + 1})`, items: 'Size (1)' })
+const row = (at: number, items = '1 anchor'): PlacedRemoval => ({
+  pointer: `/body/0/props/lines/${at}/text`,
+  place: `Hours (position 1) › Lines › Row ${at + 1} › Text`,
+  items,
+})
+const block = (at: number): PlacedRemoval => ({
+  pointer: `/body/${at}`,
+  place: `Card (position ${at + 1})`,
+  items: 'Size (1)',
+})
 const many = <T>(length: number, of: (at: number) => T): T[] => Array.from({ length }, (_, at) => of(at))
-const lines = (removals: PlacedRemoval[]) => joinedRows(t, 'en', removals).map(({ place, items }) => `${place}: ${items}`)
+const lines = (removals: PlacedRemoval[]) =>
+  joinedRows(t, 'en', removals).map(({ place, items }) => `${place}: ${items}`)
 
 describe('joinedRows', () => {
   it('names up to eight rows one by one', () => {
@@ -25,7 +34,11 @@ describe('joinedRows', () => {
   })
 
   it('joins rows that lose a value of their own and never blocks', () => {
-    const whole = (at: number): PlacedRemoval => ({ pointer: `/lines/${at}`, place: `Lines › Row ${at + 1}`, items: 'Size (1)' })
+    const whole = (at: number): PlacedRemoval => ({
+      pointer: `/lines/${at}`,
+      place: `Lines › Row ${at + 1}`,
+      items: 'Size (1)',
+    })
     expect(lines(many(9, whole))).toEqual(['Lines › Rows 1 to 9: Size (1) each'])
     expect(lines(many(9, block))).toHaveLength(9)
   })

@@ -5,13 +5,25 @@ import Dialog from './Dialog.vue'
 import DialogCancel from './DialogCancel.vue'
 import Button from './Button.vue'
 
-async function open(props: Record<string, unknown>, body: () => VNode[] = () => [], confirm: 'primary' | 'danger-primary' = 'danger-primary') {
-  const wrapper = await mountSuspended({
-    render: () => h(Dialog, { open: true, title: 'Delete', ...props }, {
-      default: body,
-      footer: () => [h(DialogCancel), h(Button, { variant: confirm, id: 'go' }, () => 'Delete')],
-    }),
-  }, { attachTo: document.body })
+async function open(
+  props: Record<string, unknown>,
+  body: () => VNode[] = () => [],
+  confirm: 'primary' | 'danger-primary' = 'danger-primary',
+) {
+  const wrapper = await mountSuspended(
+    {
+      render: () =>
+        h(
+          Dialog,
+          { open: true, title: 'Delete', ...props },
+          {
+            default: body,
+            footer: () => [h(DialogCancel), h(Button, { variant: confirm, id: 'go' }, () => 'Delete')],
+          },
+        ),
+    },
+    { attachTo: document.body },
+  )
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(document.getElementById('go')).toBeTruthy())
   return wrapper

@@ -21,14 +21,19 @@ function sharedRegion(): Ref<string> {
  * had it is still there, as after a pointer click in Safari, or once the focus was taken elsewhere. `reload` knows its
  * button from the click event; without one it takes the element that has the focus.
  */
-export function useLoadRetry(load: () => Promise<unknown>, failed: () => boolean, panel: Ref<{ focusTitle: () => void } | null>) {
+export function useLoadRetry(
+  load: () => Promise<unknown>,
+  failed: () => boolean,
+  panel: Ref<{ focusTitle: () => void } | null>,
+) {
   const { t } = useT()
   const reloading = ref(false)
   const recovered = sharedRegion()
 
   async function reload(event?: Event): Promise<void> {
     const focused = document.activeElement
-    const button = event?.currentTarget instanceof Element ? event.currentTarget : caughtNothing(focused) ? null : focused
+    const button =
+      event?.currentTarget instanceof Element ? event.currentTarget : caughtNothing(focused) ? null : focused
     reloading.value = true
     recovered.value = ''
     try {

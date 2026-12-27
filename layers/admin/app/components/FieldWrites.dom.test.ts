@@ -13,11 +13,26 @@ import BlockFields from './BlockFields.vue'
 import CollectionEditor from './CollectionEditor.vue'
 
 const { schema } = vi.hoisted(() => {
-  const tags: SerializedField = { type: 'tagList', storageType: 'json', required: false, unique: false, localized: false, label: 'Tags' }
+  const tags: SerializedField = {
+    type: 'tagList',
+    storageType: 'json',
+    required: false,
+    unique: false,
+    localized: false,
+    label: 'Tags',
+  }
   const body: SerializedField = { type: 'json', required: false, unique: false, localized: false, label: 'Body' }
   const base = {
-    mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false,
-    layoutField: false, nav: true, placement: 'rail',
+    mode: 'multi',
+    translatable: false,
+    routed: false,
+    published: false,
+    hasSlug: false,
+    seo: false,
+    status: false,
+    layoutField: false,
+    nav: true,
+    placement: 'rail',
   } as const
   const taggedNotes: AdminSchema['collections'][number] = {
     ...base,
@@ -26,7 +41,10 @@ const { schema } = vi.hoisted(() => {
     editor: 'fields',
     fields: { tags },
     fieldLayout: [{ kind: 'row', fields: ['tags'], tracks: [1] }],
-    capabilities: { readAny: { method: 'GET', path: '/admin/taggedNotes/:id' }, update: { method: 'PATCH', path: '/taggedNotes/:id' } },
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/taggedNotes/:id' },
+      update: { method: 'PATCH', path: '/taggedNotes/:id' },
+    },
   }
   const taggedPages: AdminSchema['collections'][number] = {
     ...base,
@@ -35,15 +53,28 @@ const { schema } = vi.hoisted(() => {
     editor: 'blocks',
     fields: { body },
     editorOwned: ['body'],
-    capabilities: { readAny: { method: 'GET', path: '/admin/taggedPages/:id' }, update: { method: 'PATCH', path: '/taggedPages/:id' } },
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/taggedPages/:id' },
+      update: { method: 'PATCH', path: '/taggedPages/:id' },
+    },
   }
-  const items: SerializedField = { type: 'repeater', required: false, unique: false, localized: false, label: 'Items', options: { fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } } } }
+  const items: SerializedField = {
+    type: 'repeater',
+    required: false,
+    unique: false,
+    localized: false,
+    label: 'Items',
+    options: { fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } } },
+  }
   const listNotes: AdminSchema['collections'][number] = {
     ...taggedNotes,
     name: 'listNotes',
     fields: { items },
     fieldLayout: [{ kind: 'row', fields: ['items'], tracks: [1] }],
-    capabilities: { readAny: { method: 'GET', path: '/admin/listNotes/:id' }, update: { method: 'PATCH', path: '/listNotes/:id' } },
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/listNotes/:id' },
+      update: { method: 'PATCH', path: '/listNotes/:id' },
+    },
   }
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -65,10 +96,29 @@ const TagList = defineComponent({
   props: { modelValue: { type: Array, default: () => [] } },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    return () => h('div', [
-      h('button', { type: 'button', class: 'tags-in-place', onClick: () => { props.modelValue.push('new') } }, 'Add in place'),
-      h('button', { type: 'button', class: 'tags-assign', onClick: () => emit('update:modelValue', [...props.modelValue, 'new']) }, 'Add'),
-    ])
+    return () =>
+      h('div', [
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'tags-in-place',
+            onClick: () => {
+              props.modelValue.push('new')
+            },
+          },
+          'Add in place',
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'tags-assign',
+            onClick: () => emit('update:modelValue', [...props.modelValue, 'new']),
+          },
+          'Add',
+        ),
+      ])
   },
 })
 
@@ -81,7 +131,14 @@ const tagsBlock: SerializedBlock = {
 const listedBlock: SerializedBlock = {
   name: 'listed',
   label: 'Listed',
-  fields: { items: { type: 'repeater', required: false, unique: false, options: { fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } } } } },
+  fields: {
+    items: {
+      type: 'repeater',
+      required: false,
+      unique: false,
+      options: { fields: { tags: { type: 'tagList', storageType: 'json', required: false, unique: false } } },
+    },
+  },
 }
 
 const unregisterAll: (() => void)[] = []
@@ -99,20 +156,27 @@ afterEach(() => {
   warn.mockReset()
 })
 
-async function mountNote(collection = 'taggedNotes', stored: Record<string, unknown> = { tags: ['old'] }): Promise<{ wrapper: VueWrapper; editor: () => EditorExpose }> {
-  unregisterAll.push(registerEndpoint(`/api/admin/${collection}/n1`, {
-    method: 'GET',
-    handler: (): Document => ({ id: 'n1', ...stored, createdAt: 0, updatedAt: 0 }),
-  }))
+async function mountNote(
+  collection = 'taggedNotes',
+  stored: Record<string, unknown> = { tags: ['old'] },
+): Promise<{ wrapper: VueWrapper; editor: () => EditorExpose }> {
+  unregisterAll.push(
+    registerEndpoint(`/api/admin/${collection}/n1`, {
+      method: 'GET',
+      handler: (): Document => ({ id: 'n1', ...stored, createdAt: 0, updatedAt: 0 }),
+    }),
+  )
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'n1' } })
   return { wrapper, editor: () => boundaryCast<EditorExpose>(wrapper.vm, 'json') }
 }
 
 async function mountBlock(def: SerializedBlock = tagsBlock, props: Record<string, unknown> = { tags: ['old'] }) {
-  unregisterAll.push(registerEndpoint('/api/admin/taggedPages/p1', {
-    method: 'GET',
-    handler: (): Document => ({ id: 'p1', body: [{ id: 'b1', type: def.name, props }], createdAt: 0, updatedAt: 0 }),
-  }))
+  unregisterAll.push(
+    registerEndpoint('/api/admin/taggedPages/p1', {
+      method: 'GET',
+      handler: (): Document => ({ id: 'p1', body: [{ id: 'b1', type: def.name, props }], createdAt: 0, updatedAt: 0 }),
+    }),
+  )
   let form: ReturnType<typeof useEditForm> | null = null
   const Host = defineComponent({
     async setup() {
@@ -123,11 +187,22 @@ async function mountBlock(def: SerializedBlock = tagsBlock, props: Record<string
         get: () => boundaryCast<unknown[] | undefined>(f.values.body, 'json') ?? [],
         set: (v) => f.setField('body', v),
       })
-      const tree = useBlockTree(content, computed(() => ({ [def.name]: def })), undefined, (v, coalesceAs) => f.setField('body', v, coalesceAs))
+      const tree = useBlockTree(
+        content,
+        computed(() => ({ [def.name]: def })),
+        undefined,
+        (v, coalesceAs) => f.setField('body', v, coalesceAs),
+      )
       tree.select('b1')
-      return () => tree.selectedBlock.value
-        ? h(BlockFields, { block: tree.selectedBlock.value, def, locale: 'en', onUpdate: (key: string, value: unknown) => tree.setProp('b1', key, value) })
-        : h('div')
+      return () =>
+        tree.selectedBlock.value
+          ? h(BlockFields, {
+              block: tree.selectedBlock.value,
+              def,
+              locale: 'en',
+              onUpdate: (key: string, value: unknown) => tree.setProp('b1', key, value),
+            })
+          : h('div')
     },
   })
   const wrapper = await mountSuspended(Host)

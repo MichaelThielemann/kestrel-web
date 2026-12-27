@@ -57,11 +57,21 @@ provide(rowPathKey, props.path)
 const list = inject(fieldPlaceKey, () => [])
 provide(fieldPlaceKey, () => [...list(), props.index])
 
-const heading = useRowPartText(() => props.lead, () => props.locale, () => props.fileNames)
-const summaryText = useRowPartText(() => props.summary, () => props.locale, () => props.fileNames)
-const name = computed(() => (heading.value
-  ? t('field.repeater.row_name', { n: props.index + 1, title: heading.value })
-  : t('field.repeater.item_label', { n: props.index + 1 })))
+const heading = useRowPartText(
+  () => props.lead,
+  () => props.locale,
+  () => props.fileNames,
+)
+const summaryText = useRowPartText(
+  () => props.summary,
+  () => props.locale,
+  () => props.fileNames,
+)
+const name = computed(() =>
+  heading.value
+    ? t('field.repeater.row_name', { n: props.index + 1, title: heading.value })
+    : t('field.repeater.item_label', { n: props.index + 1 }),
+)
 const named = computed(() => ({ n: props.index + 1, row: name.value }))
 
 const outer = inject(heldRowKey, null)
@@ -75,7 +85,12 @@ const invalid = computed(() => props.error || held.size > 0)
 const marked = computed(() => invalid.value || !!props.gapText)
 const mark = computed(() => (props.open ? undefined : invalid.value ? 'error' : props.gapText ? 'warning' : undefined))
 const closedNotes = computed(() => (props.open || invalid.value || !props.notes?.length ? undefined : props.notes))
-const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled: props.disabled, duplicateBlocked: props.duplicateBlocked }))
+const actions = computed(() => ({
+  name: name.value,
+  n: props.index + 1,
+  disabled: props.disabled,
+  duplicateBlocked: props.duplicateBlocked,
+}))
 </script>
 
 <template>
@@ -127,13 +142,23 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       />
     </template>
     <template v-if="!readonly && invalid" #actions>
-      <span class="ui-sort-row__narrow"><RepeaterRowActions v-bind="actions" remove-only @remove="emit('remove')" /></span>
+      <span class="ui-sort-row__narrow"
+        ><RepeaterRowActions v-bind="actions" remove-only @remove="emit('remove')"
+      /></span>
     </template>
     <template v-if="!readonly" #trailing>
       <RepeaterRowActions v-bind="actions" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template v-if="!readonly" #menu>
-      <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" :total="marked ? total : undefined" @move="(dir) => emit('move', dir)" @duplicate="emit('duplicate')" @remove="emit('remove')" />
+      <RepeaterRowActions
+        v-bind="actions"
+        menu
+        :remove-beside="invalid"
+        :total="marked ? total : undefined"
+        @move="(dir) => emit('move', dir)"
+        @duplicate="emit('duplicate')"
+        @remove="emit('remove')"
+      />
     </template>
     <template #body>
       <div v-show="open" :id="bodyId" class="ui-repeater__body">
@@ -152,8 +177,12 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     &__row {
       min-inline-size: 0;
 
-      &.ui-sort-row.is-open { border-color: var(--k-border-strong); }
-      &.ui-sort-row.is-dragging { border-color: var(--k-accent); }
+      &.ui-sort-row.is-open {
+        border-color: var(--k-border-strong);
+      }
+      &.ui-sort-row.is-dragging {
+        border-color: var(--k-accent);
+      }
     }
 
     @include mixins.sort-list-narrow {

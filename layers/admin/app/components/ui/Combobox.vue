@@ -38,7 +38,17 @@ const props = withDefaults(
     textLang?: string
     limit?: string
   }>(),
-  { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true, breakNames: false },
+  {
+    multiple: false,
+    loading: false,
+    loadFailed: false,
+    disabled: false,
+    invalid: false,
+    warning: false,
+    required: false,
+    clearable: true,
+    breakNames: false,
+  },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -52,15 +62,26 @@ const open = ref(false)
 const query = ref('')
 const list = ref<{ focus: () => void } | null>(null)
 
-const chosen = computed<string[]>(() => (Array.isArray(model.value) ? model.value : typeof model.value === 'string' ? [model.value] : []))
-const current = computed(() => (!props.multiple && typeof model.value === 'string'
-  ? (props.selected.find((s) => s.value === model.value) ?? props.options.find((o) => o.value === model.value) ?? { value: model.value, label: model.value })
-  : undefined))
+const chosen = computed<string[]>(() =>
+  Array.isArray(model.value) ? model.value : typeof model.value === 'string' ? [model.value] : [],
+)
+const current = computed(() =>
+  !props.multiple && typeof model.value === 'string'
+    ? (props.selected.find((s) => s.value === model.value) ??
+      props.options.find((o) => o.value === model.value) ?? { value: model.value, label: model.value })
+    : undefined,
+)
 
 const loadErrorId = useId()
-const triggerDescribedby = computed(() => [props.describedby, props.loadFailed ? loadErrorId : undefined].filter(Boolean).join(' ') || undefined)
-const showsPlaceholder = computed(() => !current.value || (current.value.placeholder === true && !current.value.missing))
-const triggerText = computed(() => current.value?.label ?? (props.multiple && props.selected.length ? '' : (props.placeholder ?? '')))
+const triggerDescribedby = computed(
+  () => [props.describedby, props.loadFailed ? loadErrorId : undefined].filter(Boolean).join(' ') || undefined,
+)
+const showsPlaceholder = computed(
+  () => !current.value || (current.value.placeholder === true && !current.value.missing),
+)
+const triggerText = computed(
+  () => current.value?.label ?? (props.multiple && props.selected.length ? '' : (props.placeholder ?? '')),
+)
 
 watch(open, (isOpen) => {
   query.value = ''
@@ -107,13 +128,20 @@ const listStatus = computed(() => {
   if (props.loading) return t('combobox.loading')
   return props.options.length === 0 ? t('combobox.no_results') : ''
 })
-watch(listStatus, (message) => {
-  if (message) liveMessage.value = message
-}, { immediate: true })
+watch(
+  listStatus,
+  (message) => {
+    if (message) liveMessage.value = message
+  },
+  { immediate: true },
+)
 
-watch(() => props.limit, (limit) => {
-  if (open.value) liveMessage.value = limit ?? ''
-})
+watch(
+  () => props.limit,
+  (limit) => {
+    if (open.value) liveMessage.value = limit ?? ''
+  },
+)
 
 function announceMove(label: string, to: number) {
   liveMessage.value = t('combobox.moved', { label, pos: to + 1, total: props.selected.length })
@@ -150,8 +178,19 @@ function moveChip(from: number, to: number) {
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverAnchor as-child>
-      <div class="ui-combobox__anchor" :data-multiple="multiple || undefined" :data-warning="warning || undefined" :data-invalid="invalid || undefined">
-        <ul v-if="multiple && selected.length" ref="chips" class="ui-combobox__chips" role="list" @dragleave="onDragLeave">
+      <div
+        class="ui-combobox__anchor"
+        :data-multiple="multiple || undefined"
+        :data-warning="warning || undefined"
+        :data-invalid="invalid || undefined"
+      >
+        <ul
+          v-if="multiple && selected.length"
+          ref="chips"
+          class="ui-combobox__chips"
+          role="list"
+          @dragleave="onDragLeave"
+        >
           <li
             v-for="(s, i) in selected"
             :key="s.value"
@@ -173,8 +212,12 @@ function moveChip(from: number, to: number) {
               :disabled="disabled"
               :aria-disabled="i === 0 ? 'true' : undefined"
               @click="moveChip(i, i - 1)"
-            ><UiIcon name="chevron-left" :size="14" /></button>
-            <span :class="{ 'ui-combobox__placeholder': s.placeholder && !s.missing }" :lang="textLang">{{ s.label }}</span>
+            >
+              <UiIcon name="chevron-left" :size="14" />
+            </button>
+            <span :class="{ 'ui-combobox__placeholder': s.placeholder && !s.missing }" :lang="textLang">{{
+              s.label
+            }}</span>
             <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
             <button
               v-if="!viewOnly"
@@ -185,7 +228,9 @@ function moveChip(from: number, to: number) {
               :disabled="disabled"
               :aria-disabled="i === selected.length - 1 ? 'true' : undefined"
               @click="moveChip(i, i + 1)"
-            ><UiIcon name="chevron-right" :size="14" /></button>
+            >
+              <UiIcon name="chevron-right" :size="14" />
+            </button>
             <button
               v-if="!viewOnly"
               type="button"
@@ -194,7 +239,9 @@ function moveChip(from: number, to: number) {
               :aria-label="t('combobox.remove', { label: s.label })"
               :disabled="disabled"
               @click="removeChip(s.value)"
-            ><UiIcon name="x" :size="14" /></button>
+            >
+              <UiIcon name="x" :size="14" />
+            </button>
           </li>
         </ul>
         <PopoverTrigger as-child>
@@ -210,7 +257,11 @@ function moveChip(from: number, to: number) {
             :aria-describedby="triggerDescribedby"
             @keydown="openFromKey"
           >
-            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }"><UiBreakableText :text="triggerText" :breaks="breakNames" /><template v-if="current?.detail">{{ ' ' }}<span class="ui-combobox__detail">{{ current.detail }}</span></template></span>
+            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }"
+              ><UiBreakableText :text="triggerText" :breaks="breakNames" /><template v-if="current?.detail"
+                >{{ ' ' }}<span class="ui-combobox__detail">{{ current.detail }}</span></template
+              ></span
+            >
             <UiBadge v-if="current?.hint" class="ui-combobox__hint">{{ current.hint }}</UiBadge>
             <UiIcon name="chevron-down" :size="14" class="ui-combobox__chevron" />
           </button>
@@ -222,7 +273,9 @@ function moveChip(from: number, to: number) {
           :disabled="disabled"
           :aria-label="t('combobox.clear')"
           @click="clear"
-        ><UiIcon name="x" :size="14" /></button>
+        >
+          <UiIcon name="x" :size="14" />
+        </button>
         <slot name="suffix" />
       </div>
     </PopoverAnchor>
@@ -260,7 +313,9 @@ function moveChip(from: number, to: number) {
     <div v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error">
       <UiIcon :name="noticeIcon.error" :size="14" />
       <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
-      <UiButton type="button" size="sm" variant="secondary" class="ui-combobox__retry" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
+      <UiButton type="button" size="sm" variant="secondary" class="ui-combobox__retry" @click="emit('retry')">{{
+        t('common.retry')
+      }}</UiButton>
     </div>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </PopoverRoot>

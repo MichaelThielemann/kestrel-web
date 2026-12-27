@@ -3,8 +3,15 @@ import { POPUP_GAP } from '../../utils/popup-gap'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { computed, nextTick, onUnmounted, ref, useAttrs, useId, watch } from 'vue'
 import {
-  PopoverRoot, PopoverAnchor, PopoverTrigger, PopoverPortal, PopoverContent,
-  ListboxRoot, ListboxContent, ListboxItem, ListboxItemIndicator,
+  PopoverRoot,
+  PopoverAnchor,
+  PopoverTrigger,
+  PopoverPortal,
+  PopoverContent,
+  ListboxRoot,
+  ListboxContent,
+  ListboxItem,
+  ListboxItemIndicator,
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
 import UiMessageLines from './MessageLines.vue'
@@ -56,8 +63,15 @@ const inputAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
 })
-const describedby = computed(() => [attrs['aria-describedby'], typedInvalid.value && !props.saidElsewhere ? invalidId : undefined].filter(Boolean).join(' ') || undefined)
-const ariaInvalid = computed(() => (typedInvalid.value || attrs['aria-invalid'] === 'true' || attrs['aria-invalid'] === true ? 'true' : undefined))
+const describedby = computed(
+  () =>
+    [attrs['aria-describedby'], typedInvalid.value && !props.saidElsewhere ? invalidId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined,
+)
+const ariaInvalid = computed(() =>
+  typedInvalid.value || attrs['aria-invalid'] === 'true' || attrs['aria-invalid'] === true ? 'true' : undefined,
+)
 
 function showModel() {
   text.value = timeTextOf(model.value)
@@ -66,9 +80,12 @@ function showModel() {
 }
 
 watch(model, showModel)
-watch(() => props.rejected, (rejected, before) => {
-  if (rejected === null && typeof before === 'string') showModel()
-})
+watch(
+  () => props.rejected,
+  (rejected, before) => {
+    if (rejected === null && typeof before === 'string') showModel()
+  },
+)
 
 function enter(typed?: string) {
   if (typed !== undefined) {
@@ -179,7 +196,7 @@ onUnmounted(() => {
             @input="onInput"
             @blur="commit"
             @keydown="onKeydown"
-          >
+          />
           <UiTooltip v-if="!viewOnly">
             <PopoverTrigger
               class="ui-time__toggle"
@@ -203,19 +220,28 @@ onUnmounted(() => {
           @close-auto-focus="onCloseAutoFocus"
         >
           <div ref="listEl">
-          <ListboxRoot :model-value="selected" @update:model-value="pick">
-            <ListboxContent class="ui-time__list" :aria-label="t('timeInput.list')">
-              <ListboxItem v-for="slot in slots" :key="slot" :value="slot" class="ui-time__option">
-                <span>{{ slot }}</span>
-                <ListboxItemIndicator class="ui-time__check"><UiIcon name="check" :size="14" /></ListboxItemIndicator>
-              </ListboxItem>
-            </ListboxContent>
-          </ListboxRoot>
+            <ListboxRoot :model-value="selected" @update:model-value="pick">
+              <ListboxContent class="ui-time__list" :aria-label="t('timeInput.list')">
+                <ListboxItem v-for="slot in slots" :key="slot" :value="slot" class="ui-time__option">
+                  <span>{{ slot }}</span>
+                  <ListboxItemIndicator class="ui-time__check"><UiIcon name="check" :size="14" /></ListboxItemIndicator>
+                </ListboxItem>
+              </ListboxContent>
+            </ListboxRoot>
           </div>
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-    <UiNoteLine v-if="said && !saidElsewhere" :id="invalidId" tone="error" size="sm" toned class="ui-time__invalid" role="alert"><UiMessageLines :text="said" /></UiNoteLine>
+    <UiNoteLine
+      v-if="said && !saidElsewhere"
+      :id="invalidId"
+      tone="error"
+      size="sm"
+      toned
+      class="ui-time__invalid"
+      role="alert"
+      ><UiMessageLines :text="said"
+    /></UiNoteLine>
   </div>
 </template>
 
@@ -262,10 +288,17 @@ onUnmounted(() => {
     cursor: pointer;
 
     @include mixins.hover {
-      &:not(:disabled) { color: var(--k-text); }
+      &:not(:disabled) {
+        color: var(--k-text);
+      }
     }
-    &[data-state='open'] { color: var(--k-accent); }
-    &:disabled { color: var(--k-disabled-text); cursor: not-allowed; }
+    &[data-state='open'] {
+      color: var(--k-accent);
+    }
+    &:disabled {
+      color: var(--k-disabled-text);
+      cursor: not-allowed;
+    }
   }
   .ui-time__content {
     z-index: var(--k-z-popover);
@@ -300,14 +333,20 @@ onUnmounted(() => {
     line-height: var(--k-leading-md);
     cursor: pointer;
 
-    &[data-highlighted] { background: var(--k-bg-subtle); }
-    &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
+    &[data-highlighted] {
+      background: var(--k-bg-subtle);
+    }
+    &[data-state='checked'] {
+      font-weight: var(--k-weight-semibold);
+    }
   }
   .ui-time__check {
     display: flex;
     flex: none;
     color: var(--k-accent);
   }
-  .ui-time__invalid { margin-top: var(--k-space-4); }
+  .ui-time__invalid {
+    margin-top: var(--k-space-4);
+  }
 }
 </style>

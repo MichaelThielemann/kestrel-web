@@ -30,7 +30,11 @@ export function isSessionTimes(value: unknown): value is SessionTimes {
   const remaining: unknown = Reflect.get(value, 'remainingSeconds')
   const limit: unknown = Reflect.get(value, 'idleTimeoutSeconds')
   const idle: unknown = Reflect.get(value, 'idleRemainingSeconds')
-  return typeof remaining === 'number' && (limit === null || typeof limit === 'number') && (idle === null || typeof idle === 'number')
+  return (
+    typeof remaining === 'number' &&
+    (limit === null || typeof limit === 'number') &&
+    (idle === null || typeof idle === 'number')
+  )
 }
 
 /** `m:ss` for a countdown of whole seconds. */

@@ -36,7 +36,10 @@ export function useUploadPreview() {
       if (disposed || releasedIds.has(id)) return
       const url = await drawPreview(file)
       if (!url) return
-      if (disposed || releasedIds.has(id)) { URL.revokeObjectURL(url); return }
+      if (disposed || releasedIds.has(id)) {
+        URL.revokeObjectURL(url)
+        return
+      }
       previews.value.set(id, url)
     })
     return chain

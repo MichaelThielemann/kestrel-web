@@ -19,21 +19,64 @@ const capabilities: AdminSchema['capabilities'] = {
   listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' },
 }
 const jobs = { move: { method: 'POST' as const, path: '/admin/media/bulk/move' } }
-const schema = reactive<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: ['bulk'], capabilities, mediaBulk: jobs, bulkMaxEntries: 1000 })
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), refresh: () => Promise.resolve('ok' as const), clear: () => {} }))
+const schema = reactive<AdminSchema>({
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: ['bulk'],
+  capabilities,
+  mediaBulk: jobs,
+  bulkMaxEntries: 1000,
+})
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 const media = (n: number, folder: string): MediaItem => ({
-  id: `f${n}`, filename: `picture-${n}.jpg`, folder, contentType: 'image/jpeg', size: 10, path: `/media/f${n}/picture.jpg`, available: true,
-  createdAt: n, updatedAt: 1000 + n, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-  description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+  id: `f${n}`,
+  filename: `picture-${n}.jpg`,
+  folder,
+  contentType: 'image/jpeg',
+  size: 10,
+  path: `/media/f${n}/picture.jpg`,
+  available: true,
+  createdAt: n,
+  updatedAt: 1000 + n,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
+  framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
 })
-const running: BulkJob = { id: 'j1', action: 'move', collection: 'media', body: { folder: 'travel' }, query: {}, total: 40, done: 0, failed: 0, open: 40, retryable: 0, state: 'running' }
-const text = (key: keyof typeof en, params: Record<string, string | number> = {}) => Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
+const running: BulkJob = {
+  id: 'j1',
+  action: 'move',
+  collection: 'media',
+  body: { folder: 'travel' },
+  query: {},
+  total: 40,
+  done: 0,
+  failed: 0,
+  open: 40,
+  retryable: 0,
+  state: 'running',
+}
+const text = (key: keyof typeof en, params: Record<string, string | number> = {}) =>
+  Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
 
 describe('moving files and folders of the media library without dragging', () => {
   let files: MediaItem[] = []
   let folders: string[] = []
-  let sent: { path: string, body: Record<string, unknown> }[] = []
+  let sent: { path: string; body: Record<string, unknown> }[] = []
   let refuse: string | null = null
 
   beforeEach(() => {
@@ -44,12 +87,22 @@ describe('moving files and folders of the media library without dragging', () =>
     Object.assign(schema, { capabilities, mediaBulk: jobs, features: ['bulk'] })
     useToast().clear()
     localStorage.removeItem('kestrel-media-view')
-    const on = (path: string, method: 'GET' | 'POST' | 'PATCH', handler: Parameters<typeof registerEndpoint>[1] extends infer T ? Extract<T, { handler: unknown }>['handler'] : never) => onTestFinished(registerEndpoint(path, { method, handler }))
+    const on = (
+      path: string,
+      method: 'GET' | 'POST' | 'PATCH',
+      handler: Parameters<typeof registerEndpoint>[1] extends infer T
+        ? Extract<T, { handler: unknown }>['handler']
+        : never,
+    ) => onTestFinished(registerEndpoint(path, { method, handler }))
     on('/api/limits', 'GET', () => ({ maxUploadBytes: null }))
-    on('/api/media/folders', 'GET', () => folders.map((folder) => ({ folder, count: files.filter((file) => file.folder === folder).length })))
+    on('/api/media/folders', 'GET', () =>
+      folders.map((folder) => ({ folder, count: files.filter((file) => file.folder === folder).length })),
+    )
     on('/api/media', 'GET', (event) => {
       const { offset = 0, limit = 25, folder, q } = getQuery(event)
-      const all = files.filter((file) => (typeof q === 'string' ? file.filename.includes(q) : file.folder === (folder ?? '')))
+      const all = files.filter((file) =>
+        typeof q === 'string' ? file.filename.includes(q) : file.folder === (folder ?? ''),
+      )
       return { items: all.slice(Number(offset), Number(offset) + Number(limit)), total: all.length }
     })
     on('/api/admin/media/bulk/move', 'POST', async (event) => {
@@ -72,32 +125,53 @@ describe('moving files and folders of the media library without dragging', () =>
       return { moved: 0 }
     })
   })
-  afterEach(() => { clearBulkJobs() })
+  afterEach(() => {
+    clearBulkJobs()
+  })
 
   async function mounted(props: Record<string, unknown> = {}, route = '/') {
     const wrapper = await mountSuspended(MediaLibrary, { props, route, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await expect.poll(() => wrapper.findAll('[data-test^="file-"]').length).toBeGreaterThan(0)
     const bar = () => wrapper.find('[data-test="media-selection-bar"]')
-    const button = (name: string | RegExp) => bar().findAll('button').find((node) => (typeof name === 'string' ? node.text() === name : name.test(node.text())))
+    const button = (name: string | RegExp) =>
+      bar()
+        .findAll('button')
+        .find((node) => (typeof name === 'string' ? node.text() === name : name.test(node.text())))
     const dialog = () => document.body.querySelector('.ui-dialog__content')
     const open = async () => {
-      dialog()?.querySelector('[role="combobox"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      dialog()
+        ?.querySelector('[role="combobox"]')
+        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
       await expect.poll(() => optionElements().length).toBeGreaterThan(0)
     }
     const confirm = () => dialog()?.querySelector<HTMLButtonElement>('[data-test="move-confirm"]')
     return {
-      wrapper, bar, button, dialog, confirm,
-      press: async (name: string) => { expect(button(name)?.text(), `the bar has "${name}"`).toBe(name); await button(name)?.trigger('click') },
-      tick: async (name: string, on = true) => { await wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((node) => node.attributes('aria-label') === text('media.selection.selectItem', { name }))?.setValue(on) },
+      wrapper,
+      bar,
+      button,
+      dialog,
+      confirm,
+      press: async (name: string) => {
+        expect(button(name)?.text(), `the bar has "${name}"`).toBe(name)
+        await button(name)?.trigger('click')
+      },
+      tick: async (name: string, on = true) => {
+        await wrapper
+          .findAll<HTMLInputElement>('input[type="checkbox"]')
+          .find((node) => node.attributes('aria-label') === text('media.selection.selectItem', { name }))
+          ?.setValue(on)
+      },
       title: () => dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim(),
       open,
       choose: async (label: string) => {
         await open()
-        optionElements().find((node) => node.textContent?.trim() === label)?.click()
+        optionElements()
+          .find((node) => node.textContent?.trim() === label)
+          ?.click()
         await expect.poll(() => optionElements().length).toBe(0)
       },
-      facts: () => [...dialog()?.querySelectorAll('.ui-facts p') ?? []].map((line) => line.textContent),
+      facts: () => [...(dialog()?.querySelectorAll('.ui-facts p') ?? [])].map((line) => line.textContent),
     }
   }
 
@@ -116,8 +190,10 @@ describe('moving files and folders of the media library without dragging', () =>
     await expect.poll(dialog).toBeNull()
     expect(sent).toHaveLength(1)
     expect(sent[0]?.body.body).toEqual({ folder: 'travel/2024' })
-    const { entries } = boundaryCast<{ entries: { id: string, updatedAt: number }[] }>(sent[0]?.body.selection, 'json')
-    expect(entries.map(({ id, updatedAt }) => `${id}:${updatedAt}`).sort()).toEqual(files.map(({ id, updatedAt }) => `${id}:${updatedAt}`).sort())
+    const { entries } = boundaryCast<{ entries: { id: string; updatedAt: number }[] }>(sent[0]?.body.selection, 'json')
+    expect(entries.map(({ id, updatedAt }) => `${id}:${updatedAt}`).sort()).toEqual(
+      files.map(({ id, updatedAt }) => `${id}:${updatedAt}`).sort(),
+    )
     await expect.poll(() => bar().exists()).toBe(false)
   }, 20_000)
 
@@ -127,7 +203,9 @@ describe('moving files and folders of the media library without dragging', () =>
     await tick('picture-99.jpg')
     await press('Move')
     await open()
-    await expect.poll(() => optionElements().map((node) => node.textContent?.trim())).toEqual([en['media.topLevel'], 'press', 'travel › 2024'])
+    await expect
+      .poll(() => optionElements().map((node) => node.textContent?.trim()))
+      .toEqual([en['media.topLevel'], 'press', 'travel › 2024'])
   }, 20_000)
 
   it('moves a few files and a folder from the browser, says so, and lets go of them', async () => {
@@ -138,7 +216,12 @@ describe('moving files and folders of the media library without dragging', () =>
     expect(title()).toBe('Move 1 file and 1 folder')
     await choose('press')
     confirm()?.click()
-    await expect.poll(() => sent).toEqual([{ path: 'folder:travel', body: { path: 'press/travel' } }, { path: 'f3', body: { folder: 'press' } }])
+    await expect
+      .poll(() => sent)
+      .toEqual([
+        { path: 'folder:travel', body: { path: 'press/travel' } },
+        { path: 'f3', body: { folder: 'press' } },
+      ])
     await expect.poll(dialog).toBeNull()
     await expect.poll(() => bar().exists()).toBe(false)
     expect(useToast().items.map(({ message }) => message)).toEqual(['Move to “press”: 2 done'])
@@ -178,7 +261,12 @@ describe('moving files and folders of the media library without dragging', () =>
     await tick('picture-0.jpg')
     await press('Select all 40 files')
     await expect.poll(() => bar().text()).toContain('40 selected')
-    const dataTransfer = { setData: () => {}, effectAllowed: '', dropEffect: '', types: ['application/x-kestrel-media'] }
+    const dataTransfer = {
+      setData: () => {},
+      effectAllowed: '',
+      dropEffect: '',
+      types: ['application/x-kestrel-media'],
+    }
     const drag = (type: string) => Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer })
     wrapper.get('[data-test="file-f0"]').element.dispatchEvent(drag('dragstart'))
     wrapper.get('[data-test="folder-press"]').element.dispatchEvent(drag('drop'))
@@ -210,7 +298,9 @@ describe('moving files and folders of the media library without dragging', () =>
       await expect.poll(() => items().length).toBeGreaterThan(0)
     }
     await openOn('f1')
-    items().find((node) => node.textContent?.trim() === en['media.menu.move'])?.click()
+    items()
+      .find((node) => node.textContent?.trim() === en['media.menu.move'])
+      ?.click()
     await expect.poll(title).toBe('Move “picture-1.jpg”')
     document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button')?.click()
     await expect.poll(title).toBeUndefined()

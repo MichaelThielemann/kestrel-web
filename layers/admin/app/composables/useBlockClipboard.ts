@@ -14,7 +14,12 @@ import type { PasteResult } from './useBlockTree'
 
 export interface BlockClipboardTree {
   blocks: Ref<BlockRow[]>
-  paste: (parentId: string | null, slotName: string | null, afterId: string | null, nodes: ClipboardBlockNode[]) => PasteResult
+  paste: (
+    parentId: string | null,
+    slotName: string | null,
+    afterId: string | null,
+    nodes: ClipboardBlockNode[],
+  ) => PasteResult
 }
 
 export interface BlockClipboardDeps {
@@ -23,7 +28,8 @@ export interface BlockClipboardDeps {
   hideable?: () => boolean
 }
 
-const storageKey = (): string => (heldAccount.value === null ? CLIPBOARD_STORAGE_KEY : `${CLIPBOARD_STORAGE_KEY}:${heldAccount.value}`)
+const storageKey = (): string =>
+  heldAccount.value === null ? CLIPBOARD_STORAGE_KEY : `${CLIPBOARD_STORAGE_KEY}:${heldAccount.value}`
 
 function readLocalStorage(): string | null {
   if (!import.meta.client) return null
@@ -37,7 +43,11 @@ function readLocalStorage(): string | null {
 function copiedByAnother(text: string): boolean {
   try {
     const own = storageKey()
-    return Object.keys(window.localStorage).some((key) => key !== own && key.startsWith(CLIPBOARD_STORAGE_KEY) && window.localStorage.getItem(key) === text) && window.localStorage.getItem(own) !== text
+    return (
+      Object.keys(window.localStorage).some(
+        (key) => key !== own && key.startsWith(CLIPBOARD_STORAGE_KEY) && window.localStorage.getItem(key) === text,
+      ) && window.localStorage.getItem(own) !== text
+    )
   } catch {
     return false
   }
@@ -97,20 +107,32 @@ export function useBlockClipboard(tree: BlockClipboardTree, deps: BlockClipboard
 
   function announcePaste(result: PasteResult): void {
     if (result.insertedCount > 0) {
-      const pasted = deps.t(result.insertedCount === 1 ? 'blocks.pasted' : 'blocks.pastedPlural', { n: result.insertedCount })
+      const pasted = deps.t(result.insertedCount === 1 ? 'blocks.pasted' : 'blocks.pastedPlural', {
+        n: result.insertedCount,
+      })
       const aliases = result.droppedAliases.map((alias) => deps.t('blocks.aliasQuote', { alias })).join(', ')
       const notes = [
-        ...(result.droppedAliases.length === 0 ? [] : [deps.t(result.aliasesOff ? 'blocks.aliasNotPastedOff' : 'blocks.aliasNotPastedTaken', { aliases })]),
-        ...(result.hiddenCount === 0 || deps.hideable?.() !== false ? [] : [deps.t(result.hiddenCount === 1 ? 'blocks.hiddenPastedOff' : 'blocks.hiddenPastedOffPlural', { n: result.hiddenCount })]),
+        ...(result.droppedAliases.length === 0
+          ? []
+          : [deps.t(result.aliasesOff ? 'blocks.aliasNotPastedOff' : 'blocks.aliasNotPastedTaken', { aliases })]),
+        ...(result.hiddenCount === 0 || deps.hideable?.() !== false
+          ? []
+          : [
+              deps.t(result.hiddenCount === 1 ? 'blocks.hiddenPastedOff' : 'blocks.hiddenPastedOffPlural', {
+                n: result.hiddenCount,
+              }),
+            ]),
       ]
       if (notes.length) deps.toast.info(`${pasted}. ${notes.join(' ')}`)
       else deps.toast.success(pasted)
     }
     if (result.skippedTypes.length > 0) {
-      deps.toast.error(deps.t(result.skippedTypes.length === 1 ? 'blocks.pasteSkipped' : 'blocks.pasteSkippedPlural', {
-        n: result.skippedTypes.length,
-        types: result.skippedTypes.join(', '),
-      }))
+      deps.toast.error(
+        deps.t(result.skippedTypes.length === 1 ? 'blocks.pasteSkipped' : 'blocks.pasteSkippedPlural', {
+          n: result.skippedTypes.length,
+          types: result.skippedTypes.join(', '),
+        }),
+      )
     }
     if (result.insertedCount === 0 && result.skippedTypes.length === 0) deps.toast.error(deps.t('blocks.pasteEmpty'))
   }

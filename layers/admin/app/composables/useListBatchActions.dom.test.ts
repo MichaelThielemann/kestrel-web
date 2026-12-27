@@ -13,24 +13,49 @@ import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 const { current } = vi.hoisted((): { current: { deps: unknown } } => ({ current: { deps: null } }))
 mockNuxtImport('useActionDeps', () => () => current.deps)
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed(() => boundaryCast<AdminSchema>({
-    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [
-      { name: 'pages', fields: { kind: { type: 'text', label: 'Kind', required: false }, date: { type: 'date', label: 'Date', required: true, condition: { field: 'kind', is: 'event' } } }, workflow: { field: 'status', draft: 'draft', live: 'published' }, capabilities: { referrersMany: { method: 'GET', path: '/admin/references/to/pages' } } },
+  schema: computed(() =>
+    boundaryCast<AdminSchema>(
       {
-        name: 'news',
-        capabilities: {},
-        fields: {},
-        workflow: { field: 'status', draft: 'draft', live: 'published' },
-        transitions: [
-          { name: 'approve', from: ['review'], to: 'published', comment: 'none', run: { method: 'POST', path: '/admin/news/:id/approve' } },
-          { name: 'unpublish', from: ['published'], to: 'draft', comment: 'none', run: { method: 'POST', path: '/admin/news/:id/unpublish' } },
+        locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+        collections: [
+          {
+            name: 'pages',
+            fields: {
+              kind: { type: 'text', label: 'Kind', required: false },
+              date: { type: 'date', label: 'Date', required: true, condition: { field: 'kind', is: 'event' } },
+            },
+            workflow: { field: 'status', draft: 'draft', live: 'published' },
+            capabilities: { referrersMany: { method: 'GET', path: '/admin/references/to/pages' } },
+          },
+          {
+            name: 'news',
+            capabilities: {},
+            fields: {},
+            workflow: { field: 'status', draft: 'draft', live: 'published' },
+            transitions: [
+              {
+                name: 'approve',
+                from: ['review'],
+                to: 'published',
+                comment: 'none',
+                run: { method: 'POST', path: '/admin/news/:id/approve' },
+              },
+              {
+                name: 'unpublish',
+                from: ['published'],
+                to: 'draft',
+                comment: 'none',
+                run: { method: 'POST', path: '/admin/news/:id/unpublish' },
+              },
+            ],
+          },
         ],
+        features: [],
+        capabilities: {},
       },
-    ],
-    features: [],
-    capabilities: {},
-  }, 'json')),
+      'json',
+    ),
+  ),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -42,32 +67,51 @@ describe('useListBatchActions', () => {
     const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { a: [refusal], b: [], c: [] } }, {}, {}])
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined), { updatedAtOf: () => 1 })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {},
+            computed(() => undefined),
+            { updatedAtOf: () => 1 },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     await actions?.askDelete(['a', 'b', 'c'])
     await actions?.confirmDelete()
 
-    expect(calls.filter((call) => call.route.method === 'DELETE').map((call) => call.route.path.split('/').pop())).toEqual(['b', 'c'])
+    expect(
+      calls.filter((call) => call.route.method === 'DELETE').map((call) => call.route.path.split('/').pop()),
+    ).toEqual(['b', 'c'])
   })
 
   it('counts what the dialog says anew once the server is ready again', async () => {
-    const pause = new ApiError(503, 'rebuilding', 'TRANSIENT', true, undefined, 'references.referrersMany:pages', { reason: 'reference-index-building', retryAfterSeconds: 60 })
+    const pause = new ApiError(503, 'rebuilding', 'TRANSIENT', true, undefined, 'references.referrersMany:pages', {
+      reason: 'reference-index-building',
+      retryAfterSeconds: 60,
+    })
     const refusal = { reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }
     const { deps } = fakeDeps([pause, { referrers: {}, refusals: { a: [refusal], b: [], c: [] } }])
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined), { updatedAtOf: () => 1, stateOf: () => 'draft', shownFacts: (going) => ({ elsewhere: going.length }) })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {},
+            computed(() => undefined),
+            { updatedAtOf: () => 1, stateOf: () => 'draft', shownFacts: (going) => ({ elsewhere: going.length }) },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     await actions?.askDelete(['a', 'b', 'c'])
@@ -80,12 +124,19 @@ describe('useListBatchActions', () => {
     const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { n1: [] } }, { status: 'published' }])
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1 })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {},
+            computed(() => workflow),
+            { updatedAtOf: () => 1 },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     await actions?.askDelete(['n1'])
@@ -101,12 +152,23 @@ describe('useListBatchActions', () => {
     const { deps, calls } = fakeDeps(Array.from({ length: 10 }, () => ({})))
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: (id) => states[id], ...(shown === undefined ? {} : { shownFacts: () => shown }) })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => collection),
+            () => {},
+            computed(() => workflow),
+            {
+              updatedAtOf: () => 1,
+              stateOf: (id) => states[id],
+              ...(shown === undefined ? {} : { shownFacts: () => shown }),
+            },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
     return { actions: actions!, calls, ids: Object.keys(states) }
   }
@@ -120,10 +182,32 @@ describe('useListBatchActions', () => {
   const inReview = filled('list.stateQuoted', { state: review })
 
   it.each([
-    ['entries in the target state', ['published', 'published', 'review'], [['list.stepAlready_other', { n: 2, state: published }]]],
-    ['entries in another state', ['draft', 'draft'], [['list.stepElsewhere_other', { n: 2, state: draft, action: approve, from: inReview }]]],
-    ['both', ['published', 'draft', 'review'], [['list.stepAlready_one', { n: 1, state: published }], ['list.stepElsewhere_one', { n: 1, state: draft, action: approve, from: inReview }]]],
-    ['two other states', ['draft', 'archived', 'draft'], [['list.stepElsewhere_other', { n: 2, state: draft, action: approve, from: inReview }], ['list.stepElsewhere_one', { n: 1, state: 'archived', action: approve, from: inReview }]]],
+    [
+      'entries in the target state',
+      ['published', 'published', 'review'],
+      [['list.stepAlready_other', { n: 2, state: published }]],
+    ],
+    [
+      'entries in another state',
+      ['draft', 'draft'],
+      [['list.stepElsewhere_other', { n: 2, state: draft, action: approve, from: inReview }]],
+    ],
+    [
+      'both',
+      ['published', 'draft', 'review'],
+      [
+        ['list.stepAlready_one', { n: 1, state: published }],
+        ['list.stepElsewhere_one', { n: 1, state: draft, action: approve, from: inReview }],
+      ],
+    ],
+    [
+      'two other states',
+      ['draft', 'archived', 'draft'],
+      [
+        ['list.stepElsewhere_other', { n: 2, state: draft, action: approve, from: inReview }],
+        ['list.stepElsewhere_one', { n: 1, state: 'archived', action: approve, from: inReview }],
+      ],
+    ],
   ] as const)('says why %s stay as they are, by their own state', async (_name, states, expected) => {
     const { actions, ids } = await listOf('news', Object.fromEntries(states.map((state, i) => [`n${i}`, state])))
     await actions.askStep(ids, 'approve')
@@ -138,19 +222,24 @@ describe('useListBatchActions', () => {
     expect(actions.notes.value).toEqual([])
   })
 
-  it.each([true, false])('asks before changing several entries (live: %s), counting only those that change', async (live) => {
-    const { actions, calls, ids } = await listOf('pages', { a: 'published', b: 'draft', c: 'published' })
-    await actions.setStatus(ids, live)
-    expect(calls).toEqual([])
-    expect(actions.publishOpen.value).toBe(true)
-    expect(actions.publishLive.value).toBe(live)
-    expect(actions.publishIds.value).toEqual(live ? ['b'] : ['a', 'c'])
-    expect(actions.offline.value).toBe(live ? 0 : 2)
-    expect(actions.notes.value).toEqual([filled(live ? 'list.alreadyPublished_other' : 'list.alreadyWithdrawn_one', { n: live ? 2 : 1 })])
-    await actions.confirmPublish()
-    expect(calls).toHaveLength(live ? 1 : 2)
-    expect(actions.publishOpen.value).toBe(false)
-  })
+  it.each([true, false])(
+    'asks before changing several entries (live: %s), counting only those that change',
+    async (live) => {
+      const { actions, calls, ids } = await listOf('pages', { a: 'published', b: 'draft', c: 'published' })
+      await actions.setStatus(ids, live)
+      expect(calls).toEqual([])
+      expect(actions.publishOpen.value).toBe(true)
+      expect(actions.publishLive.value).toBe(live)
+      expect(actions.publishIds.value).toEqual(live ? ['b'] : ['a', 'c'])
+      expect(actions.offline.value).toBe(live ? 0 : 2)
+      expect(actions.notes.value).toEqual([
+        filled(live ? 'list.alreadyPublished_other' : 'list.alreadyWithdrawn_one', { n: live ? 2 : 1 }),
+      ])
+      await actions.confirmPublish()
+      expect(calls).toHaveLength(live ? 1 : 2)
+      expect(actions.publishOpen.value).toBe(false)
+    },
+  )
 
   it.each([true, false])('changes a single entry without asking (live: %s)', async (live) => {
     const { actions, calls, ids } = await listOf('pages', { a: live ? 'draft' : 'published' })
@@ -185,14 +274,17 @@ describe('useListBatchActions', () => {
     expect(actions.offline.value).toBe(2)
   })
 
-  it.each([true, false])('sends nothing for a single entry that is already there and says so (live: %s)', async (live) => {
-    const { actions, calls, ids } = await listOf('pages', { a: live ? 'published' : 'draft' })
-    await actions.setStatus(ids, live)
-    expect(calls).toEqual([])
-    expect(actions.publishOpen.value).toBe(true)
-    expect(actions.publishIds.value).toEqual([])
-    expect(actions.notes.value).toEqual([en[live ? 'list.alreadyPublished_single' : 'list.alreadyWithdrawn_single']])
-  })
+  it.each([true, false])(
+    'sends nothing for a single entry that is already there and says so (live: %s)',
+    async (live) => {
+      const { actions, calls, ids } = await listOf('pages', { a: live ? 'published' : 'draft' })
+      await actions.setStatus(ids, live)
+      expect(calls).toEqual([])
+      expect(actions.publishOpen.value).toBe(true)
+      expect(actions.publishIds.value).toEqual([])
+      expect(actions.notes.value).toEqual([en[live ? 'list.alreadyPublished_single' : 'list.alreadyWithdrawn_single']])
+    },
+  )
 
   it('says of an entry it takes back that was never public what it becomes', async () => {
     const { actions, ids } = await listOf('pages', { a: 'published', b: 'finished' })
@@ -213,31 +305,49 @@ describe('useListBatchActions', () => {
     const { deps } = fakeDeps([Object.assign(new ApiError(404, 'gone', 'NOT_FOUND', true)), {}])
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => { delete names.a }, computed(() => workflow), { nameOf: (id) => names[id], updatedAtOf: () => 1, stateOf: () => 'draft' })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {
+              delete names.a
+            },
+            computed(() => workflow),
+            { nameOf: (id) => names[id], updatedAtOf: () => 1, stateOf: () => 'draft' },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     await actions!.setStatus(['a', 'b'], true)
     await actions!.confirmPublish()
 
     expect(actions!.publishName('a')).toBe('Hafen')
-    expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: { message: en['list.entryGone'], fix: en['list.entryGone.fix'] }, triable: false, gone: true }])
+    expect(actions!.publishFailures.value).toEqual([
+      { id: 'a', reason: { message: en['list.entryGone'], fix: en['list.entryGone.fix'] }, triable: false, gone: true },
+    ])
   })
 
   it('is busy while it reads what a delete takes offline, and reads it once for two clicks', async () => {
     const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { a: [] } }, { status: 'draft' }])
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1 })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {},
+            computed(() => workflow),
+            { updatedAtOf: () => 1 },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     const first = actions!.askDelete(['a'])
@@ -252,12 +362,19 @@ describe('useListBatchActions', () => {
     const { deps, toast } = fakeDeps([{}, Object.assign(new ApiError(503, 'busy', 'TRANSIENT', true)), {}])
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: () => 'draft' })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {},
+            computed(() => workflow),
+            { updatedAtOf: () => 1, stateOf: () => 'draft' },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     await actions!.setStatus(['a', 'b'], true)
@@ -270,15 +387,33 @@ describe('useListBatchActions', () => {
   })
 
   async function refusedPublish(details: Record<string, unknown>) {
-    const { deps } = fakeDeps([new ApiError(400, 'server text', 'VALIDATION', false, undefined, 'site.indexPath:pages', boundaryCast(details, 'json')), {}])
+    const { deps } = fakeDeps([
+      new ApiError(
+        400,
+        'server text',
+        'VALIDATION',
+        false,
+        undefined,
+        'site.indexPath:pages',
+        boundaryCast(details, 'json'),
+      ),
+      {},
+    ])
     current.deps = { ...deps, t: catalogTranslate('en') }
     let actions: ReturnType<typeof useListBatchActions> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: () => 'draft' })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          actions = useListBatchActions(
+            computed(() => 'pages'),
+            () => {},
+            computed(() => workflow),
+            { updatedAtOf: () => 1, stateOf: () => 'draft' },
+          )
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
     await actions!.setStatus(['a', 'b'], true, 'de')
     await actions!.confirmPublish()
@@ -287,12 +422,19 @@ describe('useListBatchActions', () => {
 
   it('names the empty places of an entry without a word on whether a condition hides them, which the list cannot know', async () => {
     const gaps = [{ locale: 'de', paths: ['/date'], total: 1 }]
-    expect(await refusedPublish({ reason: 'incomplete', gaps, total: 1 })).toEqual([expect.objectContaining({ message: filled('gaps.empty_one', { places: 'Date' }) })])
+    expect(await refusedPublish({ reason: 'incomplete', gaps, total: 1 })).toEqual([
+      expect.objectContaining({ message: filled('gaps.empty_one', { places: 'Date' }) }),
+    ])
   })
 
   it('names every language to fill in after the places of an entry with gaps in several', async () => {
     const gaps = ['en', 'fr'].map((locale) => ({ locale, paths: ['/date'], total: 1 }))
     const fields = [{ field: 'slug', message: 'server text', reason: 'translationIncomplete', locale: 'en' }]
-    expect(await refusedPublish({ fields, reason: 'incomplete', locale: 'en', gaps, total: 2 })).toEqual([{ message: filled('gaps.empty', { places: 'Date (EN), Date (FR)' }), fix: 'Fill in the empty required fields in EN, FR.' }])
+    expect(await refusedPublish({ fields, reason: 'incomplete', locale: 'en', gaps, total: 2 })).toEqual([
+      {
+        message: filled('gaps.empty', { places: 'Date (EN), Date (FR)' }),
+        fix: 'Fill in the empty required fields in EN, FR.',
+      },
+    ])
   })
 })

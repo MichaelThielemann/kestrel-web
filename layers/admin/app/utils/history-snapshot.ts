@@ -35,7 +35,11 @@ function packArray(items: readonly unknown[], previous: PackedValue | undefined)
  * Takes the values as JSON text. A key whose version is unchanged since `previous` keeps the text of `previous`, and
  * an array keeps each item text that `previous` holds already, so consecutive snapshots share what did not change.
  */
-export function takeSnapshot(values: Record<string, unknown>, versions: ValueVersions, previous?: HistorySnapshot): HistorySnapshot {
+export function takeSnapshot(
+  values: Record<string, unknown>,
+  versions: ValueVersions,
+  previous?: HistorySnapshot,
+): HistorySnapshot {
   const raw = toRaw(values)
   const out: Record<string, PackedValue> = {}
   let ownSize = 0

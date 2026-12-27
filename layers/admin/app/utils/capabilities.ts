@@ -3,14 +3,24 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { Capability, HttpMethod } from '#kestrel-admin/types/kestrel'
 import type { CollectionVerb, StaticPipelineName } from '#kestrel/pipelines'
 
-export interface ApiRoute { readonly method: HttpMethod; readonly path: string }
+export interface ApiRoute {
+  readonly method: HttpMethod
+  readonly path: string
+}
 export type RouteParams = Readonly<Record<string, string>>
 
 const PARAM_PATTERN = /:([a-zA-Z_][a-zA-Z0-9_]*)|\*([a-zA-Z_][a-zA-Z0-9_]*)/g
 
 function assertNoDotSegment(pattern: string, name: string, segment: string): void {
-  const decoded = (() => { try { return decodeURIComponent(segment) } catch { return segment } })()
-  if (decoded === '.' || decoded === '..') throw new Error(`path "${pattern}" got a "." or ".." segment in parameter "${name}"`)
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(segment)
+    } catch {
+      return segment
+    }
+  })()
+  if (decoded === '.' || decoded === '..')
+    throw new Error(`path "${pattern}" got a "." or ".." segment in parameter "${name}"`)
 }
 
 /** Fills `:name` with the encoded value and a trailing `*name` with each `/`-separated part encoded. Throws on a missing, empty, unused or path-traversing parameter. */
@@ -27,7 +37,13 @@ export function fillPath(pattern: string, params: RouteParams = {}): string {
       assertNoDotSegment(pattern, name, value)
       return encodeURIComponent(value)
     }
-    return value.split('/').map((part) => { assertNoDotSegment(pattern, name, part); return encodeURIComponent(part) }).join('/')
+    return value
+      .split('/')
+      .map((part) => {
+        assertNoDotSegment(pattern, name, part)
+        return encodeURIComponent(part)
+      })
+      .join('/')
   })
   for (const name of Object.keys(params)) {
     if (!used.has(name)) throw new Error(`path "${pattern}" has no parameter "${name}"`)
@@ -68,7 +84,8 @@ export function capabilityResolver(schema: AdminSchema | null): CapabilityResolv
 
   const pipelineRoute = (name: string, params?: RouteParams): ApiRoute => {
     const capability = capabilityOf(name)
-    if (capability === undefined) throw new MissingCapabilityError(`capability "${name}" is not available to this caller`)
+    if (capability === undefined)
+      throw new MissingCapabilityError(`capability "${name}" is not available to this caller`)
     return routeFrom(capability, params)
   }
 
@@ -82,7 +99,8 @@ export function capabilityResolver(schema: AdminSchema | null): CapabilityResolv
     hasVerb: (collection, verb) => collectionCapabilityOf(collection, verb) !== undefined,
     verbRoute: (collection, verb, params) => {
       const capability = collectionCapabilityOf(collection, verb)
-      if (capability === undefined) throw new MissingCapabilityError(`collection "${collection}" has no capability "${verb}" for this caller`)
+      if (capability === undefined)
+        throw new MissingCapabilityError(`collection "${collection}" has no capability "${verb}" for this caller`)
       return routeFrom(capability, params)
     },
   }

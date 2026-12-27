@@ -27,7 +27,13 @@ import { countHiddenBlocks } from '@michaelthielemann/kestrel-contracts/helpers/
 import { type ClipboardBlockNode, countBlocks, normalizeClipboardBlocks } from '../utils/block-clipboard'
 
 /** `droppedAliases`: aliases that were not pasted, because the target already has them or has no aliases at all (`aliasesOff`). `hiddenCount`: pasted blocks that carry the hidden flag. */
-export interface PasteResult { insertedCount: number; skippedTypes: string[]; droppedAliases: string[]; aliasesOff: boolean; hiddenCount: number }
+export interface PasteResult {
+  insertedCount: number
+  skippedTypes: string[]
+  droppedAliases: string[]
+  aliasesOff: boolean
+  hiddenCount: number
+}
 
 export function useBlockTree(
   model: Ref<unknown[] | null | undefined>,
@@ -48,9 +54,12 @@ export function useBlockTree(
   const blocks = ref<BlockRow[]>(clone(model.value))
   const stripped = new WeakMap<BlockRow, BlockRow>()
   let emitted: { from: BlockRow[]; content: BlockRow[] } | null = null
-  const current = (): BlockRow[] => (emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value, stripped))
+  const current = (): BlockRow[] =>
+    emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value, stripped)
   const selectedId = ref<string | null>(null)
-  const noteCopy = (from: string, to: string): void => { added?.(to, from) }
+  const noteCopy = (from: string, to: string): void => {
+    added?.(to, from)
+  }
 
   function emit(coalesceAs: string): void {
     const content = stripAliases(blocks.value, stripped)
@@ -62,10 +71,15 @@ export function useBlockTree(
     if (!sameAliasMap(aliases?.value, map)) setAliases(map, coalesceAs)
   }
 
-  useEchoGuard(model, current, (v) => {
-    blocks.value = clone(v)
-    if (selectedId.value !== null && !findInTree(blocks.value, selectedId.value)) selectedId.value = null
-  }, [])
+  useEchoGuard(
+    model,
+    current,
+    (v) => {
+      blocks.value = clone(v)
+      if (selectedId.value !== null && !findInTree(blocks.value, selectedId.value)) selectedId.value = null
+    },
+    [],
+  )
 
   const selectedBlock = computed<BlockRow | null>(() =>
     selectedId.value === null ? null : (findInTree(blocks.value, selectedId.value)?.block ?? null),
@@ -127,18 +141,48 @@ export function useBlockTree(
     emit(`content:add:${parentId}:${slotName}:${type}`)
   }
 
-  function paste(parentId: string | null, slotName: string | null, afterId: string | null, nodes: ClipboardBlockNode[]): PasteResult {
+  function paste(
+    parentId: string | null,
+    slotName: string | null,
+    afterId: string | null,
+    nodes: ClipboardBlockNode[],
+  ): PasteResult {
     const aliasesOff = setAliases === undefined
     const taken = new Set(collectAliasedBlocks(blocks.value).map((entry) => entry.alias))
-    const { blocks: normalized, skippedTypes, droppedAliases } = normalizeClipboardBlocks(nodes, schemas.value, genId, taken, noteCopy)
-    if (!normalized.length) return { insertedCount: 0, skippedTypes, droppedAliases: [], aliasesOff: false, hiddenCount: 0 }
+    const {
+      blocks: normalized,
+      skippedTypes,
+      droppedAliases,
+    } = normalizeClipboardBlocks(nodes, schemas.value, genId, taken, noteCopy)
+    if (!normalized.length)
+      return { insertedCount: 0, skippedTypes, droppedAliases: [], aliasesOff: false, hiddenCount: 0 }
     const lostWithoutAliases = aliasesOff ? collectAliasedBlocks(normalized).map((entry) => entry.alias) : []
     const pasted = aliasesOff ? stripAliases(normalized) : normalized
     blocks.value = pasteBlocks(blocks.value, parentId, slotName, afterId, pasted)
     selectedId.value = pasted[0]!.id
     emit(`content:paste:${parentId}:${slotName}:${afterId}`)
-    return { insertedCount: countBlocks(pasted), skippedTypes, droppedAliases: aliasesOff ? lostWithoutAliases : droppedAliases, aliasesOff, hiddenCount: countHiddenBlocks(pasted) }
+    return {
+      insertedCount: countBlocks(pasted),
+      skippedTypes,
+      droppedAliases: aliasesOff ? lostWithoutAliases : droppedAliases,
+      aliasesOff,
+      hiddenCount: countHiddenBlocks(pasted),
+    }
   }
 
-  return { blocks, selectedId, selectedBlock, select, setProp, setAlias, setHidden, remove, move, reorder, duplicate, add, paste }
+  return {
+    blocks,
+    selectedId,
+    selectedBlock,
+    select,
+    setProp,
+    setAlias,
+    setHidden,
+    remove,
+    move,
+    reorder,
+    duplicate,
+    add,
+    paste,
+  }
 }

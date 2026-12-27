@@ -3,7 +3,13 @@ import { isSearchShortcut, matchRank, selectEntries, type SearchEntry } from './
 import { trashName } from './collection-trash'
 import { recordTitle, titleKeyOf } from './record-title'
 
-const entry = (key: string, label: string, group = 'Pages', detail?: string): SearchEntry => ({ key, group, label, to: `/admin/${key}`, ...(detail ? { detail } : {}) })
+const entry = (key: string, label: string, group = 'Pages', detail?: string): SearchEntry => ({
+  key,
+  group,
+  label,
+  to: `/admin/${key}`,
+  ...(detail ? { detail } : {}),
+})
 
 describe('matchRank', () => {
   it('ranks a label start before a word start before an inner match before a detail match', () => {
@@ -22,13 +28,23 @@ describe('matchRank', () => {
 
 describe('selectEntries', () => {
   it('lists the better matches first within a group and keeps the given order between equal ones', () => {
-    const picked = selectEntries('new', [entry('a', 'Latest news'), entry('b', 'News'), entry('c', 'Renewal'), entry('d', 'Newsletter')])
+    const picked = selectEntries('new', [
+      entry('a', 'Latest news'),
+      entry('b', 'News'),
+      entry('c', 'Renewal'),
+      entry('d', 'Newsletter'),
+    ])
     expect(picked.entries.map((e) => e.key)).toEqual(['b', 'd', 'a', 'c'])
     expect(picked.capped).toBe(false)
   })
 
   it('keeps the groups in the order they first appear and drops what does not match', () => {
-    const picked = selectEntries('o', [entry('a', 'One', 'Pages'), entry('b', 'Two', 'Posts'), entry('c', 'Three', 'Pages'), entry('d', 'Other', 'Posts')])
+    const picked = selectEntries('o', [
+      entry('a', 'One', 'Pages'),
+      entry('b', 'Two', 'Posts'),
+      entry('c', 'Three', 'Pages'),
+      entry('d', 'Other', 'Posts'),
+    ])
     expect(picked.entries.map((e) => e.key)).toEqual(['a', 'd', 'b'])
   })
 
@@ -46,7 +62,15 @@ describe('selectEntries', () => {
 })
 
 describe('isSearchShortcut', () => {
-  const key = (init: Partial<Parameters<typeof isSearchShortcut>[0]>): Parameters<typeof isSearchShortcut>[0] => ({ key: 'k', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, isComposing: false, ...init })
+  const key = (init: Partial<Parameters<typeof isSearchShortcut>[0]>): Parameters<typeof isSearchShortcut>[0] => ({
+    key: 'k',
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    isComposing: false,
+    ...init,
+  })
 
   it('accepts Ctrl+K and Cmd+K in either case', () => {
     expect(isSearchShortcut(key({ ctrlKey: true }))).toBe(true)

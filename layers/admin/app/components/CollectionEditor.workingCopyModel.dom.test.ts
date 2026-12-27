@@ -17,10 +17,27 @@ import EditorConflictDialog from './EditorConflictDialog.vue'
 import WorkingCopyDiscardDialog from './WorkingCopyDiscardDialog.vue'
 
 const { schema } = vi.hoisted(() => {
-  const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title', options: { maxLength: 40 } }
+  const titleField: SerializedField = {
+    type: 'text',
+    required: true,
+    unique: false,
+    localized: true,
+    label: 'Title',
+    options: { maxLength: 40 },
+  }
   const statusField: SerializedField = {
-    type: 'choice', required: false, unique: false, localized: true, label: 'Status',
-    options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'finished', label: 'finished' }, { value: 'published', label: 'published' }] },
+    type: 'choice',
+    required: false,
+    unique: false,
+    localized: true,
+    label: 'Status',
+    options: {
+      choices: [
+        { value: 'draft', label: 'draft' },
+        { value: 'finished', label: 'finished' },
+        { value: 'published', label: 'published' },
+      ],
+    },
   }
   const posts: AdminSchema['collections'][number] = {
     name: 'posts',
@@ -37,7 +54,10 @@ const { schema } = vi.hoisted(() => {
     nav: true,
     placement: 'rail',
     fields: { title: titleField, subtitle: { ...titleField, required: false, label: 'Subtitle' }, status: statusField },
-    fieldLayout: [{ kind: 'row', fields: ['title', 'subtitle'], tracks: [1, 1] }, { kind: 'row', fields: ['status'], tracks: [1] }],
+    fieldLayout: [
+      { kind: 'row', fields: ['title', 'subtitle'], tracks: [1, 1] },
+      { kind: 'row', fields: ['status'], tracks: [1] },
+    ],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     capabilities: {
       readAny: { method: 'GET', path: '/admin/posts/:id' },
@@ -69,7 +89,15 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 function record(over: Partial<Document> = {}): Document {
-  return { id: 'p1', title: 'Old title', status: 'published', createdAt: 0, updatedAt: 1, _translations: { en: true }, ...over }
+  return {
+    id: 'p1',
+    title: 'Old title',
+    status: 'published',
+    createdAt: 0,
+    updatedAt: 1,
+    _translations: { en: true },
+    ...over,
+  }
 }
 
 const store = vi.hoisted(() => ({ map: new Map<string, unknown>(), log: [] as string[] }))
@@ -91,7 +119,10 @@ vi.mock('../utils/draft-store', async (original) => ({
 }))
 vi.mock('#kestrel-admin/composables/useAuth', async (original) => {
   const real = await original<{ useAuth: () => Record<string, unknown> }>()
-  return { ...real, useAuth: () => ({ ...real.useAuth(), identity: { value: { id: 'u1' } }, authenticated: { value: true } }) }
+  return {
+    ...real,
+    useAuth: () => ({ ...real.useAuth(), identity: { value: { id: 'u1' } }, authenticated: { value: true } }),
+  }
 })
 
 const unregisterAll: (() => void)[] = []
@@ -107,9 +138,9 @@ type H3Event = Parameters<typeof getQuery>[0]
 
 interface Server {
   page: Document
-  copy: { snapshot: Fields, updatedAt: number, baseUpdatedAt: number } | null
+  copy: { snapshot: Fields; updatedAt: number; baseUpdatedAt: number } | null
   base: Fields | null
-  writes: { kind: 'update' | 'copy' | 'apply' | 'discard', body: Fields, copyUpdatedAt?: number }[]
+  writes: { kind: 'update' | 'copy' | 'apply' | 'discard'; body: Fields; copyUpdatedAt?: number }[]
   refusals: number
   clock: number
   failReads?: boolean
@@ -131,7 +162,12 @@ function fail(event: H3Event) {
 
 function pause(event: H3Event) {
   setResponseStatus(event, 503)
-  return { error: 'the index is being built', code: 'TRANSIENT', retryable: true, details: { reason: 'site-paths-building' } }
+  return {
+    error: 'the index is being built',
+    code: 'TRANSIENT',
+    retryable: true,
+    details: { reason: 'site-paths-building' },
+  }
 }
 
 function refuseRead(event: H3Event) {
@@ -140,65 +176,97 @@ function refuseRead(event: H3Event) {
 }
 
 function copyView(server: Server) {
-  return server.copy === null ? null : { collection: 'posts', documentId: 'p1', locale: 'en', ...server.copy, bytes: 10, baseRevisionId: null, mine: true }
+  return server.copy === null
+    ? null
+    : {
+        collection: 'posts',
+        documentId: 'p1',
+        locale: 'en',
+        ...server.copy,
+        bytes: 10,
+        baseRevisionId: null,
+        mine: true,
+      }
 }
 
 function serve(initial: Partial<Server> = {}): Server {
-  const server: Server = { page: record(), copy: null, base: { title: 'Old title', status: 'published' }, writes: [], refusals: 0, clock: 100, ...initial }
+  const server: Server = {
+    page: record(),
+    copy: null,
+    base: { title: 'Old title', status: 'published' },
+    writes: [],
+    refusals: 0,
+    clock: 100,
+    ...initial,
+  }
   const expected = (event: H3Event) => Number(getQuery(event).expectedUpdatedAt)
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => server.page }))
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', {
-    method: 'GET',
-    handler: (event) => {
-      if (server.refuseReads) return refuseRead(event)
-      if (server.failReads) return fail(event)
-      const view = copyView(server)
-      return view !== null && String(getQuery(event).base) === 'true' ? { ...view, base: server.base } : view
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/posts/p1', {
-    method: 'PATCH',
-    handler: async (event) => {
-      const body = await readBody<Fields>(event)
-      const { locale: _locale, ...fields } = body
-      await server.hold?.()
-      const statusOnly = Object.keys(fields).join() === 'status'
-      if (server.page.status === 'published' && !(statusOnly && fields.status !== 'published')) return refuse(server, event, { reason: 'workingCopy' })
-      if (expected(event) !== server.page.updatedAt) return refuse(server, event, { reason: 'stale', updatedAt: server.page.updatedAt })
-      const named = getQuery(event).copyUpdatedAt === undefined ? undefined : Number(getQuery(event).copyUpdatedAt)
-      server.writes.push({ kind: 'update', body: fields, ...(named === undefined ? {} : { copyUpdatedAt: named }) })
-      if (!statusOnly && named !== undefined && named === server.copy?.updatedAt) server.copy = null
-      server.page = boundaryCast<Document>({ ...server.page, ...fields, updatedAt: ++server.clock }, 'json')
-      return server.copy === null ? server.page : { ...server.page, _workingCopy: true }
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', {
-    method: 'PUT',
-    handler: async (event) => {
-      const body = await readBody<Fields>(event)
-      if (server.failCopy) return server.failCopy === 'for now' ? pause(event) : fail(event)
-      const current = server.copy?.updatedAt ?? server.page.updatedAt
-      if (expected(event) !== current) return refuse(server, event, { reason: 'stale', updatedAt: current })
-      server.writes.push({ kind: 'copy', body })
-      server.copy = { snapshot: body, updatedAt: ++server.clock, baseUpdatedAt: server.page.updatedAt ?? 0 }
-      return copyView(server)
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', {
-    method: 'DELETE',
-    handler: (event) => {
-      if (expected(event) !== server.copy?.updatedAt) return refuse(server, event, { reason: 'stale', updatedAt: server.copy?.updatedAt })
-      server.writes.push({ kind: 'discard', body: {} })
-      server.copy = null
-      return {}
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy', {
+      method: 'GET',
+      handler: (event) => {
+        if (server.refuseReads) return refuseRead(event)
+        if (server.failReads) return fail(event)
+        const view = copyView(server)
+        return view !== null && String(getQuery(event).base) === 'true' ? { ...view, base: server.base } : view
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/posts/p1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        const body = await readBody<Fields>(event)
+        const { locale: _locale, ...fields } = body
+        await server.hold?.()
+        const statusOnly = Object.keys(fields).join() === 'status'
+        if (server.page.status === 'published' && !(statusOnly && fields.status !== 'published'))
+          return refuse(server, event, { reason: 'workingCopy' })
+        if (expected(event) !== server.page.updatedAt)
+          return refuse(server, event, { reason: 'stale', updatedAt: server.page.updatedAt })
+        const named = getQuery(event).copyUpdatedAt === undefined ? undefined : Number(getQuery(event).copyUpdatedAt)
+        server.writes.push({ kind: 'update', body: fields, ...(named === undefined ? {} : { copyUpdatedAt: named }) })
+        if (!statusOnly && named !== undefined && named === server.copy?.updatedAt) server.copy = null
+        server.page = boundaryCast<Document>({ ...server.page, ...fields, updatedAt: ++server.clock }, 'json')
+        return server.copy === null ? server.page : { ...server.page, _workingCopy: true }
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy', {
+      method: 'PUT',
+      handler: async (event) => {
+        const body = await readBody<Fields>(event)
+        if (server.failCopy) return server.failCopy === 'for now' ? pause(event) : fail(event)
+        const current = server.copy?.updatedAt ?? server.page.updatedAt
+        if (expected(event) !== current) return refuse(server, event, { reason: 'stale', updatedAt: current })
+        server.writes.push({ kind: 'copy', body })
+        server.copy = { snapshot: body, updatedAt: ++server.clock, baseUpdatedAt: server.page.updatedAt ?? 0 }
+        return copyView(server)
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy', {
+      method: 'DELETE',
+      handler: (event) => {
+        if (expected(event) !== server.copy?.updatedAt)
+          return refuse(server, event, { reason: 'stale', updatedAt: server.copy?.updatedAt })
+        server.writes.push({ kind: 'discard', body: {} })
+        server.copy = null
+        return {}
+      },
+    }),
+  )
   return server
 }
 
 async function open(props: Record<string, unknown> = {}) {
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1', ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'posts', id: 'p1', ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
   const input = (key: string) => wrapper.get<HTMLInputElement>(`[data-field-key="${key}"] input`)
@@ -211,11 +279,18 @@ async function open(props: Record<string, unknown> = {}) {
 }
 
 const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms))
-const emit = (component: { vm: unknown }, event: string, ...args: readonly unknown[]) => boundaryCast<{ $emit: (name: string, ...values: readonly unknown[]) => void }>(component.vm, 'json').$emit(event, ...args)
+const emit = (component: { vm: unknown }, event: string, ...args: readonly unknown[]) =>
+  boundaryCast<{ $emit: (name: string, ...values: readonly unknown[]) => void }>(component.vm, 'json').$emit(
+    event,
+    ...args,
+  )
 const notices = (wrapper: Awaited<ReturnType<typeof open>>['wrapper']) => wrapper.find('.editor__notices').text()
 const dialogText = () => [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.textContent).join(' ')
 const refusalInDialog = () => document.querySelector('[role="dialog"] .workflow-dialog__refusal')
-const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((candidate) => candidate.textContent?.trim() === text)
+const button = (text: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (candidate) => candidate.textContent?.trim() === text,
+  )
 const toasts = () => useToast().items.map((toast) => toast.message)
 const copy = (snapshot: Fields, updatedAt = 30) => ({ snapshot, updatedAt, baseUpdatedAt: 1 })
 
@@ -353,8 +428,11 @@ describe('CollectionEditor taking a live entry offline beside a working copy', (
 })
 
 describe('CollectionEditor loading a working copy left beside a draft', () => {
-  const left = (snapshot: Fields, page: Partial<Document> = {}, base: Fields | null = { title: 'Old title', subtitle: 'Old subtitle' }) =>
-    serve({ page: record({ status: 'draft', subtitle: 'Old subtitle', ...page }), copy: copy(snapshot), base })
+  const left = (
+    snapshot: Fields,
+    page: Partial<Document> = {},
+    base: Fields | null = { title: 'Old title', subtitle: 'Old subtitle' },
+  ) => serve({ page: record({ status: 'draft', subtitle: 'Old subtitle', ...page }), copy: copy(snapshot), base })
 
   it('merges the copy with what the draft gained since the copy started', async () => {
     left({ title: 'Copy title', subtitle: 'Old subtitle' }, { subtitle: 'New by someone' })
@@ -549,10 +627,15 @@ describe('CollectionEditor hearing of another change while the form holds input'
     const { editor, type } = await open()
     await type('Mine')
     const before = server.page
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: async () => {
-      await settle(80)
-      return before
-    } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1', {
+        method: 'GET',
+        handler: async () => {
+          await settle(80)
+          return before
+        },
+      }),
+    )
 
     const check = editor.checkFreshness()
     await settle(10)
@@ -593,7 +676,12 @@ describe('CollectionEditor beside a working copy', () => {
 
   it('drops the unsaved input when the discard is refused, so a save cannot replace the newer copy', async () => {
     const server = serve({ copy: copy({ title: 'Copy title' }) })
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'DELETE', handler: (event) => refuse(server, event, { reason: 'stale', updatedAt: 40 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/working-copy', {
+        method: 'DELETE',
+        handler: (event) => refuse(server, event, { reason: 'stale', updatedAt: 40 }),
+      }),
+    )
     const { editor, type, shown, wrapper } = await open()
     await type('Mine')
     server.copy = { snapshot: { title: 'Theirs in the copy' }, updatedAt: 40, baseUpdatedAt: 1 }
@@ -609,37 +697,71 @@ describe('CollectionEditor beside a working copy', () => {
   it('confirms a translation against the version of the entry', async () => {
     const server = serve({ copy: copy({ title: 'Copy title' }) })
     const versions: unknown[] = []
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/translation-state', { method: 'GET', handler: () => ({ locales: { en: { stale: false }, de: { stale: true } } }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/translations/de/current', { method: 'POST', handler: (event) => {
-      versions.push(getQuery(event).expectedUpdatedAt)
-      return { locales: { en: { stale: false }, de: { stale: false } } }
-    } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/translation-state', {
+        method: 'GET',
+        handler: () => ({ locales: { en: { stale: false }, de: { stale: true } } }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/translations/de/current', {
+        method: 'POST',
+        handler: (event) => {
+          versions.push(getQuery(event).expectedUpdatedAt)
+          return { locales: { en: { stale: false }, de: { stale: false } } }
+        },
+      }),
+    )
     server.page = record({ _translations: { en: true, de: true } })
     const { wrapper } = await open({ localeParam: 'de' })
 
-    await vi.waitFor(() => expect(wrapper.findAll('button').some((button) => button.text() === en['editor.translationCurrent'])).toBe(true))
-    await wrapper.findAll('button').find((button) => button.text() === en['editor.translationCurrent'])?.trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('button').some((button) => button.text() === en['editor.translationCurrent'])).toBe(true),
+    )
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['editor.translationCurrent'])
+      ?.trigger('click')
 
     await vi.waitFor(() => expect(versions).toEqual(['1']))
   })
 
   it('deletes a translation against the version of the entry', async () => {
     const versions: unknown[] = []
-    unregisterAll.push(registerEndpoint('/api/posts/p1/translations/de', { method: 'DELETE', handler: (event) => {
-      versions.push(getQuery(event).expectedUpdatedAt)
-      return {}
-    } }))
-    const editor = boundaryCast<EditorExpose>({ pageUpdatedAt: 7, expectedUpdatedAt: 30, checkFreshness: () => Promise.resolve() }, 'json')
+    unregisterAll.push(
+      registerEndpoint('/api/posts/p1/translations/de', {
+        method: 'DELETE',
+        handler: (event) => {
+          versions.push(getQuery(event).expectedUpdatedAt)
+          return {}
+        },
+      }),
+    )
+    const editor = boundaryCast<EditorExpose>(
+      { pageUpdatedAt: 7, expectedUpdatedAt: 30, checkFreshness: () => Promise.resolve() },
+      'json',
+    )
     let remove: (() => Promise<void>) | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        remove = useRecordDelete({
-          collection: 'posts', id: 'p1', listPath: () => '/admin/posts', referrers: () => undefined, editor: () => editor, recordName: () => '',
-          locale: () => 'de', primary: () => 'en', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
-        }).confirmDeleteTranslation
-        return () => null
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          remove = useRecordDelete({
+            collection: 'posts',
+            id: 'p1',
+            listPath: () => '/admin/posts',
+            referrers: () => undefined,
+            editor: () => editor,
+            recordName: () => '',
+            locale: () => 'de',
+            primary: () => 'en',
+            others: () => ['en'],
+            navigate: () => Promise.resolve(),
+            bypassGuard: () => {},
+          }).confirmDeleteTranslation
+          return () => null
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
 
     await remove?.()
@@ -650,7 +772,11 @@ describe('CollectionEditor beside a working copy', () => {
 
 describe('CollectionEditor loading a copy whose starting point is gone', () => {
   it('asks about a field that one side emptied instead of dropping it', async () => {
-    serve({ page: record({ status: 'draft', subtitle: 'Old subtitle' }), copy: copy({ title: 'Old title', subtitle: '' }), base: null })
+    serve({
+      page: record({ status: 'draft', subtitle: 'Old subtitle' }),
+      copy: copy({ title: 'Old title', subtitle: '' }),
+      base: null,
+    })
     const { shown, wrapper } = await open()
 
     await load(wrapper)
@@ -691,7 +817,11 @@ describe('CollectionEditor keeping what it has while loading fails or is cancell
     await load(wrapper)
     await settle(150)
 
-    expect(notices(wrapper)).toContain(en['error.detail'].replace('{lead}', en['workingCopy.loadFailed'].replace(/\.$/, '')).replace('{detail}', en['error.status.429']))
+    expect(notices(wrapper)).toContain(
+      en['error.detail']
+        .replace('{lead}', en['workingCopy.loadFailed'].replace(/\.$/, ''))
+        .replace('{detail}', en['error.status.429']),
+    )
   })
 
   it('keeps the unsaved input when the merge is cancelled', async () => {
@@ -712,10 +842,17 @@ describe('CollectionEditor keeping what it has while loading fails or is cancell
     const server = left()
     const { type, shown, wrapper } = await open()
     let answer = () => {}
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: async () => {
-      await new Promise<void>((resolve) => { answer = resolve })
-      return { ...copyView(server), base: server.base }
-    } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/working-copy', {
+        method: 'GET',
+        handler: async () => {
+          await new Promise<void>((resolve) => {
+            answer = resolve
+          })
+          return { ...copyView(server), base: server.base }
+        },
+      }),
+    )
 
     await wrapper.get('[data-test="working-copy-load"]').trigger('click')
     await settle()
@@ -760,7 +897,9 @@ describe('CollectionEditor telling what a copy beside a draft holds', () => {
     const server = serve({ page: record({ status: 'draft' }), copy: copy({ title: 'Copy title' }) })
     const { editor, wrapper, shown } = await open()
     const field = wrapper.get('[data-field-key="status"]')
-    const select = wrapper.findAllComponents(Select).find((candidate) => field.element.contains(boundaryCast<Node>(candidate.element, 'json')))
+    const select = wrapper
+      .findAllComponents(Select)
+      .find((candidate) => field.element.contains(boundaryCast<Node>(candidate.element, 'json')))
     if (select) emit(select, 'update:modelValue', 'published')
     await settle()
 
@@ -808,7 +947,9 @@ describe('CollectionEditor before taking an entry offline', () => {
 
     await vi.waitFor(() => expect(dialogText()).toContain(en['editor.invalidFields_one']))
     const listed = [...document.querySelectorAll('[role="dialog"] .ui-place-list__item')]
-    expect(listed.map((item) => item.textContent)).toEqual([`Title: ${interpolate(en['validation.overLength'], { n: 41, max: 40 })}`])
+    expect(listed.map((item) => item.textContent)).toEqual([
+      `Title: ${interpolate(en['validation.overLength'], { n: 41, max: 40 })}`,
+    ])
     expect(document.querySelector('[role="dialog"] .ui-place-list a')).toBeNull()
     expect(document.querySelector('[role="dialog"] .fix-line')?.textContent).toContain(en['validation.overLength.fix'])
     await press(en['common.cancel'])
@@ -854,13 +995,23 @@ describe('CollectionEditor applying over a page that changed', () => {
   it('saves against the copy it has just stored, so later saves are taken', async () => {
     const server = serve({ copy: copy({ title: 'Copy title' }) })
     let refused = false
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', { method: 'POST', handler: (event) => {
-      if (refused) return {}
-      refused = true
-      server.page = record({ subtitle: 'Theirs', updatedAt: 60 })
-      setResponseStatus(event, 409)
-      return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', pageChanged: true, updatedAt: 60, base: { title: 'Old title' } } }
-    } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/working-copy/apply', {
+        method: 'POST',
+        handler: (event) => {
+          if (refused) return {}
+          refused = true
+          server.page = record({ subtitle: 'Theirs', updatedAt: 60 })
+          setResponseStatus(event, 409)
+          return {
+            error: 'stale',
+            code: 'CONFLICT',
+            retryable: false,
+            details: { reason: 'stale', pageChanged: true, updatedAt: 60, base: { title: 'Old title' } },
+          }
+        },
+      }),
+    )
     const { editor, type } = await open()
     await type('Mine')
 
@@ -942,7 +1093,6 @@ describe('CollectionEditor reporting about a working copy', () => {
   })
 })
 
-
 describe('CollectionEditor after a publish that failed', () => {
   async function failSlowly(): Promise<never> {
     await settle(700)
@@ -971,7 +1121,9 @@ describe('CollectionEditor after a publish that failed', () => {
 
   it('offers no local backup after a working copy was refused', async () => {
     serve({ copy: copy({ title: 'Copy v1' }) })
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', { method: 'POST', handler: (event) => fail(event) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/working-copy/apply', { method: 'POST', handler: (event) => fail(event) }),
+    )
     const first = await open()
     await settle(150)
 

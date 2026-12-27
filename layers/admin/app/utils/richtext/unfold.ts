@@ -9,8 +9,16 @@ const RUN_ON_BLOCKS = 'caption, dt, legend, main, nav, summary'
 export const isFilled = (element: Element): boolean => (element.textContent ?? '').trim() !== ''
 
 function isUnseen(element: Element): boolean {
-  const small = (name: 'width' | 'height') => /^[01](?:px)?$/.test(element.getAttribute(name)?.trim() ?? '') || /^[01](?:px)?$/.test(element instanceof HTMLElement ? element.style[name] : '')
-  return element.hasAttribute('hidden') || element.getAttribute('aria-hidden') === 'true' || small('width') || small('height') || (element instanceof HTMLElement && element.style.display === 'none')
+  const small = (name: 'width' | 'height') =>
+    /^[01](?:px)?$/.test(element.getAttribute(name)?.trim() ?? '') ||
+    /^[01](?:px)?$/.test(element instanceof HTMLElement ? element.style[name] : '')
+  return (
+    element.hasAttribute('hidden') ||
+    element.getAttribute('aria-hidden') === 'true' ||
+    small('width') ||
+    small('height') ||
+    (element instanceof HTMLElement && element.style.display === 'none')
+  )
 }
 
 function styled(from: Element | null, tag: 'span' | 'div', content: (Node | string)[]): (Node | string)[] {
@@ -42,7 +50,8 @@ export function takeOut(body: HTMLElement, selector: string): number {
 
 function flatten(cell: Element): (Node | string)[] {
   for (const element of [...cell.querySelectorAll('*')].reverse()) {
-    if (PARSED_BLOCKS.has(element.tagName) || element.matches(RUN_ON_BLOCKS)) element.replaceWith(' ', ...styled(element, 'span', [...element.childNodes]), ' ')
+    if (PARSED_BLOCKS.has(element.tagName) || element.matches(RUN_ON_BLOCKS))
+      element.replaceWith(' ', ...styled(element, 'span', [...element.childNodes]), ' ')
   }
   return styled(cell, 'span', [...cell.childNodes])
 }
@@ -59,12 +68,16 @@ function styledByTable(row: HTMLTableRowElement, tag: 'span' | 'div', content: (
 
 function rowParagraph(row: HTMLTableRowElement): HTMLElement {
   const cells = [...row.cells]
-  const content = cells.slice(0, cells.findLastIndex(isFilled) + 1).flatMap((cell, at) => [...(at > 0 ? [CELL_SEPARATOR] : []), ...flatten(cell)])
+  const content = cells
+    .slice(0, cells.findLastIndex(isFilled) + 1)
+    .flatMap((cell, at) => [...(at > 0 ? [CELL_SEPARATOR] : []), ...flatten(cell)])
   return blockOf('p', styledByTable(row, 'span', content), row.ownerDocument)
 }
 
 function cellBlocks(row: HTMLTableRowElement): HTMLElement[] {
-  return [...row.cells].map((cell) => blockOf('div', styledByTable(row, 'div', styled(cell, 'div', [...cell.childNodes])), row.ownerDocument))
+  return [...row.cells].map((cell) =>
+    blockOf('div', styledByTable(row, 'div', styled(cell, 'div', [...cell.childNodes])), row.ownerDocument),
+  )
 }
 
 /**
@@ -90,5 +103,6 @@ export function unfoldTables(body: HTMLElement): { tables: number; rows: HTMLEle
 
 /** Puts the elements the editor's parser would run together with the words around them into blocks of their own. */
 export function separateRunOnBlocks(body: HTMLElement): void {
-  for (const element of [...body.querySelectorAll(RUN_ON_BLOCKS)].reverse()) element.replaceWith(blockOf('div', styled(element, 'div', [...element.childNodes]), body.ownerDocument))
+  for (const element of [...body.querySelectorAll(RUN_ON_BLOCKS)].reverse())
+    element.replaceWith(blockOf('div', styled(element, 'div', [...element.childNodes]), body.ownerDocument))
 }

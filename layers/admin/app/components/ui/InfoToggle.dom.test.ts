@@ -6,7 +6,13 @@ import InfoToggle from './InfoToggle.vue'
 async function mountToggle(open = false) {
   const wrapper = await mountSuspended(InfoToggle, {
     attachTo: document.body,
-    props: { label: 'Help', open, 'onUpdate:open': (value: boolean) => { void wrapper.setProps({ open: value }) } },
+    props: {
+      label: 'Help',
+      open,
+      'onUpdate:open': (value: boolean) => {
+        void wrapper.setProps({ open: value })
+      },
+    },
     slots: { head: () => h('h3', 'Focus for all ratios'), default: () => h('p', 'Drag across the image.') },
   })
   return wrapper

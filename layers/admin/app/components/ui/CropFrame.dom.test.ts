@@ -9,7 +9,12 @@ import CropFrame from './CropFrame.vue'
 const WIDTH = 1600
 const HEIGHT = 1200
 
-async function mountFrame(initial: MediaRect | null, focus: MediaRect | null = null, image: { ratio: string, width: number, height: number } = { ratio: '16:9', width: WIDTH, height: HEIGHT }, snap?: boolean) {
+async function mountFrame(
+  initial: MediaRect | null,
+  focus: MediaRect | null = null,
+  image: { ratio: string; width: number; height: number } = { ratio: '16:9', width: WIDTH, height: HEIGHT },
+  snap?: boolean,
+) {
   const emitted: MediaRect[] = []
   const pending: boolean[] = []
   const wrapper = await mountSuspended(CropFrame, {
@@ -24,7 +29,9 @@ async function mountFrame(initial: MediaRect | null, focus: MediaRect | null = n
       focus,
       ...(snap === undefined ? {} : { snap }),
       modelValue: initial,
-      onPending: (value: boolean) => { pending.push(value) },
+      onPending: (value: boolean) => {
+        pending.push(value)
+      },
       'onUpdate:modelValue': (value: MediaRect | null) => {
         if (value) emitted.push(value)
         void wrapper.setProps({ modelValue: value })
@@ -36,7 +43,14 @@ async function mountFrame(initial: MediaRect | null, focus: MediaRect | null = n
 
 function cropOf(rect: MediaRect | undefined): PixelCrop | null {
   if (!rect) return null
-  return cropForRatio({ focus: null, crops: { '16:9': rect } }, '16:9', WIDTH, HEIGHT) ?? { left: 0, top: 150, width: 1600, height: 900 }
+  return (
+    cropForRatio({ focus: null, crops: { '16:9': rect } }, '16:9', WIDTH, HEIGHT) ?? {
+      left: 0,
+      top: 150,
+      width: 1600,
+      height: 900,
+    }
+  )
 }
 
 function wheel(deltaY: number, clientX: number, clientY: number, init: WheelEventInit = {}): WheelEvent {
@@ -50,7 +64,7 @@ const helpPanel = (wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper']) =
 const SMALL = { ratio: '1:1', width: 1200, height: 700 }
 
 function squareCropOf(rect: MediaRect | undefined): PixelCrop | null {
-  return rect ? cropForRatio({ focus: null, crops: { '1:1': rect } }, '1:1', SMALL.width, SMALL.height) ?? null : null
+  return rect ? (cropForRatio({ focus: null, crops: { '1:1': rect } }, '1:1', SMALL.width, SMALL.height) ?? null) : null
 }
 
 function squareRect(left: number, top: number, side: number): MediaRect {
@@ -63,9 +77,23 @@ function pointerEvent(type: string, pointerId: number, clientX: number, clientY:
   return event
 }
 
-function sizedFrame(wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper'], width: number, height: number): Element {
+function sizedFrame(
+  wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper'],
+  width: number,
+  height: number,
+): Element {
   const frame = wrapper.get('.ui-crop-frame__frame').element
-  frame.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height, x: 0, y: 0, toJSON: () => ({}) })
+  frame.getBoundingClientRect = () => ({
+    left: 0,
+    top: 0,
+    right: width,
+    bottom: height,
+    width,
+    height,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  })
   return frame
 }
 
@@ -154,7 +182,13 @@ describe('KestrelUiCropFrame', () => {
       }
     }
     for (const key of ['+', 'ArrowDown']) {
-      const event = new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })
+      const event = new KeyboardEvent('keydown', {
+        key,
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
       frame.element.dispatchEvent(event)
       expect(event.defaultPrevented).toBe(false)
     }
@@ -171,7 +205,14 @@ describe('KestrelUiCropFrame', () => {
     const { wrapper, emitted } = await mountFrame(null)
     const frame = wrapper.get('.ui-crop-frame__frame')
 
-    const event = new KeyboardEvent('keydown', { key: '+', ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, cancelable: true })
+    const event = new KeyboardEvent('keydown', {
+      key: '+',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+      bubbles: true,
+      cancelable: true,
+    })
     frame.element.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
     expect(emitted.length).toBeGreaterThan(0)
@@ -206,7 +247,17 @@ describe('KestrelUiCropFrame', () => {
   it('zooms in with the wheel and keeps the page from scrolling', async () => {
     const { wrapper, emitted } = await mountFrame(null)
     const frame = wrapper.get('.ui-crop-frame__frame').element
-    frame.getBoundingClientRect = () => ({ left: 0, top: 0, right: 320, bottom: 180, width: 320, height: 180, x: 0, y: 0, toJSON: () => ({}) })
+    frame.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      right: 320,
+      bottom: 180,
+      width: 320,
+      height: 180,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
 
     const event = wheel(-100, 160, 90)
     frame.dispatchEvent(event)
@@ -221,7 +272,17 @@ describe('KestrelUiCropFrame', () => {
   it('pans the crop against the direction the image is dragged', async () => {
     const { wrapper, emitted } = await mountFrame({ x: 0.25, y: 0.3125, w: 0.5, h: 0.375 })
     const frame = wrapper.get('.ui-crop-frame__frame').element
-    frame.getBoundingClientRect = () => ({ left: 0, top: 0, right: 320, bottom: 180, width: 320, height: 180, x: 0, y: 0, toJSON: () => ({}) })
+    frame.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      right: 320,
+      bottom: 180,
+      width: 320,
+      height: 180,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
 
     const down = new MouseEvent('pointerdown', { clientX: 100, clientY: 100, bubbles: true })
     const move = new MouseEvent('pointermove', { clientX: 140, clientY: 82, bubbles: true })
@@ -489,7 +550,12 @@ describe('KestrelUiCropFrame', () => {
   describe('trackpad gestures', () => {
     function gesture(type: string, scale: number, clientX = 160, clientY = 90): Event {
       const event = new Event(type, { bubbles: true, cancelable: true })
-      Object.defineProperties(event, { scale: { value: scale }, clientX: { value: clientX }, clientY: { value: clientY }, altKey: { value: false } })
+      Object.defineProperties(event, {
+        scale: { value: scale },
+        clientX: { value: clientX },
+        clientY: { value: clientY },
+        altKey: { value: false },
+      })
       return event
     }
 
@@ -531,7 +597,10 @@ describe('KestrelUiCropFrame', () => {
 
   describe('focus outline', () => {
     it('outlines the focus over the crop, kept from assistive technology', async () => {
-      const { wrapper } = await mountFrame({ x: 0.25, y: 0.3125, w: 0.5, h: 0.375 }, { x: 0.25, y: 0.3125, w: 0.25, h: 0.1875 })
+      const { wrapper } = await mountFrame(
+        { x: 0.25, y: 0.3125, w: 0.5, h: 0.375 },
+        { x: 0.25, y: 0.3125, w: 0.25, h: 0.1875 },
+      )
 
       const outline = wrapper.get('.ui-crop-frame__focus')
       expect(outline.attributes('aria-hidden')).toBe('true')
@@ -553,7 +622,10 @@ describe('KestrelUiCropFrame', () => {
 
   describe('snapping to the guides', () => {
     const OFF_CENTRE = { x: 0.25625, y: 0.3125, w: 0.5, h: 0.375 }
-    const guideLines = (wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper']) => wrapper.findAll('.ui-crop-guides__line').map((line) => ({ axis: line.attributes('data-axis'), style: line.attributes('style') }))
+    const guideLines = (wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper']) =>
+      wrapper
+        .findAll('.ui-crop-guides__line')
+        .map((line) => ({ axis: line.attributes('data-axis'), style: line.attributes('style') }))
 
     async function drag(frame: Element, dx: number, altKey = false): Promise<void> {
       frame.dispatchEvent(pointerEvent('pointerdown', 1, 160, 90, altKey))
@@ -563,10 +635,12 @@ describe('KestrelUiCropFrame', () => {
 
     function labels(wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper']): Record<string, string> {
       const out: Record<string, string> = {}
-      for (const line of wrapper.findAll('.ui-crop-guides__line')) out[line.attributes('data-axis') ?? ''] = line.get('.ui-crop-guides__label').text()
+      for (const line of wrapper.findAll('.ui-crop-guides__line'))
+        out[line.attributes('data-axis') ?? ''] = line.get('.ui-crop-guides__label').text()
       return out
     }
-    const announced = (wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper']) => wrapper.get('.ui-crop-frame__snapped').text().replaceAll('\u200B', '')
+    const announced = (wrapper: Awaited<ReturnType<typeof mountFrame>>['wrapper']) =>
+      wrapper.get('.ui-crop-frame__snapped').text().replaceAll('\u200B', '')
 
     it('labels the guide it snapped to: image centre, focus centre, focus on a third', async () => {
       const image = await mountFrame(OFF_CENTRE)
@@ -717,7 +791,9 @@ describe('KestrelUiCropFrame', () => {
       const { wrapper } = await mountFrame(null)
 
       const help = helpPanel(wrapper).text()
-      expect(help).toContain('Dragging, pinching with two fingers and the wheel snap the middle of the image to the middle of the frame')
+      expect(help).toContain(
+        'Dragging, pinching with two fingers and the wheel snap the middle of the image to the middle of the frame',
+      )
       expect(help).toContain('the centre of the focus to the middle and the thirds of the frame')
       expect(help).toContain('the keyboard, the slider and the number fields stay exact')
       wrapper.unmount()
@@ -836,8 +912,7 @@ describe('KestrelUiCropFrame', () => {
         expect(waited.held).toEqual(steady.held)
         expect(steady.centre).toBeGreaterThan(810)
         expect(waited.centre).toBe(steady.centre)
-      }
-      finally {
+      } finally {
         vi.useRealTimers()
       }
     })
@@ -859,8 +934,7 @@ describe('KestrelUiCropFrame', () => {
         await nextTick()
         expect(guideLines(wrapper)).toEqual([])
         wrapper.unmount()
-      }
-      finally {
+      } finally {
         vi.useRealTimers()
       }
     })
@@ -883,30 +957,62 @@ describe('KestrelUiCropFrame', () => {
 
         frame.dispatchEvent(pointerEvent('pointerup', 1, 160, 90))
         wrapper.unmount()
-      }
-      finally {
+      } finally {
         vi.useRealTimers()
       }
     })
 
     it.each([
-      { name: '16:9 on 1600 x 1200', image: { ratio: '16:9', width: 1600, height: 1200 }, frame: { width: 320, height: 180 }, move: { dx: 0, dy: -30 }, axis: 'x' },
-      { name: '16:9 on 1366 x 768, one pixel narrower after rounding', image: { ratio: '16:9', width: 1366, height: 768 }, frame: { width: 320, height: 180 }, move: { dx: 0, dy: -30 }, axis: 'x' },
-      { name: '4:5 on 1080 x 1351, one pixel lower after rounding', image: { ratio: '4:5', width: 1080, height: 1351 }, frame: { width: 144, height: 180 }, move: { dx: -30, dy: 0 }, axis: 'y' },
-      { name: '16:9 on 1367 x 768, two pixels narrower after rounding', image: { ratio: '16:9', width: 1367, height: 768 }, frame: { width: 320, height: 180 }, move: { dx: 0, dy: -30 }, axis: 'x' },
-      { name: '4:5 on 1080 x 1352, two pixels lower', image: { ratio: '4:5', width: 1080, height: 1352 }, frame: { width: 144, height: 180 }, move: { dx: -30, dy: 0 }, axis: 'y' },
-    ])('draws no guide on an axis that leaves the crop at most two pixels of room, however it is dragged: $name', async ({ image, frame: { width: frameWidth, height: frameHeight }, move: { dx, dy }, axis }) => {
-      const { wrapper } = await mountFrame(null, null, image)
-      const frame = sizedFrame(wrapper, frameWidth, frameHeight)
-      const [x, y] = [frameWidth / 2, frameHeight / 2]
+      {
+        name: '16:9 on 1600 x 1200',
+        image: { ratio: '16:9', width: 1600, height: 1200 },
+        frame: { width: 320, height: 180 },
+        move: { dx: 0, dy: -30 },
+        axis: 'x',
+      },
+      {
+        name: '16:9 on 1366 x 768, one pixel narrower after rounding',
+        image: { ratio: '16:9', width: 1366, height: 768 },
+        frame: { width: 320, height: 180 },
+        move: { dx: 0, dy: -30 },
+        axis: 'x',
+      },
+      {
+        name: '4:5 on 1080 x 1351, one pixel lower after rounding',
+        image: { ratio: '4:5', width: 1080, height: 1351 },
+        frame: { width: 144, height: 180 },
+        move: { dx: -30, dy: 0 },
+        axis: 'y',
+      },
+      {
+        name: '16:9 on 1367 x 768, two pixels narrower after rounding',
+        image: { ratio: '16:9', width: 1367, height: 768 },
+        frame: { width: 320, height: 180 },
+        move: { dx: 0, dy: -30 },
+        axis: 'x',
+      },
+      {
+        name: '4:5 on 1080 x 1352, two pixels lower',
+        image: { ratio: '4:5', width: 1080, height: 1352 },
+        frame: { width: 144, height: 180 },
+        move: { dx: -30, dy: 0 },
+        axis: 'y',
+      },
+    ])(
+      'draws no guide on an axis that leaves the crop at most two pixels of room, however it is dragged: $name',
+      async ({ image, frame: { width: frameWidth, height: frameHeight }, move: { dx, dy }, axis }) => {
+        const { wrapper } = await mountFrame(null, null, image)
+        const frame = sizedFrame(wrapper, frameWidth, frameHeight)
+        const [x, y] = [frameWidth / 2, frameHeight / 2]
 
-      frame.dispatchEvent(pointerEvent('pointerdown', 1, x, y))
-      frame.dispatchEvent(pointerEvent('pointermove', 1, x + dx, y + dy))
-      await nextTick()
-      expect(guideLines(wrapper).filter((line) => line.axis === axis)).toEqual([])
-      frame.dispatchEvent(pointerEvent('pointerup', 1, x + dx, y + dy))
-      wrapper.unmount()
-    })
+        frame.dispatchEvent(pointerEvent('pointerdown', 1, x, y))
+        frame.dispatchEvent(pointerEvent('pointermove', 1, x + dx, y + dy))
+        await nextTick()
+        expect(guideLines(wrapper).filter((line) => line.axis === axis)).toEqual([])
+        frame.dispatchEvent(pointerEvent('pointerup', 1, x + dx, y + dy))
+        wrapper.unmount()
+      },
+    )
 
     it('snaps while pinching', async () => {
       const { wrapper, emitted } = await mountFrame(OFF_CENTRE)

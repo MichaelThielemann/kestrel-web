@@ -18,7 +18,9 @@ describe('KestrelUiRelativeTime', () => {
     const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO, stacked: true } })
 
     expect(wrapper.get('time').attributes('tabindex')).toBeUndefined()
-    expect(wrapper.get('.ui-relative-time__absolute--stacked').text()).toContain(new Date(FIVE_MINUTES_AGO).getFullYear().toString())
+    expect(wrapper.get('.ui-relative-time__absolute--stacked').text()).toContain(
+      new Date(FIVE_MINUTES_AGO).getFullYear().toString(),
+    )
     expect(wrapper.find('[tabindex]').exists()).toBe(false)
     expect(wrapper.find('[title]').exists()).toBe(false)
   })
@@ -37,7 +39,11 @@ describe('KestrelUiRelativeTime', () => {
     expect(time.attributes('title')).toBeUndefined()
 
     await keyboardFocus(time)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(new Date(FIVE_MINUTES_AGO).getFullYear().toString()))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(
+        new Date(FIVE_MINUTES_AGO).getFullYear().toString(),
+      ),
+    )
     wrapper.unmount()
   })
 
@@ -58,7 +64,10 @@ describe('KestrelUiRelativeTime', () => {
   })
 
   it('lets the caller word the relative part', async () => {
-    const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO }, slots: { default: '<template #default="{ relative }">Last tick {{ relative }}</template>' } })
+    const wrapper = await mountSuspended(RelativeTime, {
+      props: { at: FIVE_MINUTES_AGO },
+      slots: { default: '<template #default="{ relative }">Last tick {{ relative }}</template>' },
+    })
 
     expect(wrapper.get('time').text()).toMatch(/^Last tick .+/)
   })

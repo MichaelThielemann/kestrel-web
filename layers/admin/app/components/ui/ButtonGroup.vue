@@ -44,12 +44,13 @@ function onUpdate(v: unknown) {
     :class="{ 'ui-btngroup--pills': multiple, 'ui-btngroup--icons': iconOnly, 'ui-btngroup--block': block }"
     @update:model-value="onUpdate"
   >
-    <component :is="iconOnly ? UiTooltip : Primitive" v-for="o in options" :key="o.value" v-bind="iconOnly ? {} : { asChild: true }">
-      <ToggleGroupItem
-        :value="o.value"
-        :disabled="disabled || o.disabled"
-        class="ui-btngroup__item"
-      >
+    <component
+      :is="iconOnly ? UiTooltip : Primitive"
+      v-for="o in options"
+      :key="o.value"
+      v-bind="iconOnly ? {} : { asChild: true }"
+    >
+      <ToggleGroupItem :value="o.value" :disabled="disabled || o.disabled" class="ui-btngroup__item">
         <UiIcon v-if="(checkmark || multiple) && chosen(o.value)" name="check" :size="multiple ? 14 : 16" />
         <UiIcon v-else-if="o.icon" :name="o.icon" :size="multiple ? 14 : 16" />
         <span v-if="iconOnly" class="ui-btngroup__vh">{{ o.label }}</span>

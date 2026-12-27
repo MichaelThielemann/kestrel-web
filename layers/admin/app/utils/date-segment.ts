@@ -18,7 +18,12 @@ export function segmentText(part: DatePart, typed: string): string {
 
 /** The pieces of a date field in the order of `locale`, an empty part with its placeholder. */
 export function dateSegments(typed: TypedDate, locale: string, t: Translate): DateSegment[] {
-  const layout = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).formatToParts(LAYOUT_DATE)
+  const layout = new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).formatToParts(LAYOUT_DATE)
   return layout.map(({ type, value }) => {
     if (!isDatePart(type)) return { part: 'literal', text: value, empty: false }
     const empty = typed[type] === ''
@@ -27,11 +32,19 @@ export function dateSegments(typed: TypedDate, locale: string, t: Translate): Da
 }
 
 /** The attributes that name a date part in the admin's language and tell what it holds: a month by its name, an empty part as empty. `data-date-part` names the piece for the typing and the styles. */
-export function segmentAttributes(part: DateSegment['part'], typed: TypedDate, locale: string, t: Translate): Record<string, unknown> {
+export function segmentAttributes(
+  part: DateSegment['part'],
+  typed: TypedDate,
+  locale: string,
+  t: Translate,
+): Record<string, unknown> {
   if (part === 'literal') return { 'data-date-part': part }
   const value = Number(typed[part])
   const possible = isPossible(part, typed[part])
-  const month = part === 'month' && possible ? ` - ${new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, value - 1, 1))}` : ''
+  const month =
+    part === 'month' && possible
+      ? ` - ${new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, value - 1, 1))}`
+      : ''
   return {
     'data-date-part': part,
     'aria-label': t(`datePicker.segment_${part}`),

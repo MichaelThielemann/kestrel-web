@@ -7,7 +7,12 @@ const PARALLEL_READS = 6
 export type RecordVersions = ReadonlyMap<string, number | null>
 
 /** The versions of `ids`: as `listed`, else read now, for a view such as the page tree whose rows carry none. */
-export async function readVersions(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collection: string, ids: readonly string[], listed: (id: string) => number | null): Promise<RecordVersions> {
+export async function readVersions(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  collection: string,
+  ids: readonly string[],
+  listed: (id: string) => number | null,
+): Promise<RecordVersions> {
   const versions = new Map<string, number | null>()
   const missing: string[] = []
   for (const id of ids) {
@@ -17,11 +22,15 @@ export async function readVersions(deps: Pick<ActionDeps, 'api' | 'capabilities'
   }
   if (!deps.capabilities.hasVerb(collection, 'readAny')) return versions
   for (let from = 0; from < missing.length; from += PARALLEL_READS) {
-    await Promise.all(missing.slice(from, from + PARALLEL_READS).map(async (id) => {
-      const entry = await deps.api<unknown>(deps.capabilities.verbRoute(collection, 'readAny', { id })).catch(() => null)
-      const { updatedAt } = boundaryCast<{ updatedAt?: unknown }>(entry ?? {}, 'json')
-      versions.set(id, typeof updatedAt === 'number' ? updatedAt : null)
-    }))
+    await Promise.all(
+      missing.slice(from, from + PARALLEL_READS).map(async (id) => {
+        const entry = await deps
+          .api<unknown>(deps.capabilities.verbRoute(collection, 'readAny', { id }))
+          .catch(() => null)
+        const { updatedAt } = boundaryCast<{ updatedAt?: unknown }>(entry ?? {}, 'json')
+        versions.set(id, typeof updatedAt === 'number' ? updatedAt : null)
+      }),
+    )
   }
   return versions
 }

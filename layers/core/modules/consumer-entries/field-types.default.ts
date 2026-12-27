@@ -1,5 +1,5 @@
-import type { FieldTypes } from "../../field-types";
+import type { FieldTypes } from '../../field-types'
 
-const fieldTypes: FieldTypes = {};
+const fieldTypes: FieldTypes = {}
 
-export default fieldTypes;
+export default fieldTypes

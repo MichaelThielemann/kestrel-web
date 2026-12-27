@@ -13,12 +13,13 @@ function compiledStyles(path: string): string {
 }
 
 function ruleBodies(css: string, needle: string): string {
-  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => (m[1] ?? '').includes(needle)).map((m) => m[2] ?? '').join('\n')
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => (m[1] ?? '').includes(needle))
+    .map((m) => m[2] ?? '')
+    .join('\n')
 }
 
-describe.each([
-  ['the kit menu', '../ui/MenuItemBody.vue', '.ui-menu__item'],
-])('%s item focus', (_name, path, item) => {
+describe.each([['the kit menu', '../ui/MenuItemBody.vue', '.ui-menu__item']])('%s item focus', (_name, path, item) => {
   const css = compiledStyles(path)
 
   it('draws the keyboard focus ring inwards in the focus colour', () => {

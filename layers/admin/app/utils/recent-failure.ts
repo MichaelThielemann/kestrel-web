@@ -40,7 +40,9 @@ export function recentFailure(t: Translate, failure: RecentFailureSource): Worde
   const code = failure.code ?? ''
   const key = Object.hasOwn(CODE_SENTENCES, code) ? CODE_SENTENCES[code] : undefined
   if (key && SENTENCES_ON_THEIR_OWN.has(code)) return { cause: t(key), server }
-  if (!seesServerDetail()) return { cause: key ? t(key) : t('reason.unknownCause'), fix: t('reason.details.editor'), server: null }
-  if (server !== null) return { cause: `${key ? t(key) : t('reason.noKnownReason')} ${t('reason.details.serverMessage')}`, server }
+  if (!seesServerDetail())
+    return { cause: key ? t(key) : t('reason.unknownCause'), fix: t('reason.details.editor'), server: null }
+  if (server !== null)
+    return { cause: `${key ? t(key) : t('reason.noKnownReason')} ${t('reason.details.serverMessage')}`, server }
   return { cause: key ? `${t(key)} ${t('reason.details.admin')}` : t('reason.seeServerMessage'), server }
 }

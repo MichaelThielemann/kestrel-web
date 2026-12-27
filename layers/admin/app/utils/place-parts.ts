@@ -2,16 +2,23 @@ import { beginsWith, linesOf, messageOf, placesOf, type DisplayText } from './di
 import type { PlaceLink } from './gap-places'
 
 /** The sentence of `text` cut at the names of its places; `null` where it names none. */
-export function placeParts(text: DisplayText | null): { text: string, pointer?: string, locale?: string }[] | null {
+export function placeParts(text: DisplayText | null): { text: string; pointer?: string; locale?: string }[] | null {
   if (typeof text !== 'object' || !text?.places?.length) return null
   const message = messageOf(text)
   const lines = linesOf(text)
-  const parts: { text: string, pointer?: string, locale?: string }[] = []
+  const parts: { text: string; pointer?: string; locale?: string }[] = []
   let from = 0
   for (const place of text.places.filter(({ label }) => !lines.some((line) => beginsWith(line, label)))) {
     const at = place.at ?? message.indexOf(place.label, from)
     if (at < 0) continue
-    parts.push({ text: message.slice(from, at) }, { text: place.label, ...(place.pointer === undefined ? {} : { pointer: place.pointer }), ...(place.locale === undefined ? {} : { locale: place.locale }) })
+    parts.push(
+      { text: message.slice(from, at) },
+      {
+        text: place.label,
+        ...(place.pointer === undefined ? {} : { pointer: place.pointer }),
+        ...(place.locale === undefined ? {} : { locale: place.locale }),
+      },
+    )
     from = at + place.label.length
   }
   if (!parts.some((part) => part.pointer !== undefined || part.locale !== undefined)) return null
@@ -31,9 +38,9 @@ export interface ListedPlace {
 }
 
 /** The lines of `text`, each cut after the place it begins with. */
-export function linePlaces(text: DisplayText | null): { place?: PlaceLink, text: string }[] {
+export function linePlaces(text: DisplayText | null): { place?: PlaceLink; text: string }[] {
   if (text === null) return []
-  const places = [...placesOf(text).places ?? []]
+  const places = [...(placesOf(text).places ?? [])]
   return linesOf(text).map((line) => {
     const at = places.findIndex(({ label }) => beginsWith(line, label))
     const [place] = at < 0 ? [] : places.splice(at, 1)

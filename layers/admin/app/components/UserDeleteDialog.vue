@@ -10,8 +10,11 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { visibleName } from '#kestrel-admin/utils/corrections'
 
-const props = withDefaults(defineProps<{ user: User | null, users?: User[], self?: boolean }>(), { users: () => [], self: false })
-const emit = defineEmits<{ 'update:user': [User | null], deleted: [] }>()
+const props = withDefaults(defineProps<{ user: User | null; users?: User[]; self?: boolean }>(), {
+  users: () => [],
+  self: false,
+})
+const emit = defineEmits<{ 'update:user': [User | null]; deleted: [] }>()
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -31,7 +34,9 @@ function focusCancel(event: Event) {
   cancel.value?.focus()
 }
 
-const candidates = computed(() => props.users.filter((u) => (u.active || !seesUserField('active')) && u.id !== props.user?.id))
+const candidates = computed(() =>
+  props.users.filter((u) => (u.active || !seesUserField('active')) && u.id !== props.user?.id),
+)
 const targetOptions = computed(() => candidates.value.map((u) => ({ label: visibleName(u.username), value: u.id })))
 
 const modeOptions = computed(() => [
@@ -65,7 +70,16 @@ async function confirm() {
     userId: props.user?.id ?? '',
     reassignTo: transferring.value ? target.value : null,
     confirmed: props.user !== null && props.self !== true && canConfirm.value,
-    ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m, tone) => { error.value = m; errorTone.value = tone } },
+    ops: {
+      setBusy: (on) => {
+        busy.value = on
+      },
+      busy: () => busy.value,
+      setError: (m, tone) => {
+        error.value = m
+        errorTone.value = tone
+      },
+    },
     refresh: () => emit('deleted'),
   })
   toastUnexpected(deps, result)
@@ -74,7 +88,17 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.deleteTitle', { name: visibleName(user?.username ?? '') })" :locked="busy" @update:open="(v) => { if (!v) close() }" @open-auto-focus="focusCancel">
+  <KestrelUiDialog
+    :open="open"
+    :title="t('users.deleteTitle', { name: visibleName(user?.username ?? '') })"
+    :locked="busy"
+    @update:open="
+      (v) => {
+        if (!v) close()
+      }
+    "
+    @open-auto-focus="focusCancel"
+  >
     <div class="user-delete">
       <p>{{ t('users.deleteConfirm', { username: visibleName(user?.username ?? '') }) }}</p>
       <p class="user-delete__note">{{ t('users.deleteKeepsContent') }}</p>
@@ -106,11 +130,19 @@ async function confirm() {
         </KestrelUiField>
       </template>
 
-      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"
+        ><KestrelUiMessageLines :text="error"
+      /></KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiDialogCancel ref="cancel" :disabled="busy" @cancel="close" />
-      <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="busy || self || !canConfirm" @click="confirm">{{ t('trash.purge') }}</KestrelUiButton>
+      <KestrelUiButton
+        variant="danger-primary"
+        :loading="busy"
+        :disabled="busy || self || !canConfirm"
+        @click="confirm"
+        >{{ t('trash.purge') }}</KestrelUiButton
+      >
     </template>
   </KestrelUiDialog>
 </template>

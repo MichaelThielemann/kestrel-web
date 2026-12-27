@@ -37,9 +37,13 @@ export function listedRecord(id: string): ListedRecord | undefined {
  * The record list under `key`: a running load, or one that finished less than 30 seconds ago with no admin write
  * since, is shared; otherwise `load` runs. A failed load is not kept.
  */
-export function sharedRecordList(key: string, load: (onFirstPage: (records: ListedRecord[]) => void) => Promise<ListedRecord[]>): SharedRecordList {
+export function sharedRecordList(
+  key: string,
+  load: (onFirstPage: (records: ListedRecord[]) => void) => Promise<ListedRecord[]>,
+): SharedRecordList {
   const known = lists.get(key)
-  if (known && known.generation === generation && (known.settledAt === null || Date.now() - known.settledAt < FRESH_MS)) return known
+  if (known && known.generation === generation && (known.settledAt === null || Date.now() - known.settledAt < FRESH_MS))
+    return known
   let firstPageArrived: (records: ListedRecord[]) => void = () => undefined
   const firstPage = new Promise<ListedRecord[]>((resolve) => {
     firstPageArrived = resolve

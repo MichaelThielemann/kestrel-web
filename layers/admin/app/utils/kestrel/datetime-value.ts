@@ -18,7 +18,13 @@ export function isDatetimeField(field: FieldDef): boolean {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-interface Parts { year: number, month: number, day: number, hour: number, minute: number }
+interface Parts {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+}
 
 function partsIn(ms: number, zone: string): Parts {
   const z = fromDate(new Date(ms), zone)
@@ -53,12 +59,17 @@ export function isoToStored(iso: string | null | undefined, precision: DatetimeP
 
 /** Whether `field` is a date field that reads and writes in the site time zone: one without a `zoneField`. */
 export function readsSiteZone(field: FieldDef): boolean {
-  return (isDatetimeField(field) || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time')) && zoneFieldName(field) === undefined
+  return (
+    (isDatetimeField(field) || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time')) &&
+    zoneFieldName(field) === undefined
+  )
 }
 
 /** Whether `fields`, the fields of a repeater among them, hold a date field that reads and writes in the site time zone. */
 export function hasDatetimeField(fields: Record<string, FieldDef>): boolean {
-  return Object.values(fields).some((field) => readsSiteZone(field) || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)))
+  return Object.values(fields).some(
+    (field) => readsSiteZone(field) || (fieldIs(field, 'repeater') && hasDatetimeField(field.options.fields)),
+  )
 }
 
 const STORED_TEXT_MAX = 80

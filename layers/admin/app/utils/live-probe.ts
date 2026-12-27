@@ -13,5 +13,9 @@ export function liveProbe(schema: AdminSchema | null | undefined, collection: st
   const workflow = def?.workflow
   if (def === undefined || workflow === undefined) return undefined
   const localized = def.fields[workflow.field]?.localized === true
-  return { field: workflow.field, state: workflow.live, locales: localized ? schema?.locales.all ?? [undefined] : [undefined] }
+  return {
+    field: workflow.field,
+    state: workflow.live,
+    locales: localized ? (schema?.locales.all ?? [undefined]) : [undefined],
+  }
 }

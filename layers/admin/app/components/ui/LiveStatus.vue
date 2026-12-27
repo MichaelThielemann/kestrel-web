@@ -9,5 +9,7 @@ defineProps<{ message: string }>()
 <style lang="scss" scoped>
 @use '../../assets/scss/mixins';
 
-.ui-live-status { @include mixins.sr-only; }
+.ui-live-status {
+  @include mixins.sr-only;
+}
 </style>

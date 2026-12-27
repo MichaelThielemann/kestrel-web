@@ -12,16 +12,30 @@ describe('matchParts', () => {
   })
 
   it('marks a match in the middle and keeps the original case of the label', () => {
-    expect(matchParts('Kontaktseite', 'SEITE')).toEqual([{ text: 'Kontakt', match: false }, { text: 'seite', match: true }])
-    expect(matchParts('Standardseite', 'dard')).toEqual([{ text: 'Stan', match: false }, { text: 'dard', match: true }, { text: 'seite', match: false }])
+    expect(matchParts('Kontaktseite', 'SEITE')).toEqual([
+      { text: 'Kontakt', match: false },
+      { text: 'seite', match: true },
+    ])
+    expect(matchParts('Standardseite', 'dard')).toEqual([
+      { text: 'Stan', match: false },
+      { text: 'dard', match: true },
+      { text: 'seite', match: false },
+    ])
   })
 
   it('marks every occurrence', () => {
-    expect(matchParts('ababab', 'ab')).toEqual([{ text: 'ab', match: true }, { text: 'ab', match: true }, { text: 'ab', match: true }])
+    expect(matchParts('ababab', 'ab')).toEqual([
+      { text: 'ab', match: true },
+      { text: 'ab', match: true },
+      { text: 'ab', match: true },
+    ])
   })
 
   it('trims the term', () => {
-    expect(matchParts('Über uns', ' uns ')).toEqual([{ text: 'Über ', match: false }, { text: 'uns', match: true }])
+    expect(matchParts('Über uns', ' uns ')).toEqual([
+      { text: 'Über ', match: false },
+      { text: 'uns', match: true },
+    ])
   })
 
   it('leaves a label whose lower case has another length unmarked', () => {

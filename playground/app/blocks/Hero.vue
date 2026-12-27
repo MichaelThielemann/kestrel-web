@@ -1,6 +1,10 @@
 <script setup lang="ts">
 const props = defineProps({
-  heading: textField({ required: true, label: { en: 'Heading', de: 'Überschrift' }, hint: { en: 'The first line visitors read.', de: 'Die erste Zeile, die Besucher lesen.' } }),
+  heading: textField({
+    required: true,
+    label: { en: 'Heading', de: 'Überschrift' },
+    hint: { en: 'The first line visitors read.', de: 'Die erste Zeile, die Besucher lesen.' },
+  }),
   image: mediaField({ accept: 'image', label: { en: 'Image', de: 'Bild' } }),
   cta: linkField({ label: 'Call to action' }),
   accent: field('color', { label: { en: 'Accent colour', de: 'Akzentfarbe' }, default: '#2266cc' }),
@@ -24,9 +28,20 @@ const accentColor = computed(() => (typeof props.accent === 'string' ? props.acc
 </script>
 
 <template>
-  <section class="block-hero" :style="accentColor ? { '--block-hero-accent': accentColor, '--block-hero-on-accent': '#fff' } : undefined">
+  <section
+    class="block-hero"
+    :style="accentColor ? { '--block-hero-accent': accentColor, '--block-hero-on-accent': '#fff' } : undefined"
+  >
     <h1 v-if="heading">{{ heading }}</h1>
-    <KestrelImage v-if="image" :media="image" size="hero-tall" :art="art" sizes="100vw" alt="" class="block-hero__image" />
+    <KestrelImage
+      v-if="image"
+      :media="image"
+      size="hero-tall"
+      :art="art"
+      sizes="100vw"
+      alt=""
+      class="block-hero__image"
+    />
     <slot />
     <a v-if="ctaHref" :href="ctaHref" class="block-hero__cta">{{ cta?.label || ctaHref }}</a>
   </section>

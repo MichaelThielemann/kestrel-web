@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ label: string, placeholder: string, count: string }>()
+defineProps<{ label: string; placeholder: string; count: string }>()
 const query = defineModel<string>({ required: true })
 </script>
 

@@ -49,14 +49,20 @@ async function load(background = false) {
   }
 }
 const panel = ref<{ focusTitle: () => void } | null>(null)
-const { reloading, recovered, reload } = useLoadRetry(() => load(), () => loadError.value !== null, panel)
+const { reloading, recovered, reload } = useLoadRetry(
+  () => load(),
+  () => loadError.value !== null,
+  panel,
+)
 await load()
 
 const POLL_MS = 5000
 let pollId: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  pollId = setInterval(() => { void load(true) }, POLL_MS)
+  pollId = setInterval(() => {
+    void load(true)
+  }, POLL_MS)
 })
 onUnmounted(() => {
   if (pollId === null) return
@@ -65,7 +71,6 @@ onUnmounted(() => {
 })
 
 const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
-
 </script>
 
 <template>
@@ -74,15 +79,29 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
     <KestrelUiPanel ref="panel" :title="t('system.tabs.events')">
       <template v-if="status" #help>{{ t('events.inlineNote') }}</template>
       <template v-if="status" #status>
-        <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{ status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone') }}</KestrelUiBadge>
+        <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{
+          status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone')
+        }}</KestrelUiBadge>
       </template>
       <template v-if="status" #actions>
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">{{ t('events.refresh') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="load">{{
+          t('events.refresh')
+        }}</KestrelUiButton>
       </template>
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.deliveryNotAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="loadError" variant="error">
         <KestrelUiMessageLines :text="loadError" />
-        <template v-if="!status" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template v-if="!status" #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            @click="reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
 
       <template v-else-if="status">
@@ -97,7 +116,10 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
 
         <p class="events-inline__loss">{{ t('events.inlineLoss') }}</p>
         <p class="events-inline__hint">
-          {{ hint[0] }}<NuxtLink v-if="canSeeInsights" to="/admin/insights?tab=live">{{ t('events.insightsLive') }}</NuxtLink><template v-else>{{ t('events.insightsLive') }}</template>{{ hint[1] }}
+          {{ hint[0]
+          }}<NuxtLink v-if="canSeeInsights" to="/admin/insights?tab=live">{{ t('events.insightsLive') }}</NuxtLink
+          ><template v-else>{{ t('events.insightsLive') }}</template
+          >{{ hint[1] }}
         </p>
       </template>
     </KestrelUiPanel>

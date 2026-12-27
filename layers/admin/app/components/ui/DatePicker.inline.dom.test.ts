@@ -20,7 +20,10 @@ afterEach(() => {
 })
 
 async function mountPicker(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended(DatePicker, { props: { locale: 'en-GB', timeZone: 'UTC', ariaLabel: 'Scheduled for', precision: 'datetime', ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(DatePicker, {
+    props: { locale: 'en-GB', timeZone: 'UTC', ariaLabel: 'Scheduled for', precision: 'datetime', ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   return wrapper
 }
@@ -32,7 +35,9 @@ function timeField(wrapper: Awaited<ReturnType<typeof mountPicker>>): HTMLInputE
 }
 
 async function leavePair(wrapper: Awaited<ReturnType<typeof mountPicker>>) {
-  wrapper.get('.ui-datepicker').element.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
+  wrapper
+    .get('.ui-datepicker')
+    .element.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
   await flushPromises()
 }
 
@@ -74,7 +79,9 @@ describe('a date and time picker with separate date and time fields', () => {
     expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing.Fix: Add a time or clear the date.')
     expect(wrapper.get('.ui-datepicker__missing').attributes('data-tone')).toBe('error')
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, 'Time missing.'])
-    expect(timeField(wrapper).getAttribute('aria-describedby')).toContain(wrapper.get('.ui-datepicker__missing').attributes('id'))
+    expect(timeField(wrapper).getAttribute('aria-describedby')).toContain(
+      wrapper.get('.ui-datepicker__missing').attributes('id'),
+    )
     expect(wrapper.get('.ui-datepicker__field').text()).toContain('2026')
     await typeTime(wrapper, '0815')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-05T08:15:00'])
@@ -114,19 +121,26 @@ describe('a date and time picker with separate date and time fields', () => {
     await flushPromises()
     expect(wrapper.get('.ui-datepicker__missing').text()).toContain('Time missing.')
     expect(timeField(wrapper).getAttribute('aria-invalid')).toBe('true')
-    expect(timeField(wrapper).getAttribute('aria-describedby')).toContain(wrapper.get('.ui-datepicker__missing').attributes('id'))
+    expect(timeField(wrapper).getAttribute('aria-describedby')).toContain(
+      wrapper.get('.ui-datepicker__missing').attributes('id'),
+    )
     await typeTime(wrapper, '0815')
     expect(wrapper.find('.ui-datepicker__missing').exists()).toBe(false)
   })
 
-  it.each([['25:00'], ['9:75'], ['24:00'], ['930x']])('keeps the typed time "%s" as it is, writes nothing and names it with its fix', async (typed) => {
-    const wrapper = await mountPicker({ modelValue: '2026-03-05T09:30' })
-    await typeTime(wrapper, typed)
-    expect(timeField(wrapper).value).toBe(typed)
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, `“${typed}” is not a time.`])
-    expect(wrapper.get('.ui-datepicker__missing').text()).toBe(`“${typed}” is not a time.Fix: Enter a time as HH:MM, for example 09:30.`)
-  })
+  it.each([['25:00'], ['9:75'], ['24:00'], ['930x']])(
+    'keeps the typed time "%s" as it is, writes nothing and names it with its fix',
+    async (typed) => {
+      const wrapper = await mountPicker({ modelValue: '2026-03-05T09:30' })
+      await typeTime(wrapper, typed)
+      expect(timeField(wrapper).value).toBe(typed)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, `“${typed}” is not a time.`])
+      expect(wrapper.get('.ui-datepicker__missing').text()).toBe(
+        `“${typed}” is not a time.Fix: Enter a time as HH:MM, for example 09:30.`,
+      )
+    },
+  )
 
   it('names the missing part at once after a save attempt, without the focus having left', async () => {
     const wrapper = await mountPicker({ modelValue: '2026-03-05T09:30' })
@@ -143,12 +157,17 @@ describe('a date and time picker with separate date and time fields', () => {
 
   it('lets Now replace a typed time that is no time of day', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     vi.setSystemTime(new Date(Date.UTC(2026, 2, 5, 11, 30)))
     const wrapper = await mountPicker({ modelValue: '2026-03-05T09:30' })
     await typeTime(wrapper, 'xx')
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, '“xx” is not a time.'])
-    await wrapper.findAll('button').find((b) => b.text() === 'Now')?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Now')
+      ?.trigger('click')
     await flushPromises()
     expect(timeField(wrapper).value).toBe('11:30')
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([false])
@@ -165,7 +184,9 @@ describe('a date and time picker with separate date and time fields', () => {
 
   it('fills in the current date and time of the given zone with Now', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     vi.setSystemTime(new Date(Date.UTC(2026, 2, 5, 11, 30)))
     const wrapper = await mountPicker({ modelValue: null, timeZone: 'Pacific/Auckland' })
     const now = wrapper.findAll('button').find((b) => b.text() === 'Now')
@@ -184,6 +205,11 @@ describe('a date and time picker with separate date and time fields', () => {
   it('disables both fields and Now when disabled', async () => {
     const wrapper = await mountPicker({ modelValue: '2026-03-05T09:30', disabled: true })
     expect(timeField(wrapper).disabled).toBe(true)
-    expect(wrapper.findAll('button').find((b) => b.text() === 'Now')?.attributes('disabled')).toBeDefined()
+    expect(
+      wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Now')
+        ?.attributes('disabled'),
+    ).toBeDefined()
   })
 })

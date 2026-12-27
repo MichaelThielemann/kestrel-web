@@ -27,7 +27,10 @@ const schema: AdminSchema = {
       nav: true,
       placement: 'rail',
       fields: {},
-      capabilities: { update: { method: 'PATCH', path: '/pages/:id' }, list: { method: 'GET', path: '/pages', maxLimit: 100 } },
+      capabilities: {
+        update: { method: 'PATCH', path: '/pages/:id' },
+        list: { method: 'GET', path: '/pages', maxLimit: 100 },
+      },
     },
   ],
 }
@@ -38,7 +41,9 @@ describe('fillPath', () => {
   })
 
   it('throws when an extra parameter is unused', () => {
-    expect(() => fillPath('/users/:id', { id: 'u1', userId: 'u1' })).toThrow('path "/users/:id" has no parameter "userId"')
+    expect(() => fillPath('/users/:id', { id: 'u1', userId: 'u1' })).toThrow(
+      'path "/users/:id" has no parameter "userId"',
+    )
   })
 
   it('throws when a parameter is empty', () => {
@@ -54,29 +59,42 @@ describe('fillPath', () => {
   })
 
   it('throws on a ".." named parameter, which would retarget the request', () => {
-    expect(() => fillPath('/users/:id', { id: '..' })).toThrow('path "/users/:id" got a "." or ".." segment in parameter "id"')
+    expect(() => fillPath('/users/:id', { id: '..' })).toThrow(
+      'path "/users/:id" got a "." or ".." segment in parameter "id"',
+    )
   })
 
   it('throws on a "." named parameter', () => {
-    expect(() => fillPath('/users/:id', { id: '.' })).toThrow('path "/users/:id" got a "." or ".." segment in parameter "id"')
+    expect(() => fillPath('/users/:id', { id: '.' })).toThrow(
+      'path "/users/:id" got a "." or ".." segment in parameter "id"',
+    )
   })
 
   it('throws on a percent-encoded ".." named parameter', () => {
-    expect(() => fillPath('/users/:id', { id: '%2e%2e' })).toThrow('path "/users/:id" got a "." or ".." segment in parameter "id"')
+    expect(() => fillPath('/users/:id', { id: '%2e%2e' })).toThrow(
+      'path "/users/:id" got a "." or ".." segment in parameter "id"',
+    )
   })
 
   it('throws on a ".." segment inside a wildcard parameter', () => {
-    expect(() => fillPath('/media/folders/*path', { path: 'a/../b' })).toThrow('path "/media/folders/*path" got a "." or ".." segment in parameter "path"')
+    expect(() => fillPath('/media/folders/*path', { path: 'a/../b' })).toThrow(
+      'path "/media/folders/*path" got a "." or ".." segment in parameter "path"',
+    )
   })
 
   it('throws on a "." segment inside a wildcard parameter', () => {
-    expect(() => fillPath('/media/folders/*path', { path: 'a/./b' })).toThrow('path "/media/folders/*path" got a "." or ".." segment in parameter "path"')
+    expect(() => fillPath('/media/folders/*path', { path: 'a/./b' })).toThrow(
+      'path "/media/folders/*path" got a "." or ".." segment in parameter "path"',
+    )
   })
 })
 
 describe('routeFrom', () => {
   it('fills the capability path with the given parameters', () => {
-    expect(routeFrom({ method: 'DELETE', path: '/users/:id' }, { id: 'u1' })).toEqual({ method: 'DELETE', path: '/users/u1' })
+    expect(routeFrom({ method: 'DELETE', path: '/users/:id' }, { id: 'u1' })).toEqual({
+      method: 'DELETE',
+      path: '/users/u1',
+    })
   })
 })
 
@@ -104,14 +122,18 @@ describe('capabilityResolver', () => {
   it('throws MissingCapabilityError from pipelineRoute for a pipeline the schema does not carry', () => {
     const resolver = capabilityResolver(schema)
     expect(() => resolver.pipelineRoute('replicationStatus')).toThrow(MissingCapabilityError)
-    expect(() => resolver.pipelineRoute('replicationStatus')).toThrow('capability "replicationStatus" is not available to this caller')
+    expect(() => resolver.pipelineRoute('replicationStatus')).toThrow(
+      'capability "replicationStatus" is not available to this caller',
+    )
   })
 
   it('throws MissingCapabilityError for a pipeline the schema does not carry', () => {
     const resolver = capabilityResolver(schema)
     expect(resolver.has('replicationStatus')).toBe(false)
     expect(() => resolver.route('replicationStatus')).toThrow(MissingCapabilityError)
-    expect(() => resolver.route('replicationStatus')).toThrow('capability "replicationStatus" is not available to this caller')
+    expect(() => resolver.route('replicationStatus')).toThrow(
+      'capability "replicationStatus" is not available to this caller',
+    )
   })
 
   it('resolves a collection verb route', () => {
@@ -124,7 +146,9 @@ describe('capabilityResolver', () => {
     const resolver = capabilityResolver(schema)
     expect(resolver.hasVerb('pages', 'delete')).toBe(false)
     expect(() => resolver.verbRoute('pages', 'delete', { id: 'p1' })).toThrow(MissingCapabilityError)
-    expect(() => resolver.verbRoute('pages', 'delete', { id: 'p1' })).toThrow('collection "pages" has no capability "delete" for this caller')
+    expect(() => resolver.verbRoute('pages', 'delete', { id: 'p1' })).toThrow(
+      'collection "pages" has no capability "delete" for this caller',
+    )
   })
 
   it('resolves nothing when there is no schema yet', () => {

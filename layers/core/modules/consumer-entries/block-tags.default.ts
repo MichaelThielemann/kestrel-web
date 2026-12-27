@@ -1,5 +1,5 @@
-import type { BlockTagLabels } from "../../collections-ui";
+import type { BlockTagLabels } from '../../collections-ui'
 
-const blockTags: BlockTagLabels = {};
+const blockTags: BlockTagLabels = {}
 
-export default blockTags;
+export default blockTags

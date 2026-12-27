@@ -27,10 +27,15 @@ export function useControlHint(source: () => CleanableText | undefined) {
     const held = source()
     if (!held) return null
     const multiline = held.multiline ?? false
-    const parts = [multiline ? null : lineBreakText(t, held.value), controlHintText(t, lang.value, held.value, { multiline, counted: held.counted ?? true })].filter((part) => part !== null)
+    const parts = [
+      multiline ? null : lineBreakText(t, held.value),
+      controlHintText(t, lang.value, held.value, { multiline, counted: held.counted ?? true }),
+    ].filter((part) => part !== null)
     return parts.length ? stackTexts(parts) : null
   })
-  watch(text, (next) => { if (next !== null) said.value = '' })
+  watch(text, (next) => {
+    if (next !== null) said.value = ''
+  })
   const removable = computed(() => {
     const held = source()
     return hintedCharacters(held?.value ?? '').length > 0
@@ -39,7 +44,9 @@ export function useControlHint(source: () => CleanableText | undefined) {
     const held = source()
     return t(`hint.controlRemove_${pluralRule(lang.value, hintedCharacters(held?.value ?? '').length)}`)
   })
-  const removal = useHintRemoval((message) => { said.value = message })
+  const removal = useHintRemoval((message) => {
+    said.value = message
+  })
 
   function beside(other: DisplayText | null | undefined): DisplayText | null | undefined {
     if (!text.value) return other
@@ -50,7 +57,11 @@ export function useControlHint(source: () => CleanableText | undefined) {
     const held = source()
     if (!held?.value) return
     const cleaned = withoutHinted(held.value)
-    removal(t('hint.controlCharacters'), () => held.write(cleaned), () => document.getElementById(id))
+    removal(
+      t('hint.controlCharacters'),
+      () => held.write(cleaned),
+      () => document.getElementById(id),
+    )
   }
 
   return { text, removable, label, beside, remove, said }

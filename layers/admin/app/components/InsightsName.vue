@@ -6,7 +6,9 @@ const parts = computed(() => wordBreakParts(props.name))
 </script>
 
 <template>
-  <span class="insights-name"><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr></template></span>
+  <span class="insights-name"
+    ><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr /></template
+  ></span>
 </template>
 
 <style lang="scss">

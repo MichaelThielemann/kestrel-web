@@ -6,7 +6,10 @@ import { dataReload, listRefresh, routeNavigate } from './route'
 describe('route steps', () => {
   it('route.navigate skips a null destination', async () => {
     const navigate = vi.fn(() => Promise.resolve(undefined))
-    const action = defineAction<{ navigate: typeof navigate }>({ name: 'r', steps: [routeNavigate<{ navigate: typeof navigate }>(() => null)] })
+    const action = defineAction<{ navigate: typeof navigate }>({
+      name: 'r',
+      steps: [routeNavigate<{ navigate: typeof navigate }>(() => null)],
+    })
 
     await runAction(action, { navigate })
 
@@ -26,7 +29,10 @@ describe('route steps', () => {
   })
 
   it('a missing refresh port is a no-op', async () => {
-    const result = await runAction(defineAction<{ refresh?: RefreshPort }>({ name: 'r', steps: [listRefresh<{ refresh?: RefreshPort }>()] }), {})
+    const result = await runAction(
+      defineAction<{ refresh?: RefreshPort }>({ name: 'r', steps: [listRefresh<{ refresh?: RefreshPort }>()] }),
+      {},
+    )
 
     expect(result).toEqual({ ok: true })
   })

@@ -1,4 +1,11 @@
-import { matchedRouteKey, onBeforeRouteLeave, onBeforeRouteUpdate, useRouter, type RouteLocationNormalized, type Router } from 'vue-router'
+import {
+  matchedRouteKey,
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  useRouter,
+  type RouteLocationNormalized,
+  type Router,
+} from 'vue-router'
 import { currentQuestion, useConfirmQuestion, type Question } from './useConfirmQuestion'
 import { isLeavingForAccount } from '../utils/account-state'
 
@@ -32,7 +39,7 @@ export async function confirmDiscard(ask: (own: Question) => Promise<boolean>): 
   const unsaved = [...dirtyChecks].filter(([check]) => check())
   if (unsaved.length === 0) return true
   for (const [check, { question }] of unsaved) {
-    if (check() && !await ask(question())) return false
+    if (check() && !(await ask(question()))) return false
   }
   allowDiscard()
   return true
@@ -47,7 +54,7 @@ export async function confirmBeforeWrite(ask: (own: Question) => Promise<boolean
   const dropped = [...dirtyChecks].filter(([check, { written }]) => !written && check())
   const [first] = dropped
   if (!first) return () => {}
-  if (!await ask(first[1].beforeWrite())) return null
+  if (!(await ask(first[1].beforeWrite()))) return null
   for (const [check] of dropped) givenUp.add(check)
   return () => {
     for (const [check] of dropped) givenUp.delete(check)
@@ -98,15 +105,25 @@ export interface UnsavedGuardOptions {
  * The first guard wraps the router's `push` and `replace` to record which of the two a refused navigation was. The
  * wrapper stays as long as the router: taking it off would also take off any wrapper put around it since.
  */
-export function useUnsavedGuard(isDirty: () => boolean, question: () => Question, options: UnsavedGuardOptions = {}): void {
-  const { skip = () => false, saving = () => false, updateDrops = () => true, written = false, beforeWrite = question } = options
+export function useUnsavedGuard(
+  isDirty: () => boolean,
+  question: () => Question,
+  options: UnsavedGuardOptions = {},
+): void {
+  const {
+    skip = () => false,
+    saving = () => false,
+    updateDrops = () => true,
+    written = false,
+    beforeWrite = question,
+  } = options
   const guarded = { question, written, beforeWrite }
   const router = useRouter()
   noteReplacements(router)
   const ask = useConfirmQuestion()
   let position = historyPosition()
-  let replay: { path: string, run: () => void } | null = null
-  let confirmed: { path: string, after: number } | null = null
+  let replay: { path: string; run: () => void } | null = null
+  let confirmed: { path: string; after: number } | null = null
   let mounted = true
   function forget(): void {
     confirmed = null
@@ -140,13 +157,24 @@ export function useUnsavedGuard(isDirty: () => boolean, question: () => Question
     stopErrors()
   })
 
-  function again(to: RouteLocationNormalized): { path: string, run: () => void } {
+  function again(to: RouteLocationNormalized): { path: string; run: () => void } {
     const path = to.fullPath
     const reached = historyPosition()
     const steps = reached === undefined || position === undefined ? 0 : reached - position
     if (steps !== 0) return { path, run: () => router.go(steps) }
-    if (replaced.get(router) === path) return { path, run: () => { router.replace(path).catch(() => {}) } }
-    return { path, run: () => { router.push(path).catch(() => {}) } }
+    if (replaced.get(router) === path)
+      return {
+        path,
+        run: () => {
+          router.replace(path).catch(() => {})
+        },
+      }
+    return {
+      path,
+      run: () => {
+        router.push(path).catch(() => {})
+      },
+    }
   }
 
   function passes(to: RouteLocationNormalized): boolean {

@@ -8,12 +8,19 @@ import type { EditorExpose } from '../utils/editor-expose'
 import { failedBlockName, type FailedBlockName } from '../utils/render-failure'
 
 /** Names the blocks a failed render left out by their place in the open editor's form. */
-export function useFailedBlockName(editor: () => Pick<EditorExpose, 'values' | 'blocksField'> | null): ComputedRef<FailedBlockName> {
+export function useFailedBlockName(
+  editor: () => Pick<EditorExpose, 'values' | 'blocksField'> | null,
+): ComputedRef<FailedBlockName> {
   const { t, lang } = useT()
   const { blocks } = useBlocks()
   return computed(() => {
     const open = editor()
     const body = open === null || open.blocksField === '' ? undefined : open.values[open.blocksField]
-    return failedBlockName(t, lang.value, Array.isArray(body) ? boundaryCast<BlockRow[]>(body, 'json') : [], Object.fromEntries(blocks.value.map((def) => [def.name, def])))
+    return failedBlockName(
+      t,
+      lang.value,
+      Array.isArray(body) ? boundaryCast<BlockRow[]>(body, 'json') : [],
+      Object.fromEntries(blocks.value.map((def) => [def.name, def])),
+    )
   })
 }

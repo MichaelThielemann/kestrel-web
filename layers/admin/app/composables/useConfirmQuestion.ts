@@ -26,7 +26,7 @@ const open = shallowRef<OpenQuestion | null>(null)
 let asked = 0
 
 /** The question on screen and a number that changes with each new one, for the one dialog that shows it. */
-export function currentQuestion(): { question: Question, number: number } | null {
+export function currentQuestion(): { question: Question; number: number } | null {
   return open.value === null ? null : { question: open.value.question, number: asked }
 }
 

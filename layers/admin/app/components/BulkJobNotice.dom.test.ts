@@ -13,7 +13,15 @@ import BulkJobNotice from './BulkJobNotice.vue'
 
 const { api, collections } = vi.hoisted(() => ({
   api: vi.fn<(route: { path: string }, options?: unknown) => Promise<unknown>>(),
-  collections: [{ name: 'pages', kind: 'multi', capabilities: {}, fields: { title: { type: 'text' } }, label: { plural: { en: 'Pages' } } }],
+  collections: [
+    {
+      name: 'pages',
+      kind: 'multi',
+      capabilities: {},
+      fields: { title: { type: 'text' } },
+      label: { plural: { en: 'Pages' } },
+    },
+  ],
 }))
 
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
@@ -24,16 +32,48 @@ vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
     maxLimit: () => undefined,
     verbMaxLimit: () => undefined,
     route: (name: string, params?: { id: string }) => ({ method: 'GET', path: params ? `${name}/${params.id}` : name }),
-    verbRoute: (collection: string, verb: string, params?: { id: string }) => ({ method: 'GET', path: `${collection}/${verb}/${params?.id ?? ''}` }),
+    verbRoute: (collection: string, verb: string, params?: { id: string }) => ({
+      method: 'GET',
+      path: `${collection}/${verb}/${params?.id ?? ''}`,
+    }),
   }),
 }))
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 200, done: 78, failed: 0, open: 122, retryable: 0, state: 'running', ...over })
-const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id, code: 'CONFLICT', message: 'content/default: raw text', retryable: false, step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 }, ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({
+  id: 'j1',
+  action: 'publish',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 200,
+  done: 78,
+  failed: 0,
+  open: 122,
+  retryable: 0,
+  state: 'running',
+  ...over,
+})
+const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({
+  id,
+  code: 'CONFLICT',
+  message: 'content/default: raw text',
+  retryable: false,
+  step: 'content.expect:pages',
+  details: { reason: 'stale', updatedAt: 9 },
+  ...over,
+})
 
-const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[], restored: { id: string, documentId: string }[], trash: object[] } = { jobs: [], failures: [], left: [], restored: [], trash: [] }
-const countsFailures = (options: unknown) => boundaryCast<{ query?: { limit?: number } } | undefined>(options, 'host')?.query?.limit === 100
-const jobPaths = (calls: typeof api.mock.calls) => calls.map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
+const server: {
+  jobs: BulkJob[] | ApiError
+  failures: BulkJobFailure[]
+  left: string[]
+  restored: { id: string; documentId: string }[]
+  trash: object[]
+} = { jobs: [], failures: [], left: [], restored: [], trash: [] }
+const countsFailures = (options: unknown) =>
+  boundaryCast<{ query?: { limit?: number } } | undefined>(options, 'host')?.query?.limit === 100
+const jobPaths = (calls: typeof api.mock.calls) =>
+  calls.map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
 const sent = () => jobPaths(api.mock.calls.filter(([, options]) => !countsFailures(options)))
 
 function answer(path: string, options: unknown): unknown {
@@ -46,11 +86,24 @@ function answer(path: string, options: unknown): unknown {
   if (name === 'readBulkJob') {
     if (found === undefined) throw new ApiError(404, 'no such job', 'NOT_FOUND')
     const { offset } = boundaryCast<{ query: { offset: number } }>(options, 'host').query
-    const detail: BulkJobDetail = { ...found, failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length }, left: { items: server.left.slice(offset, offset + 50), total: server.left.length }, corrected: { items: [], total: 0 }, ...(server.restored.length === 0 ? {} : { restored: { items: server.restored, total: server.restored.length } }) }
+    const detail: BulkJobDetail = {
+      ...found,
+      failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length },
+      left: { items: server.left.slice(offset, offset + 50), total: server.left.length },
+      corrected: { items: [], total: 0 },
+      ...(server.restored.length === 0 ? {} : { restored: { items: server.restored, total: server.restored.length } }),
+    }
     return detail
   }
   if (name === 'cancelBulkJob' && found) return { ...found, state: 'cancelling' }
-  if (name === 'retryBulkJob' && found) return { ...found, state: 'running', failed: found.failed - found.retryable, open: found.open + found.retryable, retryable: 0 }
+  if (name === 'retryBulkJob' && found)
+    return {
+      ...found,
+      state: 'running',
+      failed: found.failed - found.retryable,
+      open: found.open + found.retryable,
+      retryable: 0,
+    }
   if (name === 'removeBulkJob') return { id }
   if (path === 'pages/trash/') return { items: server.trash, total: server.trash.length }
   if (name === 'listMediaTrash') return { items: [], total: 0 }
@@ -62,7 +115,19 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   api.mockReset()
   api.mockImplementation((route, options) => Promise.resolve().then(() => answer(route.path, options)))
-  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections, features: ['bulk'], capabilities: {} }, 'host'), error: null, generation: 0 }
+  useState('kestrel-schema').value = {
+    schema: boundaryCast<AdminSchema>(
+      {
+        locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+        collections,
+        features: ['bulk'],
+        capabilities: {},
+      },
+      'host',
+    ),
+    error: null,
+    generation: 0,
+  }
   Object.assign(server, { jobs: [], failures: [], left: [], restored: [], trash: [] })
 })
 
@@ -78,10 +143,12 @@ afterEach(() => {
 
 const later = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 const notice = () => document.querySelector('.bulk-notice')
-const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === name)
+const button = (name: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === name)
 const dialog = () => document.querySelector('[role="dialog"]')
 const spoken = () => document.querySelector('.ui-live-status')?.textContent
-const closeNotice = () => document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
+const closeNotice = () =>
+  document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
 const textOf = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 
 async function page() {
@@ -131,14 +198,23 @@ describe('the notice of a job', () => {
   })
 
   it('says that a restore went through while what it corrected is still being read, and once when that read fails', async () => {
-    server.jobs = [job({ action: 'restore', state: 'finished', total: 2, done: 2, open: 0, expiresAt: 5 }), job({ id: 'j2' })]
+    server.jobs = [
+      job({ action: 'restore', state: 'finished', total: 2, done: 2, open: 0, expiresAt: 5 }),
+      job({ id: 'j2' }),
+    ]
     const own = api.getMockImplementation()!
-    api.mockImplementation((route, options) => (route.path.startsWith('readBulkJob') ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : own(route, options)))
+    api.mockImplementation((route, options) =>
+      route.path.startsWith('readBulkJob')
+        ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL'))
+        : own(route, options),
+    )
     await page()
     await later(0)
     await later(2000)
     expect(jobPaths(api.mock.calls).filter((path) => path.startsWith('readBulkJob')).length).toBeGreaterThan(1)
-    expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', '2 entries in “Pages” restored']])
+    expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([
+      ['success', '2 entries in “Pages” restored'],
+    ])
     expect(notice()).not.toBeNull()
     expect(document.body.textContent).not.toContain('restored')
   })
@@ -146,7 +222,9 @@ describe('the notice of a job', () => {
   it('keeps a restore that went through while a language of its entries is still in the trash', async () => {
     server.jobs = [job({ action: 'restore', state: 'finished', total: 1, done: 1, open: 0, expiresAt: 5 })]
     server.restored = [{ id: 'row', documentId: 'doc' }]
-    server.trash = [{ id: 'row-german', kind: 'translation', documentId: 'doc', locale: 'de', fields: {}, expiresAt: 9 }]
+    server.trash = [
+      { id: 'row-german', kind: 'translation', documentId: 'doc', locale: 'de', fields: {}, expiresAt: 9 },
+    ]
     await page()
     await later(0)
 
@@ -158,7 +236,20 @@ describe('the notice of a job', () => {
   it('says also of a restore with failed entries that a language of the restored ones is still in the trash', async () => {
     server.jobs = [job({ action: 'restore', state: 'finished', total: 2, done: 1, failed: 1, open: 0, expiresAt: 5 })]
     server.restored = [{ id: 'row', documentId: 'doc' }]
-    server.trash = [{ id: 'row-german', type: 'pages', documentId: 'doc', kind: 'translation', locale: 'de', fields: { title: 'Hafen' }, deletedAt: 1, deletedBy: null, expiresAt: 2, translations: [] }]
+    server.trash = [
+      {
+        id: 'row-german',
+        type: 'pages',
+        documentId: 'doc',
+        kind: 'translation',
+        locale: 'de',
+        fields: { title: 'Hafen' },
+        deletedAt: 1,
+        deletedBy: null,
+        expiresAt: 2,
+        translations: [],
+      },
+    ]
     await page()
     await later(0)
 
@@ -169,7 +260,9 @@ describe('the notice of a job', () => {
     server.jobs = [job({ action: 'restore', state: 'finished', total: 1, done: 1, open: 0, expiresAt: 5 })]
     server.restored = [{ id: 'row', documentId: 'doc' }]
     const own = api.getMockImplementation()!
-    api.mockImplementation((route, options) => (route.path === 'pages/trash/' ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : own(route, options)))
+    api.mockImplementation((route, options) =>
+      route.path === 'pages/trash/' ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : own(route, options),
+    )
     await page()
     await later(0)
 
@@ -184,14 +277,20 @@ describe('the notice of a job', () => {
     api.mockImplementation(async (route, options) => {
       const said = await own(route, options)
       if (!route.path.startsWith('readBulkJob')) return said
-      const _corrected = { corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'] }], total: 1 }
+      const _corrected = {
+        corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'] }],
+        total: 1,
+      }
       return { ...boundaryCast<object>(said, 'host'), corrected: { items: [{ id: 't1', _corrected }], total: 1 } }
     })
     await page()
     await later(0)
-    expect(useToast().items.map((toast) => [toast.type, typeof toast.message === 'string' ? toast.message : toast.message.lines])).toEqual([
-      ['success', ['Title: Removed null character, which cannot be stored.']],
-    ])
+    expect(
+      useToast().items.map((toast) => [
+        toast.type,
+        typeof toast.message === 'string' ? toast.message : toast.message.lines,
+      ]),
+    ).toEqual([['success', ['Title: Removed null character, which cannot be stored.']]])
     expect(messageOf(useToast().items[0]!.message)).toBe('2 entries in “Pages” restored. Adjusted in the process:')
     expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'readBulkJob/j1'])
     expect(button('View result')).toBeDefined()
@@ -287,7 +386,10 @@ describe('the result of a job', () => {
 
   async function opened() {
     server.jobs = [ended]
-    server.failures = [failure('a'), failure('b', { code: 'TRANSIENT', step: 'content.update:pages', retryable: true, details: undefined })]
+    server.failures = [
+      failure('a'),
+      failure('b', { code: 'TRANSIENT', step: 'content.update:pages', retryable: true, details: undefined }),
+    ]
     await page()
     await openResult()
   }
@@ -295,8 +397,8 @@ describe('the result of a job', () => {
   it('lists each entry by its title with cause and fix, and what can be tried again first', async () => {
     await opened()
     expect(textOf(dialog()?.querySelector('h2'))).toBe('Publish: 2 of 25 with errors')
-    expect([...dialog()?.querySelectorAll('h3') ?? []].map(textOf)).toEqual(['Can be tried again', 'Not possible'])
-    const rows = [...dialog()?.querySelectorAll('.bulk-result__row') ?? []].map(textOf)
+    expect([...(dialog()?.querySelectorAll('h3') ?? [])].map(textOf)).toEqual(['Can be tried again', 'Not possible'])
+    const rows = [...(dialog()?.querySelectorAll('.bulk-result__row') ?? [])].map(textOf)
     expect(rows[0]).toContain('Page b')
     expect(rows[1]).toContain(`Page a${en['list.statusStale']}`)
     expect(rows[1]).toContain(en['list.statusStale.fix'])
@@ -351,13 +453,17 @@ describe('the result of a job', () => {
 
   it('names loading the result apart from running the job again', async () => {
     server.jobs = [ended]
-    api.mockImplementation((route, options) => Promise.resolve().then(() => {
-      if (route.path.startsWith('readBulkJob')) throw new ApiError(500, 'boom', 'INTERNAL')
-      return answer(route.path, options)
-    }))
+    api.mockImplementation((route, options) =>
+      Promise.resolve().then(() => {
+        if (route.path.startsWith('readBulkJob')) throw new ApiError(500, 'boom', 'INTERNAL')
+        return answer(route.path, options)
+      }),
+    )
     await page()
     await openResult()
-    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(`${en['bulkJob.resultFailed']} ${en['reason.serverError']}`)
+    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(
+      `${en['bulkJob.resultFailed']} ${en['reason.serverError']}`,
+    )
     expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(en['reason.details.editor'])
     expect(textOf(dialog()?.querySelector('.ui-alert button'))).toBe('Reload the result')
   })
@@ -366,7 +472,9 @@ describe('the result of a job', () => {
     server.jobs = [ended]
     server.failures = [failure('a'), failure('b', { retryable: true })]
     let show = () => {}
-    const shown = new Promise<void>((resolve) => { show = resolve })
+    const shown = new Promise<void>((resolve) => {
+      show = resolve
+    })
     let failing = true
     api.mockImplementation(async (route, options) => {
       if (route.path.startsWith('readBulkJob')) {
@@ -399,7 +507,12 @@ describe('the result of a job', () => {
 
     button('Delete job')?.click()
     const stayed = await replyToQuestion(false)
-    expect(stayed).toEqual({ title: en['ask.removeJob.title'].replace('{action}', 'Publish'), text: en['bulkJob.removeHelp'], confirm: 'Delete job', keep: en['ask.removeJob.keep'] })
+    expect(stayed).toEqual({
+      title: en['ask.removeJob.title'].replace('{action}', 'Publish'),
+      text: en['bulkJob.removeHelp'],
+      confirm: 'Delete job',
+      keep: en['ask.removeJob.keep'],
+    })
     expect(stayed.title).toContain('“Publish”')
     expect(stayed.text).not.toContain('Delete job')
     expect(sent()).toEqual(['readBulkJob/j1'])
@@ -439,9 +552,17 @@ describe('the result of a job', () => {
     await page()
     await openResult()
     expect(textOf(dialog())).toContain('Language: DE')
-    const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
-    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Anfahrt', null], ['Team', '/admin/pages/b?locale=de'], ['Page c', '/admin/pages/c?locale=de']])
-    expect(api.mock.calls.filter(([route]) => route.path.startsWith('pages/')).map(([route, options]) => [route.path, boundaryCast<{ query?: unknown }>(options, 'host').query])).toEqual([['pages/readAny/c', { locale: 'de' }]])
+    const chips = [...(dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? [])]
+    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([
+      ['Anfahrt', null],
+      ['Team', '/admin/pages/b?locale=de'],
+      ['Page c', '/admin/pages/c?locale=de'],
+    ])
+    expect(
+      api.mock.calls
+        .filter(([route]) => route.path.startsWith('pages/'))
+        .map(([route, options]) => [route.path, boundaryCast<{ query?: unknown }>(options, 'host').query]),
+    ).toEqual([['pages/readAny/c', { locale: 'de' }]])
   })
 
   it.each<[string, Partial<BulkJob>]>([
@@ -454,12 +575,22 @@ describe('the result of a job', () => {
     await page()
     await openResult()
     expect(textOf(dialog())).toContain('Language: DE')
-    const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
-    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Page b', '/admin/pages/b?locale=de'], ['Page c', '/admin/pages/c?locale=de']])
-    expect(api.mock.calls.filter(([route]) => route.path.startsWith('pages/')).map(([, options]) => boundaryCast<{ query?: unknown }>(options, 'host').query)).toEqual([{ locale: 'de' }, { locale: 'de' }])
+    const chips = [...(dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? [])]
+    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([
+      ['Page b', '/admin/pages/b?locale=de'],
+      ['Page c', '/admin/pages/c?locale=de'],
+    ])
+    expect(
+      api.mock.calls
+        .filter(([route]) => route.path.startsWith('pages/'))
+        .map(([, options]) => boundaryCast<{ query?: unknown }>(options, 'host').query),
+    ).toEqual([{ locale: 'de' }, { locale: 'de' }])
   })
 
-  it.each([['named', { a: 'Anfahrt' }, 'Anfahrt'], ['unnamed', {}, 'Deleted entry']])('leads nowhere from a %s entry that was deleted although a later step failed', async (_case, names, label) => {
+  it.each([
+    ['named', { a: 'Anfahrt' }, 'Anfahrt'],
+    ['unnamed', {}, 'Deleted entry'],
+  ])('leads nowhere from a %s entry that was deleted although a later step failed', async (_case, names, label) => {
     const deleting = { ...ended, action: 'delete', failed: 1, done: 24 }
     useBulkJobs().note(deleting, { names })
     server.jobs = [deleting]
@@ -481,9 +612,17 @@ describe('the result of a job', () => {
     })
     await page()
     await openResult()
-    const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
-    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Deleted entry', null], ['Deleted entry', null], ['Page c', '/admin/pages/c']])
-    expect([...dialog()?.querySelectorAll('.bulk-result__row') ?? []].map((row) => textOf(row).includes(en['list.entryGone.fix']))).toEqual([true, true, false])
+    const chips = [...(dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? [])]
+    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([
+      ['Deleted entry', null],
+      ['Deleted entry', null],
+      ['Page c', '/admin/pages/c'],
+    ])
+    expect(
+      [...(dialog()?.querySelectorAll('.bulk-result__row') ?? [])].map((row) =>
+        textOf(row).includes(en['list.entryGone.fix']),
+      ),
+    ).toEqual([true, true, false])
   })
 
   it('names no language where every one is deleted, and opens one in the language of the list', async () => {
@@ -493,11 +632,21 @@ describe('the result of a job', () => {
     await page()
     await openResult()
     expect(textOf(dialog())).not.toContain('Language')
-    expect(dialog()?.querySelector('.bulk-result__row .ui-reference-list__chip')?.getAttribute('href')).toBe('/admin/pages/a?locale=de')
+    expect(dialog()?.querySelector('.bulk-result__row .ui-reference-list__chip')?.getAttribute('href')).toBe(
+      '/admin/pages/a?locale=de',
+    )
   })
 
   it('names the entries a halted job did not reach', async () => {
-    server.jobs = [job({ state: 'stopped', total: 25, done: 24, open: 1, stop: { code: 'right-withdrawn', message: 'raw', fix: 'raw' } })]
+    server.jobs = [
+      job({
+        state: 'stopped',
+        total: 25,
+        done: 24,
+        open: 1,
+        stop: { code: 'right-withdrawn', message: 'raw', fix: 'raw' },
+      }),
+    ]
     server.left = ['c']
     await page()
     expect(textOf(notice())).toContain(en['reason.bulkStop.right-withdrawn'])
@@ -555,7 +704,10 @@ describe('several jobs', () => {
     expect(textOf(notice())).toContain('1 of 2 jobs is still running.')
     button('View jobs')?.click()
     await later(0)
-    expect([...dialog()?.querySelectorAll('.ui-progress-row__title') ?? []].map(textOf)).toEqual(['Publish · Pages', 'Delete · Pages'])
+    expect([...(dialog()?.querySelectorAll('.ui-progress-row__title') ?? [])].map(textOf)).toEqual([
+      'Publish · Pages',
+      'Delete · Pages',
+    ])
     button('View result')?.click()
     await later(0)
     await later(0)
@@ -567,7 +719,13 @@ describe('several jobs', () => {
 })
 
 describe('a job with entries the server did not run', () => {
-  const paused = (id: string) => failure(id, { code: 'TRANSIENT', retryable: true, step: 'references.guard:pages', details: { reason: 'reference-index-building' } })
+  const paused = (id: string) =>
+    failure(id, {
+      code: 'TRANSIENT',
+      retryable: true,
+      step: 'references.guard:pages',
+      details: { reason: 'reference-index-building' },
+    })
 
   it('counts them apart from the failed ones, in the line and aloud', async () => {
     server.jobs = [job({ state: 'running' })]
@@ -584,7 +742,15 @@ describe('a job with entries the server did not run', () => {
 
   it('does not count an entry as not run that was written before the server stopped answering it', async () => {
     server.jobs = [job({ state: 'finished', total: 4, done: 3, failed: 1, open: 0, retryable: 1 })]
-    server.failures = [failure('a', { code: 'TRANSIENT', retryable: true, written: true, step: 'site.indexPath:pages', details: { reason: 'site-paths-building' } })]
+    server.failures = [
+      failure('a', {
+        code: 'TRANSIENT',
+        retryable: true,
+        written: true,
+        step: 'site.indexPath:pages',
+        details: { reason: 'site-paths-building' },
+      }),
+    ]
     await page()
     await later(0)
     expect(textOf(notice())).not.toContain(en['list.notRunCount'].replace('{n}', '1'))
@@ -592,7 +758,14 @@ describe('a job with entries the server did not run', () => {
 
   it('counts an entry the job gave up on while the page addresses were recorded as not run, like a run in the browser', async () => {
     server.jobs = [job({ state: 'finished', total: 4, done: 3, failed: 1, open: 0, retryable: 1 })]
-    server.failures = [failure('a', { code: 'TRANSIENT', retryable: true, step: 'site.indexPath:pages', details: { reason: 'site-paths-building' } })]
+    server.failures = [
+      failure('a', {
+        code: 'TRANSIENT',
+        retryable: true,
+        step: 'site.indexPath:pages',
+        details: { reason: 'site-paths-building' },
+      }),
+    ]
     await page()
     await later(0)
     expect(textOf(notice())).toContain(en['list.notRunCount'].replace('{n}', '1'))

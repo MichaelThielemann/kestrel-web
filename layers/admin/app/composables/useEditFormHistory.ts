@@ -42,7 +42,10 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
   let coalesceAt = 0
 
   function pushCurrent(stack: HistoryStep[]): HistoryStep[] {
-    return bounded([...stack, { ...takeSnapshot(values, versions.snapshot(), stack.at(-1)), rowMemory: new Map(opts.rowMemory) }])
+    return bounded([
+      ...stack,
+      { ...takeSnapshot(values, versions.snapshot(), stack.at(-1)), rowMemory: new Map(opts.rowMemory) },
+    ])
   }
 
   function recordHistory(name: string) {
@@ -101,5 +104,16 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     coalesceKey = ''
   }
 
-  return { depth: () => past.value.length, restores, canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory }
+  return {
+    depth: () => past.value.length,
+    restores,
+    canUndo,
+    canRedo,
+    recordHistory,
+    ownStep,
+    peek,
+    undo,
+    redo,
+    resetHistory,
+  }
 }

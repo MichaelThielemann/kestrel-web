@@ -10,20 +10,55 @@ import { UploadTransportError } from '../utils/upload-transport-error'
 import { plainText } from '../utils/display-text'
 
 const transportControl = vi.hoisted(() => {
-  interface Progress { loaded: number, total: number, percent: number }
-  interface Call { name: string, sent: string[], signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void, resolve: (value: unknown) => void, reject: (error: unknown) => void }
-  const state: { calls: Call[], hold: boolean, outcomes: Map<string, unknown[]> } = { calls: [], hold: false, outcomes: new Map() }
-  const abortedError = () => Object.assign(new Error('Upload aborted'), { name: 'ApiError', status: 0, data: { error: 'Upload aborted', code: 'ABORTED' } })
-  const transport = (_route: unknown, body: FormData, options?: { signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void }) => new Promise((resolve, reject) => {
-    const file = body.get('file')
-    const name = file instanceof File ? file.name : ''
-    const call: Call = { name, sent: [...body.keys()], signal: options?.signal, onProgress: options?.onProgress, onBusy: options?.onBusy, resolve, reject }
-    state.calls.push(call)
-    options?.signal?.addEventListener('abort', () => reject(abortedError()))
-    const scripted = state.outcomes.get(name)?.shift()
-    if (scripted instanceof Error || (typeof scripted === 'object' && scripted !== null && 'status' in scripted)) reject(scripted)
-    else if (!state.hold) resolve({ id: `id-${name}` })
-  })
+  interface Progress {
+    loaded: number
+    total: number
+    percent: number
+  }
+  interface Call {
+    name: string
+    sent: string[]
+    signal?: AbortSignal
+    onProgress?: (progress: Progress) => void
+    onBusy?: (retry: BusyRetry) => void
+    resolve: (value: unknown) => void
+    reject: (error: unknown) => void
+  }
+  const state: { calls: Call[]; hold: boolean; outcomes: Map<string, unknown[]> } = {
+    calls: [],
+    hold: false,
+    outcomes: new Map(),
+  }
+  const abortedError = () =>
+    Object.assign(new Error('Upload aborted'), {
+      name: 'ApiError',
+      status: 0,
+      data: { error: 'Upload aborted', code: 'ABORTED' },
+    })
+  const transport = (
+    _route: unknown,
+    body: FormData,
+    options?: { signal?: AbortSignal; onProgress?: (progress: Progress) => void; onBusy?: (retry: BusyRetry) => void },
+  ) =>
+    new Promise((resolve, reject) => {
+      const file = body.get('file')
+      const name = file instanceof File ? file.name : ''
+      const call: Call = {
+        name,
+        sent: [...body.keys()],
+        signal: options?.signal,
+        onProgress: options?.onProgress,
+        onBusy: options?.onBusy,
+        resolve,
+        reject,
+      }
+      state.calls.push(call)
+      options?.signal?.addEventListener('abort', () => reject(abortedError()))
+      const scripted = state.outcomes.get(name)?.shift()
+      if (scripted instanceof Error || (typeof scripted === 'object' && scripted !== null && 'status' in scripted))
+        reject(scripted)
+      else if (!state.hold) resolve({ id: `id-${name}` })
+    })
   const reset = () => {
     state.calls = []
     state.hold = false
@@ -56,11 +91,12 @@ function file(name: string, size = 1024): File {
   return f
 }
 
-const sessionExpired = () => Object.assign(new Error('nope'), {
-  status: 401,
-  name: 'ApiError',
-  data: { error: 'nope', code: 'UNAUTHENTICATED', retryable: false },
-})
+const sessionExpired = () =>
+  Object.assign(new Error('nope'), {
+    status: 401,
+    name: 'ApiError',
+    data: { error: 'nope', code: 'UNAUTHENTICATED', retryable: false },
+  })
 
 async function mountProbe(cb: Parameters<typeof useMediaUpload>[0] = {}) {
   let api: ReturnType<typeof useMediaUpload> | undefined
@@ -154,11 +190,17 @@ describe('useMediaUpload', () => {
       await api.enqueue([pngOf('huge.png', 8000, 7000), pngOf('fits.png', 8000, 6500), file('plain.bin')], '')
 
       expect(runningNames()).toEqual(['fits.png', 'plain.bin'])
-      expect(statuses(api)).toEqual([['huge.png', 'skipped'], ['fits.png', 'done'], ['plain.bin', 'done']])
+      expect(statuses(api)).toEqual([
+        ['huge.png', 'skipped'],
+        ['fits.png', 'done'],
+        ['plain.bin', 'done'],
+      ])
       expect(onError).not.toHaveBeenCalled()
       expect(api.queue.value[0]?.code).toBe('TOO_MANY_PIXELS')
       expect(plainText(api.queue.value[0]!.message!)).toContain('8,000\u00a0×\u00a07,000')
-      expect(api.queue.value[0]?.shortMessage).toBe(en['media.upload.tooManyPixelsShort'].replace('{pixels}', '56').replace('{limit}', '52'))
+      expect(api.queue.value[0]?.shortMessage).toBe(
+        en['media.upload.tooManyPixelsShort'].replace('{pixels}', '56').replace('{limit}', '52'),
+      )
       wrapper.unmount()
     })
 
@@ -182,10 +224,16 @@ describe('useMediaUpload', () => {
       await api.enqueue([file('huge.png', 60 * MiB), file('a.png'), file('b.png')], '')
 
       expect(runningNames()).toEqual(['a.png', 'b.png'])
-      expect(statuses(api)).toEqual([['huge.png', 'skipped'], ['a.png', 'done'], ['b.png', 'done']])
+      expect(statuses(api)).toEqual([
+        ['huge.png', 'skipped'],
+        ['a.png', 'done'],
+        ['b.png', 'done'],
+      ])
       expect(onError).not.toHaveBeenCalled()
       expect(api.summary.value).toMatchObject({ total: 2, done: 2, skipped: 1, failed: 0 })
-      expect(api.queue.value[0]?.message).toBe(en['media.upload.tooLargeShort'].replace('{size}', '60.0 MB').replace('{limit}', '20.0 MB'))
+      expect(api.queue.value[0]?.message).toBe(
+        en['media.upload.tooLargeShort'].replace('{size}', '60.0 MB').replace('{limit}', '20.0 MB'),
+      )
       expect(api.queue.value[0]?.code).toBe('TOO_LARGE')
       wrapper.unmount()
     })
@@ -194,14 +242,20 @@ describe('useMediaUpload', () => {
       ['no answer', { status: 0 }],
       ['an HTML 413 from a proxy', { status: 413, data: undefined }],
     ])('sends every file without the limit check and carries on after %s', async (_label, failure) => {
-      limits(() => { throw createError({ statusCode: 500, statusMessage: 'limits broke' }) })
+      limits(() => {
+        throw createError({ statusCode: 500, statusMessage: 'limits broke' })
+      })
       transportControl.state.outcomes.set('huge.png', [failure])
 
       const { wrapper, api } = await mountProbe()
       await api.enqueue([file('huge.png', 60 * MiB), file('a.png'), file('b.png')], '')
 
       expect(runningNames()).toEqual(['huge.png', 'a.png', 'b.png'])
-      expect(statuses(api)).toEqual([['huge.png', 'failed'], ['a.png', 'done'], ['b.png', 'done']])
+      expect(statuses(api)).toEqual([
+        ['huge.png', 'failed'],
+        ['a.png', 'done'],
+        ['b.png', 'done'],
+      ])
       wrapper.unmount()
     })
   })
@@ -234,7 +288,12 @@ describe('useMediaUpload', () => {
       const { wrapper, api } = await mountProbe()
       await api.enqueue([file('a.png'), file('b.png')], '')
       expect(api.retryFailed()).toBe(2)
-      await vi.waitFor(() => expect(statuses(api)).toEqual([['a.png', 'done'], ['b.png', 'done']]))
+      await vi.waitFor(() =>
+        expect(statuses(api)).toEqual([
+          ['a.png', 'done'],
+          ['b.png', 'done'],
+        ]),
+      )
 
       expect(api.summary.value).toMatchObject({ total: 2, done: 2, failed: 0, finished: true })
       wrapper.unmount()
@@ -248,13 +307,21 @@ describe('useMediaUpload', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const { wrapper, api } = await mountProbe({
-      onError: () => { throw new Error('error callback broke') },
-      onReady: () => { throw new Error('ready callback broke') },
+      onError: () => {
+        throw new Error('error callback broke')
+      },
+      onReady: () => {
+        throw new Error('ready callback broke')
+      },
       onSettled,
     })
     await api.enqueue([file('a.png'), file('b.png'), file('c.png')], '')
 
-    expect(statuses(api)).toEqual([['a.png', 'failed'], ['b.png', 'done'], ['c.png', 'done']])
+    expect(statuses(api)).toEqual([
+      ['a.png', 'failed'],
+      ['b.png', 'done'],
+      ['c.png', 'done'],
+    ])
     expect(onSettled).toHaveBeenCalledTimes(1)
     consoleError.mockRestore()
     wrapper.unmount()
@@ -274,7 +341,11 @@ describe('useMediaUpload', () => {
     transportControl.state.calls[0]?.resolve({ id: 'id-a' })
     await Promise.all([first, second])
 
-    expect(statuses(api)).toEqual([['a.png', 'done'], ['b.png', 'done'], ['c.png', 'done']])
+    expect(statuses(api)).toEqual([
+      ['a.png', 'done'],
+      ['b.png', 'done'],
+      ['c.png', 'done'],
+    ])
     expect(runningNames()).toEqual(['a.png', 'b.png', 'c.png'])
     wrapper.unmount()
   })
@@ -296,13 +367,28 @@ describe('useMediaUpload', () => {
 
     const { wrapper, api } = await mountProbe()
     await api.enqueue([file('ok.png', 1), file('a.png', 1), file('b.png', 1), file('huge.png', 100)], '')
-    expect(statuses(api)).toEqual([['ok.png', 'done'], ['a.png', 'failed'], ['b.png', 'failed'], ['huge.png', 'skipped']])
+    expect(statuses(api)).toEqual([
+      ['ok.png', 'done'],
+      ['a.png', 'failed'],
+      ['b.png', 'failed'],
+      ['huge.png', 'skipped'],
+    ])
 
     await api.enqueue([file('c.png', 1)], '')
 
-    expect(statuses(api)).toEqual([['a.png', 'failed'], ['b.png', 'failed'], ['c.png', 'done']])
+    expect(statuses(api)).toEqual([
+      ['a.png', 'failed'],
+      ['b.png', 'failed'],
+      ['c.png', 'done'],
+    ])
     expect(api.retryFailed()).toBe(2)
-    await vi.waitFor(() => expect(statuses(api)).toEqual([['a.png', 'done'], ['b.png', 'done'], ['c.png', 'done']]))
+    await vi.waitFor(() =>
+      expect(statuses(api)).toEqual([
+        ['a.png', 'done'],
+        ['b.png', 'done'],
+        ['c.png', 'done'],
+      ]),
+    )
     wrapper.unmount()
   })
 
@@ -316,7 +402,12 @@ describe('useMediaUpload', () => {
     expect(plainText(failed.message ?? '').startsWith(en['error.unreached'])).toBe(true)
 
     expect(api.retry(failed.id)).toBe(true)
-    await vi.waitFor(() => expect(statuses(api)).toEqual([['a.png', 'done'], ['b.png', 'done']]))
+    await vi.waitFor(() =>
+      expect(statuses(api)).toEqual([
+        ['a.png', 'done'],
+        ['b.png', 'done'],
+      ]),
+    )
     expect(api.queue.value[0]?.message).toBeUndefined()
     wrapper.unmount()
   })
@@ -379,7 +470,10 @@ describe('useMediaUpload', () => {
     await vi.waitFor(() => expect(runningNames()).toEqual(['a.png']))
     const call = transportControl.state.calls[0]!
     call.onProgress?.({ loaded: 1024, total: 1024, percent: 100 })
-    expect(statuses(api)).toEqual([['a.png', 'processing'], ['b.png', 'queued']])
+    expect(statuses(api)).toEqual([
+      ['a.png', 'processing'],
+      ['b.png', 'queued'],
+    ])
 
     api.cancel()
     expect(call.signal?.aborted).toBe(false)
@@ -418,7 +512,12 @@ describe('useMediaUpload', () => {
 
   it('queues nothing and calls nothing when the owner unmounts while the upload limit is loading', async () => {
     let answerLimits: ((value: unknown) => void) | undefined
-    limits(() => new Promise((resolve) => { answerLimits = resolve }))
+    limits(
+      () =>
+        new Promise((resolve) => {
+          answerLimits = resolve
+        }),
+    )
     const onQueued = vi.fn()
     const onError = vi.fn()
     const onSettled = vi.fn()

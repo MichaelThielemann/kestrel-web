@@ -7,7 +7,14 @@ import { uniquePages } from '../utils/media-removal'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ text: DisplayText, refs: ReferenceTo[], folded?: boolean, spoken?: boolean, more?: string, used?: readonly TrashListRow[] }>()
+const props = defineProps<{
+  text: DisplayText
+  refs: ReferenceTo[]
+  folded?: boolean
+  spoken?: boolean
+  more?: string
+  used?: readonly TrashListRow[]
+}>()
 
 const PREVIEW = 5
 const ROWS = 20
@@ -20,9 +27,15 @@ const folds = computed(() => props.folded === true && uniquePages(props.refs).le
   <div class="delete-reasons__section">
     <KestrelUiMessageLines :text="text" :alert="spoken">
       <template v-if="refs.length || more || used?.length" #facts>
-        <div v-if="used?.length" class="delete-reasons__used" :class="{ 'delete-reasons__used--many': used.length > PREVIEW }">
+        <div
+          v-if="used?.length"
+          class="delete-reasons__used"
+          :class="{ 'delete-reasons__used--many': used.length > PREVIEW }"
+        >
           <KestrelCollectionTrashRows :rows="used.slice(0, ROWS)" />
-          <p v-if="used.length > ROWS" class="delete-reasons__hidden">{{ t('list.publishMore', { n: formatCount(used.length - ROWS, lang) }) }}</p>
+          <p v-if="used.length > ROWS" class="delete-reasons__hidden">
+            {{ t('list.publishMore', { n: formatCount(used.length - ROWS, lang) }) }}
+          </p>
         </div>
         <KestrelUiDisclosure v-if="folds" v-model:open="open">
           <template #summary>{{ t('list.deleteShowEntries') }}</template>
@@ -48,8 +61,12 @@ const folds = computed(() => props.folded === true && uniquePages(props.refs).le
   gap: var(--k-space-6);
   margin-block-start: var(--k-space-8);
 
-  &:first-child { margin-block-start: 0; }
+  &:first-child {
+    margin-block-start: 0;
+  }
 }
 
-.delete-reasons__hidden { margin: 0; }
+.delete-reasons__hidden {
+  margin: 0;
+}
 </style>

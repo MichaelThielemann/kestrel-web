@@ -15,7 +15,9 @@ export function useBlockSource(
   own: Ref<unknown[]>,
 ) {
   const { t, lang } = useT()
-  const source = computed(() => (ctx.fields.value[key]?.localized === true ? (ctx.translationSource?.value ?? null) : null))
+  const source = computed(() =>
+    ctx.fields.value[key]?.localized === true ? (ctx.translationSource?.value ?? null) : null,
+  )
   const sourceBody = computed(() => source.value?.doc[key])
 
   const counterpart = computed(() => {
@@ -24,9 +26,11 @@ export function useBlockSource(
     return block ? { locale: source.value.locale, props: block.props ?? {} } : undefined
   })
 
-  const sourceOnly = computed(() => (source.value ? sourceOnlyBlocks(t, lang.value, sourceBody.value, own.value, byName.value) : []))
+  const sourceOnly = computed(() =>
+    source.value ? sourceOnlyBlocks(t, lang.value, sourceBody.value, own.value, byName.value) : [],
+  )
 
-  function insertMissing(): { inserted: number, firstId: string | undefined } {
+  function insertMissing(): { inserted: number; firstId: string | undefined } {
     if (!Array.isArray(sourceBody.value)) return { inserted: 0, firstId: undefined }
     const { blocks, inserted, firstId } = insertMissingBlocks(sourceBody.value, own.value)
     if (inserted > 0) ctx.setField(key, blocks)

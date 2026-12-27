@@ -1,6 +1,13 @@
 import { computed, onScopeDispose, shallowRef, watch, type ComputedRef } from 'vue'
 import type { EditorFormContext } from '../utils/editor-form-context'
-import { byField, documentReferences, referencePlace, type DocumentForm, type DocumentReference, type ReferencePlace } from '../utils/document-references'
+import {
+  byField,
+  documentReferences,
+  referencePlace,
+  type DocumentForm,
+  type DocumentReference,
+  type ReferencePlace,
+} from '../utils/document-references'
 import { inFormOrder } from '../utils/gap-places'
 import { MEDIA_TARGET, refusedWhenMissing } from '#kestrel-core/held-references'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -22,7 +29,10 @@ export interface MissingPlace extends ReferencePlace {
   references: readonly DocumentReference[]
 }
 
-type MissingForm = Pick<EditorFormContext, 'fields' | 'values' | 'blocksField' | 'writtenKeys' | 'placeSchema' | 'keepsMissing'>
+type MissingForm = Pick<
+  EditorFormContext,
+  'fields' | 'values' | 'blocksField' | 'writtenKeys' | 'placeSchema' | 'keepsMissing'
+>
 
 /**
  * The places of the document in `form` whose file or entry does not exist, in the order of the form: in its fields, in
@@ -36,10 +46,19 @@ export function useMissingReferences(form: MissingForm): ComputedRef<MissingPlac
   const { seesEveryFile } = useMediaCapabilities()
   const { t, lang } = useT()
   const { blocks } = useBlocks()
-  const documentForm = (): DocumentForm => ({ fields: form.fields.value, values: form.values, blocksField: form.blocksField.value, blocks: form.blocksField.value ? blocks.value : [] })
+  const documentForm = (): DocumentForm => ({
+    fields: form.fields.value,
+    values: form.values,
+    blocksField: form.blocksField.value,
+    blocks: form.blocksField.value ? blocks.value : [],
+  })
   const references = computed(() => documentReferences(documentForm()))
 
-  const entries = computed(() => references.value.filter(({ target }) => target !== MEDIA_TARGET).map(({ target, id }) => ({ type: target, id, fields: [] })))
+  const entries = computed(() =>
+    references.value
+      .filter(({ target }) => target !== MEDIA_TARGET)
+      .map(({ target, id }) => ({ type: target, id, fields: [] })),
+  )
   const { isGone } = useReferrerLabels(entries, () => true)
 
   const goneFiles = shallowRef<ReadonlySet<string>>(new Set())
@@ -54,24 +73,39 @@ export function useMissingReferences(form: MissingForm): ComputedRef<MissingPlac
       for (const id of ids) asked.delete(id)
     }
   }
-  const files = computed(() => [...new Set(references.value.filter(({ target }) => target === MEDIA_TARGET).map(({ id }) => id))])
-  watch(files, (ids) => {
-    const wanted = ids.filter((id) => !asked.has(id))
-    if (wanted.length > 0 && seesEveryFile.value) void lookUp(wanted)
-  }, { immediate: true })
-  onScopeDispose(() => { there = false })
+  const files = computed(() => [
+    ...new Set(references.value.filter(({ target }) => target === MEDIA_TARGET).map(({ id }) => id)),
+  ])
+  watch(
+    files,
+    (ids) => {
+      const wanted = ids.filter((id) => !asked.has(id))
+      if (wanted.length > 0 && seesEveryFile.value) void lookUp(wanted)
+    },
+    { immediate: true },
+  )
+  onScopeDispose(() => {
+    there = false
+  })
 
   return computed(() => {
     const written = form.writtenKeys?.value ?? []
     const document = documentForm()
-    const missing = references.value.filter(({ target, id }) => (target === MEDIA_TARGET ? goneFiles.value.has(id) : isGone({ type: target, id, fields: [] })))
+    const missing = references.value.filter(({ target, id }) =>
+      target === MEDIA_TARGET ? goneFiles.value.has(id) : isGone({ type: target, id, fields: [] }),
+    )
     const schema = form.placeSchema?.() ?? { fields: document.fields, blocks: document.blocks }
-    return inFormOrder(byField(missing), ([{ pointer }]) => pointer, document.values, schema, lang.value, t).map(([reference, ...others]) => ({
-      ...referencePlace(reference, document, lang.value, t),
-      key: reference.pointer,
-      kind: reference.target === MEDIA_TARGET ? 'file' : 'entry',
-      blocking: refusedWhenMissing(reference) && written.includes(reference.carrier) && form.keepsMissing?.(reference.carrier, reference.id) !== true,
-      references: [reference, ...others],
-    }))
+    return inFormOrder(byField(missing), ([{ pointer }]) => pointer, document.values, schema, lang.value, t).map(
+      ([reference, ...others]) => ({
+        ...referencePlace(reference, document, lang.value, t),
+        key: reference.pointer,
+        kind: reference.target === MEDIA_TARGET ? 'file' : 'entry',
+        blocking:
+          refusedWhenMissing(reference) &&
+          written.includes(reference.carrier) &&
+          form.keepsMissing?.(reference.carrier, reference.id) !== true,
+        references: [reference, ...others],
+      }),
+    )
   })
 }

@@ -17,14 +17,19 @@ export interface UseMediaSelectionOptions {
 }
 
 /** Pointer modifiers of a click on a tile, row or checkbox. */
-export interface SelectMods { toggle: boolean; range: boolean }
+export interface SelectMods {
+  toggle: boolean
+  range: boolean
+}
 
 const FILE_PREFIX = 'file:'
 
 /** The one selection of the media library, its multi-pick and its context menu. In `library` mode a chosen file stays chosen when another page shows, as the list showed it last, and every action takes it along; a folder that is no longer listed drops out, and `pick-single` lets go of its file as well. `pick-multi` keeps picks that are not listed and drops them only through `forget` or `clear`; there actions, `clearListed` among them, act on the listed part. `extend` selects from the anchor to an item on top of the selection from before the extension began, so moving back shrinks it; any other change ends the extension. */
 export function useMediaSelection(opts: UseMediaSelectionOptions) {
   const { mode, items } = opts
-  const selected = ref<ReadonlySet<string>>(new Set(mode === 'pick-multi' ? (opts.initial ?? []).map((id) => `${FILE_PREFIX}${id}`) : []))
+  const selected = ref<ReadonlySet<string>>(
+    new Set(mode === 'pick-multi' ? (opts.initial ?? []).map((id) => `${FILE_PREFIX}${id}`) : []),
+  )
   let anchor: string | null = null
   let extendBase: ReadonlySet<string> | null = null
   const kept = new Map<string, MediaItem>()
@@ -38,21 +43,29 @@ export function useMediaSelection(opts: UseMediaSelectionOptions) {
   }
 
   const selectableItems = computed(() => items.value.filter(isSelectable))
-  const filesElsewhere = computed(() => (mode === 'library' ? [...selected.value] : []).flatMap((key) => {
-    const file = shown.value.has(key) ? undefined : kept.get(key)
-    return file === undefined ? [] : [file]
-  }))
-  const selectedItems = computed<LibraryItem[]>(() => [...items.value.filter(isSelected), ...filesElsewhere.value.map((file) => ({ type: 'file' as const, file }))])
+  const filesElsewhere = computed(() =>
+    (mode === 'library' ? [...selected.value] : []).flatMap((key) => {
+      const file = shown.value.has(key) ? undefined : kept.get(key)
+      return file === undefined ? [] : [file]
+    }),
+  )
+  const selectedItems = computed<LibraryItem[]>(() => [
+    ...items.value.filter(isSelected),
+    ...filesElsewhere.value.map((file) => ({ type: 'file' as const, file })),
+  ])
   const count = computed(() => selectedItems.value.length)
   const selectableCount = computed(() => selectableItems.value.length)
   const allSelected = computed(() => selectableItems.value.length > 0 && selectableItems.value.every(isSelected))
   const someSelected = computed(() => !allSelected.value && items.value.some(isSelected))
-  const selectedFileIds = computed(() => [...selected.value].filter((k) => k.startsWith(FILE_PREFIX)).map((k) => k.slice(FILE_PREFIX.length)))
+  const selectedFileIds = computed(() =>
+    [...selected.value].filter((k) => k.startsWith(FILE_PREFIX)).map((k) => k.slice(FILE_PREFIX.length)),
+  )
   const chosenFiles = computed<ReadonlySet<string>>(() => new Set(selectedFileIds.value))
 
   function hold(keys: ReadonlySet<string>) {
     for (const key of [...kept.keys()]) if (!keys.has(key)) kept.delete(key)
-    for (const item of items.value) if (item.type === 'file' && keys.has(itemKey(item))) kept.set(itemKey(item), item.file)
+    for (const item of items.value)
+      if (item.type === 'file' && keys.has(itemKey(item))) kept.set(itemKey(item), item.file)
     if (keys !== selected.value) selected.value = keys
   }
 
@@ -78,7 +91,10 @@ export function useMediaSelection(opts: UseMediaSelectionOptions) {
   }
 
   function range(item: LibraryItem) {
-    if (mode === 'pick-single') { select(item); return }
+    if (mode === 'pick-single') {
+      select(item)
+      return
+    }
     if (!isSelectable(item)) return
     const keys = selectableItems.value.map(itemKey)
     const target = itemKey(item)
@@ -87,7 +103,10 @@ export function useMediaSelection(opts: UseMediaSelectionOptions) {
   }
 
   function extend(from: LibraryItem | undefined, to: LibraryItem) {
-    if (mode === 'pick-single') { select(to); return }
+    if (mode === 'pick-single') {
+      select(to)
+      return
+    }
     if (!isSelectable(to)) return
     const target = itemKey(to)
     if (extendBase === null) {
@@ -97,7 +116,9 @@ export function useMediaSelection(opts: UseMediaSelectionOptions) {
     hold(computeRange(selectableItems.value.map(itemKey), anchor ?? target, target, new Set(extendBase)))
   }
 
-  function endExtend() { extendBase = null }
+  function endExtend() {
+    extendBase = null
+  }
 
   function activate(item: LibraryItem, mods: SelectMods) {
     if (mods.range) range(item)
@@ -116,7 +137,10 @@ export function useMediaSelection(opts: UseMediaSelectionOptions) {
 
   function chooseFiles(files: readonly MediaItem[]) {
     for (const file of files) kept.set(`${FILE_PREFIX}${file.id}`, file)
-    set([...[...selected.value].filter((k) => !k.startsWith(FILE_PREFIX)), ...files.map((file) => `${FILE_PREFIX}${file.id}`)])
+    set([
+      ...[...selected.value].filter((k) => !k.startsWith(FILE_PREFIX)),
+      ...files.map((file) => `${FILE_PREFIX}${file.id}`),
+    ])
   }
 
   function clear(): boolean {
@@ -142,20 +166,48 @@ export function useMediaSelection(opts: UseMediaSelectionOptions) {
   const selectedTargets = (): OpItem[] => selectedItems.value.map(toOpItem)
 
   if (mode !== 'pick-multi') {
-    watch(items, () => {
-      const staying = [...selected.value].filter((k) => shown.value.has(k) || (mode === 'library' && k.startsWith(FILE_PREFIX)))
-      if (staying.length !== selected.value.size) set(staying)
-      else hold(selected.value)
-      if (anchor && !shown.value.has(anchor)) anchor = null
-    }, { flush: 'sync' })
+    watch(
+      items,
+      () => {
+        const staying = [...selected.value].filter(
+          (k) => shown.value.has(k) || (mode === 'library' && k.startsWith(FILE_PREFIX)),
+        )
+        if (staying.length !== selected.value.size) set(staying)
+        else hold(selected.value)
+        if (anchor && !shown.value.has(anchor)) anchor = null
+      },
+      { flush: 'sync' },
+    )
   }
 
   return {
-    mode, selected, count, selectableCount, selectedItems, selectedFileIds, allSelected, someSelected,
-    chosenFiles, filesElsewhere,
+    mode,
+    selected,
+    count,
+    selectableCount,
+    selectedItems,
+    selectedFileIds,
+    allSelected,
+    someSelected,
+    chosenFiles,
+    filesElsewhere,
     /** How many chosen files the list does not show. */
     elsewhere: computed(() => filesElsewhere.value.length),
-    isSelected, isSelectable, select, toggle, range, extend, endExtend, activate, selectAll, deselectAll, chooseFiles, clear, clearListed, forget, selectedTargets,
+    isSelected,
+    isSelectable,
+    select,
+    toggle,
+    range,
+    extend,
+    endExtend,
+    activate,
+    selectAll,
+    deselectAll,
+    chooseFiles,
+    clear,
+    clearListed,
+    forget,
+    selectedTargets,
   }
 }
 

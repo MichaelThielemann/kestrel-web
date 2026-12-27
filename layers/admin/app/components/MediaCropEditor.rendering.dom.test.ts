@@ -23,7 +23,11 @@ function stubMatchMedia(matches: boolean) {
 
 beforeEach(() => stubMatchMedia(false))
 
-interface Call { path: string, method: string, query?: unknown }
+interface Call {
+  path: string
+  method: string
+  query?: unknown
+}
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -36,8 +40,8 @@ const { schema, api } = vi.hoisted(() => {
     },
   }
   const api = {
-    calls: [] as { path: string, method: string, query?: unknown }[],
-    answer: (_call: { path: string, method: string, query?: unknown }): Promise<unknown> => Promise.resolve([]),
+    calls: [] as { path: string; method: string; query?: unknown }[],
+    answer: (_call: { path: string; method: string; query?: unknown }): Promise<unknown> => Promise.resolve([]),
   }
   return { schema, api }
 })
@@ -49,7 +53,7 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { method: string, path: string }, options?: { query?: unknown }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { method: string; path: string }, options?: { query?: unknown }) => {
   const call: Call = { path: route.path, method: route.method, query: options?.query }
   api.calls.push(call)
   return api.answer(call)
@@ -63,24 +67,47 @@ function counts(done: number, pending: number): MediaVariantCounts {
 
 function photo(variantCounts: MediaVariantCounts, focus: MediaItem['framing']['focus'] = null): MediaItem {
   return {
-    id: 'm1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/harbour.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
-    alt: 'A harbour at dusk', title: null, description: null, variants: [], variantCounts,
-    focus: null, framing: { updatedAt: null, focus, crops: {}, width: 1200, height: 800, ratios: RATIOS },
+    id: 'm1',
+    filename: 'harbour.jpg',
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: '/media/m1/harbour.jpg',
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 1200,
+    height: 800,
+    alt: 'A harbour at dusk',
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts,
+    focus: null,
+    framing: { updatedAt: null, focus, crops: {}, width: 1200, height: 800, ratios: RATIOS },
   }
 }
 
 async function mountEditor(item: MediaItem) {
   const wrapper = await mountSuspended(MediaCropEditor, {
     attachTo: document.body,
-    props: { open: true, item, 'onUpdate:open': (open: boolean) => { void wrapper.setProps({ open }) } },
+    props: {
+      open: true,
+      item,
+      'onUpdate:open': (open: boolean) => {
+        void wrapper.setProps({ open })
+      },
+    },
   })
   await nextTick()
   return wrapper
 }
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
-const button = (label: string) => Array.from(document.body.querySelectorAll<HTMLElement>('button')).find((b) => b.textContent?.trim() === label)
+const button = (label: string) =>
+  Array.from(document.body.querySelectorAll<HTMLElement>('button')).find((b) => b.textContent?.trim() === label)
 const rendering = () => q('[data-test="crop-rendering"]')?.textContent?.trim() ?? null
 const puts = () => api.calls.filter((call) => call.method === 'PUT').length
 const lists = () => api.calls.filter((call) => call.path === '/media' && call.query !== undefined).length
@@ -89,7 +116,9 @@ const toasts = () => useToast().items.map((toast) => [toast.type, toast.message]
 const FOCUS = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
 
 async function saveFocus(): Promise<void> {
-  q('.ui-rect-select__surface')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  q('.ui-rect-select__surface')?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  )
   await nextTick()
   button(en['common.save'])?.click()
 }
@@ -112,7 +141,12 @@ describe('MediaCropEditor while variants render', () => {
 
   it('says that the crop is saved while the request runs, then that variants are generated, and shows nothing before', async () => {
     let answer: (item: MediaItem) => void = () => {}
-    api.answer = (call) => (call.method === 'PUT' ? new Promise((resolve) => { answer = resolve }) : Promise.resolve([]))
+    api.answer = (call) =>
+      call.method === 'PUT'
+        ? new Promise((resolve) => {
+            answer = resolve
+          })
+        : Promise.resolve([])
     const wrapper = await mountEditor(photo(counts(2, 0)))
 
     expect(rendering()).toBe('')
@@ -127,7 +161,12 @@ describe('MediaCropEditor while variants render', () => {
 
   it('switches from the saving text to the generating text once the save is answered with pending variants', async () => {
     let answer: (item: MediaItem) => void = () => {}
-    api.answer = (call) => (call.method === 'PUT' ? new Promise((resolve) => { answer = resolve }) : Promise.resolve({ items: [] }))
+    api.answer = (call) =>
+      call.method === 'PUT'
+        ? new Promise((resolve) => {
+            answer = resolve
+          })
+        : Promise.resolve({ items: [] })
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
     await saveFocus()
@@ -200,7 +239,9 @@ describe('MediaCropEditor while variants render', () => {
     let listed = counts(1, 2)
     api.answer = (call) => {
       if (call.method === 'PUT') return Promise.resolve(saved)
-      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: listed }] }) : Promise.resolve([])
+      return call.path === '/media'
+        ? Promise.resolve({ items: [{ ...saved, variantCounts: listed }] })
+        : Promise.resolve([])
     }
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
@@ -218,7 +259,9 @@ describe('MediaCropEditor while variants render', () => {
     const saved = photo(counts(1, 2), FOCUS)
     api.answer = (call) => {
       if (call.method === 'PUT') return Promise.resolve(saved)
-      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: { done: 1, pending: 0, error: 2, failed: 0 } }] }) : Promise.resolve([])
+      return call.path === '/media'
+        ? Promise.resolve({ items: [{ ...saved, variantCounts: { done: 1, pending: 0, error: 2, failed: 0 } }] })
+        : Promise.resolve([])
     }
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
@@ -235,7 +278,9 @@ describe('MediaCropEditor while variants render', () => {
     const saved = photo(counts(1, 2), FOCUS)
     api.answer = (call) => {
       if (call.method === 'PUT') return Promise.resolve(saved)
-      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: { done: 1, pending: 0, error: 2, failed: 0 } }] }) : Promise.resolve([])
+      return call.path === '/media'
+        ? Promise.resolve({ items: [{ ...saved, variantCounts: { done: 1, pending: 0, error: 2, failed: 0 } }] })
+        : Promise.resolve([])
     }
     const asker = await mountEditor(photo(counts(3, 0)))
     await saveFocus()
@@ -258,7 +303,9 @@ describe('MediaCropEditor while variants render', () => {
     const saved = photo(counts(1, 2), FOCUS)
     api.answer = (call) => {
       if (call.method === 'PUT') return Promise.resolve(saved)
-      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: counts(1, 2) }] }) : Promise.resolve([])
+      return call.path === '/media'
+        ? Promise.resolve({ items: [{ ...saved, variantCounts: counts(1, 2) }] })
+        : Promise.resolve([])
     }
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
@@ -319,8 +366,13 @@ describe('MediaCropEditor while variants render', () => {
     let listed = counts(1, 2)
     let answer: (item: MediaItem) => void = () => {}
     api.answer = (call) => {
-      if (call.method === 'PUT') return new Promise((resolve) => { answer = resolve })
-      return call.path === '/media' ? Promise.resolve({ items: [{ ...saved, variantCounts: listed }] }) : Promise.resolve([])
+      if (call.method === 'PUT')
+        return new Promise((resolve) => {
+          answer = resolve
+        })
+      return call.path === '/media'
+        ? Promise.resolve({ items: [{ ...saved, variantCounts: listed }] })
+        : Promise.resolve([])
     }
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
@@ -339,7 +391,10 @@ describe('MediaCropEditor while variants render', () => {
   })
 
   it('announces a failed save request through the live region', async () => {
-    api.answer = (call) => (call.method === 'PUT' ? Promise.reject(Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom' } })) : Promise.resolve([]))
+    api.answer = (call) =>
+      call.method === 'PUT'
+        ? Promise.reject(Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom' } }))
+        : Promise.resolve([])
     const wrapper = await mountEditor(photo(counts(2, 0)))
     const scrolled = vi.fn()
     Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true })
@@ -360,7 +415,10 @@ describe('MediaCropEditor while variants render', () => {
     let answer: (item: MediaItem) => void = () => {}
     const saved = photo(counts(1, 2), FOCUS)
     api.answer = (call) => {
-      if (call.method === 'PUT') return new Promise((resolve) => { answer = resolve })
+      if (call.method === 'PUT')
+        return new Promise((resolve) => {
+          answer = resolve
+        })
       return call.path === '/media' ? Promise.resolve({ items: [saved] }) : Promise.resolve([])
     }
     const wrapper = await mountEditor(photo(counts(3, 0)))
@@ -401,10 +459,14 @@ describe('MediaCropEditor while variants render', () => {
     let secondDone = false
     api.answer = (call) => {
       if (call.method === 'PUT') return Promise.resolve(call.path.includes('m2') ? second : first)
-      const ids = new URLSearchParams(Object.entries(call.query ?? {}).map(([k, v]) => [k, String(v)])).get('ids')?.split(',') ?? []
-      const items = ids.map((id) => (id === 'm2'
-        ? { ...second, variantCounts: secondDone ? counts(2, 0) : counts(0, 2) }
-        : { ...first, variantCounts: firstDone ? counts(2, 0) : counts(0, 2) }))
+      const ids =
+        new URLSearchParams(Object.entries(call.query ?? {}).map(([k, v]) => [k, String(v)])).get('ids')?.split(',') ??
+        []
+      const items = ids.map((id) =>
+        id === 'm2'
+          ? { ...second, variantCounts: secondDone ? counts(2, 0) : counts(0, 2) }
+          : { ...first, variantCounts: firstDone ? counts(2, 0) : counts(0, 2) },
+      )
       return Promise.resolve({ items })
     }
     const wrapper = await mountEditor(photo(counts(2, 0)))
@@ -436,7 +498,9 @@ describe('MediaCropEditor while variants render', () => {
     api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : { items: [saved] })
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
-    q('.ui-rect-select__surface')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    q('.ui-rect-select__surface')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
     await nextTick()
     button(en['common.save'])?.focus()
     button(en['common.save'])?.click()
@@ -453,7 +517,9 @@ describe('MediaCropEditor while variants render', () => {
     api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : { items: [saved] })
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
-    q('.ui-rect-select__surface')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    q('.ui-rect-select__surface')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
     await nextTick()
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     expect(document.activeElement).toBe(document.body)

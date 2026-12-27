@@ -11,7 +11,13 @@ import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const seen = vi.hoisted((): { fields: string[] | undefined } => ({ fields: undefined }))
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed((): AdminSchema => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {}, ...(seen.fields === undefined ? {} : { mediaFields: seen.fields }) })),
+  schema: computed((): AdminSchema => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: {},
+    ...(seen.fields === undefined ? {} : { mediaFields: seen.fields }),
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   refresh: () => Promise.resolve('ok' as const),
@@ -19,7 +25,9 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 async function fileAccept(accept: MediaAccept | undefined) {
-  const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: true, canCreateFolder: false, accept } })
+  const wrapper = await mountSuspended(MediaToolbar, {
+    props: { view: 'grid', search: '', canUpload: true, canCreateFolder: false, accept },
+  })
   onTestFinished(() => wrapper.unmount())
   return wrapper.get('input[type="file"]').attributes('accept')
 }
@@ -43,7 +51,9 @@ describe('MediaToolbar file dialog types', () => {
 
 describe('MediaToolbar actions', () => {
   it('draws the upload and new-folder buttons with their icon through the button, not beside it', async () => {
-    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: true, canCreateFolder: true } })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { view: 'grid', search: '', canUpload: true, canCreateFolder: true },
+    })
     onTestFinished(() => wrapper.unmount())
 
     const buttons = wrapper.findAll('.ui-button')
@@ -53,11 +63,17 @@ describe('MediaToolbar actions', () => {
 
 describe('MediaToolbar filter row', () => {
   it('lines up the type segment, the search with its magnifier, the sort and the view switch in one row', async () => {
-    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', resultCount: 3 } })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', resultCount: 3 },
+    })
     onTestFinished(() => wrapper.unmount())
 
     const row = wrapper.get('.media-toolbar__row')
-    const order = row.findAll('.media-toolbar__filter, .media-toolbar__search, .media-toolbar__sort, .media-toolbar__views > .ui-btngroup').map((el) => el.classes()[0])
+    const order = row
+      .findAll(
+        '.media-toolbar__filter, .media-toolbar__search, .media-toolbar__sort, .media-toolbar__views > .ui-btngroup',
+      )
+      .map((el) => el.classes()[0])
     expect(order).toEqual(['media-toolbar__filter', 'media-toolbar__search', 'media-toolbar__sort', 'ui-btngroup'])
     expect(row.find('.media-toolbar__search').find('[data-icon="search"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-count"]').text()).toBe('3 files')
@@ -65,7 +81,10 @@ describe('MediaToolbar filter row', () => {
   })
 
   it('draws the view switch with icons only and keeps a name and a tooltip on each of its two buttons', async () => {
-    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     const items = wrapper.findAll('.media-toolbar__views > .ui-btngroup .ui-btngroup__item')
@@ -81,11 +100,21 @@ function narrowToolbar(width: number) {
   HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
     return this.classList.contains('media-toolbar') ? new DOMRect(0, 0, width, 30) : original.call(this)
   }
-  onTestFinished(() => { HTMLElement.prototype.getBoundingClientRect = original })
+  onTestFinished(() => {
+    HTMLElement.prototype.getBoundingClientRect = original
+  })
 }
 
 describe('MediaToolbar in a narrow column', () => {
-  const props = { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', usageFilter: 'all', typeFilter: 'all' } as const
+  const props = {
+    view: 'grid',
+    search: '',
+    canUpload: false,
+    canCreateFolder: false,
+    sort: '-createdAt',
+    usageFilter: 'all',
+    typeFilter: 'all',
+  } as const
 
   it('switches the filter button off with the rest of the row', async () => {
     narrowToolbar(736)
@@ -117,7 +146,10 @@ describe('MediaToolbar in a narrow column', () => {
 
   it('clears the type and the usage filter from the filter menu and closes it', async () => {
     narrowToolbar(736)
-    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, typeFilter: 'image', usageFilter: 'unused' }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { ...props, typeFilter: 'image', usageFilter: 'unused' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -142,7 +174,9 @@ describe('MediaToolbar in a narrow column', () => {
     expect(button.attributes('aria-label')).toBe(`${en['mediaToolbar.sortLabel']}: ${en['mediaToolbar.sortNewest']}`)
     await button.trigger('keydown', { key: 'Enter' })
     await vi.waitFor(() => expect(document.body.querySelectorAll('[role="menuitemradio"]')).toHaveLength(6))
-    const largest = [...document.body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) => item.textContent?.includes(en['mediaToolbar.sortLargest']))
+    const largest = [...document.body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) =>
+      item.textContent?.includes(en['mediaToolbar.sortLargest']),
+    )
     largest?.click()
 
     await vi.waitFor(() => expect(wrapper.emitted('update:sort')).toEqual([['-size']]))
@@ -150,9 +184,14 @@ describe('MediaToolbar in a narrow column', () => {
 
   it('offers no order by a value the account does not see', async () => {
     seen.fields = ['id', 'filename', 'size']
-    onTestFinished(() => { seen.fields = undefined })
+    onTestFinished(() => {
+      seen.fields = undefined
+    })
     narrowToolbar(318)
-    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, sort: 'filename' }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { ...props, sort: 'filename' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -163,7 +202,9 @@ describe('MediaToolbar in a narrow column', () => {
 
   it('counts the type and usage filters that are set on the button, not the sort order', async () => {
     narrowToolbar(736)
-    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, typeFilter: 'image', usageFilter: 'unused', sort: 'size' } })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { ...props, typeFilter: 'image', usageFilter: 'unused', sort: 'size' },
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 
@@ -186,7 +227,9 @@ describe('MediaToolbar in a narrow column', () => {
 describe('MediaToolbar count line at the top level', () => {
   it('names the files on the top level and the total, and falls back to the plain count in a folder or while searching', async () => {
     const mount = async (props: Record<string, unknown>) => {
-      const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, ...props } })
+      const wrapper = await mountSuspended(MediaToolbar, {
+        props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, ...props },
+      })
       onTestFinished(() => wrapper.unmount())
       return wrapper.get('[data-test="media-count"]').text()
     }
@@ -200,7 +243,9 @@ describe('MediaToolbar count line at the top level', () => {
 
 describe('MediaToolbar count line while loading', () => {
   it('shows a busy status instead of an empty line until the count is known', async () => {
-    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, loading: true } })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, loading: true },
+    })
     onTestFinished(() => wrapper.unmount())
 
     const count = wrapper.get('[data-test="media-count"]')
@@ -216,7 +261,10 @@ describe('MediaToolbar count line while loading', () => {
 
 describe('MediaToolbar count line that does not fit', () => {
   it('can be focused and shows the whole line only while it is cut off', async () => {
-    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, resultCount: 3 }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, resultCount: 3 },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     const summary = wrapper.get<HTMLElement>('.media-toolbar__summary')
     expect(summary.attributes('tabindex')).toBeUndefined()
@@ -227,13 +275,17 @@ describe('MediaToolbar count line that does not fit', () => {
     await vi.waitFor(() => expect(summary.attributes('tabindex')).toBe('0'))
 
     await keyboardFocus(summary)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('25 files · Searched file names only'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('25 files · Searched file names only'),
+    )
   })
 })
 
 describe('MediaToolbar count line under a type filter', () => {
   const count = async (props: Record<string, unknown>) => {
-    const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, ...props } })
+    const wrapper = await mountSuspended(MediaToolbar, {
+      props: { view: 'grid', search: '', canUpload: false, canCreateFolder: false, ...props },
+    })
     onTestFinished(() => wrapper.unmount())
     return wrapper.get('[data-test="media-count"]').text()
   }

@@ -43,9 +43,26 @@ const counts = (done: number, pending: number): MediaVariantCounts => ({ done, p
 
 function file(id: string, variantCounts: MediaVariantCounts, version = 1): MediaItem {
   return {
-    id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg?v=${version}`, available: true,
-    createdAt: 1, updatedAt: version, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: `${id}.jpg`,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: `/media/${id}/${id}.jpg?v=${version}`,
+    available: true,
+    createdAt: 1,
+    updatedAt: version,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts,
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
@@ -55,15 +72,23 @@ async function mountProbe(initial: MediaItem[]) {
   const Probe = defineComponent({
     setup() {
       api = useMediaLibraryUploads({
-        folder: ref(''), view: ref('grid' as const), files, listedIds: computed(() => new Set(files.value.map((f) => f.id))),
-        fetchLibrary: () => Promise.resolve(), t: (key: string) => key, root: ref(null),
+        folder: ref(''),
+        view: ref('grid' as const),
+        files,
+        listedIds: computed(() => new Set(files.value.map((f) => f.id))),
+        fetchLibrary: () => Promise.resolve(),
+        t: (key: string) => key,
+        root: ref(null),
       })
       return () => h('div')
     },
   })
   const wrapper = await mountSuspended(Probe)
   if (!api) throw new Error('expected the composable to run during setup')
-  const list = async (items: MediaItem[]) => { files.value = items; await nextTick() }
+  const list = async (items: MediaItem[]) => {
+    files.value = items
+    await nextTick()
+  }
   return { wrapper, api, list }
 }
 
@@ -96,7 +121,11 @@ describe('useMediaLibraryUploads and a newer list', () => {
 
     const newer = file('a', counts(13, 0), 3)
     await list([newer])
-    expect(api.variantResults.value.get('a')).toEqual({ variants: newer.variants, variantCounts: newer.variantCounts, available: true })
+    expect(api.variantResults.value.get('a')).toEqual({
+      variants: newer.variants,
+      variantCounts: newer.variantCounts,
+      available: true,
+    })
     wrapper.unmount()
   })
 

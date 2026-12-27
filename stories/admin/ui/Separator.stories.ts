@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Separator from "#kestrel-admin/components/ui/Separator.vue";
-import Button from "#kestrel-admin/components/ui/Button.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Separator from '#kestrel-admin/components/ui/Separator.vue'
+import Button from '#kestrel-admin/components/ui/Button.vue'
 
 const meta = {
-  title: "Admin/UI/Separator",
+  title: 'Admin/UI/Separator',
   component: Separator,
-  args: { size: "md" },
+  args: { size: 'md' },
   render: (args) => ({
     components: { Separator, Button },
     setup: () => ({ args }),
@@ -16,13 +16,13 @@ const meta = {
       <Button size="sm" variant="ghost" icon="undo">Zurück</Button>
     </div>`,
   }),
-} satisfies Meta<typeof Separator>;
+} satisfies Meta<typeof Separator>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const PageHead: Story = {};
-export const BlockToolbar: Story = { args: { size: "sm" } };
+export const PageHead: Story = {}
+export const BlockToolbar: Story = { args: { size: 'sm' } }
 export const BeforeAGroup: Story = {
   render: (args) => ({
     components: { Separator, Button },
@@ -35,7 +35,7 @@ export const BeforeAGroup: Story = {
       </Separator>
     </div>`,
   }),
-};
+}
 export const Horizontal: Story = {
   render: () => ({
     components: { Separator },
@@ -45,4 +45,4 @@ export const Horizontal: Story = {
       <span>Löschen</span>
     </div>`,
   }),
-};
+}

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { CalendarDate } from '@internationalized/date'
-import { lastDayOf, partsOfDate, pastedClock, pastedDate, readTypedDate, stepPart, typeDigit, type DatePart } from './date-typing'
+import {
+  lastDayOf,
+  partsOfDate,
+  pastedClock,
+  pastedDate,
+  readTypedDate,
+  stepPart,
+  typeDigit,
+  type DatePart,
+} from './date-typing'
 
 const typed = (day: string, month: string, year: string) => ({ day, month, year })
 const TODAY = new CalendarDate(2026, 12, 26)
@@ -11,14 +20,28 @@ describe('readTypedDate', () => {
     ['1', '3', '2027'],
     ['31', '12', '0028'],
   ])('reads %s %s %s', (day, month, year) => {
-    expect(readTypedDate(typed(day, month, year))).toEqual({ date: new CalendarDate(Number(year), Number(month), Number(day)), problem: null })
+    expect(readTypedDate(typed(day, month, year))).toEqual({
+      date: new CalendarDate(Number(year), Number(month), Number(day)),
+      problem: null,
+    })
   })
 
-  it.each([['29', '02', '2027'], ['30', '02', '2028'], ['31', '04', '2027'], ['29', '02', '2100']])('finds no such day in %s %s %s', (day, month, year) => {
+  it.each([
+    ['29', '02', '2027'],
+    ['30', '02', '2028'],
+    ['31', '04', '2027'],
+    ['29', '02', '2100'],
+  ])('finds no such day in %s %s %s', (day, month, year) => {
     expect(readTypedDate(typed(day, month, year)).problem).toBe('noSuchDay')
   })
 
-  it.each([['29', '02', ''], ['', '02', '2028'], ['29', '', '2028'], ['29', '02', '202'], ['32', '13', '']])('finds "%s" "%s" "%s" partial', (day, month, year) => {
+  it.each([
+    ['29', '02', ''],
+    ['', '02', '2028'],
+    ['29', '', '2028'],
+    ['29', '02', '202'],
+    ['32', '13', ''],
+  ])('finds "%s" "%s" "%s" partial', (day, month, year) => {
     expect(readTypedDate(typed(day, month, year)).problem).toBe('partial')
   })
 
@@ -52,7 +75,15 @@ describe('partsOfDate', () => {
 })
 
 describe('lastDayOf', () => {
-  it.each([[typed('', '', ''), 31], [typed('', '2', ''), 29], [typed('', '2', '2027'), 28], [typed('', '2', '2028'), 29], [typed('', '04', ''), 30], [typed('', '13', '2028'), 31], [typed('', '2', '20281'), 29]])('is for %j the %i', (parts, last) => {
+  it.each([
+    [typed('', '', ''), 31],
+    [typed('', '2', ''), 29],
+    [typed('', '2', '2027'), 28],
+    [typed('', '2', '2028'), 29],
+    [typed('', '04', ''), 30],
+    [typed('', '13', '2028'), 31],
+    [typed('', '2', '20281'), 29],
+  ])('is for %j the %i', (parts, last) => {
     expect(lastDayOf(parts)).toBe(last)
   })
 })
@@ -121,9 +152,12 @@ describe('pastedDate', () => {
     expect(pastedDate(text, order)).toEqual(parts)
   })
 
-  it.each(['', 'next Tuesday', '29.02', '2028-02-29T10:00', '290.2.2028', '29.02.02028'])('takes nothing from "%s"', (text) => {
-    expect(pastedDate(text, german)).toBeUndefined()
-  })
+  it.each(['', 'next Tuesday', '29.02', '2028-02-29T10:00', '290.2.2028', '29.02.02028'])(
+    'takes nothing from "%s"',
+    (text) => {
+      expect(pastedDate(text, german)).toBeUndefined()
+    },
+  )
 })
 
 describe('pastedClock', () => {

@@ -17,7 +17,12 @@ const { schemaState } = vi.hoisted(() => {
 const fullCapabilities = { ...schemaState.capabilities }
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: schemaState.capabilities })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: schemaState.capabilities,
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -58,7 +63,9 @@ describe('SystemEventsInline', () => {
     expect(link.exists()).toBe(true)
     expect(link.attributes('href')).toBe('/admin/insights?tab=live')
     expect(link.text()).toBe(en['events.insightsLive'])
-    expect(wrapper.get('.events-inline__hint').text()).toBe(en['events.seeInsightsAt'].replace('{place}', en['events.insightsLive']))
+    expect(wrapper.get('.events-inline__hint').text()).toBe(
+      en['events.seeInsightsAt'].replace('{place}', en['events.insightsLive']),
+    )
     wrapper.unmount()
   })
 
@@ -69,18 +76,22 @@ describe('SystemEventsInline', () => {
 
     const wrapper = await mountSuspended(SystemEventsInline)
     expect(wrapper.find('a').exists()).toBe(false)
-    expect(wrapper.get('.events-inline__hint').text()).toBe(en['events.seeInsightsAt'].replace('{place}', en['events.insightsLive']))
+    expect(wrapper.get('.events-inline__hint').text()).toBe(
+      en['events.seeInsightsAt'].replace('{place}', en['events.insightsLive']),
+    )
     wrapper.unmount()
   })
 
   it('shows the not-available text on NOT_FOUND, not a generic error', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 404
-        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 404
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(SystemEventsInline)
     expect(wrapper.text()).toContain(en['events.deliveryNotAvailable'])
@@ -92,14 +103,16 @@ describe('SystemEventsInline', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const marks: (string | undefined)[] = []
     const status: EventDeliveryStatus = { dead: 0, scope: 'process', since: Date.now(), lastDeadAt: null }
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        const mark = event.node.req.headers['x-kestrel-background']
-        marks.push(Array.isArray(mark) ? mark[0] : mark)
-        return status
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          const mark = event.node.req.headers['x-kestrel-background']
+          marks.push(Array.isArray(mark) ? mark[0] : mark)
+          return status
+        },
+      }),
+    )
 
     const delays = spyOnTimer('setInterval')
     const wrapper = await mountSuspended(SystemEventsInline)
@@ -113,16 +126,21 @@ describe('SystemEventsInline', () => {
   it('loads again, as an ordinary request, on the refresh button', async () => {
     let asked = 0
     const status: EventDeliveryStatus = { dead: 0, scope: 'process', since: Date.now(), lastDeadAt: null }
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        if (event.node.req.headers['x-kestrel-background'] === undefined) asked++
-        return status
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          if (event.node.req.headers['x-kestrel-background'] === undefined) asked++
+          return status
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(SystemEventsInline)
-    await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['events.refresh'])
+      ?.trigger('click')
     await vi.waitFor(() => expect(asked).toBe(2))
     wrapper.unmount()
   })
@@ -141,13 +159,15 @@ describe('SystemEventsInline', () => {
 
   it('keeps the same error region across polls instead of removing and re-adding it while the failure persists', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(SystemEventsInline)
     const firstAlert = wrapper.get('[role="alert"]').element
@@ -160,14 +180,16 @@ describe('SystemEventsInline', () => {
 
   it('offers to try again when the delivery status was never loaded, and shows it once it can', async () => {
     let failing = true
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        if (!failing) return { dead: 0, scope: 'process', since: Date.UTC(2026, 8, 19), lastDeadAt: null }
-        event.node.res.statusCode = 500
-        return { error: 'down', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          if (!failing) return { dead: 0, scope: 'process', since: Date.UTC(2026, 8, 19), lastDeadAt: null }
+          event.node.res.statusCode = 500
+          return { error: 'down', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     const wrapper = await mountSuspended(SystemEventsInline, { attachTo: document.body })
     const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
     expect(retry.text()).toBe(en['common.retry'])

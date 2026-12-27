@@ -36,7 +36,7 @@ describe('useAdminLang', () => {
     wrapper.unmount()
   })
 
-  it('hands every call outside a component\'s setup the same cookie ref, so such calls leave no watcher behind', async () => {
+  it("hands every call outside a component's setup the same cookie ref, so such calls leave no watcher behind", async () => {
     const first = useAdminLang()
     expect(useAdminLang()).toBe(first)
 
@@ -45,21 +45,25 @@ describe('useAdminLang', () => {
     scope.stop()
 
     let inSetup: unknown
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        inSetup = useAdminLang()
-        return () => h('span')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          inSetup = useAdminLang()
+          return () => h('span')
+        },
+      }),
+    )
     expect(inSetup).not.toBe(first)
     wrapper.unmount()
   })
 
-  it('opens no further cross-tab channel on repeated calls outside a component\'s setup', () => {
+  it("opens no further cross-tab channel on repeated calls outside a component's setup", () => {
     const opened: string[] = []
     class CountingChannel {
       onmessage: unknown = null
-      constructor(name: string) { opened.push(name) }
+      constructor(name: string) {
+        opened.push(name)
+      }
       postMessage(): void {}
       close(): void {}
     }

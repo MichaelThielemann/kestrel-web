@@ -1,11 +1,11 @@
-import { normalizeSiteUrl, pageUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";
+import { normalizeSiteUrl, pageUrl } from '@michaelthielemann/kestrel-delivery-static/site-url'
 
 function siteBase(siteUrl: string | undefined): string | undefined {
-  if (!siteUrl) return undefined;
+  if (!siteUrl) return undefined
   try {
-    return normalizeSiteUrl(siteUrl);
+    return normalizeSiteUrl(siteUrl)
   } catch {
-    return undefined;
+    return undefined
   }
 }
 
@@ -15,11 +15,11 @@ function siteBase(siteUrl: string | undefined): string | undefined {
  * or with one `normalizeSiteUrl` refuses.
  */
 export function canonicalUrl(siteUrl: string | undefined, path: string): string {
-  const base = siteBase(siteUrl);
-  return base === undefined ? "" : pageUrl(base, path);
+  const base = siteBase(siteUrl)
+  return base === undefined ? '' : pageUrl(base, path)
 }
 
 /** A root-relative path, such as a media file's, under the normalised site URL; the path itself without a site URL. */
 export function absoluteUrl(siteUrl: string | undefined, path: string): string {
-  return pageUrl(siteBase(siteUrl), path);
+  return pageUrl(siteBase(siteUrl), path)
 }

@@ -79,7 +79,9 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
 
   function differs(stored: StoredRecord): boolean {
     const baseline = opts.baseline()
-    return opts.fieldKeys().some((key) => !sameFieldValue(key, stored.values[key], baseline[key], opts.locale(), opts.equal))
+    return opts
+      .fieldKeys()
+      .some((key) => !sameFieldValue(key, stored.values[key], baseline[key], opts.locale(), opts.equal))
   }
 
   async function check(): Promise<void> {
@@ -92,7 +94,8 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     try {
       const epoch = opts.epoch?.()
       const stored = await opts.readStored()
-      if (disposed || stored === null || stored.updatedAt === null || epoch !== opts.epoch?.() || !opts.enabled()) return
+      if (disposed || stored === null || stored.updatedAt === null || epoch !== opts.epoch?.() || !opts.enabled())
+        return
       const moved = opts.entryMoved?.(stored) === true
       if (stored.updatedAt === opts.loadedUpdatedAt()) {
         if (!moved) return
@@ -110,7 +113,12 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
         return
       } else if (differs(stored)) {
         const status = opts.statusChange?.(stored)
-        change.value = { at: stored.updatedAt, author: null, reloaded: false, ...(status === undefined ? {} : { status }) }
+        change.value = {
+          at: stored.updatedAt,
+          author: null,
+          reloaded: false,
+          ...(status === undefined ? {} : { status }),
+        }
       } else {
         opts.adopt(stored.updatedAt)
         return
@@ -136,7 +144,7 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   }
 
   async function load(): Promise<void> {
-    if (!await opts.confirmDiscard() || disposed || change.value === null) return
+    if (!(await opts.confirmDiscard()) || disposed || change.value === null) return
     const offer: StoredChange = { ...change.value }
     change.value = { ...offer, loading: true }
     try {

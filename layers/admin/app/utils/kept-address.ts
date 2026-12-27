@@ -19,16 +19,29 @@ export function leftAddress({ path, failedPath }: Addresses): string | null {
   return path && failedPath && path !== failedPath ? path : null
 }
 
-async function uncovered(deps: AskDeps, paths: string[], asked?: Pick<ApiRequestOptions, 'background' | 'quiet'>): Promise<ReadonlySet<string>> {
+async function uncovered(
+  deps: AskDeps,
+  paths: string[],
+  asked?: Pick<ApiRequestOptions, 'background' | 'quiet'>,
+): Promise<ReadonlySet<string>> {
   if (paths.length === 0 || deps.keepsPreviousAddress?.() !== true) return new Set()
   if (deps.hasFeature?.('redirects') === false) return new Set(paths)
   if (!deps.capabilities.has('matchRedirects')) return new Set()
-  return askCoveringRules(deps, paths, asked).then((rules) => new Set(paths.filter((_path, i) => rules[i] === null)), () => new Set())
+  return askCoveringRules(deps, paths, asked).then(
+    (rules) => new Set(paths.filter((_path, i) => rules[i] === null)),
+    () => new Set(),
+  )
 }
 
 /** `entries` with `keepsPrevious` where it holds; asks the redirect rules once, about the addresses failed renders left behind. */
-export async function withKeptAddress<T extends Addresses>(deps: AskDeps, entries: readonly T[], asked?: Pick<ApiRequestOptions, 'background' | 'quiet'>): Promise<(T & KeptAddress)[]> {
+export async function withKeptAddress<T extends Addresses>(
+  deps: AskDeps,
+  entries: readonly T[],
+  asked?: Pick<ApiRequestOptions, 'background' | 'quiet'>,
+): Promise<(T & KeptAddress)[]> {
   const left = new Set(entries.map(leftAddress).filter((path) => path !== null))
   const kept = await uncovered(deps, [...left], asked)
-  return entries.map((entry) => (kept.has(leftAddress(entry) ?? '') ? { ...entry, keepsPrevious: true as const } : entry))
+  return entries.map((entry) =>
+    kept.has(leftAddress(entry) ?? '') ? { ...entry, keepsPrevious: true as const } : entry,
+  )
 }

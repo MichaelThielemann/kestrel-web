@@ -48,13 +48,21 @@ export function buildRichtextExtensions(config: RichtextConfig): Extensions {
       blockquote: on('blockquote') ? {} : false,
       codeBlock: on('codeBlock') ? {} : false,
       horizontalRule: on('horizontalRule') ? {} : false,
-      link: on('link') ? { openOnClick: false, protocols: [RICHTEXT_LINK_SCHEME], isAllowedUri: (url) => isAllowedLinkHref(url), HTMLAttributes: { target: null, rel: null } } : false,
+      link: on('link')
+        ? {
+            openOnClick: false,
+            protocols: [RICHTEXT_LINK_SCHEME],
+            isAllowedUri: (url) => isAllowedLinkHref(url),
+            HTMLAttributes: { target: null, rel: null },
+          }
+        : false,
     }),
     ...(on('highlight') ? [Highlight] : []),
     ...(on('subscript') ? [Subscript] : []),
     ...(on('superscript') ? [Superscript] : []),
     StoredOnlyTextAlign.configure({ types: ['heading', 'paragraph'] }),
-    RichtextSpanClass, RichtextBlockClass,
+    RichtextSpanClass,
+    RichtextBlockClass,
     HistoryKeysStayInField,
     WriteAfterLastBlock,
   ]

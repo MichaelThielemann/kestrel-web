@@ -7,7 +7,16 @@ import { pauseOf } from '../utils/server-pause'
 import { toastFailure, toastFailureText } from '../actions/steps/notify'
 import type { CatalogKey } from '../i18n/define'
 import type { JobTrouble } from '../utils/bulk-job-poll'
-import { failedItem, hasOutcomeToShow, hasRestored, heldJob, isUnderWay, jobRequestFailure, removalUnknown, type HeldJob } from '../utils/bulk-jobs'
+import {
+  failedItem,
+  hasOutcomeToShow,
+  hasRestored,
+  heldJob,
+  isUnderWay,
+  jobRequestFailure,
+  removalUnknown,
+  type HeldJob,
+} from '../utils/bulk-jobs'
 import { noteAdminWrite } from '../utils/record-lists'
 import type { RestoreNotes } from '../utils/restore-notes'
 import { toApiError, type ApiError } from '#kestrel-core/app/utils/api-error'
@@ -42,22 +51,40 @@ interface Held {
   seen: Readonly<Record<string, string>>
   origins: Readonly<Record<string, JobOrigin>>
   counted: Readonly<Record<string, FailureCounts & { run: string }>>
-  counting: Readonly<Record<string, { run: string, done: Promise<FailureCounts> }>>
+  counting: Readonly<Record<string, { run: string; done: Promise<FailureCounts> }>>
   countedFor: Readonly<Record<string, string>>
-  notes: Readonly<Record<string, { run: string, found: RestoreNotes }>>
+  notes: Readonly<Record<string, { run: string; found: RestoreNotes }>>
   removed: readonly string[]
   left: Readonly<Record<string, TrashLeftState>>
   changes: number
 }
 
 const JOBS_READ = 100
-const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, counted: {}, counting: {}, countedFor: {}, notes: {}, removed: [], left: {}, changes: 0 })
+const empty = (): Held => ({
+  jobs: [],
+  trouble: null,
+  asked: {},
+  hidden: {},
+  seen: {},
+  origins: {},
+  counted: {},
+  counting: {},
+  countedFor: {},
+  notes: {},
+  removed: [],
+  left: {},
+  changes: 0,
+})
 const held = reactive<Held>(empty())
 
-const settledOf = (jobs: readonly BulkJob[]): Map<string, number> => new Map(jobs.map((job) => [job.id, job.done + job.failed]))
-const runOf = (job: BulkJob): string => (isUnderWay(job) ? '' : `${job.done}/${job.failed}/${job.open}/${job.expiresAt ?? ''}`)
-const only = <T>(record: Readonly<Record<string, T>>, keep: (id: string) => boolean): Readonly<Record<string, T>> => Object.fromEntries(Object.entries(record).filter(([id]) => keep(id)))
-const without = <T>(record: Readonly<Record<string, T>>, id: string): Readonly<Record<string, T>> => only(record, (other) => other !== id)
+const settledOf = (jobs: readonly BulkJob[]): Map<string, number> =>
+  new Map(jobs.map((job) => [job.id, job.done + job.failed]))
+const runOf = (job: BulkJob): string =>
+  isUnderWay(job) ? '' : `${job.done}/${job.failed}/${job.open}/${job.expiresAt ?? ''}`
+const only = <T>(record: Readonly<Record<string, T>>, keep: (id: string) => boolean): Readonly<Record<string, T>> =>
+  Object.fromEntries(Object.entries(record).filter(([id]) => keep(id)))
+const without = <T>(record: Readonly<Record<string, T>>, id: string): Readonly<Record<string, T>> =>
+  only(record, (other) => other !== id)
 
 function hold(jobs: readonly HeldJob[]): void {
   const runs = new Map(jobs.map((job) => [job.id, runOf(job)]))
@@ -83,10 +110,18 @@ export interface FailureCounts {
 
 const countedRun = ({ done, failed, open }: BulkJob): string => `${done}|${failed}|${open}`
 
-async function readCounts(api: ApiClient, capabilities: CapabilityResolver, job: BulkJob, background: boolean): Promise<FailureCounts> {
+async function readCounts(
+  api: ApiClient,
+  capabilities: CapabilityResolver,
+  job: BulkJob,
+  background: boolean,
+): Promise<FailureCounts> {
   const counts = { notRun: 0, written: 0 }
   for (let offset = 0; ; offset += FAILURES_READ) {
-    const { failures } = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: FAILURES_READ, offset }, background })
+    const { failures } = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), {
+      query: { limit: FAILURES_READ, offset },
+      background,
+    })
     for (const failure of failures.items) {
       const item = failedItem(failure)
       if (failure.written !== true && pauseOf(item) !== null) counts.notRun += 1
@@ -101,16 +136,25 @@ function countedOf(job: BulkJob): FailureCounts | undefined {
   return found?.run === countedRun(job) ? found : undefined
 }
 
-async function countFailures(api: ApiClient, capabilities: CapabilityResolver, job: BulkJob, background: boolean): Promise<FailureCounts> {
+async function countFailures(
+  api: ApiClient,
+  capabilities: CapabilityResolver,
+  job: BulkJob,
+  background: boolean,
+): Promise<FailureCounts> {
   const known = countedOf(job)
   if (known !== undefined) return known
   const run = countedRun(job)
   const under = held.counting[job.id]
   if (under?.run === run) return under.done
-  const done = readCounts(api, capabilities, job, background).then((counts) => {
-    held.counted = { ...held.counted, [job.id]: { run, ...counts } }
-    return counts
-  }).finally(() => { held.counting = without(held.counting, job.id) })
+  const done = readCounts(api, capabilities, job, background)
+    .then((counts) => {
+      held.counted = { ...held.counted, [job.id]: { run, ...counts } }
+      return counts
+    })
+    .finally(() => {
+      held.counting = without(held.counting, job.id)
+    })
   held.counting = { ...held.counting, [job.id]: { run, done } }
   return done
 }
@@ -121,7 +165,12 @@ async function withNotes(api: ApiClient, capabilities: CapabilityResolver, job: 
   const known = held.notes[job.id]
   if (known?.run === run) return { ...job, notes: known.found }
   try {
-    const { notes } = heldJob(await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: 1 }, background: true }))
+    const { notes } = heldJob(
+      await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), {
+        query: { limit: 1 },
+        background: true,
+      }),
+    )
     if (notes) held.notes = { ...held.notes, [job.id]: { run, found: notes } }
     return { ...job, notes: notes ?? null }
   } catch {
@@ -210,7 +259,12 @@ export function useBulkJobs(): BulkJobs {
     hold(held.jobs.filter((job) => job.id !== id))
   }
 
-  async function ask(job: BulkJob, request: JobRequest, send: () => Promise<void>, failed?: (error: ApiError) => void): Promise<void> {
+  async function ask(
+    job: BulkJob,
+    request: JobRequest,
+    send: () => Promise<void>,
+    failed?: (error: ApiError) => void,
+  ): Promise<void> {
     if (held.asked[job.id] !== undefined) return
     held.asked = { ...held.asked, [job.id]: request }
     try {
@@ -225,22 +279,41 @@ export function useBulkJobs(): BulkJobs {
     }
   }
 
-  const refused = (lead: CatalogKey, write: OutcomeName) => (error: ApiError) => { toastFailure({ t, toast }, jobRequestFailure(t, error, t(lead)), { ...error, outcome: outcomeWords(t, write) }) }
+  const refused = (lead: CatalogKey, write: OutcomeName) => (error: ApiError) => {
+    toastFailure({ t, toast }, jobRequestFailure(t, error, t(lead)), { ...error, outcome: outcomeWords(t, write) })
+  }
 
-  const cancel = (job: BulkJob) => ask(job, 'cancel', async () => {
-    note(await api<BulkJob>(capabilities.route('cancelBulkJob', { id: job.id })))
-  }, refused('bulkJob.cancelFailed', 'jobCancel'))
+  const cancel = (job: BulkJob) =>
+    ask(
+      job,
+      'cancel',
+      async () => {
+        note(await api<BulkJob>(capabilities.route('cancelBulkJob', { id: job.id })))
+      },
+      refused('bulkJob.cancelFailed', 'jobCancel'),
+    )
 
-  const retry = (job: BulkJob) => ask(job, 'retry', async () => {
-    note(await api<BulkJob>(capabilities.route('retryBulkJob', { id: job.id })))
-  }, refused('bulkJob.retryFailed', 'jobRetry'))
+  const retry = (job: BulkJob) =>
+    ask(
+      job,
+      'retry',
+      async () => {
+        note(await api<BulkJob>(capabilities.route('retryBulkJob', { id: job.id })))
+      },
+      refused('bulkJob.retryFailed', 'jobRetry'),
+    )
 
-  const remove = (job: BulkJob) => ask(job, 'remove', async () => {
-    drop(job.id)
-    await api(capabilities.route('removeBulkJob', { id: job.id }), { background: true })
-  })
+  const remove = (job: BulkJob) =>
+    ask(job, 'remove', async () => {
+      drop(job.id)
+      await api(capabilities.route('removeBulkJob', { id: job.id }), { background: true })
+    })
 
-  const settled = (job: HeldJob): boolean => !isUnderWay(job) && job.open === 0 && job.retryable === 0 && (held.seen[job.id] === runOf(job) || (job.notes !== null && !hasOutcomeToShow(job)))
+  const settled = (job: HeldJob): boolean =>
+    !isUnderWay(job) &&
+    job.open === 0 &&
+    job.retryable === 0 &&
+    (held.seen[job.id] === runOf(job) || (job.notes !== null && !hasOutcomeToShow(job)))
 
   const removeUnchanged = (job: BulkJob, background: boolean) => {
     let removing = false
@@ -248,16 +321,24 @@ export function useBulkJobs(): BulkJobs {
       if (removing && !error.reached) toastFailureText({ toast }, removalUnknown(t, error), error)
       else refused('bulkJob.removeFailed', 'jobRemove')(error)
     }
-    return ask(job, 'remove', async () => {
-      const now = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: 1 }, background })
-      if (runOf(now) !== runOf(job)) {
-        note(heldJob(now))
-        return
-      }
-      removing = true
-      await api(capabilities.route('removeBulkJob', { id: job.id }), { background })
-      drop(job.id)
-    }, background ? undefined : failed)
+    return ask(
+      job,
+      'remove',
+      async () => {
+        const now = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), {
+          query: { limit: 1 },
+          background,
+        })
+        if (runOf(now) !== runOf(job)) {
+          note(heldJob(now))
+          return
+        }
+        removing = true
+        await api(capabilities.route('removeBulkJob', { id: job.id }), { background })
+        drop(job.id)
+      },
+      background ? undefined : failed,
+    )
   }
 
   return {
@@ -267,7 +348,10 @@ export function useBulkJobs(): BulkJobs {
     trouble: computed(() => held.trouble),
     changes: computed(() => held.changes),
     read: async () => {
-      const { items } = await api<BulkJobPage>(capabilities.route('listBulkJobs'), { query: { limit: JOBS_READ }, background: true })
+      const { items } = await api<BulkJobPage>(capabilities.route('listBulkJobs'), {
+        query: { limit: JOBS_READ },
+        background: true,
+      })
       for (const job of items) {
         const run = countedRun(job)
         if (isUnderWay(job) || job.failed === 0 || held.countedFor[job.id] === run) continue
@@ -277,12 +361,16 @@ export function useBulkJobs(): BulkJobs {
       return Promise.all(items.map((job) => withNotes(api, capabilities, job)))
     },
     apply,
-    report: (trouble) => { held.trouble = trouble },
+    report: (trouble) => {
+      held.trouble = trouble
+    },
     note,
     origin: (id) => held.origins[id],
     trashLeft: (id) => held.left[id],
-    noteTrashLeft: (id, state) => { held.left = state === null ? without(held.left, id) : { ...held.left, [id]: state } },
-    notRun: (job) => (isUnderWay(job) ? 0 : countedOf(job)?.notRun ?? 0),
+    noteTrashLeft: (id, state) => {
+      held.left = state === null ? without(held.left, id) : { ...held.left, [id]: state }
+    },
+    notRun: (job) => (isUnderWay(job) ? 0 : (countedOf(job)?.notRun ?? 0)),
     counted: countedOf,
     count: (job, background) => countFailures(api, capabilities, job, background),
     requested: (id) => held.asked[id],
@@ -291,7 +379,9 @@ export function useBulkJobs(): BulkJobs {
     remove,
     discard: (job) => removeUnchanged(job, false),
     lost: drop,
-    markSeen: (job) => { held.seen = { ...held.seen, [job.id]: runOf(job) } },
+    markSeen: (job) => {
+      held.seen = { ...held.seen, [job.id]: runOf(job) }
+    },
     close: async (job) => {
       held.hidden = { ...held.hidden, [job.id]: runOf(job) }
       if (settled(job)) await removeUnchanged(job, true)

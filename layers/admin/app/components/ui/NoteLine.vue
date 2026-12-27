@@ -3,17 +3,25 @@ import type { IconName } from '../../utils/icons'
 import { noticeIcon, type NoticeTone } from '../../utils/notice-icon'
 import UiIcon from './Icon.vue'
 
-withDefaults(defineProps<{
-  tone: NoticeTone
-  icon?: IconName
-  as?: 'p' | 'span' | 'div'
-  size?: 'sm' | 'md'
-  toned?: boolean
-}>(), { icon: undefined, as: 'p', size: 'md', toned: false })
+withDefaults(
+  defineProps<{
+    tone: NoticeTone
+    icon?: IconName
+    as?: 'p' | 'span' | 'div'
+    size?: 'sm' | 'md'
+    toned?: boolean
+  }>(),
+  { icon: undefined, as: 'p', size: 'md', toned: false },
+)
 </script>
 
 <template>
-  <component :is="as" class="ui-note-line" :class="[`ui-note-line--${tone}`, { 'ui-note-line--sm': size === 'sm', 'ui-note-line--toned': toned }]" :data-tone="tone">
+  <component
+    :is="as"
+    class="ui-note-line"
+    :class="[`ui-note-line--${tone}`, { 'ui-note-line--sm': size === 'sm', 'ui-note-line--toned': toned }]"
+    :data-tone="tone"
+  >
     <UiIcon :name="icon ?? noticeIcon[tone]" :size="size === 'sm' ? 14 : 16" class="ui-note-line__icon" />
     <component :is="as === 'div' ? 'div' : 'span'" class="ui-note-line__text"><slot /></component>
   </component>
@@ -56,10 +64,18 @@ withDefaults(defineProps<{
     color: var(--k-danger-text);
   }
 
-  &--toned.ui-note-line--info { color: var(--k-text-secondary); }
-  &--toned.ui-note-line--success { color: var(--k-success-text); }
-  &--toned.ui-note-line--warning { color: var(--k-warning-text); }
-  &--toned.ui-note-line--error { color: var(--k-danger-text); }
+  &--toned.ui-note-line--info {
+    color: var(--k-text-secondary);
+  }
+  &--toned.ui-note-line--success {
+    color: var(--k-success-text);
+  }
+  &--toned.ui-note-line--warning {
+    color: var(--k-warning-text);
+  }
+  &--toned.ui-note-line--error {
+    color: var(--k-danger-text);
+  }
 
   .ui-note-line__text {
     min-inline-size: 0;

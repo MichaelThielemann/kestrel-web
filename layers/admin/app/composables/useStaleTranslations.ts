@@ -8,7 +8,12 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 const CHUNK = 200
 
 /** The ids among `ids` whose translation into `locale` is older than the primary language, asked for in the background where `quiet` holds. */
-export function useStaleTranslations(collection: () => string, locale: () => string | undefined, ids: Ref<string[]>, quiet: () => boolean = () => false) {
+export function useStaleTranslations(
+  collection: () => string,
+  locale: () => string | undefined,
+  ids: Ref<string[]>,
+  quiet: () => boolean = () => false,
+) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const { primary } = useContentLocales()
@@ -19,7 +24,12 @@ export function useStaleTranslations(collection: () => string, locale: () => str
     const mine = ++seq
     const target = locale()
     const name = collection()
-    if (!target || target === primary.value || ids.value.length === 0 || !capabilities.hasVerb(name, 'translationStates')) {
+    if (
+      !target ||
+      target === primary.value ||
+      ids.value.length === 0 ||
+      !capabilities.hasVerb(name, 'translationStates')
+    ) {
       staleIds.value = new Set()
       return
     }
@@ -28,7 +38,10 @@ export function useStaleTranslations(collection: () => string, locale: () => str
     const background = quiet()
     try {
       for (let at = 0; at < ids.value.length; at += CHUNK) {
-        const states = await api<TranslationState[]>(route, { query: { ids: ids.value.slice(at, at + CHUNK).join(',') }, background })
+        const states = await api<TranslationState[]>(route, {
+          query: { ids: ids.value.slice(at, at + CHUNK).join(',') },
+          background,
+        })
         if (mine !== seq) return
         for (const state of states) if (state.locales[target]?.stale === true) found.add(state.id)
       }
@@ -38,7 +51,13 @@ export function useStaleTranslations(collection: () => string, locale: () => str
     }
   }
 
-  watch([ids, locale], () => { void load() }, { immediate: true })
+  watch(
+    [ids, locale],
+    () => {
+      void load()
+    },
+    { immediate: true },
+  )
 
   return { staleIds, load }
 }

@@ -34,15 +34,29 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
         </template>
         <template #body>
           <tr v-for="g in rows" :key="`${g.pipeline}:${g.group}`" v-bind="liveRowAttrs(liveRowKey.group(g), marked)">
-            <td class="ui-table__cell--code insights-groups__name"><KestrelInsightsRowName :name="g.pipeline" :marked="marked === liveRowKey.group(g)" @back="emit('back')" /></td>
+            <td class="ui-table__cell--code insights-groups__name">
+              <KestrelInsightsRowName
+                :name="g.pipeline"
+                :marked="marked === liveRowKey.group(g)"
+                @back="emit('back')"
+              />
+            </td>
             <td data-numeric>{{ g.group }}</td>
             <td data-numeric>{{ g.count }}</td>
             <td data-numeric>{{ g.rollbacks }}</td>
             <td data-numeric>{{ failedOf(g) }}</td>
-            <td data-numeric><KestrelUiBadge v-if="g.failed.timeout > 0" variant="warning">{{ g.failed.timeout }}</KestrelUiBadge><template v-else>0</template></td>
+            <td data-numeric>
+              <KestrelUiBadge v-if="g.failed.timeout > 0" variant="warning">{{
+                g.failed.timeout
+              }}</KestrelUiBadge><template v-else>0</template>
+            </td>
             <td data-numeric>{{ formatMs(g.holdP50Ms, lang) }}</td>
             <td data-numeric>{{ formatMs(g.holdP95Ms, lang) }}</td>
-            <td data-numeric><KestrelUiBadge v-if="g.holdMaxMs > LOAD_BOUNDS.holdMs" variant="warning">{{ formatMs(g.holdMaxMs, lang) }}</KestrelUiBadge><template v-else>{{ formatMs(g.holdMaxMs, lang) }}</template></td>
+            <td data-numeric>
+              <KestrelUiBadge v-if="g.holdMaxMs > LOAD_BOUNDS.holdMs" variant="warning">{{
+                formatMs(g.holdMaxMs, lang)
+              }}</KestrelUiBadge><template v-else>{{ formatMs(g.holdMaxMs, lang) }}</template>
+            </td>
             <td data-numeric>{{ formatMs(g.waitMaxMs, lang) }}</td>
           </tr>
         </template>

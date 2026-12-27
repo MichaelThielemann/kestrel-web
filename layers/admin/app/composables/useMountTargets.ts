@@ -23,7 +23,11 @@ function isRootPath(path: string | null, locale: string): boolean {
 }
 
 /** The pages a mounted collection can be assigned to, without the home page, how many documents each mounted collection holds, and whether a page is gone: `false` while the pages are not read. */
-export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collections: () => readonly string[], primary: () => string) {
+export function useMountTargets(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  collections: () => readonly string[],
+  primary: () => string,
+) {
   const pages = ref<MountTarget[]>([])
   const counts = ref<Record<string, number>>({})
   const stored = ref<ReadonlySet<string> | null>(null)
@@ -33,7 +37,9 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
     const locale = primary()
     try {
       const read = await readPages<Document>(deps.api, {
-        route: deps.capabilities.verbRoute('pages', 'listAll'), maxLimit: deps.capabilities.verbMaxLimit('pages', 'listAll'), query: { locale },
+        route: deps.capabilities.verbRoute('pages', 'listAll'),
+        maxLimit: deps.capabilities.verbMaxLimit('pages', 'listAll'),
+        query: { locale },
       })
       if (read === null) return
       stored.value = new Set(read.rows.map((doc) => doc.id))
@@ -49,7 +55,9 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
     for (const name of collections()) {
       if (!deps.capabilities.hasVerb(name, 'listAll')) continue
       try {
-        next[name] = (await deps.api<ListPage<Document>>(deps.capabilities.verbRoute(name, 'listAll'), { query: { limit: 1 } })).total
+        next[name] = (
+          await deps.api<ListPage<Document>>(deps.capabilities.verbRoute(name, 'listAll'), { query: { limit: 1 } })
+        ).total
       } catch {
         continue
       }
@@ -59,6 +67,8 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
 
   const isGone = (id: string): boolean => id !== '' && stored.value !== null && !stored.value.has(id)
 
-  onMounted(() => { void load() })
+  onMounted(() => {
+    void load()
+  })
   return { pages, counts, isGone, load }
 }

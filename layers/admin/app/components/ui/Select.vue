@@ -2,7 +2,14 @@
 import { POPUP_GAP } from '../../utils/popup-gap'
 import { computed, ref, useAttrs } from 'vue'
 import {
-  SelectRoot, SelectTrigger, SelectPortal, SelectContent, SelectViewport, SelectItem, SelectItemText, SelectItemIndicator,
+  SelectRoot,
+  SelectTrigger,
+  SelectPortal,
+  SelectContent,
+  SelectViewport,
+  SelectItem,
+  SelectItemText,
+  SelectItemIndicator,
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
 import UiWarningMark from './WarningMark.vue'
@@ -80,7 +87,13 @@ function onCloseAutoFocus(event: Event) {
 
 <template>
   <span class="ui-select" :class="{ 'ui-select--slim': slim }">
-    <SelectRoot v-model:open="open" :model-value="rootValue" :disabled="disabled" :required="isRequired" @update:model-value="onUpdate">
+    <SelectRoot
+      v-model:open="open"
+      :model-value="rootValue"
+      :disabled="disabled"
+      :required="isRequired"
+      @update:model-value="onUpdate"
+    >
       <SelectTrigger
         class="ui-select__field"
         :class="{ 'ui-select__field--placeholder': showsPlaceholder }"
@@ -216,14 +229,27 @@ function onCloseAutoFocus(event: Event) {
     cursor: pointer;
     user-select: none;
 
-    &:focus { outline: none; }
+    &:focus {
+      outline: none;
+    }
 
-    &[data-highlighted] { background: var(--k-bg-subtle); }
-    &:active:not([data-disabled]) { background: var(--k-bg-active); }
-    &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
-    &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+    &[data-highlighted] {
+      background: var(--k-bg-subtle);
+    }
+    &:active:not([data-disabled]) {
+      background: var(--k-bg-active);
+    }
+    &[data-state='checked'] {
+      font-weight: var(--k-weight-semibold);
+    }
+    &[data-disabled] {
+      color: var(--k-disabled-text);
+      cursor: default;
+    }
 
-    > .ui-warning-mark { margin-inline-end: auto; }
+    > .ui-warning-mark {
+      margin-inline-end: auto;
+    }
   }
   .ui-select__content.is-keyboard .ui-select__item[data-highlighted] {
     outline: var(--k-focus-width) solid var(--k-focus-ring);

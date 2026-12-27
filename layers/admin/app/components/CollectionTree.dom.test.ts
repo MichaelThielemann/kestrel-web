@@ -15,19 +15,58 @@ const schema: AdminSchema = {
 }
 
 const tree: PageTreeNode[] = [
-  { id: 'about', parent: null, missingAbove: null, label: 'Über uns', paths: { de: '/ueber-uns', en: '/en/about-us' }, live: { de: true, en: true } },
-  { id: 'team', parent: 'about', missingAbove: null, label: 'Team', paths: { de: '/ueber-uns/team', en: null }, live: { de: false, en: false } },
-  { id: 'contact', parent: null, missingAbove: null, label: 'Kontakt', paths: { de: '/kontakt', en: null }, live: { de: true, en: false } },
+  {
+    id: 'about',
+    parent: null,
+    missingAbove: null,
+    label: 'Über uns',
+    paths: { de: '/ueber-uns', en: '/en/about-us' },
+    live: { de: true, en: true },
+  },
+  {
+    id: 'team',
+    parent: 'about',
+    missingAbove: null,
+    label: 'Team',
+    paths: { de: '/ueber-uns/team', en: null },
+    live: { de: false, en: false },
+  },
+  {
+    id: 'contact',
+    parent: null,
+    missingAbove: null,
+    label: 'Kontakt',
+    paths: { de: '/kontakt', en: null },
+    live: { de: true, en: false },
+  },
 ]
 
 function withTree(): AdminSchema {
   return {
     ...schema,
-    collections: [{
-      name: 'pages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: false, layoutField: false,
-      blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail', fields: {},
-      capabilities: { tree: { method: 'GET', path: '/admin/pages/tree' }, readAny: { method: 'GET', path: '/admin/pages/:id' }, delete: { method: 'DELETE', path: '/pages/:id' } },
-    }],
+    collections: [
+      {
+        name: 'pages',
+        mode: 'multi',
+        translatable: true,
+        routed: true,
+        published: true,
+        hasSlug: true,
+        seo: false,
+        status: false,
+        layoutField: false,
+        blocks: { enabled: false },
+        editor: 'fields',
+        nav: true,
+        placement: 'rail',
+        fields: {},
+        capabilities: {
+          tree: { method: 'GET', path: '/admin/pages/tree' },
+          readAny: { method: 'GET', path: '/admin/pages/:id' },
+          delete: { method: 'DELETE', path: '/pages/:id' },
+        },
+      },
+    ],
   }
 }
 
@@ -35,7 +74,10 @@ function withListAll(): AdminSchema {
   const base = withTree()
   return {
     ...base,
-    collections: base.collections.map((collection) => ({ ...collection, capabilities: { ...collection.capabilities, listAll: { method: 'GET', path: '/admin/pages' } } })),
+    collections: base.collections.map((collection) => ({
+      ...collection,
+      capabilities: { ...collection.capabilities, listAll: { method: 'GET', path: '/admin/pages' } },
+    })),
   }
 }
 
@@ -67,14 +109,18 @@ describe('CollectionTree', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale, localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: { collection: 'pages', locale, localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBeGreaterThan(0))
     return wrapper
   }
 
-  const labels = (wrapper: Awaited<ReturnType<typeof mounted>>) => wrapper.findAll('[aria-level]').map((item) => item.find('.collection-tree__label').text())
+  const labels = (wrapper: Awaited<ReturnType<typeof mounted>>) =>
+    wrapper.findAll('[aria-level]').map((item) => item.find('.collection-tree__label').text())
 
-  it('shows top-level pages sorted by label, a parent collapsed with aria-expanded, and each page\'s path', async () => {
+  it("shows top-level pages sorted by label, a parent collapsed with aria-expanded, and each page's path", async () => {
     const wrapper = await mounted()
     expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns'])
     const about = wrapper.findAll('[aria-level]')[1]!
@@ -83,16 +129,33 @@ describe('CollectionTree', () => {
     expect(wrapper.findAll('[aria-level]')[0]!.attributes('aria-expanded')).toBeUndefined()
     expect(about.find('.collection-tree__path').text()).toBe('/ueber-uns')
     expect(wrapper.get('table').attributes('role')).toBe('treegrid')
-    expect(wrapper.findAll('[aria-level]').map((row) => [row.attributes('aria-posinset'), row.attributes('aria-setsize'), row.attributes('aria-selected')])).toEqual([['1', '2', undefined], ['2', '2', undefined]])
+    expect(
+      wrapper
+        .findAll('[aria-level]')
+        .map((row) => [
+          row.attributes('aria-posinset'),
+          row.attributes('aria-setsize'),
+          row.attributes('aria-selected'),
+        ]),
+    ).toEqual([
+      ['1', '2', undefined],
+      ['2', '2', undefined],
+    ])
     expect(about.find('.collection-tree__badge').text()).toBe('Published')
     wrapper.unmount()
   })
 
   it('shows "no path" for a page without a path in the list locale instead of another locale\'s path', async () => {
     const wrapper = await mounted('en')
-    const about = () => wrapper.findAll('[aria-level]').find((row) => row.find('.collection-tree__label').text() === 'Über uns')!
+    const about = () =>
+      wrapper.findAll('[aria-level]').find((row) => row.find('.collection-tree__label').text() === 'Über uns')!
     await about().trigger('keydown', { key: 'ArrowRight' })
-    const pathOfRow = (label: string) => wrapper.findAll('[aria-level]').find((row) => row.find('.collection-tree__label').text() === label)!.find('.collection-tree__path').text()
+    const pathOfRow = (label: string) =>
+      wrapper
+        .findAll('[aria-level]')
+        .find((row) => row.find('.collection-tree__label').text() === label)!
+        .find('.collection-tree__path')
+        .text()
     expect(pathOfRow('Über uns')).toBe('/en/about-us')
     expect(pathOfRow('Team')).not.toContain('/ueber-uns')
     expect(pathOfRow('Kontakt')).not.toContain('/kontakt')
@@ -100,22 +163,36 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
-  it('shows the titles of the list locale and marks a page shown with the primary locale\'s title', async () => {
-    const titles: Record<string, Record<string, string | null>> = { en: { about: 'About us', team: null, contact: null } }
+  it("shows the titles of the list locale and marks a page shown with the primary locale's title", async () => {
+    const titles: Record<string, Record<string, string | null>> = {
+      en: { about: 'About us', team: null, contact: null },
+    }
     const queried: unknown[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        queried.push(query.locale)
-        const byId = titles[String(query.locale)] ?? {}
-        return { items: Object.entries(byId).map(([id, title]) => ({ id, title })), total: Object.keys(byId).length }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          queried.push(query.locale)
+          const byId = titles[String(query.locale)] ?? {}
+          return { items: Object.entries(byId).map(([id, title]) => ({ id, title })), total: Object.keys(byId).length }
+        },
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Pages',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
 
     await vi.waitFor(() => expect(labels(wrapper)).toEqual(['About us', 'Kontakt']))
     const rows = wrapper.findAll('[aria-level]')
@@ -125,47 +202,141 @@ describe('CollectionTree', () => {
     expect(fallback.attributes('title')).toBeUndefined()
     expect(fallback.attributes('tabindex')).toBe('0')
     await keyboardFocus(fallback)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.missingTranslation']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.missingTranslation']),
+    )
     expect(queried).toEqual(['en'])
     wrapper.unmount()
   })
 
   it('marks a page whose parent page is deleted', async () => {
-    const team: PageTreeNode[] = [{ id: 'team', parent: null, missingAbove: { type: 'pages', id: 'gone' }, label: 'Team', paths: { de: null, en: null }, live: { de: false, en: false } }]
+    const team: PageTreeNode[] = [
+      {
+        id: 'team',
+        parent: null,
+        missingAbove: { type: 'pages', id: 'gone' },
+        label: 'Team',
+        paths: { de: null, en: null },
+        live: { de: false, en: false },
+      },
+    ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => team }))
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false } })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Pages',
+        liveLabel: 'Published',
+        busy: false,
+      },
+    })
     await vi.waitFor(() => expect(wrapper.get('.orphan-mark').text()).toBe(en['list.orphan']))
     wrapper.unmount()
   })
 
   it('tells an emptied title from a missing translation, also where the translated page has no path', async () => {
-    const team: PageTreeNode[] = [{ id: 'team', parent: null, missingAbove: null, label: 'Team', paths: { de: '/team', en: null }, live: { de: true, en: false } }]
+    const team: PageTreeNode[] = [
+      {
+        id: 'team',
+        parent: null,
+        missingAbove: null,
+        label: 'Team',
+        paths: { de: '/team', en: null },
+        live: { de: true, en: false },
+      },
+    ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => team }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'team', title: '', _translations: { de: true, en: true } }], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({ items: [{ id: 'team', title: '', _translations: { de: true, en: true } }], total: 1 }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Pages',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.find('.title-locale').exists()).toBe(true))
     expect(labels(wrapper)).toEqual(['Team'])
     await keyboardFocus(wrapper.get('.title-locale'))
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.emptyTitle']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.emptyTitle']),
+    )
     wrapper.unmount()
   })
 
   it('says in words that a page without a title in any language has no translation', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, missingAbove: null, label: id, paths: { de: '/leer', en: null }, live: { de: true, en: false } }, tree[0]] }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id, title: null, _translations: { de: true, en: false } }, { id: 'about', title: 'About us', _translations: { de: true, en: true } }], total: 2 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/tree', {
+        method: 'GET',
+        handler: () => [
+          {
+            id,
+            parent: null,
+            missingAbove: null,
+            label: id,
+            paths: { de: '/leer', en: null },
+            live: { de: true, en: false },
+          },
+          tree[0],
+        ],
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id, title: null, _translations: { de: true, en: false } },
+            { id: 'about', title: 'About us', _translations: { de: true, en: true } },
+          ],
+          total: 2,
+        }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Pages',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(labels(wrapper)).toContain('About us'))
-    const said = wrapper.findAll('[aria-level]').map((row) => [row.get('.collection-tree__label').text(), row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text()])
-    expect(said).toEqual(expect.arrayContaining([[en['common.untitled'], en['list.noTranslation']], ['About us', false]]))
+    const said = wrapper
+      .findAll('[aria-level]')
+      .map((row) => [
+        row.get('.collection-tree__label').text(),
+        row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text(),
+      ])
+    expect(said).toEqual(
+      expect.arrayContaining([
+        [en['common.untitled'], en['list.noTranslation']],
+        ['About us', false],
+      ]),
+    )
     expect(wrapper.find('.title-locale').exists()).toBe(false)
-    expect(wrapper.findAll('.collection-tree__unknown').map((dash) => dash.attributes('tabindex'))).not.toContain(undefined)
+    expect(wrapper.findAll('.collection-tree__unknown').map((dash) => dash.attributes('tabindex'))).not.toContain(
+      undefined,
+    )
     expect(new Set(wrapper.findAll('[aria-level]').map((row) => row.findAll('[tabindex="0"]').length > 0)).size).toBe(2)
     wrapper.unmount()
   })
@@ -173,10 +344,46 @@ describe('CollectionTree', () => {
   it('names no language beside a page that has no title in any', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, missingAbove: null, label: id, paths: { de: '/leer', en: '/en/empty' }, live: { de: true, en: false } }, tree[0]] }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id, title: '' }, { id: 'about', title: 'About us' }], total: 2 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/tree', {
+        method: 'GET',
+        handler: () => [
+          {
+            id,
+            parent: null,
+            missingAbove: null,
+            label: id,
+            paths: { de: '/leer', en: '/en/empty' },
+            live: { de: true, en: false },
+          },
+          tree[0],
+        ],
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id, title: '' },
+            { id: 'about', title: 'About us' },
+          ],
+          total: 2,
+        }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Pages',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(labels(wrapper)).toContain('About us'))
     expect(labels(wrapper)).toContain(en['common.untitled'])
     expect(wrapper.find('.title-locale').exists()).toBe(false)
@@ -188,9 +395,27 @@ describe('CollectionTree', () => {
     let asked = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => { asked++; return { items: [], total: 0 } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => {
+          asked++
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
 
     await vi.waitFor(() => expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns']))
     expect(wrapper.find('.title-locale').exists()).toBe(false)
@@ -242,7 +467,7 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
-  it('shows a subpage that is not published as such, and deletes a page through the list\'s own delete', async () => {
+  it("shows a subpage that is not published as such, and deletes a page through the list's own delete", async () => {
     const wrapper = await mounted()
     await wrapper.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })
     const team = wrapper.findAll('[aria-level]')[2]!
@@ -260,7 +485,18 @@ describe('CollectionTree', () => {
     first.unmount()
 
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, canDuplicate: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        canDuplicate: true,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBeGreaterThan(0))
     await wrapper.get('button[aria-label="Duplicate Kontakt"]').trigger('click')
     expect(wrapper.emitted('duplicate')).toEqual([['contact']])
@@ -272,7 +508,18 @@ describe('CollectionTree', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, canDuplicate: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        canDuplicate: true,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.findAll('[aria-level]').length).toBeGreaterThan(0))
     expect(wrapper.find(`button[aria-label="${en['list.rowMore'].replace('{name}', 'Kontakt')}"]`).exists()).toBe(true)
     expect(wrapper.find('button[aria-label="Duplicate Kontakt"]').exists()).toBe(false)
@@ -283,12 +530,42 @@ describe('CollectionTree', () => {
   it('names a page with the status the list reads for it, not with a word of its own', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'team', status: 'finished' }, { id: 'contact', status: 'draft' }], total: 3 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id: 'about', status: 'published' },
+            { id: 'team', status: 'finished' },
+            { id: 'contact', status: 'draft' },
+          ],
+          total: 3,
+        }),
+      }),
+    )
     await useSchema().load()
-    const statusChoices = [{ value: 'draft', label: 'Draft' }, { value: 'finished', label: 'Finished' }, { value: 'published', label: 'Published' }]
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, workflow: { field: 'status', live: 'published', draft: 'draft' }, statusChoices }, attachTo: document.body })
+    const statusChoices = [
+      { value: 'draft', label: 'Draft' },
+      { value: 'finished', label: 'Finished' },
+      { value: 'published', label: 'Published' },
+    ]
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        workflow: { field: 'status', live: 'published', draft: 'draft' },
+        statusChoices,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.find('.collection-tree__status').text()).not.toBe(''))
-    await vi.waitFor(() => expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).toContain('Draft'))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).toContain('Draft'),
+    )
     expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).not.toContain(en['tree.notLive'])
     wrapper.unmount()
   })
@@ -296,27 +573,84 @@ describe('CollectionTree', () => {
   it('puts a status in words that no choice names', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'contact', status: 'signed_off' }], total: 2 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id: 'about', status: 'published' },
+            { id: 'contact', status: 'signed_off' },
+          ],
+          total: 2,
+        }),
+      }),
+    )
     await useSchema().load()
-    const statusChoices = [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }]
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, workflow: { field: 'status', live: 'published', draft: 'draft' }, statusChoices }, attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).toContain('Signed off'))
+    const statusChoices = [
+      { value: 'draft', label: 'Draft' },
+      { value: 'published', label: 'Published' },
+    ]
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        workflow: { field: 'status', live: 'published', draft: 'draft' },
+        statusChoices,
+      },
+      attachTo: document.body,
+    })
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).toContain('Signed off'),
+    )
     wrapper.unmount()
   })
 
   const workflowProps = {
     workflow: { field: 'status', live: 'published', draft: 'draft' },
-    statusChoices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }],
+    statusChoices: [
+      { value: 'draft', label: 'Draft' },
+      { value: 'published', label: 'Published' },
+    ],
   }
-  const statusTexts = (wrapper: Awaited<ReturnType<typeof mounted>>) => wrapper.findAll('td.collection-tree__status').map((cell) => cell.text())
+  const statusTexts = (wrapper: Awaited<ReturnType<typeof mounted>>) =>
+    wrapper.findAll('td.collection-tree__status').map((cell) => cell.text())
 
   it('reads titles and statuses of another locale in one scan', async () => {
     let asked = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => { asked++; return { items: [{ id: 'about', title: 'About us', status: 'published' }, { id: 'contact', title: 'Contact', status: 'draft' }], total: 2 } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => {
+          asked++
+          return {
+            items: [
+              { id: 'about', title: 'About us', status: 'published' },
+              { id: 'contact', title: 'Contact', status: 'draft' },
+            ],
+            total: 2,
+          }
+        },
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        ...workflowProps,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(labels(wrapper)).toEqual(['About us', 'Contact']))
     expect(statusTexts(wrapper)).toEqual(['Published', 'Draft'])
     expect(asked).toBe(1)
@@ -332,9 +666,31 @@ describe('CollectionTree', () => {
   it('heads the status column with the workflow word once the workflow statuses are read', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'contact', status: 'draft' }], total: 2 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id: 'about', status: 'published' },
+            { id: 'contact', status: 'draft' },
+          ],
+          total: 2,
+        }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        ...workflowProps,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.get('th.collection-tree__status').text()).toBe(en['list.col.workflow']))
     wrapper.unmount()
   })
@@ -342,9 +698,25 @@ describe('CollectionTree', () => {
   it('shows a dash instead of the live word for a page the status read does not list', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({ items: [{ id: 'about', status: 'published' }], total: 1 }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        ...workflowProps,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(statusTexts(wrapper)).toContain('Published'))
     expect(statusTexts(wrapper)).toEqual(['—' + en['tree.statusUnknown'], 'Published'])
     wrapper.unmount()
@@ -353,9 +725,31 @@ describe('CollectionTree', () => {
   it('says at the status of an untranslated page that the translation is missing, not that the status was not read', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', title: 'About us', status: 'published', _translations: { en: true } }, { id: 'contact', title: null, status: null, _translations: { en: false } }], total: 2 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id: 'about', title: 'About us', status: 'published', _translations: { en: true } },
+            { id: 'contact', title: null, status: null, _translations: { en: false } },
+          ],
+          total: 2,
+        }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'en',
+        localeQuery: '',
+        label: 'Pages',
+        liveLabel: 'Published',
+        busy: false,
+        ...workflowProps,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(statusTexts(wrapper)).toEqual(['Published', '—' + en['list.noTranslation']]))
     wrapper.unmount()
   })
@@ -363,16 +757,50 @@ describe('CollectionTree', () => {
   it('marks a page with a working copy beside its status, in both places a row shows the status', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published', _workingCopy: true }, { id: 'contact', status: 'draft', _workingCopy: true }, { id: 'team', status: 'draft' }], total: 3 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id: 'about', status: 'published', _workingCopy: true },
+            { id: 'contact', status: 'draft', _workingCopy: true },
+            { id: 'team', status: 'draft' },
+          ],
+          total: 3,
+        }),
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        ...workflowProps,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.find('[data-test="working-copy-badge"]').exists()).toBe(true))
     await wrapper.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })
-    const badgesOf = (label: string) => wrapper.findAll('[aria-level]').find((row) => row.find('.collection-tree__label').text() === label)!.findAll('[data-test="working-copy-badge"]')
-    expect(badgesOf('Über uns').map((badge) => badge.text())).toEqual([en['workingCopy.badge'], en['workingCopy.badge']])
-    expect(badgesOf('Über uns').map((badge) => badge.attributes('data-variant'))).toEqual(badgesOf('Über uns').map(() => 'info'))
+    const badgesOf = (label: string) =>
+      wrapper
+        .findAll('[aria-level]')
+        .find((row) => row.find('.collection-tree__label').text() === label)!
+        .findAll('[data-test="working-copy-badge"]')
+    expect(badgesOf('Über uns').map((badge) => badge.text())).toEqual([
+      en['workingCopy.badge'],
+      en['workingCopy.badge'],
+    ])
+    expect(badgesOf('Über uns').map((badge) => badge.attributes('data-variant'))).toEqual(
+      badgesOf('Über uns').map(() => 'info'),
+    )
     expect(badgesOf('Kontakt')).toHaveLength(2)
-    expect(badgesOf('Kontakt').map((badge) => badge.attributes('data-variant'))).toEqual(badgesOf('Kontakt').map(() => 'warning'))
+    expect(badgesOf('Kontakt').map((badge) => badge.attributes('data-variant'))).toEqual(
+      badgesOf('Kontakt').map(() => 'warning'),
+    )
     expect(badgesOf('Team')).toHaveLength(0)
     wrapper.unmount()
   })
@@ -380,47 +808,116 @@ describe('CollectionTree', () => {
   it('says under an untitled page without a translation that there is none, also in the primary locale', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     const untitled: PageTreeNode[] = [
-      { id, parent: null, missingAbove: null, label: id, paths: { de: null, en: '/en/empty' }, live: { de: false, en: true } },
+      {
+        id,
+        parent: null,
+        missingAbove: null,
+        label: id,
+        paths: { de: null, en: '/en/empty' },
+        live: { de: false, en: true },
+      },
       tree[0]!,
     ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => untitled }))
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(labels(wrapper)).toContain(en['common.untitled']))
-    const said = wrapper.findAll('[aria-level]').map((row) => [row.get('.collection-tree__label').text(), row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text()])
-    expect(said).toEqual(expect.arrayContaining([[en['common.untitled'], en['list.noTranslation']], ['Über uns', false]]))
+    const said = wrapper
+      .findAll('[aria-level]')
+      .map((row) => [
+        row.get('.collection-tree__label').text(),
+        row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text(),
+      ])
+    expect(said).toEqual(
+      expect.arrayContaining([
+        [en['common.untitled'], en['list.noTranslation']],
+        ['Über uns', false],
+      ]),
+    )
     wrapper.unmount()
   })
 
   it('names a page without a title with the common untitled word and never with its id', async () => {
     const untitled: PageTreeNode[] = [
-      { id: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', parent: null, missingAbove: null, label: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', paths: { de: '/leer', en: null }, live: { de: true, en: false } },
-      { id: 'about', parent: null, missingAbove: null, label: 'Über uns', paths: { de: '/ueber-uns', en: null }, live: { de: true, en: false } },
+      {
+        id: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f',
+        parent: null,
+        missingAbove: null,
+        label: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f',
+        paths: { de: '/leer', en: null },
+        live: { de: true, en: false },
+      },
+      {
+        id: 'about',
+        parent: null,
+        missingAbove: null,
+        label: 'Über uns',
+        paths: { de: '/ueber-uns', en: null },
+        live: { de: true, en: false },
+      },
     ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => untitled }))
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(labels(wrapper)).toContain(en['common.untitled']))
     expect(wrapper.text()).not.toContain('3f2b7c1e')
     expect(wrapper.findAll('.record-name--untitled').map((item) => item.text())).toEqual([en['common.untitled']])
     wrapper.unmount()
   })
 
-  it('falls back to the tree\'s own live word when the collection offers no listAll', async () => {
+  it("falls back to the tree's own live word when the collection offers no listAll", async () => {
     const wrapper = await mounted()
     await wrapper.setProps(workflowProps)
     expect(statusTexts(wrapper)).toEqual(['Published', 'Published'])
     wrapper.unmount()
   })
 
-  it('falls back to the tree\'s own live word when the status read fails', async () => {
+  it("falls back to the tree's own live word when the status read fails", async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => { throw new Error('unreadable') } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: () => {
+          throw new Error('unreadable')
+        },
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+        ...workflowProps,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(labels(wrapper)).toEqual(['Kontakt', 'Über uns']))
     expect(statusTexts(wrapper)).toEqual(['Published', 'Published'])
     wrapper.unmount()
@@ -470,7 +967,8 @@ describe('CollectionTree', () => {
 
   describe('search', () => {
     const stored = () => sessionStorage.getItem('kestrel.admin.tree.pages')
-    const row = (wrapper: Awaited<ReturnType<typeof mounted>>, label: string) => wrapper.findAll('[aria-level]').find((item) => item.find('.collection-tree__label').text() === label)!
+    const row = (wrapper: Awaited<ReturnType<typeof mounted>>, label: string) =>
+      wrapper.findAll('[aria-level]').find((item) => item.find('.collection-tree__label').text() === label)!
 
     it('shows the matching pages with their ancestors opened and counts only the shown siblings', async () => {
       const wrapper = await mounted()
@@ -481,14 +979,16 @@ describe('CollectionTree', () => {
       expect(row(wrapper, 'Team').attributes('aria-level')).toBe('2')
       expect(row(wrapper, 'Team').attributes('aria-setsize')).toBe('1')
       expect(wrapper.get('.collection-tree__count').text()).toBe(en['tree.searchResult'].replace('{total}', '1'))
-      await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(en['tree.searchResult'].replace('{total}', '1')))
+      await vi.waitFor(() =>
+        expect(wrapper.get('[role="status"]').text()).toBe(en['tree.searchResult'].replace('{total}', '1')),
+      )
       expect(row(wrapper, 'Über uns').classes()).toContain('collection-tree__row--context')
       expect(row(wrapper, 'Team').classes()).not.toContain('collection-tree__row--context')
       expect(stored()).toBeNull()
       wrapper.unmount()
     })
 
-    it('matches the last segment of the page\'s path in the list locale', async () => {
+    it("matches the last segment of the page's path in the list locale", async () => {
       const wrapper = await mounted()
       await wrapper.setProps({ search: 'ueber' })
       expect(labels(wrapper)).toEqual(['Über uns'])
@@ -532,7 +1032,9 @@ describe('CollectionTree', () => {
       expect(wrapper.text()).toContain(en['tree.noSearchMatch.desc'].replace('{query}', 'Sommerfest'))
       expect(wrapper.text()).not.toContain(en['list.empty.title'])
       expect(wrapper.find('.collection-tree__count').exists()).toBe(false)
-      await vi.waitFor(() => expect(wrapper.get('[role="status"]').text()).toBe(en['tree.searchResults'].replace('{total}', '0')))
+      await vi.waitFor(() =>
+        expect(wrapper.get('[role="status"]').text()).toBe(en['tree.searchResults'].replace('{total}', '0')),
+      )
       wrapper.unmount()
     })
   })
@@ -540,16 +1042,28 @@ describe('CollectionTree', () => {
   it('offers to try again when the pages could not be loaded, shows them once it can and puts the focus on the first', async () => {
     let failing = true
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', {
-      method: 'GET',
-      handler: (event) => {
-        if (!failing) return tree
-        event.node.res.statusCode = 500
-        return { error: 'down', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/tree', {
+        method: 'GET',
+        handler: (event) => {
+          if (!failing) return tree
+          event.node.res.statusCode = 500
+          return { error: 'down', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error .ui-alert__actions button').exists()).toBe(true))
     const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
     expect(retry.text()).toBe(en['common.retry'])
@@ -569,17 +1083,29 @@ describe('CollectionTree', () => {
   ])('%s', async (_name, recovers) => {
     let asked = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', {
-      method: 'GET',
-      handler: (event) => {
-        asked += 1
-        if (recovers && asked > 1) return []
-        event.node.res.statusCode = 500
-        return { error: 'down', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/tree', {
+        method: 'GET',
+        handler: (event) => {
+          asked += 1
+          if (recovers && asked > 1) return []
+          event.node.res.statusCode = 500
+          return { error: 'down', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
-    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionTree, {
+      props: {
+        collection: 'pages',
+        locale: 'de',
+        localeQuery: '',
+        label: 'Seiten',
+        liveLabel: 'Published',
+        busy: false,
+      },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error .ui-alert__actions button').exists()).toBe(true))
     const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
 
@@ -587,7 +1113,8 @@ describe('CollectionTree', () => {
     await retry.trigger('click')
 
     await vi.waitFor(() => expect(asked).toBe(2))
-    if (recovers) await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-empty__title')).toBe(true))
+    if (recovers)
+      await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-empty__title')).toBe(true))
     else {
       await vi.waitFor(() => expect(retry.attributes('aria-disabled')).toBeUndefined())
       expect(document.activeElement).toBe(retry.element)

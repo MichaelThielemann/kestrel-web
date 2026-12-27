@@ -3,15 +3,26 @@ import { onUnmounted, ref, watch } from 'vue'
 import { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; delay?: number; disabled?: boolean; touch?: boolean; keepOpen?: boolean; when?: () => boolean }>(), {
-  side: 'top',
-  align: 'center',
-  delay: 150,
-  disabled: false,
-  touch: false,
-  keepOpen: false,
-  when: undefined,
-})
+const props = withDefaults(
+  defineProps<{
+    side?: 'top' | 'right' | 'bottom' | 'left'
+    align?: 'start' | 'center' | 'end'
+    delay?: number
+    disabled?: boolean
+    touch?: boolean
+    keepOpen?: boolean
+    when?: () => boolean
+  }>(),
+  {
+    side: 'top',
+    align: 'center',
+    delay: 150,
+    disabled: false,
+    touch: false,
+    keepOpen: false,
+    when: undefined,
+  },
+)
 
 const { target: portalTarget } = useAdminPortal()
 const open = ref(false)
@@ -22,7 +33,12 @@ let openTimer: ReturnType<typeof setTimeout> | null = null
 function setOpen(value: boolean) {
   open.value = value && (props.when?.() ?? true)
 }
-watch(() => props.disabled, (off) => { if (off) open.value = false })
+watch(
+  () => props.disabled,
+  (off) => {
+    if (off) open.value = false
+  },
+)
 
 function onPointerdown(event: PointerEvent) {
   touched = event.pointerType === 'touch' || event.pointerType === 'pen'

@@ -12,8 +12,12 @@ const deps = useActionDeps()
 const { items, loading, error, removing, load, remove } = useAutoRedirects(deps)
 const canRemove = computed(() => deps.capabilities.has('removeAutoRedirect'))
 const canChangeRules = computed(() => deps.capabilities.hasVerb('redirects', 'set'))
-const rows = computed(() => items.value.map((item) => ({ item, note: autoRedirectNote(t, item, canChangeRules.value) })))
-const unpublished = computed(() => items.value.filter(({ waiting, leftOut }) => waiting !== undefined || leftOut !== undefined).length)
+const rows = computed(() =>
+  items.value.map((item) => ({ item, note: autoRedirectNote(t, item, canChangeRules.value) })),
+)
+const unpublished = computed(
+  () => items.value.filter(({ waiting, leftOut }) => waiting !== undefined || leftOut !== undefined).length,
+)
 const lost = computed(() => rows.value.some(({ note }) => note?.tone === 'warning'))
 const spoken = ref('')
 const pending = ref<AutoRedirect | null>(null)
@@ -28,30 +32,55 @@ async function confirmRemove() {
   if (from !== undefined) await remove(from)
 }
 
-onMounted(() => { void load() })
-watch(() => props.ruleSaves, async () => {
-  const before = unpublished.value
-  await load()
-  if (unpublished.value !== before) spoken.value = t('redirects.auto.unpublishedSpoken', { n: unpublished.value })
+onMounted(() => {
+  void load()
 })
+watch(
+  () => props.ruleSaves,
+  async () => {
+    const before = unpublished.value
+    await load()
+    if (unpublished.value !== before) spoken.value = t('redirects.auto.unpublishedSpoken', { n: unpublished.value })
+  },
+)
 </script>
 
 <template>
   <KestrelUiPanel class="redirects-auto" :title="t('redirects.auto.title')" flush>
     <template #help>{{ t('redirects.auto.desc') }}</template>
-    <template v-if="!error && unpublished > 0" #status><KestrelUiBadge :variant="lost ? 'warning' : 'info'">{{ t('redirects.auto.unpublishedCount', { n: unpublished }) }}</KestrelUiBadge></template>
+    <template v-if="!error && unpublished > 0" #status
+      ><KestrelUiBadge :variant="lost ? 'warning' : 'info'">{{
+        t('redirects.auto.unpublishedCount', { n: unpublished })
+      }}</KestrelUiBadge></template
+    >
     <template #actions>
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="loading" :aria-label="t('redirects.auto.refresh')" @click="load">{{ t('redirects.auto.reload') }}</KestrelUiButton>
+      <KestrelUiButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        icon="rotate-cw"
+        :loading="loading"
+        :aria-label="t('redirects.auto.refresh')"
+        @click="load"
+        >{{ t('redirects.auto.reload') }}</KestrelUiButton
+      >
     </template>
     <KestrelUiLiveStatus :message="spoken" />
     <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-    <KestrelUiEmptyState v-else-if="!loading && items.length === 0" class="redirects-auto__empty" icon="list" :title="t('redirects.auto.empty')" />
+    <KestrelUiEmptyState
+      v-else-if="!loading && items.length === 0"
+      class="redirects-auto__empty"
+      icon="list"
+      :title="t('redirects.auto.empty')"
+    />
     <KestrelUiTableScroll v-else class="redirects-auto__scroll" :label="t('redirects.auto.title')" fade>
       <KestrelUiTable stack top>
         <template #head>
           <th scope="col">{{ t('redirects.auto.from') }}</th>
           <th scope="col">{{ t('redirects.auto.to') }}</th>
-          <th v-if="canRemove" scope="col" class="ui-table__col--actions"><span class="redirects-auto__vh">{{ t('a11y.rowActions') }}</span></th>
+          <th v-if="canRemove" scope="col" class="ui-table__col--actions">
+            <span class="redirects-auto__vh">{{ t('a11y.rowActions') }}</span>
+          </th>
         </template>
         <template #body>
           <tr v-for="{ item, note } in rows" :key="item.from">
@@ -59,7 +88,15 @@ watch(() => props.ruleSaves, async () => {
             <td>
               <div>
                 <KestrelPathText :path="item.to" />
-                <KestrelUiNoteLine v-if="note" :tone="note.tone" :icon="note.icon" size="sm" as="div" class="redirects-auto__note"><KestrelUiMessageLines :text="note.text" keep-names /></KestrelUiNoteLine>
+                <KestrelUiNoteLine
+                  v-if="note"
+                  :tone="note.tone"
+                  :icon="note.icon"
+                  size="sm"
+                  as="div"
+                  class="redirects-auto__note"
+                  ><KestrelUiMessageLines :text="note.text" keep-names
+                /></KestrelUiNoteLine>
               </div>
             </td>
             <td v-if="canRemove" class="ui-table__col--actions redirects-auto__action">
@@ -78,10 +115,21 @@ watch(() => props.ruleSaves, async () => {
         </template>
       </KestrelUiTable>
     </KestrelUiTableScroll>
-    <KestrelUiDialog :open="pending !== null" :title="t('redirects.auto.confirmTitle')" :description="question" @update:open="(open) => { if (!open) pending = null }">
+    <KestrelUiDialog
+      :open="pending !== null"
+      :title="t('redirects.auto.confirmTitle')"
+      :description="question"
+      @update:open="
+        (open) => {
+          if (!open) pending = null
+        }
+      "
+    >
       <template #footer>
         <KestrelUiDialogCancel @cancel="pending = null" />
-        <KestrelUiButton variant="danger-primary" @click="confirmRemove">{{ t('redirects.auto.removeConfirm') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" @click="confirmRemove">{{
+          t('redirects.auto.removeConfirm')
+        }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </KestrelUiPanel>

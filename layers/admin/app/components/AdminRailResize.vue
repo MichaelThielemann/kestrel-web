@@ -26,7 +26,12 @@ function onPointerDown(event: PointerEvent) {
   if (!element || event.button !== 0) return
   event.preventDefault()
   if (typeof element.setPointerCapture === 'function') element.setPointerCapture(event.pointerId)
-  grab = { x: event.clientX, width: now.value, direction: getComputedStyle(element).direction === 'rtl' ? -1 : 1, moved: false }
+  grab = {
+    x: event.clientX,
+    width: now.value,
+    direction: getComputedStyle(element).direction === 'rtl' ? -1 : 1,
+    moved: false,
+  }
   dragging.value = true
   emit('drag', true)
 }

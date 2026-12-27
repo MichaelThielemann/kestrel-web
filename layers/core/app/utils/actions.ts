@@ -21,8 +21,7 @@ export interface ActionDefinition<I, R = unknown> {
 }
 
 export type ActionResult<R = unknown> =
-  | { ok: true, result?: R }
-  | { ok: false, error: string, meta?: Record<string, unknown> }
+  { ok: true; result?: R } | { ok: false; error: string; meta?: Record<string, unknown> }
 
 export class ActionFailure extends Error {
   meta?: Record<string, unknown>
@@ -44,7 +43,10 @@ export class ActionDone<R = unknown> extends Error {
   }
 }
 
-export function defineStep<I, R = unknown>(name: string, run: (ctx: ActionContext<I, R>) => void | Promise<void>): ActionStep<I, R> {
+export function defineStep<I, R = unknown>(
+  name: string,
+  run: (ctx: ActionContext<I, R>) => void | Promise<void>,
+): ActionStep<I, R> {
   return { name, run }
 }
 
@@ -55,7 +57,8 @@ export function defineAction<I, R = unknown>(def: ActionDefinition<I, R>): Actio
     if (step.name.trim() === '') throw new Error(`defineAction: action "${def.name}" has a step with an empty name`)
   }
   for (const step of def.always ?? []) {
-    if (step.name.trim() === '') throw new Error(`defineAction: action "${def.name}" has an always step with an empty name`)
+    if (step.name.trim() === '')
+      throw new Error(`defineAction: action "${def.name}" has an always step with an empty name`)
   }
   return def
 }
@@ -78,7 +81,12 @@ function createContext<I, R>(input: I): ActionContext<I, R> {
   }
 }
 
-function logStep(actionName: string, stepName: string, started: number, outcome: 'ok' | 'fail' | 'done' | 'error'): void {
+function logStep(
+  actionName: string,
+  stepName: string,
+  started: number,
+  outcome: 'ok' | 'fail' | 'done' | 'error',
+): void {
   if (!debugEnabled) return
   console.debug(`[action] ${actionName}/${stepName} ${outcome} ${Math.round(performance.now() - started)}ms`)
 }
@@ -119,14 +127,23 @@ async function runMain<I, R>(action: ActionDefinition<I, R>, ctx: ActionContext<
       }
       if (err instanceof ActionFailure) {
         logStep(action.name, step.name, started, 'fail')
-        return { result: err.meta !== undefined ? { ok: false, error: err.message, meta: err.meta } : { ok: false, error: err.message } }
+        return {
+          result:
+            err.meta !== undefined
+              ? { ok: false, error: err.message, meta: err.meta }
+              : { ok: false, error: err.message },
+        }
       }
       logStep(action.name, step.name, started, 'error')
       const error = err instanceof Error ? err : new Error(String(err))
       const errorId = newRequestId()
       console.error(`action "${action.name}" step "${step.name}" threw (error id ${errorId})`, error)
       return {
-        result: { ok: false, error: error.message, meta: { action: action.name, step: step.name, unexpected: true, errorId } },
+        result: {
+          ok: false,
+          error: error.message,
+          meta: { action: action.name, step: step.name, unexpected: true, errorId },
+        },
         unexpected: error,
       }
     }
@@ -149,8 +166,13 @@ export interface RunActionOptions {
 }
 
 /** Runs the steps of `action`; an `exclusive` action discards a start while its `input.ops.busy()` is true. */
-export async function runAction<I, R>(action: ActionDefinition<I, R>, input: I, options?: RunActionOptions): Promise<ActionResult<R>> {
-  if (action.exclusive && inputIsBusy(input)) return { ok: false, error: `action "${action.name}" is already running`, meta: { action: action.name, busy: true } }
+export async function runAction<I, R>(
+  action: ActionDefinition<I, R>,
+  input: I,
+  options?: RunActionOptions,
+): Promise<ActionResult<R>> {
+  if (action.exclusive && inputIsBusy(input))
+    return { ok: false, error: `action "${action.name}" is already running`, meta: { action: action.name, busy: true } }
   const rethrow = options?.rethrow ?? import.meta.dev
   const ctx = createContext<I, R>(input)
   const main = await runMain(action, ctx)

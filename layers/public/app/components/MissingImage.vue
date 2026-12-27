@@ -9,11 +9,21 @@ const props = defineProps<{ width?: number; height?: number }>()
 const pageLocale = useSiteLocale()
 const { resolve } = useSiteTexts(inject(MISSING_IMAGE_LANG, pageLocale))
 const text = computed(() => resolve('previewMissingImage'))
-const box = computed(() => (props.width && props.height ? { '--kestrel-missing-width': `${props.width}px`, '--kestrel-missing-ratio': `${props.width} / ${props.height}` } : undefined))
+const box = computed(() =>
+  props.width && props.height
+    ? { '--kestrel-missing-width': `${props.width}px`, '--kestrel-missing-ratio': `${props.width} / ${props.height}` }
+    : undefined,
+)
 </script>
 
 <template>
-  <span class="kestrel-missing-image" :class="{ 'kestrel-missing-image--sized': box }" :style="box" :lang="siteTextLang(text, pageLocale)">{{ text.text }}</span>
+  <span
+    class="kestrel-missing-image"
+    :class="{ 'kestrel-missing-image--sized': box }"
+    :style="box"
+    :lang="siteTextLang(text, pageLocale)"
+    >{{ text.text }}</span
+  >
 </template>
 
 <style lang="scss">

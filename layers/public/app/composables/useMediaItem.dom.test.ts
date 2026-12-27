@@ -25,7 +25,9 @@ function item(over: Partial<MediaItem> = {}): MediaItem {
     description: null,
     available: true,
     variants: [],
-    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     ...over,
   }
 }
@@ -49,7 +51,13 @@ async function mountProbe(id: () => string | null, locale: string) {
 describe('useMediaItem', () => {
   it('reads a media item by id, by GET /api/media/:id, never by listing, and keeps its public fields only', async () => {
     const calls: string[] = []
-    registerEndpoint('/api/media/m1', { method: 'GET', handler: (event) => { calls.push(event.path); return item({ folder: 'library/internal' }) } })
+    registerEndpoint('/api/media/m1', {
+      method: 'GET',
+      handler: (event) => {
+        calls.push(event.path)
+        return item({ folder: 'library/internal' })
+      },
+    })
 
     const { result } = await mountProbe(() => 'm1', 'en')
 
@@ -61,7 +69,10 @@ describe('useMediaItem', () => {
   it('resolves a 404 quietly to null instead of throwing', async () => {
     registerEndpoint('/api/media/missing', {
       method: 'GET',
-      handler: (event) => { event.node.res.statusCode = 404; return { error: 'not found', code: 'NOT_FOUND', retryable: false } },
+      handler: (event) => {
+        event.node.res.statusCode = 404
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
     })
 
     const { result } = await mountProbe(() => 'missing', 'en')
@@ -70,7 +81,13 @@ describe('useMediaItem', () => {
   })
 
   it('keeps a 404 free of an error', async () => {
-    registerEndpoint('/api/media/gone', { method: 'GET', handler: (event) => { event.node.res.statusCode = 404; return { error: 'not found', code: 'NOT_FOUND', retryable: false } } })
+    registerEndpoint('/api/media/gone', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = 404
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
+    })
 
     const { result, failure } = await mountProbe(() => 'gone', 'en')
 
@@ -80,7 +97,13 @@ describe('useMediaItem', () => {
 
   it('sets the error of any other failure and leaves the data null, not undefined', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    registerEndpoint('/api/media/broken', { method: 'GET', handler: (event) => { event.node.res.statusCode = 500; return { error: 'boom', code: 'INTERNAL', retryable: false } } })
+    registerEndpoint('/api/media/broken', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    })
 
     const { result, failure } = await mountProbe(() => 'broken', 'en')
 

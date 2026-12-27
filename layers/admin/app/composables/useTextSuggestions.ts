@@ -3,7 +3,14 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import type { MediaMetaLoaded } from '../utils/media-meta'
 import { errorIdOf } from '../utils/api-failure'
-import { originKind, originsForSave, type MediaTextOrigin, type MediaTextOrigins, type TakenSuggestion, type TextOriginKind } from '../utils/text-origin'
+import {
+  originKind,
+  originsForSave,
+  type MediaTextOrigin,
+  type MediaTextOrigins,
+  type TakenSuggestion,
+  type TextOriginKind,
+} from '../utils/text-origin'
 import {
   resolveTextSuggestionProvider,
   SUGGESTED_FIELDS,
@@ -94,14 +101,22 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
 
   async function request() {
     const chosen = provider.value
-    if (!chosen || !available.value || refused.value || phase.value === 'checking' || phase.value === 'confirm' || phase.value === 'loading') return
+    if (
+      !chosen ||
+      !available.value ||
+      refused.value ||
+      phase.value === 'checking' ||
+      phase.value === 'confirm' ||
+      phase.value === 'loading'
+    )
+      return
     const mine = ++run
     announcement.value = null
     downloading.value = false
     phase.value = 'checking'
     options.focus('cancel', true)
     try {
-      const bytes = await chosen.pendingDownload?.() ?? 0
+      const bytes = (await chosen.pendingDownload?.()) ?? 0
       if (mine !== run) return
       if (bytes > 0) {
         pendingBytes.value = bytes
@@ -169,7 +184,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     }
   }
 
-  function apply(answer: Partial<Record<SuggestedField, string>>, source: { tool: string, model: string }) {
+  function apply(answer: Partial<Record<SuggestedField, string>>, source: { tool: string; model: string }) {
     const filled: SuggestedField[] = []
     const offered: SuggestedField[] = []
     for (const field of SUGGESTED_FIELDS) {
@@ -211,7 +226,9 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     taken[field] = offer
     Reflect.deleteProperty(offers, field)
     announcement.value = null
-    void nextTick(() => { announcement.value = 'accepted' })
+    void nextTick(() => {
+      announcement.value = 'accepted'
+    })
     options.focus({ field }, true)
   }
 
@@ -229,10 +246,38 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   }
 
   const stops = [
-    ...SUGGESTED_FIELDS.map((field) => watch(options.texts[field], (value) => { if (value === '') Reflect.deleteProperty(taken, field) })),
+    ...SUGGESTED_FIELDS.map((field) =>
+      watch(options.texts[field], (value) => {
+        if (value === '') Reflect.deleteProperty(taken, field)
+      }),
+    ),
     watch(() => [options.locale(), options.file()?.id, options.active()] as const, reset),
   ]
-  onUnmounted(() => { for (const stopWatching of stops) stopWatching(); stop() })
+  onUnmounted(() => {
+    for (const stopWatching of stops) stopWatching()
+    stop()
+  })
 
-  return reactive({ provider, available, refused, phase, failure, progress, stage, pendingBytes, announcement, taken, offers, hasSuggestions, request, confirm, cancel, accept, dismiss, reset, originOf, originsFor })
+  return reactive({
+    provider,
+    available,
+    refused,
+    phase,
+    failure,
+    progress,
+    stage,
+    pendingBytes,
+    announcement,
+    taken,
+    offers,
+    hasSuggestions,
+    request,
+    confirm,
+    cancel,
+    accept,
+    dismiss,
+    reset,
+    originOf,
+    originsFor,
+  })
 }

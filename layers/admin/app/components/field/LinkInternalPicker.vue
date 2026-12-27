@@ -51,7 +51,15 @@ function onPickCollection(value: string | null | undefined) {
 
 const coll = computed(() => collection.value ?? '')
 const ids = computed(() => (recordId.value != null ? [recordId.value] : []))
-const { options, selected, loading, error: loadFailed, errorText: loadError, onSearch, retry } = useRecordOptions(coll, ids, toRef(props, 'locale'))
+const {
+  options,
+  selected,
+  loading,
+  error: loadFailed,
+  errorText: loadError,
+  onSearch,
+  retry,
+} = useRecordOptions(coll, ids, toRef(props, 'locale'))
 
 const viewOnly = useViewOnly()
 const openPath = computed(() => {
@@ -69,12 +77,7 @@ const readOnlyText = computed(() => {
 <template>
   <div class="ui-link-internal">
     <div v-if="viewOnly" class="ui-link__text-wrap">
-      <UiTextInput
-        :id="inputId"
-        :model-value="readOnlyText"
-        readonly
-        :aria-describedby="describedby"
-      />
+      <UiTextInput :id="inputId" :model-value="readOnlyText" readonly :aria-describedby="describedby" />
       <div v-if="openPath" class="ui-link__text-suffix">
         <LinkOpen :to="openPath" icon="file-text" :name="name ?? ''" />
       </div>

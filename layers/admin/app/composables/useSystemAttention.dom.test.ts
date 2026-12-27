@@ -16,7 +16,7 @@ const { schema, apiCalls, timeouts, backgroundFlags, apiHandler, ALL, PATHS } = 
     replication: '/admin/replication/status',
     migrations: '/admin/migrations',
   }
-  const ALL: Record<string, { method: 'GET', path: string }> = {
+  const ALL: Record<string, { method: 'GET'; path: string }> = {
     eventsDeliveryStatus: { method: 'GET', path: PATHS.events },
     pagesStaleStatus: { method: 'GET', path: PATHS.delivery },
     publishAllPages: { method: 'GET', path: '/admin/publish-all' },
@@ -24,7 +24,7 @@ const { schema, apiCalls, timeouts, backgroundFlags, apiHandler, ALL, PATHS } = 
     replicationStatus: { method: 'GET', path: PATHS.replication },
     listMigrations: { method: 'GET', path: PATHS.migrations },
   }
-  const schema: { capabilities: Record<string, { method: 'GET', path: string }> } = { capabilities: {} }
+  const schema: { capabilities: Record<string, { method: 'GET'; path: string }> } = { capabilities: {} }
   const apiCalls: string[] = []
   const timeouts: (number | undefined)[] = []
   const backgroundFlags: boolean[] = []
@@ -35,18 +35,26 @@ const { schema, apiCalls, timeouts, backgroundFlags, apiHandler, ALL, PATHS } = 
 const liveSchema = reactive(schema)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed((): AdminSchema => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: boundaryCast<AdminSchema['capabilities']>(liveSchema.capabilities, 'json') })),
+  schema: computed((): AdminSchema => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: boundaryCast<AdminSchema['capabilities']>(liveSchema.capabilities, 'json'),
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { background?: boolean, timeout?: number }) => {
-  apiCalls.push(route.path)
-  timeouts.push(options?.timeout)
-  backgroundFlags.push(options?.background === true)
-  return apiHandler.fn(route.path)
-})
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (route: { path: string; method: string }, options?: { background?: boolean; timeout?: number }) => {
+    apiCalls.push(route.path)
+    timeouts.push(options?.timeout)
+    backgroundFlags.push(options?.background === true)
+    return apiHandler.fn(route.path)
+  },
+)
 
 const EVENTS_ONLY = { eventsDeliveryStatus: ALL.eventsDeliveryStatus! }
 
@@ -142,7 +150,10 @@ describe('useSystemAttention', () => {
   })
 
   it('names the areas in a fixed order', async () => {
-    serving({ [PATHS.migrations]: { applied: [], pending: [{}] }, [PATHS.images]: { failed: { variants: 1, recent: [] } } })
+    serving({
+      [PATHS.migrations]: { applied: [], pending: [{}] },
+      [PATHS.images]: { failed: { variants: 1, recent: [] } },
+    })
     const { wrapper, api } = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(api.areas.value).toEqual(['migrations', 'images'])
@@ -151,8 +162,16 @@ describe('useSystemAttention', () => {
 
   it.each([
     ['a replication note that only informs', notes('empty-start'), []],
-    ['a superseded generation that is still kept', { notes: [{ code: 'superseded-generation', text: 'x', supersededGeneration: 'a', keptUntil: 5 }] }, ['replication']],
-    ['a superseded generation the replica has dropped', { notes: [{ code: 'superseded-generation', text: 'x', supersededGeneration: 'a', keptUntil: null }] }, []],
+    [
+      'a superseded generation that is still kept',
+      { notes: [{ code: 'superseded-generation', text: 'x', supersededGeneration: 'a', keptUntil: 5 }] },
+      ['replication'],
+    ],
+    [
+      'a superseded generation the replica has dropped',
+      { notes: [{ code: 'superseded-generation', text: 'x', supersededGeneration: 'a', keptUntil: null }] },
+      [],
+    ],
   ])('reads %s', async (_name, answer, expected) => {
     serving({ [PATHS.replication]: answer })
     const { wrapper, api } = await mountProbe({ poll: true })
@@ -168,7 +187,11 @@ describe('useSystemAttention', () => {
     ['an ordered restore that is still open', notes('restore-prepared'), ['replication']],
     ['a start on local data', notes('local-start'), ['replication']],
     ['a restore that has been applied', notes('restore-applied'), []],
-    ['a write back that fails', { notes: [{ code: 'write-back-failed', text: 'x', failing: true, reason: 'storage-full' }] }, ['replication']],
+    [
+      'a write back that fails',
+      { notes: [{ code: 'write-back-failed', text: 'x', failing: true, reason: 'storage-full' }] },
+      ['replication'],
+    ],
     ['a write back that works again', { notes: [{ code: 'write-back-failed', text: 'x', failing: false }] }, []],
   ])('reads %s', async (_name, answer, expected) => {
     serving({ [PATHS.replication]: answer })
@@ -287,7 +310,10 @@ describe('useSystemAttention', () => {
 
   it('takes the answer a page reports and drops an older one that arrives after it', async () => {
     let resolveLoad: (answer: unknown) => void = () => {}
-    apiHandler.fn = () => new Promise((resolve) => { resolveLoad = resolve })
+    apiHandler.fn = () =>
+      new Promise((resolve) => {
+        resolveLoad = resolve
+      })
     liveSchema.capabilities = EVENTS_ONLY
     const { wrapper, api } = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
@@ -303,7 +329,13 @@ describe('useSystemAttention', () => {
     const { wrapper, api } = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(api.areas.value).toEqual(['images'])
-    api.begin('images').answer({ sizes: [], job: null, orphaned: { sizes: [], variants: 0 }, registrySeen: true, failed: { variants: 0, recent: [] } })
+    api.begin('images').answer({
+      sizes: [],
+      job: null,
+      orphaned: { sizes: [], variants: 0 },
+      registrySeen: true,
+      failed: { variants: 0, recent: [] },
+    })
     expect(api.areas.value).toEqual([])
     wrapper.unmount()
   })
@@ -314,7 +346,14 @@ describe('useSystemAttention', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(api.areas.value).toEqual(['images'])
     let reset: () => void = () => {}
-    const Resetter = await mountSuspended(defineComponent({ setup() { reset = useAccountReset(); return () => h('div') } }))
+    const Resetter = await mountSuspended(
+      defineComponent({
+        setup() {
+          reset = useAccountReset()
+          return () => h('div')
+        },
+      }),
+    )
     reset()
     expect(api.areas.value).toEqual([])
     Resetter.unmount()
@@ -459,7 +498,10 @@ describe('useSystemAttention for events', () => {
 
   it('schedules no timer when the component unmounts while a load is still running', async () => {
     let resolveLoad: (status: EventDeliveryStatus) => void = () => {}
-    apiHandler.fn = () => new Promise((resolve) => { resolveLoad = resolve })
+    apiHandler.fn = () =>
+      new Promise((resolve) => {
+        resolveLoad = resolve
+      })
     const { wrapper, api } = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(apiCalls).toHaveLength(1)
@@ -489,7 +531,10 @@ describe('useSystemAttention for events', () => {
 
   it('ignores a slower answer that was requested before a newer one arrived', async () => {
     const pending: ((status: EventDeliveryStatus) => void)[] = []
-    apiHandler.fn = () => new Promise((resolve) => { pending.push(resolve) })
+    apiHandler.fn = () =>
+      new Promise((resolve) => {
+        pending.push(resolve)
+      })
     const rail = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
     const page = await mountProbe()
@@ -507,11 +552,13 @@ describe('useSystemAttention for events', () => {
   })
 
   it('applies the answer of an older load when a newer load failed', async () => {
-    const pending: { resolve: (status: EventDeliveryStatus) => void, reject: (error: Error) => void }[] = []
+    const pending: { resolve: (status: EventDeliveryStatus) => void; reject: (error: Error) => void }[] = []
     let call = 0
     apiHandler.fn = () => {
       if (call++ === 0) return Promise.resolve(delivery({ dead: 3 }))
-      return new Promise((resolve, reject) => { pending.push({ resolve, reject }) })
+      return new Promise((resolve, reject) => {
+        pending.push({ resolve, reject })
+      })
     }
     const rail = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
@@ -532,7 +579,10 @@ describe('useSystemAttention for events', () => {
 
   it('discards an answer still in flight when the capability goes away before a later refresh', async () => {
     let resolveLoad: (status: EventDeliveryStatus) => void = () => {}
-    apiHandler.fn = () => new Promise((resolve) => { resolveLoad = resolve })
+    apiHandler.fn = () =>
+      new Promise((resolve) => {
+        resolveLoad = resolve
+      })
     const { wrapper, api } = await mountProbe()
     const running = api.refresh('events')
     expect(apiCalls).toHaveLength(1)
@@ -547,7 +597,10 @@ describe('useSystemAttention for events', () => {
 
   it('sends a fresh request for every refresh, even while another load is running', async () => {
     const pending: ((status: EventDeliveryStatus) => void)[] = []
-    apiHandler.fn = () => new Promise((resolve) => { pending.push(resolve) })
+    apiHandler.fn = () =>
+      new Promise((resolve) => {
+        pending.push(resolve)
+      })
     const { wrapper, api } = await mountProbe()
     const first = api.refresh('events')
     const second = api.refresh('events')

@@ -47,7 +47,20 @@ const path = `${inject(rowPathKey, null) ?? scope ?? ''}/${props.fieldKey ?? pro
 const memory = inject(rowMemoryKey, null)
 const saved = memory?.get(path)
 const form = inject(editorFormContextKey, null)
-const { rows, keys, nextKey, atStart, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep, () => memory?.get(path))
+const {
+  rows,
+  keys,
+  nextKey,
+  atStart,
+  addRow,
+  removeRow,
+  restoreRow,
+  move,
+  setCell,
+  insertRow,
+  duplicateRow,
+  onReplaced,
+} = useRepeater(model, subFields, saved, form?.ownStep, () => memory?.get(path))
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const hintId = `${useId()}-repeater-hint`
@@ -57,17 +70,23 @@ const limit = computed(() => limitState(rows.value.length, max.value))
 const atLimit = computed(() => limit.value.full || limit.value.over)
 const counter = computed(() => {
   if (viewOnly.value) return undefined
-  if (max.value !== undefined) return t(`field.repeater.count_of_${pluralRule(lang.value, max.value)}`, { n: rows.value.length, max: max.value })
-  return rows.value.length ? t(`field.repeater.count_${pluralRule(lang.value, rows.value.length)}`, { n: rows.value.length }) : undefined
+  if (max.value !== undefined)
+    return t(`field.repeater.count_of_${pluralRule(lang.value, max.value)}`, { n: rows.value.length, max: max.value })
+  return rows.value.length
+    ? t(`field.repeater.count_${pluralRule(lang.value, rows.value.length)}`, { n: rows.value.length })
+    : undefined
 })
 const limitNote = computed(() => {
   if (viewOnly.value || max.value === undefined) return undefined
-  return limit.value.full ? t(`field.repeater.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
+  return limit.value.full
+    ? t(`field.repeater.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value })
+    : undefined
 })
 
 const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() => props.rowErrors)
 const gaps = useRepeaterRowErrors(() => props.rowGaps)
-const rowScalarGaps = (i: number) => Object.fromEntries(Object.entries(gaps.rowScalarErrors(i)).map(([name, message]) => [name, quietText(t, message)]))
+const rowScalarGaps = (i: number) =>
+  Object.fromEntries(Object.entries(gaps.rowScalarErrors(i)).map(([name, message]) => [name, quietText(t, message)]))
 
 const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
@@ -106,16 +125,39 @@ onReplaced((change) => {
 })
 function remember(change?: Pick<RowsReplaced, 'added' | 'changed'>) {
   const known = memory?.get(path)
-  const guessed = [...new Set([...known?.guessed ?? [], ...change?.changed ?? []])]
-  const brought = [...known?.brought ?? [], ...change?.added ?? []]
-  memory?.set(path, { stored: { rows: rows.value, keys: keys.value }, ...known, rows: rows.value, keys: keys.value, guessed, brought, copies: copiedFrom, next: nextKey(), open: disclosure.openKeys() })
+  const guessed = [...new Set([...(known?.guessed ?? []), ...(change?.changed ?? [])])]
+  const brought = [...(known?.brought ?? []), ...(change?.added ?? [])]
+  memory?.set(path, {
+    stored: { rows: rows.value, keys: keys.value },
+    ...known,
+    rows: rows.value,
+    keys: keys.value,
+    guessed,
+    brought,
+    copies: copiedFrom,
+    next: nextKey(),
+    open: disclosure.openKeys(),
+  })
 }
 remember(atStart)
 watch([rows, keys], () => remember())
 onBeforeUnmount(() => remember())
 const collapsible = computed(() => rows.value.length > 3)
-const headers = computed(() => rows.value.map((row) => ({ lead: rowHeading(subFields.value, row, lang.value), summary: rowSummary(subFields.value, row) })))
-const { names: fileNames } = useMediaNames(() => [...new Set(headers.value.flatMap(({ lead, summary }) => [lead, summary]).flatMap((part) => (part?.kind === 'media' ? part.ids : [])))].sort())
+const headers = computed(() =>
+  rows.value.map((row) => ({
+    lead: rowHeading(subFields.value, row, lang.value),
+    summary: rowSummary(subFields.value, row),
+  })),
+)
+const { names: fileNames } = useMediaNames(() =>
+  [
+    ...new Set(
+      headers.value
+        .flatMap(({ lead, summary }) => [lead, summary])
+        .flatMap((part) => (part?.kind === 'media' ? part.ids : [])),
+    ),
+  ].sort(),
+)
 
 function say(msg: string) {
   liveMessage.value = msg === liveMessage.value ? `${msg}\u200B` : msg
@@ -130,7 +172,11 @@ provide(fieldPlaceKey, () => place.value)
 const strays = computed(() => rows.value.map((_, i) => lookup.straysAt([...place.value, i])))
 const removeHinted = useHintRemoval(say)
 function removeStray(i: number, stray: StrayValue) {
-  removeHinted(strayLabel(t, stray), () => lookup.remove(stray), () => focus.toggle(i))
+  removeHinted(
+    strayLabel(t, stray),
+    () => lookup.remove(stray),
+    () => focus.toggle(i),
+  )
 }
 
 function announceMoved(to: number) {
@@ -138,7 +184,14 @@ function announceMoved(to: number) {
 }
 
 function addButton(f: { class?: string; 'aria-invalid'?: 'true'; 'aria-describedby'?: string }) {
-  return { 'icon': 'plus' as const, 'class': ['ui-repeater__add', atLimit.value ? undefined : f.class], 'disabled': props.disabled, 'aria-disabled': atLimit.value || undefined, 'aria-invalid': limit.value.over ? undefined : f['aria-invalid'], 'aria-describedby': f['aria-describedby'] }
+  return {
+    icon: 'plus' as const,
+    class: ['ui-repeater__add', atLimit.value ? undefined : f.class],
+    disabled: props.disabled,
+    'aria-disabled': atLimit.value || undefined,
+    'aria-invalid': limit.value.over ? undefined : f['aria-invalid'],
+    'aria-describedby': f['aria-describedby'],
+  }
 }
 
 function focusControl(key: number, control: 'grip' | 'up' | 'down') {
@@ -149,7 +202,14 @@ const order = useRowReorder({
   keys,
   list: rowsEl,
   disabled: () => !!props.disabled || viewOnly.value,
-  say: (message, key, at) => say(t(`sortList.${message}`, { label: focus.naming(keys.value.indexOf(key)).name, pos: at + 1, total: rows.value.length })),
+  say: (message, key, at) =>
+    say(
+      t(`sortList.${message}`, {
+        label: focus.naming(keys.value.indexOf(key)).name,
+        pos: at + 1,
+        total: rows.value.length,
+      }),
+    ),
   move,
   dragged: (from, to) => {
     move(from, to)
@@ -181,14 +241,20 @@ function removeRowAt(i: number) {
   const row = rows.value[i]!
   const key = keys.value[i]!
   const { title } = focus.naming(i)
-  const message = (remaining: number) => (title
-    ? t('field.repeater.removed_named', { n: i + 1, title })
-    : t('field.repeater.removed', { n: i + 1, remaining }))
-  removal.offer(i, message, () => removeRow(i), (at) => {
-    restoreRow(at, row, key)
-    disclosure.show(key)
-    void nextTick(() => focusHead(keys.value.indexOf(key)))
-  })
+  const message = (remaining: number) =>
+    title
+      ? t('field.repeater.removed_named', { n: i + 1, title })
+      : t('field.repeater.removed', { n: i + 1, remaining })
+  removal.offer(
+    i,
+    message,
+    () => removeRow(i),
+    (at) => {
+      restoreRow(at, row, key)
+      disclosure.show(key)
+      void nextTick(() => focusHead(keys.value.indexOf(key)))
+    },
+  )
   void nextTick(() => focusHead(i))
 }
 
@@ -236,90 +302,121 @@ function insertRowAt(at: number) {
     :required="!!field.required"
   >
     <template #default="f">
-    <div v-if="rows.length" class="ui-repeater__list">
-    <div v-if="collapsible" class="ui-repeater__all">
-      <KestrelUiButton size="sm" variant="ghost" @click="disclosure.expandAll">{{ t('field.repeater.expand_all') }}</KestrelUiButton>
-      <KestrelUiButton size="sm" variant="ghost" @click="disclosure.collapseAll">{{ t('field.repeater.collapse_all') }}</KestrelUiButton>
-    </div>
+      <div v-if="rows.length" class="ui-repeater__list">
+        <div v-if="collapsible" class="ui-repeater__all">
+          <KestrelUiButton size="sm" variant="ghost" @click="disclosure.expandAll">{{
+            t('field.repeater.expand_all')
+          }}</KestrelUiButton>
+          <KestrelUiButton size="sm" variant="ghost" @click="disclosure.collapseAll">{{
+            t('field.repeater.collapse_all')
+          }}</KestrelUiButton>
+        </div>
 
-    <p v-if="rows.length > 1 && !viewOnly" :id="hintId" class="ui-repeater__hint">{{ t('sortList.keyHint') }}</p>
-    <div ref="rowsEl" class="ui-repeater__rows">
-      <div v-for="(i, position) in order.shown.value" :key="keys[i]" class="ui-repeater__row-wrap" :data-key="keys[i]">
-        <UiInsertDivider
-          v-if="!viewOnly"
-          :label="t('field.repeater.insert_label', { n: position + 1 })"
-          :idle="atLimit"
-          :still="order.drag.dragIndex.value !== null"
-          :disabled="disabled"
-          @insert="insertRowAt(i)"
-        />
-        <RepeaterRow
-          :path="`${path}#${keys[i]}`"
-          :index="i"
-          :position="position"
-          :total="rows.length"
-          :lead="headers[i]!.lead"
-          :summary="headers[i]!.summary"
-          :file-names="fileNames"
-          :locale="locale"
-          :open="disclosure.isOpen(keys[i]!)"
-          :hint-id="hintId"
-          :error="!!rowErrors?.[i]"
-          :problem="rowGapText(rowErrors?.[i], subFields, t, lang)"
-          :gap-text="quietRowText(rowGaps?.[i], subFields, t, lang) || undefined"
-          :notes="scopeNotes[i]"
-          :disabled="disabled"
-          :duplicate-blocked="atLimit"
-          :readonly="viewOnly"
-          :lifted="order.lift.liftedKey.value === keys[i]"
-          :dragging="order.drag.dragIndex.value === i"
-          :drop-before="order.drag.showsGap(i)"
-          :drop-after="i === rows.length - 1 && order.drag.showsGap(rows.length)"
-          :style="order.drag.dragIndex.value === i ? { transform: `translateY(${order.drag.dragOffset.value}px)` } : undefined"
-          @toggle="disclosure.toggle(keys[i]!)"
-          @reveal="disclosure.show(keys[i]!)"
-          @grip-keydown="order.lift.onGripKeydown(keys[i]!, $event)"
-          @grip-blur="order.lift.onGripBlur"
-          @pointerdown="order.drag.onHandleDown(i, $event)"
-          @pointermove="order.drag.onHandleMove"
-          @pointerup="order.drag.onHandleUp"
-          @pointercancel="order.drag.onHandleCancel"
-          @move="(dir) => moveRow(i, i + dir)"
-          @end="(dir) => sayEnd(i, dir)"
-          @duplicate="duplicateRowAt(i)"
-          @remove="removeRowAt(i)"
-        >
-          <div class="ui-repeater__fields">
-            <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
-              {{ rowAlert(i) }}
-            </KestrelUiAlert>
-            <KestrelStrayValues v-if="strays[i]?.length" :parts="strays[i]" :disabled="disabled" @remove="(stray) => removeStray(i, stray)" />
-            <RepeaterRowNote :notes="scopeNotes[i]">
-              <FieldLayout
-                :layout="subLayout"
-                :fields="renderedSubFields"
-                :values="readonly(rows[i]!)"
-                :errors="rowScalarErrors(i)"
-                :gaps="rowScalarGaps(i)"
-                :row-gaps="gaps.rowNestedErrors(i)"
-                :row-errors="rowNestedErrors(i)"
-                :locale="locale"
-                :disabled="disabled"
-                @update="(key, value) => setCell(i, key, value)"
-              />
-            </RepeaterRowNote>
+        <p v-if="rows.length > 1 && !viewOnly" :id="hintId" class="ui-repeater__hint">{{ t('sortList.keyHint') }}</p>
+        <div ref="rowsEl" class="ui-repeater__rows">
+          <div
+            v-for="(i, position) in order.shown.value"
+            :key="keys[i]"
+            class="ui-repeater__row-wrap"
+            :data-key="keys[i]"
+          >
+            <UiInsertDivider
+              v-if="!viewOnly"
+              :label="t('field.repeater.insert_label', { n: position + 1 })"
+              :idle="atLimit"
+              :still="order.drag.dragIndex.value !== null"
+              :disabled="disabled"
+              @insert="insertRowAt(i)"
+            />
+            <RepeaterRow
+              :path="`${path}#${keys[i]}`"
+              :index="i"
+              :position="position"
+              :total="rows.length"
+              :lead="headers[i]!.lead"
+              :summary="headers[i]!.summary"
+              :file-names="fileNames"
+              :locale="locale"
+              :open="disclosure.isOpen(keys[i]!)"
+              :hint-id="hintId"
+              :error="!!rowErrors?.[i]"
+              :problem="rowGapText(rowErrors?.[i], subFields, t, lang)"
+              :gap-text="quietRowText(rowGaps?.[i], subFields, t, lang) || undefined"
+              :notes="scopeNotes[i]"
+              :disabled="disabled"
+              :duplicate-blocked="atLimit"
+              :readonly="viewOnly"
+              :lifted="order.lift.liftedKey.value === keys[i]"
+              :dragging="order.drag.dragIndex.value === i"
+              :drop-before="order.drag.showsGap(i)"
+              :drop-after="i === rows.length - 1 && order.drag.showsGap(rows.length)"
+              :style="
+                order.drag.dragIndex.value === i
+                  ? { transform: `translateY(${order.drag.dragOffset.value}px)` }
+                  : undefined
+              "
+              @toggle="disclosure.toggle(keys[i]!)"
+              @reveal="disclosure.show(keys[i]!)"
+              @grip-keydown="order.lift.onGripKeydown(keys[i]!, $event)"
+              @grip-blur="order.lift.onGripBlur"
+              @pointerdown="order.drag.onHandleDown(i, $event)"
+              @pointermove="order.drag.onHandleMove"
+              @pointerup="order.drag.onHandleUp"
+              @pointercancel="order.drag.onHandleCancel"
+              @move="(dir) => moveRow(i, i + dir)"
+              @end="(dir) => sayEnd(i, dir)"
+              @duplicate="duplicateRowAt(i)"
+              @remove="removeRowAt(i)"
+            >
+              <div class="ui-repeater__fields">
+                <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
+                  {{ rowAlert(i) }}
+                </KestrelUiAlert>
+                <KestrelStrayValues
+                  v-if="strays[i]?.length"
+                  :parts="strays[i]"
+                  :disabled="disabled"
+                  @remove="(stray) => removeStray(i, stray)"
+                />
+                <RepeaterRowNote :notes="scopeNotes[i]">
+                  <FieldLayout
+                    :layout="subLayout"
+                    :fields="renderedSubFields"
+                    :values="readonly(rows[i]!)"
+                    :errors="rowScalarErrors(i)"
+                    :gaps="rowScalarGaps(i)"
+                    :row-gaps="gaps.rowNestedErrors(i)"
+                    :row-errors="rowNestedErrors(i)"
+                    :locale="locale"
+                    :disabled="disabled"
+                    @update="(key, value) => setCell(i, key, value)"
+                  />
+                </RepeaterRowNote>
+              </div>
+            </RepeaterRow>
           </div>
-        </RepeaterRow>
+        </div>
       </div>
-    </div>
-    </div>
 
-    <KestrelUiEmptyText v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</KestrelUiEmptyText>
-    <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" :class="f.class" :title="t('field.repeater.empty')">
-      <template #action><KestrelUiButton ref="addEl" v-bind="addButton(f)" @click="addNewRow">{{ t('field.repeater.add') }}</KestrelUiButton></template>
-    </KestrelUiEmptyState>
-    <KestrelUiButton v-else-if="!viewOnly" ref="addEl" v-bind="addButton(f)" @click="addNewRow">{{ t('field.repeater.add') }}</KestrelUiButton>
-    <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
+      <KestrelUiEmptyText v-if="viewOnly && !rows.length" class="ui-repeater__none">{{
+        t('field.repeater.none')
+      }}</KestrelUiEmptyText>
+      <KestrelUiEmptyState
+        v-else-if="!rows.length"
+        class="ui-repeater__empty"
+        :class="f.class"
+        :title="t('field.repeater.empty')"
+      >
+        <template #action
+          ><KestrelUiButton ref="addEl" v-bind="addButton(f)" @click="addNewRow">{{
+            t('field.repeater.add')
+          }}</KestrelUiButton></template
+        >
+      </KestrelUiEmptyState>
+      <KestrelUiButton v-else-if="!viewOnly" ref="addEl" v-bind="addButton(f)" @click="addNewRow">{{
+        t('field.repeater.add')
+      }}</KestrelUiButton>
+      <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
     </template>
   </KestrelUiFieldset>
 </template>

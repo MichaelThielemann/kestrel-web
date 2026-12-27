@@ -6,9 +6,25 @@ import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import RedirectsAuto from './RedirectsAuto.vue'
 
-const rules = (capabilities: AdminSchema['collections'][number]['capabilities']): AdminSchema['collections'][number] => ({
-  name: 'redirects', mode: 'single', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false,
-  layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'system', fields: {}, fieldLayout: [], capabilities,
+const rules = (
+  capabilities: AdminSchema['collections'][number]['capabilities'],
+): AdminSchema['collections'][number] => ({
+  name: 'redirects',
+  mode: 'single',
+  translatable: false,
+  routed: false,
+  published: false,
+  hasSlug: false,
+  seo: false,
+  status: false,
+  layoutField: false,
+  blocks: { enabled: false },
+  editor: 'fields',
+  nav: true,
+  placement: 'system',
+  fields: {},
+  fieldLayout: [],
+  capabilities,
 })
 
 const schema: AdminSchema = {
@@ -34,14 +50,16 @@ describe('RedirectsAuto', () => {
   it('reads the redirects again with the reload of its head, and puts no second button in the box of a failed load', async () => {
     let failing = true
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', {
-      method: 'GET',
-      handler: (event) => {
-        if (!failing) return [moved]
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/redirects/auto', {
+        method: 'GET',
+        handler: (event) => {
+          if (!failing) return [moved]
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto)
@@ -95,7 +113,7 @@ describe('RedirectsAuto', () => {
     wrapper.unmount()
   })
 
-  it('lists each moved page\'s old address with its current one', async () => {
+  it("lists each moved page's old address with its current one", async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [moved] }))
     await useSchema().load()
@@ -130,17 +148,31 @@ describe('RedirectsAuto', () => {
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(listed.length))
     const notes = wrapper.findAll('tbody tr').map((row) => {
       const note = row.find('td:nth-child(2) .ui-note-line')
-      return note.exists() ? [note.attributes('data-tone'), note.find('.ui-message-lines__message').text(), note.find('.fix-line').exists() ? note.get('.fix-line').text() : null] : null
+      return note.exists()
+        ? [
+            note.attributes('data-tone'),
+            note.find('.ui-message-lines__message').text(),
+            note.find('.fix-line').exists() ? note.get('.fix-line').text() : null,
+          ]
+        : null
     })
     expect(notes).toEqual([
       ['info', 'Not published yet: the page is not delivered until its new address is rendered.', null],
-      ['info', 'Not published yet: the old address shows the last version of the page until the new address is rendered.', null],
+      [
+        'info',
+        'Not published yet: the old address shows the last version of the page until the new address is rendered.',
+        null,
+      ],
       ['info', 'Not published yet: the new address is not rendered yet and the previous one is redirected.', null],
       ['info', 'Still leads to /group until the new address is rendered.', null],
       ['warning', 'Not published: the old address contains “*”. In static delivery, it answers “not found”.', null],
       ['info', 'Not published: the old address is at a reserved path the server answers itself.', null],
       ['info', 'Not published: the rule “/*” redirects the old address.', null],
-      ['warning', 'Not published: the rule “/team” redirects the new address. The old address answers “not found”.', 'Fix: Change the rule so that it does not redirect /team.'],
+      [
+        'warning',
+        'Not published: the rule “/team” redirects the new address. The old address answers “not found”.',
+        'Fix: Change the rule so that it does not redirect /team.',
+      ],
       null,
     ])
     const badge = wrapper.get('.ui-panel__head .ui-badge')
@@ -149,12 +181,25 @@ describe('RedirectsAuto', () => {
 
   it('says of a reason it has no words for that the redirect is not published', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [{ ...moved, leftOut: 'later' }, { ...moved, from: '/b', waiting: 'later' }] }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/redirects/auto', {
+        method: 'GET',
+        handler: () => [
+          { ...moved, leftOut: 'later' },
+          { ...moved, from: '/b', waiting: 'later' },
+        ],
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto)
     onTestFinished(() => wrapper.unmount())
-    await vi.waitFor(() => expect(wrapper.findAll('tbody .ui-note-line').map((note) => note.text())).toEqual(['Not published.', 'Not published.']))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('tbody .ui-note-line').map((note) => note.text())).toEqual([
+        'Not published.',
+        'Not published.',
+      ]),
+    )
   })
 
   it('reads the redirects again after a save of the rules, which may put one of them out of the published list', async () => {
@@ -196,7 +241,12 @@ describe('RedirectsAuto', () => {
   it('keeps the list of the last load when an earlier one answers after it', async () => {
     const answers: ((listed: AutoRedirect[]) => void)[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => new Promise<AutoRedirect[]>((resolve) => answers.push(resolve)) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/redirects/auto', {
+        method: 'GET',
+        handler: () => new Promise<AutoRedirect[]>((resolve) => answers.push(resolve)),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto, { props: { ruleSaves: 0 } })
@@ -213,8 +263,18 @@ describe('RedirectsAuto', () => {
   })
 
   it('names no fix to an account that may not change the rules', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, collections: [rules({ get: { method: 'GET', path: '/redirects' } })] }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [{ ...moved, leftOut: 'rule-on-to', rule: '/team' }] }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => ({ ...schema, collections: [rules({ get: { method: 'GET', path: '/redirects' } })] }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/redirects/auto', {
+        method: 'GET',
+        handler: () => [{ ...moved, leftOut: 'rule-on-to', rule: '/team' }],
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto)
@@ -224,21 +284,37 @@ describe('RedirectsAuto', () => {
   })
 
   it.each([
-    [{ waiting: 'still-answered' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team answers “not found” as soon as the new address is rendered. A deleted'],
-    [{ waiting: 'not-delivered' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team keeps answering “not found”. A deleted'],
-    [{ waiting: 'reason-of-a-later-server' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. A deleted'],
-    [{ leftOut: 'rule-on-from', rule: '/ueber-uns/*' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. A deleted'],
+    [
+      { waiting: 'still-answered' },
+      'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team answers “not found” as soon as the new address is rendered. A deleted',
+    ],
+    [
+      { waiting: 'not-delivered' },
+      'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team keeps answering “not found”. A deleted',
+    ],
+    [
+      { waiting: 'reason-of-a-later-server' },
+      'The redirect from /ueber-uns/team to /team will then not be published later either. A deleted',
+    ],
+    [
+      { leftOut: 'rule-on-from', rule: '/ueber-uns/*' },
+      'The redirect from /ueber-uns/team to /team will then not be published later either. A deleted',
+    ],
     [{ leadsTo: '/group' }, '/ueber-uns/team stops redirecting'],
   ] as const)('asks before it removes a redirect with %o what that changes', async (state, question) => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [{ ...moved, ...state }] }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [{ ...moved, ...state }] }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('tbody button').exists()).toBe(true))
     await wrapper.get('tbody button').trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"], [role="alertdialog"]')?.textContent).toContain(question))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('[role="dialog"], [role="alertdialog"]')?.textContent).toContain(question),
+    )
   })
 
   it('removes a redirect by its old address and reloads the list', async () => {
@@ -246,14 +322,16 @@ describe('RedirectsAuto', () => {
     const removed: string[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => listed }))
-    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto/ueber-uns/team', {
-      method: 'DELETE',
-      handler: () => {
-        removed.push('/ueber-uns/team')
-        listed = []
-        return {}
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/redirects/auto/ueber-uns/team', {
+        method: 'DELETE',
+        handler: () => {
+          removed.push('/ueber-uns/team')
+          listed = []
+          return {}
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(RedirectsAuto, { attachTo: document.body })
@@ -261,7 +339,9 @@ describe('RedirectsAuto', () => {
     await wrapper.get('tbody button').trigger('click')
     expect(removed).toEqual([])
     await vi.waitFor(() => expect(document.body.textContent).toContain('/ueber-uns/team stops redirecting'))
-    const confirm = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Delete redirect')
+    const confirm = [...document.body.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Delete redirect',
+    )
     confirm?.click()
     await vi.waitFor(() => expect(wrapper.find('.redirects-auto__empty').exists()).toBe(true))
 
@@ -270,7 +350,9 @@ describe('RedirectsAuto', () => {
   })
 
   it('renders nothing to list without the capability', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: {} }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: {} }) }),
+    )
     await useSchema().load()
     const wrapper = await mountSuspended(RedirectsAuto)
     await flushPromises()

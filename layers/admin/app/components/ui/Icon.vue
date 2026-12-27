@@ -10,13 +10,15 @@ const body = computed(() => resolveIconBody(props.name))
 
 const dataIcon = computed(() => (isIconName(props.name) ? props.name : 'custom'))
 
-const hasA11yName = computed(() => props.label != null || attrs.role != null || attrs['aria-label'] != null || attrs['aria-labelledby'] != null)
+const hasA11yName = computed(
+  () => props.label != null || attrs.role != null || attrs['aria-label'] != null || attrs['aria-labelledby'] != null,
+)
 </script>
 
 <template>
-
   <!-- eslint-disable-next-line vue/no-v-html -- sanitized via resolveIconBody -> sanitizeIconSvg (allowlist-only tags/attrs) -->
-  <svg v-html="body"
+  <svg
+    v-html="body"
     class="ui-icon"
     :data-icon="dataIcon"
     :width="dim"

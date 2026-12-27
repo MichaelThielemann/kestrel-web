@@ -3,7 +3,8 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { fieldFilterKind } from './filter-ops'
 
-const datetime = (options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type: 'datetime', required: false, unique: false, options }, 'json')
+const datetime = (options?: Record<string, unknown>) =>
+  boundaryCast<SerializedField>({ type: 'datetime', required: false, unique: false, options }, 'json')
 
 describe('fieldFilterKind for a datetime field', () => {
   it('offers the datetime filter', () => {

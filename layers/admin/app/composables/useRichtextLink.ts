@@ -28,17 +28,26 @@ export function useRichtextLink(getEditor: () => Editor | undefined, tick: Ref<n
     return boundaryCast<string | undefined>(getEditor()!.getAttributes('link').href, 'host')
   }
 
-  const typed = useCorrectedInput(linkUrl, { ...linkCorrection('url'), stored: () => (linkOpen.value ? (activeHref() ?? '') : '') })
+  const typed = useCorrectedInput(linkUrl, {
+    ...linkCorrection('url'),
+    stored: () => (linkOpen.value ? (activeHref() ?? '') : ''),
+  })
   const askedWithoutText = ref(false)
   const unapplied = ref(false)
-  const note = computed(() => (unapplied.value && typed.note.value !== null ? `${typed.note.value} ${t('richtext.linkCorrectedApply')}` : typed.note.value))
+  const note = computed(() =>
+    unapplied.value && typed.note.value !== null
+      ? `${typed.note.value} ${t('richtext.linkCorrectedApply')}`
+      : typed.note.value,
+  )
   const lacksText = () => {
     const editor = getEditor()!
     return editor.state.selection.empty && !editor.isActive('link')
   }
   const noText = computed(() => {
     void tick.value
-    return askedWithoutText.value && lacksText() ? { message: t('richtext.linkNoSelection'), fix: t('richtext.linkNoSelectionFix') } : null
+    return askedWithoutText.value && lacksText()
+      ? { message: t('richtext.linkNoSelection'), fix: t('richtext.linkNoSelectionFix') }
+      : null
   })
 
   const inLink = computed(() => {
@@ -65,9 +74,15 @@ export function useRichtextLink(getEditor: () => Editor | undefined, tick: Ref<n
   }
 
   function toggleLink() {
-    if (linkOpen.value) { linkOpen.value = false; return }
+    if (linkOpen.value) {
+      linkOpen.value = false
+      return
+    }
     const href = activeHref()
-    if (getEditor()!.isActive('link') && parseRichtextLinkHref(href)) { openInternalPanel(); return }
+    if (getEditor()!.isActive('link') && parseRichtextLinkHref(href)) {
+      openInternalPanel()
+      return
+    }
     linkInternalOpen.value = false
     linkUrl.value = href ?? ''
     linkRefused.value = false
@@ -97,7 +112,10 @@ export function useRichtextLink(getEditor: () => Editor | undefined, tick: Ref<n
   }
 
   function toggleInternalLink() {
-    if (linkInternalOpen.value) { linkInternalOpen.value = false; return }
+    if (linkInternalOpen.value) {
+      linkInternalOpen.value = false
+      return
+    }
     openInternalPanel()
   }
   function applyInternalLink() {
@@ -107,7 +125,11 @@ export function useRichtextLink(getEditor: () => Editor | undefined, tick: Ref<n
       return
     }
     if (pickCollection.value && pickRecordId.value) {
-      e.chain().focus().extendMarkRange('link').setLink({ href: richtextLinkHref(pickCollection.value, pickRecordId.value) }).run()
+      e.chain()
+        .focus()
+        .extendMarkRange('link')
+        .setLink({ href: richtextLinkHref(pickCollection.value, pickRecordId.value) })
+        .run()
     }
     linkInternalOpen.value = false
     pickCollection.value = null
@@ -126,13 +148,13 @@ export function useRichtextLink(getEditor: () => Editor | undefined, tick: Ref<n
 
   function closePanelOnEscape(event: KeyboardEvent) {
     const target = event.target
-    if (event.defaultPrevented || (target instanceof HTMLElement && target.getAttribute('aria-expanded') === 'true')) return
+    if (event.defaultPrevented || (target instanceof HTMLElement && target.getAttribute('aria-expanded') === 'true'))
+      return
     linkOpen.value = false
     linkInternalOpen.value = false
     event.stopPropagation()
     getEditor()?.commands.focus()
   }
-
 
   const panelOpen = computed(() => linkOpen.value || linkInternalOpen.value)
   function closePanels() {
@@ -140,13 +162,37 @@ export function useRichtextLink(getEditor: () => Editor | undefined, tick: Ref<n
     linkInternalOpen.value = false
   }
 
-  const stopAnnounce = watch(linkInternalOpen, (open) => { announcement.value = open ? t('richtext.linkInternalOpened') : '' })
+  const stopAnnounce = watch(linkInternalOpen, (open) => {
+    announcement.value = open ? t('richtext.linkInternalOpened') : ''
+  })
   onUnmounted(stopAnnounce)
 
   return {
-    linkOpen, linkUrl, linkRefused, linkErrorId, linkInternalOpen, pickCollection, pickRecordId,
-    linkPanelId, internalPanelId, internalTitleId, announcement, linkPanel, internalPanel,
-    inLink, inInternalLink, noText, note, leaveUrl: typed.leave, toggleLink, applyLink, toggleInternalLink, applyInternalLink, removeLink,
-    closePanelOnEscape, panelOpen, closePanels,
+    linkOpen,
+    linkUrl,
+    linkRefused,
+    linkErrorId,
+    linkInternalOpen,
+    pickCollection,
+    pickRecordId,
+    linkPanelId,
+    internalPanelId,
+    internalTitleId,
+    announcement,
+    linkPanel,
+    internalPanel,
+    inLink,
+    inInternalLink,
+    noText,
+    note,
+    leaveUrl: typed.leave,
+    toggleLink,
+    applyLink,
+    toggleInternalLink,
+    applyInternalLink,
+    removeLink,
+    closePanelOnEscape,
+    panelOpen,
+    closePanels,
   }
 }

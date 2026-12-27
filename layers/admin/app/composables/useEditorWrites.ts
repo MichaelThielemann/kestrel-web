@@ -14,7 +14,14 @@ export interface UseEditorWritesOptions {
 }
 
 /** The writes the editor's buttons and dialogs start, with what follows each: the question before it, the saved record or the way to what refused it. */
-export function useEditorWrites({ form: f, id, ask, saved, leaveForRefusal, focusFirstInvalid }: UseEditorWritesOptions) {
+export function useEditorWrites({
+  form: f,
+  id,
+  ask,
+  saved,
+  leaveForRefusal,
+  focusFirstInvalid,
+}: UseEditorWritesOptions) {
   type Result = Awaited<ReturnType<typeof f.submit>>
 
   async function settle(r: Result) {
@@ -42,7 +49,7 @@ export function useEditorWrites({ form: f, id, ask, saved, leaveForRefusal, focu
 
   return {
     async onSave(): Promise<boolean> {
-      return await save(false) === 'saved'
+      return (await save(false)) === 'saved'
     },
     saveBeforeStep: save,
     async setStatus(next: string): Promise<void> {

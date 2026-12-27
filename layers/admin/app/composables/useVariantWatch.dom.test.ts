@@ -11,8 +11,10 @@ const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
     features: ['images'],
     capabilities: { listMedia: { method: 'GET', path: '/media' } },
   }
-  const apiCalls: { path: string, options?: { query?: { ids?: string, locale?: string }, background?: boolean } }[] = []
-  const apiHandler = { fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }) }
+  const apiCalls: { path: string; options?: { query?: { ids?: string; locale?: string }; background?: boolean } }[] = []
+  const apiHandler = {
+    fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }),
+  }
   return { schema, apiCalls, apiHandler }
 })
 
@@ -23,16 +25,41 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { query?: { ids?: string, locale?: string }, background?: boolean }) => {
-  apiCalls.push({ path: route.path, options })
-  return apiHandler.fn(route.path, options)
-})
+mockNuxtImport(
+  'useAdminApi',
+  () =>
+    () =>
+    (
+      route: { path: string; method: string },
+      options?: { query?: { ids?: string; locale?: string }; background?: boolean },
+    ) => {
+      apiCalls.push({ path: route.path, options })
+      return apiHandler.fn(route.path, options)
+    },
+)
 
 function mediaItem(over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 1, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id: 'f1',
+    filename: 'a.jpg',
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: '/media/f1/a.jpg',
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 1, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     ...over,
   }
 }
@@ -63,7 +90,12 @@ describe('useVariantWatch', () => {
     const done = { items: [mediaItem({ variantCounts: { done: 13, pending: 0, error: 0, failed: 0 } })], total: 1 }
     let answer: (value: unknown) => void = () => {}
     let call = 0
-    apiHandler.fn = () => (++call === 1 ? new Promise((resolve) => { answer = resolve }) : Promise.resolve(done))
+    apiHandler.fn = () =>
+      ++call === 1
+        ? new Promise((resolve) => {
+            answer = resolve
+          })
+        : Promise.resolve(done)
 
     const { wrapper, api } = await mountProbe()
     api.track('f1')
@@ -84,7 +116,10 @@ describe('useVariantWatch', () => {
     apiHandler.fn = () => {
       call++
       const pending = call < 3 ? 1 : 0
-      return Promise.resolve({ items: [mediaItem({ variantCounts: { done: call, pending, error: 0, failed: 0 } })], total: 1 })
+      return Promise.resolve({
+        items: [mediaItem({ variantCounts: { done: call, pending, error: 0, failed: 0 } })],
+        total: 1,
+      })
     }
 
     const { wrapper, api } = await mountProbe()
@@ -105,7 +140,10 @@ describe('useVariantWatch', () => {
     await vi.advanceTimersByTimeAsync(20000)
     expect(call).toBe(3)
 
-    expect(apiCalls[0]).toMatchObject({ path: '/media', options: { query: { ids: 'f1', locale: 'en' }, background: true } })
+    expect(apiCalls[0]).toMatchObject({
+      path: '/media',
+      options: { query: { ids: 'f1', locale: 'en' }, background: true },
+    })
     wrapper.unmount()
   })
 
@@ -134,7 +172,10 @@ describe('useVariantWatch', () => {
     schema.features = []
     vi.useFakeTimers()
     let called = false
-    apiHandler.fn = () => { called = true; return Promise.resolve({ items: [], total: 0 }) }
+    apiHandler.fn = () => {
+      called = true
+      return Promise.resolve({ items: [], total: 0 })
+    }
 
     const { wrapper, api } = await mountProbe()
     api.track('f1')
@@ -147,7 +188,10 @@ describe('useVariantWatch', () => {
   it('asks every ten seconds once the backoff is used up', async () => {
     vi.useFakeTimers()
     let call = 0
-    apiHandler.fn = () => { call++; return Promise.resolve({ items: [mediaItem()], total: 1 }) }
+    apiHandler.fn = () => {
+      call++
+      return Promise.resolve({ items: [mediaItem()], total: 1 })
+    }
     const { wrapper, api } = await mountProbe()
     api.track('f1')
     for (const pause of [0, 1000, 2000, 4000, 8000]) await vi.advanceTimersByTimeAsync(pause)
@@ -162,7 +206,13 @@ describe('useVariantWatch', () => {
   it('pauses while the document is hidden and resumes when visible', async () => {
     vi.useFakeTimers()
     let call = 0
-    apiHandler.fn = () => { call++; return Promise.resolve({ items: [mediaItem({ variantCounts: { done: 1, pending: 1, error: 0, failed: 0 } })], total: 1 }) }
+    apiHandler.fn = () => {
+      call++
+      return Promise.resolve({
+        items: [mediaItem({ variantCounts: { done: 1, pending: 1, error: 0, failed: 0 } })],
+        total: 1,
+      })
+    }
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
 
     const { wrapper, api } = await mountProbe()
@@ -182,7 +232,8 @@ describe('useVariantWatch', () => {
   it('clears its timer and listener on unmount', async () => {
     vi.useFakeTimers()
     const removeSpy = vi.spyOn(document, 'removeEventListener')
-    apiHandler.fn = () => Promise.resolve({ items: [mediaItem({ variantCounts: { done: 0, pending: 1, error: 0, failed: 0 } })], total: 1 })
+    apiHandler.fn = () =>
+      Promise.resolve({ items: [mediaItem({ variantCounts: { done: 0, pending: 1, error: 0, failed: 0 } })], total: 1 })
 
     const { wrapper, api } = await mountProbe()
     api.track('f1')
@@ -202,7 +253,10 @@ describe('useVariantWatch', () => {
     let call = 0
     apiHandler.fn = () => {
       call++
-      return Promise.resolve({ items: [mediaItem({ variantCounts: { done: call, pending: call < 2 ? 1 : 0, error: 0, failed: 0 } })], total: 1 })
+      return Promise.resolve({
+        items: [mediaItem({ variantCounts: { done: call, pending: call < 2 ? 1 : 0, error: 0, failed: 0 } })],
+        total: 1,
+      })
     }
 
     const { wrapper, api } = await mountProbe()
@@ -226,7 +280,9 @@ describe('useVariantWatch', () => {
     let resolveFetch: ((value: unknown) => void) | undefined
     apiHandler.fn = () => {
       call++
-      return new Promise((resolve) => { resolveFetch = resolve })
+      return new Promise((resolve) => {
+        resolveFetch = resolve
+      })
     }
 
     const { wrapper, api } = await mountProbe()
@@ -245,7 +301,8 @@ describe('useVariantWatch', () => {
 
   it('stops polling and marks an id stalled after ten minutes without a count change', async () => {
     vi.useFakeTimers()
-    apiHandler.fn = () => Promise.resolve({ items: [mediaItem({ variantCounts: { done: 0, pending: 1, error: 0, failed: 0 } })], total: 1 })
+    apiHandler.fn = () =>
+      Promise.resolve({ items: [mediaItem({ variantCounts: { done: 0, pending: 1, error: 0, failed: 0 } })], total: 1 })
 
     const { wrapper, api } = await mountProbe()
     api.track('f1')
@@ -265,7 +322,8 @@ describe('useVariantWatch', () => {
 
   it('calls onReady exactly once when pending reaches zero with no errors', async () => {
     vi.useFakeTimers()
-    apiHandler.fn = () => Promise.resolve({ items: [mediaItem({ variantCounts: { done: 1, pending: 0, error: 0, failed: 0 } })], total: 1 })
+    apiHandler.fn = () =>
+      Promise.resolve({ items: [mediaItem({ variantCounts: { done: 1, pending: 0, error: 0, failed: 0 } })], total: 1 })
     const onReady = vi.fn()
     const onFailed = vi.fn()
 
@@ -284,7 +342,8 @@ describe('useVariantWatch', () => {
 
   it('calls onFailed exactly once when pending reaches zero with a failed variant', async () => {
     vi.useFakeTimers()
-    apiHandler.fn = () => Promise.resolve({ items: [mediaItem({ variantCounts: { done: 1, pending: 0, error: 0, failed: 1 } })], total: 1 })
+    apiHandler.fn = () =>
+      Promise.resolve({ items: [mediaItem({ variantCounts: { done: 1, pending: 0, error: 0, failed: 1 } })], total: 1 })
     const onReady = vi.fn()
     const onFailed = vi.fn()
 
@@ -318,7 +377,10 @@ describe('useVariantWatch', () => {
     apiHandler.fn = () => {
       call++
       const available = call >= 3
-      return Promise.resolve({ items: [mediaItem({ available, variantCounts: { done: 0, pending: 0, error: 0, failed: 0 } })], total: 1 })
+      return Promise.resolve({
+        items: [mediaItem({ available, variantCounts: { done: 0, pending: 0, error: 0, failed: 0 } })],
+        total: 1,
+      })
     }
 
     const { wrapper, api } = await mountProbe()
@@ -369,7 +431,10 @@ describe('useVariantWatch', () => {
     const onReady = vi.fn()
     apiHandler.fn = () => {
       const ids = (apiCalls.at(-1)?.options?.query?.ids ?? '').split(',')
-      return Promise.resolve({ items: ids.map((id) => mediaItem({ id, variantCounts: { done: 1, pending: 1, error: 0, failed: 0 } })), total: ids.length })
+      return Promise.resolve({
+        items: ids.map((id) => mediaItem({ id, variantCounts: { done: 1, pending: 1, error: 0, failed: 0 } })),
+        total: ids.length,
+      })
     }
 
     const { wrapper, api } = await mountProbe()
@@ -394,7 +459,13 @@ describe('useVariantWatch', () => {
     let call = 0
     apiHandler.fn = () => {
       call++
-      return Promise.reject(Object.assign(new Error('nope'), { status: 401, name: 'ApiError', data: { error: 'nope', code: 'UNAUTHENTICATED' } }))
+      return Promise.reject(
+        Object.assign(new Error('nope'), {
+          status: 401,
+          name: 'ApiError',
+          data: { error: 'nope', code: 'UNAUTHENTICATED' },
+        }),
+      )
     }
 
     const { wrapper, api } = await mountProbe()

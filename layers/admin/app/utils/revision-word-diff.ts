@@ -34,9 +34,10 @@ export function alignLists(a: readonly string[], b: readonly string[]): Array<[n
     const table = new Uint32Array((rows + 1) * width)
     for (let i = rows - 1; i >= 0; i--) {
       for (let j = cols - 1; j >= 0; j--) {
-        table[i * width + j] = a[start + i] === b[start + j]
-          ? table[(i + 1) * width + j + 1]! + 1
-          : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!)
+        table[i * width + j] =
+          a[start + i] === b[start + j]
+            ? table[(i + 1) * width + j + 1]! + 1
+            : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!)
       }
     }
     let i = 0
@@ -103,7 +104,13 @@ export function diffWords(before: string, after: string): WordOp[] {
     added = ''
   }
   raw.forEach((token, index) => {
-    const bridge = token.kind === 'same' && /^\s+$/.test(token.text) && raw[index - 1]?.kind !== undefined && raw[index - 1]?.kind !== 'same' && raw[index + 1]?.kind !== undefined && raw[index + 1]?.kind !== 'same'
+    const bridge =
+      token.kind === 'same' &&
+      /^\s+$/.test(token.text) &&
+      raw[index - 1]?.kind !== undefined &&
+      raw[index - 1]?.kind !== 'same' &&
+      raw[index + 1]?.kind !== undefined &&
+      raw[index + 1]?.kind !== 'same'
     if (token.kind === 'removed' || bridge) removed += token.text
     if (token.kind === 'added' || bridge) added += token.text
     if (token.kind === 'same' && !bridge) {
@@ -154,15 +161,21 @@ export function splitEdges(text: string): { lead: string; core: string; trail: s
 
 const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
-const BLOCK_NAMES = 'address|article|aside|blockquote|caption|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|ol|p|pre|section|table|tr|ul'
+const BLOCK_NAMES =
+  'address|article|aside|blockquote|caption|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|ol|p|pre|section|table|tr|ul'
 const BLOCK_EDGE = new RegExp(`</(?:${BLOCK_NAMES})>|<(?=(?:${BLOCK_NAMES})\\b)`, 'gi')
 
 /** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends, and tables as the rows of text the editor opens them as. */
 export function richtextPlainText(html: string): string {
-  return withoutTags(editableHtml(html).replace(/<br\s*\/?>/gi, '\n').replace(BLOCK_EDGE, (edge) => (edge === '<' ? '\n<' : '\n')))
+  return withoutTags(
+    editableHtml(html)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(BLOCK_EDGE, (edge) => (edge === '<' ? '\n<' : '\n')),
+  )
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (match, name: string) => {
       if (name.startsWith('#')) {
-        const code = name[1] === 'x' || name[1] === 'X' ? Number.parseInt(name.slice(2), 16) : Number.parseInt(name.slice(1), 10)
+        const code =
+          name[1] === 'x' || name[1] === 'X' ? Number.parseInt(name.slice(2), 16) : Number.parseInt(name.slice(1), 10)
         return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
       }
       return NAMED_ENTITIES[name.toLowerCase()] ?? match

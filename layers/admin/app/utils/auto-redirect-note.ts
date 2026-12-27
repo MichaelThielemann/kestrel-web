@@ -39,16 +39,26 @@ export interface AutoRedirectNote {
  * a reason the admin has no words for says only that the redirect is not published.
  */
 export function autoRedirectNote(t: Translate, item: AutoRedirect, canChangeRules: boolean): AutoRedirectNote | null {
-  if (item.waiting !== undefined) return { tone: 'info', icon: 'clock', text: { message: t(WAITING[item.waiting] ?? UNWORDED) } }
-  if (item.leadsTo !== undefined) return { tone: 'info', icon: 'clock', text: { message: t('redirects.auto.leadsTo', { path: item.leadsTo }) } }
+  if (item.waiting !== undefined)
+    return { tone: 'info', icon: 'clock', text: { message: t(WAITING[item.waiting] ?? UNWORDED) } }
+  if (item.leadsTo !== undefined)
+    return { tone: 'info', icon: 'clock', text: { message: t('redirects.auto.leadsTo', { path: item.leadsTo }) } }
   if (item.leftOut === undefined) return null
   const { key, tone, fix }: LeftOut = LEFT_OUT[item.leftOut] ?? { key: UNWORDED, tone: 'info' }
-  return { tone, text: { message: t(key, { rule: item.rule ?? '' }), ...(fix !== undefined && canChangeRules ? { fix: t(fix, { to: item.to }) } : {}) } }
+  return {
+    tone,
+    text: {
+      message: t(key, { rule: item.rule ?? '' }),
+      ...(fix !== undefined && canChangeRules ? { fix: t(fix, { to: item.to }) } : {}),
+    },
+  }
 }
 
 /** The text that asks before `item` is removed, as what a visitor finds at the old address differs with its state. */
 export function redirectRemovalQuestion({ waiting, leftOut }: AutoRedirect): string {
   if (waiting === 'still-answered') return 'redirects.auto.confirmStillAnswered'
   if (waiting === undefined && leftOut === undefined) return 'redirects.auto.confirm'
-  return waiting === undefined || WAITING[waiting] === undefined ? 'redirects.auto.confirmUnpublished' : 'redirects.auto.confirmWaiting'
+  return waiting === undefined || WAITING[waiting] === undefined
+    ? 'redirects.auto.confirmUnpublished'
+    : 'redirects.auto.confirmWaiting'
 }

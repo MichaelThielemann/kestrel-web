@@ -1,5 +1,13 @@
 import type { Identity } from '#kestrel-admin/types/api'
-import { collectLeaveItems, heldAccount, heldAccountName, isAccountChanged, markAccountChanged, startAccountLeave, type LeaveItem } from '../utils/account-state'
+import {
+  collectLeaveItems,
+  heldAccount,
+  heldAccountName,
+  isAccountChanged,
+  markAccountChanged,
+  startAccountLeave,
+  type LeaveItem,
+} from '../utils/account-state'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { useReauth } from './useReauth'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -32,7 +40,12 @@ export function useAccountChange() {
 
   async function items(): Promise<LeaveItem[]> {
     const collected = await collectLeaveItems()
-    const found = collected.filter((item, index) => item.kind !== 'lost' || item.text !== undefined || collected.findIndex((other) => other.kind === 'lost' && other.what === item.what) === index)
+    const found = collected.filter(
+      (item, index) =>
+        item.kind !== 'lost' ||
+        item.text !== undefined ||
+        collected.findIndex((other) => other.kind === 'lost' && other.what === item.what) === index,
+    )
     return found.length === 0 && hasUnsavedChanges() ? [{ kind: 'lost', what: t('account.change.unsaved') }] : found
   }
 
@@ -44,7 +57,12 @@ export function useAccountChange() {
     useReauth().settle(false)
     const found = await items()
     if (!isAccountChanged() || (quiet && pending.value !== null)) return
-    pending.value = { name: visibleName(me.claims.username ?? me.id), previous: visibleName(heldAccountName.value), items: found, open: true }
+    pending.value = {
+      name: visibleName(me.claims.username ?? me.id),
+      previous: visibleName(heldAccountName.value),
+      items: found,
+      open: true,
+    }
   }
 
   function returned(): void {
@@ -68,5 +86,15 @@ export function useAccountChange() {
     leave()
   }
 
-  return { pending, notice, returned, dismiss, replaceDraft, reload, clear: () => { pending.value = null } }
+  return {
+    pending,
+    notice,
+    returned,
+    dismiss,
+    replaceDraft,
+    reload,
+    clear: () => {
+      pending.value = null
+    },
+  }
 }

@@ -58,9 +58,14 @@ describe('Stat', () => {
   })
 
   it('explains its value behind a button beside the label', async () => {
-    const wrapper = await mountSuspended(Stat, { props: { label: 'Memory', value: '412 MB' }, slots: { help: () => 'How much is in use.' } })
+    const wrapper = await mountSuspended(Stat, {
+      props: { label: 'Memory', value: '412 MB' },
+      slots: { help: () => 'How much is in use.' },
+    })
     expect(wrapper.get('.ui-heading-help .ui-stat__label').text()).toBe('Memory')
-    expect(wrapper.get('.ui-heading-help button').attributes('aria-label')).toBe(en['field.helpFor'].replace('{name}', 'Memory'))
+    expect(wrapper.get('.ui-heading-help button').attributes('aria-label')).toBe(
+      en['field.helpFor'].replace('{name}', 'Memory'),
+    )
     const plain = await mountSuspended(Stat, { props: { label: 'Memory', value: '412 MB' } })
     expect(plain.find('button').exists()).toBe(false)
   })
@@ -78,7 +83,10 @@ describe('StatStrip', () => {
   })
 
   it('says it is busy once, as a status', async () => {
-    const wrapper = await mountSuspended(StatStrip, { props: { label: 'Overview', busy: true, busyLabel: 'Loading' }, slots: { default: () => [] } })
+    const wrapper = await mountSuspended(StatStrip, {
+      props: { label: 'Overview', busy: true, busyLabel: 'Loading' },
+      slots: { default: () => [] },
+    })
     expect(wrapper.get('[role="status"]').text()).toBe('Loading')
     expect(wrapper.get('ul').attributes('aria-busy')).toBe('true')
   })

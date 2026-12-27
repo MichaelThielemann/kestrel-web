@@ -20,8 +20,7 @@ export function useClipboardCopy(copiedKey: CatalogKey | null, failedKey: Catalo
       await navigator.clipboard.writeText(text)
       if (copiedKey !== null) toast.success(t(copiedKey))
       return true
-    }
-    catch {
+    } catch {
       toast.error(t(failedKey))
       return false
     }

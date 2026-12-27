@@ -2,11 +2,21 @@
 import type { ComponentPublicInstance } from 'vue'
 
 const props = defineProps({
-  filterByCollection: booleanField({ default: true, label: { en: 'Filter by collection', de: 'Filter nach Sammlung' }, hint: { en: 'Visitors can narrow the hits to pages, blog and so on. Appears only with hits from several collections.', de: 'Besucher können die Treffer auf Seiten, Blog usw. eingrenzen. Erscheint nur bei Treffern aus mehreren Sammlungen.' } }),
+  filterByCollection: booleanField({
+    default: true,
+    label: { en: 'Filter by collection', de: 'Filter nach Sammlung' },
+    hint: {
+      en: 'Visitors can narrow the hits to pages, blog and so on. Appears only with hits from several collections.',
+      de: 'Besucher können die Treffer auf Seiten, Blog usw. eingrenzen. Erscheint nur bei Treffern aus mehreren Sammlungen.',
+    },
+  }),
 })
 defineBlock({
   label: { en: 'Search', de: 'Suche' },
-  description: { en: 'Search field with a list of hits. Finds published pages and entries of this website.', de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten und Einträge dieser Website.' },
+  description: {
+    en: 'Search field with a list of hits. Finds published pages and entries of this website.',
+    de: 'Suchfeld mit Trefferliste. Findet veröffentlichte Seiten und Einträge dieser Website.',
+  },
   icon: 'search',
 })
 
@@ -16,7 +26,23 @@ const QUERY_SHOWN_CHARACTERS = 60
 const locale = useSiteLocale()
 const texts = useSiteTexts(locale)
 const choice = useState<string | null>('site-search-collection', () => null)
-const { query, status, total, totalOfAll, hits, collections, collection, searched, partial, incomplete, tooShort, showMore, submit, warm, retry } = useSiteSearch(props.filterByCollection ? { collection: choice } : {})
+const {
+  query,
+  status,
+  total,
+  totalOfAll,
+  hits,
+  collections,
+  collection,
+  searched,
+  partial,
+  incomplete,
+  tooShort,
+  showMore,
+  submit,
+  warm,
+  retry,
+} = useSiteSearch(props.filterByCollection ? { collection: choice } : {})
 
 const fieldId = `site-search-${useId()}`
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -26,14 +52,26 @@ const serverField = import.meta.client ? document.getElementById(fieldId) : null
 const typedEarly = serverField && serverField instanceof HTMLInputElement ? serverField.value : ''
 
 interface Line {
-  key: 'searchHint' | 'searchLoading' | 'searchEmpty' | 'searchEmptyCollection' | 'searchResults' | 'searchResultsOne' | 'searchPartial' | 'searchIncomplete' | 'searchUnavailable'
+  key:
+    | 'searchHint'
+    | 'searchLoading'
+    | 'searchEmpty'
+    | 'searchEmptyCollection'
+    | 'searchResults'
+    | 'searchResultsOne'
+    | 'searchPartial'
+    | 'searchIncomplete'
+    | 'searchUnavailable'
   text: string
 }
 
 function shortened(term: string): string {
   const characters = Array.from(term.trim())
   if (characters.length <= QUERY_SHOWN_CHARACTERS) return characters.join('')
-  return `${characters.slice(0, QUERY_SHOWN_CHARACTERS - 1).join('').trimEnd()}…`
+  return `${characters
+    .slice(0, QUERY_SHOWN_CHARACTERS - 1)
+    .join('')
+    .trimEnd()}…`
 }
 
 const hinted = ref(false)
@@ -48,33 +86,51 @@ const filter = computed(() => {
 })
 const picked = computed({
   get: () => collection.value ?? '',
-  set: (name) => { collection.value = name || null },
+  set: (name) => {
+    collection.value = name || null
+  },
 })
 
 const lines = computed<Line[]>(() => {
-  const line = (key: Line['key']): Line => ({ key, text: fillSiteText(texts.text(key), { query: shortened(searched.value), count: String(total.value), collection: chosen.value?.label ?? '' }) })
+  const line = (key: Line['key']): Line => ({
+    key,
+    text: fillSiteText(texts.text(key), {
+      query: shortened(searched.value),
+      count: String(total.value),
+      collection: chosen.value?.label ?? '',
+    }),
+  })
   if (tooShort.value) return hinted.value ? [line('searchHint')] : []
   if (status.value === 'loading') return [line('searchLoading')]
   if (status.value === 'unavailable') return [line('searchUnavailable')]
   if (status.value !== 'ready') return []
   const missing = incomplete.value ? [line('searchIncomplete')] : []
-  if (total.value === 0) return [line(chosen.value && totalOfAll.value > 0 ? 'searchEmptyCollection' : 'searchEmpty'), ...missing]
+  if (total.value === 0)
+    return [line(chosen.value && totalOfAll.value > 0 ? 'searchEmptyCollection' : 'searchEmpty'), ...missing]
   const count = line(total.value === 1 ? 'searchResultsOne' : 'searchResults')
   return partial.value ? [count, line('searchPartial'), ...missing] : [count, ...missing]
 })
 
 const sharedTitles = computed(() => {
   const titles = hits.value.map((hit) => hit.title.map((segment) => segment.text).join(''))
-  return new Set(hits.value.filter((_, index) => titles.indexOf(titles[index]!) !== titles.lastIndexOf(titles[index]!)).map((hit) => hit.key))
+  return new Set(
+    hits.value
+      .filter((_, index) => titles.indexOf(titles[index]!) !== titles.lastIndexOf(titles[index]!))
+      .map((hit) => hit.key),
+  )
 })
 
 const retrying = ref(false)
 const lacksSome = computed(() => status.value === 'error' || (status.value === 'ready' && incomplete.value))
-watch(status, (now) => {
-  if (!retrying.value || now === 'loading') return
-  retrying.value = false
-  if (!lacksSome.value && document.activeElement === again.value?.$el) input.value?.focus()
-}, { flush: 'sync' })
+watch(
+  status,
+  (now) => {
+    if (!retrying.value || now === 'loading') return
+    retrying.value = false
+    if (!lacksSome.value && document.activeElement === again.value?.$el) input.value?.focus()
+  },
+  { flush: 'sync' },
+)
 
 const announced = shallowRef<Line[]>([])
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -83,17 +139,31 @@ let stopHint: (() => void) | undefined
 
 onMounted(() => {
   if (typedEarly) query.value = typedEarly
-  stopHint = watch(query, () => {
-    clearTimeout(hintTimer)
-    hinted.value = false
-    if (query.value === '') collection.value = null
-    if (tooShort.value) hintTimer = setTimeout(() => { hinted.value = true }, ANNOUNCE_AFTER_MS)
-  }, { immediate: true })
-  stop = watch(() => JSON.stringify([query.value, lines.value]), () => {
-    clearTimeout(timer)
-    if (lines.value.length === 0 || lines.value[0]?.key === 'searchHint') announced.value = lines.value
-    else timer = setTimeout(() => { announced.value = lines.value }, ANNOUNCE_AFTER_MS)
-  }, { immediate: true })
+  stopHint = watch(
+    query,
+    () => {
+      clearTimeout(hintTimer)
+      hinted.value = false
+      if (query.value === '') collection.value = null
+      if (tooShort.value)
+        hintTimer = setTimeout(() => {
+          hinted.value = true
+        }, ANNOUNCE_AFTER_MS)
+    },
+    { immediate: true },
+  )
+  stop = watch(
+    () => JSON.stringify([query.value, lines.value]),
+    () => {
+      clearTimeout(timer)
+      if (lines.value.length === 0 || lines.value[0]?.key === 'searchHint') announced.value = lines.value
+      else
+        timer = setTimeout(() => {
+          announced.value = lines.value
+        }, ANNOUNCE_AFTER_MS)
+    },
+    { immediate: true },
+  )
 })
 onUnmounted(() => {
   stop?.()
@@ -133,26 +203,48 @@ async function more(): Promise<void> {
   <section class="block-search">
     <form role="search" class="block-search__form" @submit.prevent="searchNow">
       <SiteField :input-id="fieldId" :label="texts.text('searchLabel')" :label-lang="texts.lang('searchLabel')">
-        <input :id="fieldId" ref="input" :value="query" type="search" autocomplete="off" enterkeyhint="search" @input="typed" @focus="warm">
+        <input
+          :id="fieldId"
+          ref="input"
+          :value="query"
+          type="search"
+          autocomplete="off"
+          enterkeyhint="search"
+          @input="typed"
+          @focus="warm"
+        />
       </SiteField>
     </form>
 
     <noscript :lang="texts.lang('searchNoScript')">{{ texts.text('searchNoScript') }}</noscript>
 
     <p class="block-search__announce" role="status">
-      <template v-for="(line, index) in announced" :key="line.key">{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template>
+      <template v-for="(line, index) in announced" :key="line.key"
+        >{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template
+      >
     </p>
     <p v-if="lines.length" class="block-search__count" aria-hidden="true">
-      <template v-for="(line, index) in lines" :key="line.key">{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template>
+      <template v-for="(line, index) in lines" :key="line.key"
+        >{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template
+      >
     </p>
 
-    <p v-if="status === 'error'" class="block-search__error" role="alert" :lang="texts.lang('searchError')">{{ texts.text('searchError') }}</p>
-    <SiteButton v-if="lacksSome || retrying" ref="again" :busy="retrying" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</SiteButton>
+    <p v-if="status === 'error'" class="block-search__error" role="alert" :lang="texts.lang('searchError')">
+      {{ texts.text('searchError') }}
+    </p>
+    <SiteButton
+      v-if="lacksSome || retrying"
+      ref="again"
+      :busy="retrying"
+      :lang="texts.lang('searchRetry')"
+      @click="tryAgain"
+      >{{ texts.text('searchRetry') }}</SiteButton
+    >
 
     <fieldset v-if="filter.length" class="block-search__filter">
       <legend :lang="texts.lang('searchFilter')">{{ texts.text('searchFilter') }}</legend>
       <label v-for="option in filter" :key="option.name" class="block-search__option">
-        <input v-model="picked" type="radio" :name="`${fieldId}-filter`" :value="option.name">
+        <input v-model="picked" type="radio" :name="`${fieldId}-filter`" :value="option.name" />
         <span :lang="option.lang">{{ option.label }} ({{ option.count }})</span>
       </label>
     </fieldset>
@@ -160,18 +252,28 @@ async function more(): Promise<void> {
     <ol v-if="hits.length" ref="list" role="list" class="block-search__hits">
       <li v-for="hit in hits" :key="hit.key">
         <NuxtLink :to="hit.url" :prefetch="false" class="block-search__link" :lang="hit.lang.title">
-          <template v-for="(segment, index) in hit.title" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template>
+          <template v-for="(segment, index) in hit.title" :key="index"
+            ><mark v-if="segment.match">{{ segment.text }}</mark
+            ><template v-else>{{ segment.text }}</template></template
+          >
           <template v-if="!hit.title.length">{{ hit.url }}</template>
         </NuxtLink>
-        <p v-if="hit.collection && collections.length > 1" class="block-search__collection">{{ hit.collection.label }}</p>
+        <p v-if="hit.collection && collections.length > 1" class="block-search__collection">
+          {{ hit.collection.label }}
+        </p>
         <p v-if="sharedTitles.has(hit.key)" class="block-search__path">{{ hit.url.split('#')[0] }}</p>
         <p v-if="hit.excerpt.length" class="block-search__excerpt" :lang="hit.lang.excerpt">
-          <template v-for="(segment, index) in hit.excerpt" :key="index"><mark v-if="segment.match">{{ segment.text }}</mark><span v-else>{{ segment.text }}</span></template>
+          <template v-for="(segment, index) in hit.excerpt" :key="index"
+            ><mark v-if="segment.match">{{ segment.text }}</mark
+            ><span v-else>{{ segment.text }}</span></template
+          >
         </p>
       </li>
     </ol>
 
-    <SiteButton v-if="hits.length < total" :lang="texts.lang('searchMore')" @click="more">{{ texts.text('searchMore') }}</SiteButton>
+    <SiteButton v-if="hits.length < total" :lang="texts.lang('searchMore')" @click="more">{{
+      texts.text('searchMore')
+    }}</SiteButton>
   </section>
 </template>
 

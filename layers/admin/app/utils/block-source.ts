@@ -53,12 +53,22 @@ export function sourceOnlyBlocks(
   walk(asBlocks(source), (block) => {
     if (block.id === undefined || ownIds.has(block.id)) return
     const def = byName[block.type]
-    const row: BlockRow = { id: block.id, type: block.type, props: withPropDefaults(block.props ?? {}, def?.fields ?? {}) }
+    const row: BlockRow = {
+      id: block.id,
+      type: block.type,
+      props: withPropDefaults(block.props ?? {}, def?.fields ?? {}),
+    }
     const text = Object.entries(def?.fields ?? {})
       .map(([name, field]) => sourceText(t, lang, field, row.props[name]))
       .filter((part) => part !== '')
       .join('\n')
-    out.push({ id: block.id, name: blockTypeLabel(row, def, lang), icon: def?.icon ?? 'layout-grid', excerpt: blockExcerpt(row, def), text })
+    out.push({
+      id: block.id,
+      name: blockTypeLabel(row, def, lang),
+      icon: def?.icon ?? 'layout-grid',
+      excerpt: blockExcerpt(row, def),
+      text,
+    })
   })
   return out
 }
@@ -75,13 +85,23 @@ function withoutKnown(block: BlockNode, known: ReadonlySet<string>): BlockNode {
   const copy: BlockNode = structuredClone(toRaw(block))
   if (copy.slots) {
     copy.slots = Object.fromEntries(
-      Object.entries(copy.slots).map(([name, children]) => [name, asBlocks(children).filter((child) => child.id === undefined || !known.has(child.id)).map((child) => withoutKnown(child, known))]),
+      Object.entries(copy.slots).map(([name, children]) => [
+        name,
+        asBlocks(children)
+          .filter((child) => child.id === undefined || !known.has(child.id))
+          .map((child) => withoutKnown(child, known)),
+      ]),
     )
   }
   return copy
 }
 
-function mergeList(source: readonly BlockNode[], own: readonly BlockNode[], known: ReadonlySet<string>, added: { n: number, first?: string }): BlockNode[] {
+function mergeList(
+  source: readonly BlockNode[],
+  own: readonly BlockNode[],
+  known: ReadonlySet<string>,
+  added: { n: number; first?: string },
+): BlockNode[] {
   const out = own.map((block) => structuredClone(toRaw(block)))
   const at = (id: string | undefined) => out.findIndex((block) => id !== undefined && block.id === id)
   let previous: string | undefined
@@ -91,13 +111,16 @@ function mergeList(source: readonly BlockNode[], own: readonly BlockNode[], know
       const target = out[index]
       if (target && block.slots) {
         const slots: Record<string, BlockNode[]> = { ...(target.slots ?? {}) }
-        for (const [name, children] of Object.entries(block.slots)) slots[name] = mergeList(asBlocks(children), asBlocks(slots[name]), known, added)
+        for (const [name, children] of Object.entries(block.slots))
+          slots[name] = mergeList(asBlocks(children), asBlocks(slots[name]), known, added)
         target.slots = slots
       }
     } else if (block.id === undefined || !known.has(block.id)) {
       const copy = withoutKnown(block, known)
       out.splice(previous === undefined ? 0 : at(previous) + 1, 0, copy)
-      walk([copy], () => { added.n += 1 })
+      walk([copy], () => {
+        added.n += 1
+      })
       added.first ??= copy.id
     } else {
       continue
@@ -111,9 +134,12 @@ function mergeList(source: readonly BlockNode[], own: readonly BlockNode[], know
  * `own` with every block of `source` that `own` has no block of the same id for inserted next to the block that precedes
  * it in the source, at the start of its list when none does. Blocks `own` already has keep their place and content.
  */
-export function insertMissingBlocks(source: unknown, own: unknown): { blocks: BlockNode[], inserted: number, firstId: string | undefined } {
+export function insertMissingBlocks(
+  source: unknown,
+  own: unknown,
+): { blocks: BlockNode[]; inserted: number; firstId: string | undefined } {
   const ownBlocks = asBlocks(own)
-  const added: { n: number, first?: string } = { n: 0 }
+  const added: { n: number; first?: string } = { n: 0 }
   const blocks = mergeList(asBlocks(source), ownBlocks, idsOf(ownBlocks), added)
   return { blocks, inserted: added.n, firstId: added.first }
 }

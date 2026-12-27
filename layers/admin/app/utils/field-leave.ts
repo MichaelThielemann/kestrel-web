@@ -8,7 +8,12 @@ export interface LeftField {
 export function fieldCell(target: EventTarget | null, form: Element): HTMLElement | null {
   let cell: HTMLElement | null = null
   const from = target instanceof Element ? target : null
-  for (let next = from?.closest<HTMLElement>('[data-field-key]'); next && form.contains(next); next = next.parentElement?.closest<HTMLElement>('[data-field-key]')) cell = next
+  for (
+    let next = from?.closest<HTMLElement>('[data-field-key]');
+    next && form.contains(next);
+    next = next.parentElement?.closest<HTMLElement>('[data-field-key]')
+  )
+    cell = next
   return cell
 }
 

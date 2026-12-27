@@ -4,7 +4,8 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 export type FilterOp = 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte' | 'contains' | 'notContains'
 
 /** @deprecated Nothing in the admin reads it: the collection list offers no field filters. */
-export type FilterKind = 'number' | 'text' | 'datetime' | 'boolean' | 'enum' | 'ref' | 'richtext' | 'stringSet' | 'idSet'
+export type FilterKind =
+  'number' | 'text' | 'datetime' | 'boolean' | 'enum' | 'ref' | 'richtext' | 'stringSet' | 'idSet'
 
 const CMP = ['eq', 'ne', 'lt', 'lte', 'gt', 'gte'] as const
 
@@ -24,8 +25,15 @@ export const OPS_BY_KIND: Record<FilterKind, readonly FilterOp[]> = {
 
 /** @deprecated Nothing in the admin reads it: the collection list offers no field filters. */
 export const DEFAULT_OP: Record<FilterKind, FilterOp> = {
-  number: 'eq', datetime: 'gte', text: 'eq', boolean: 'eq', enum: 'eq', ref: 'eq',
-  richtext: 'contains', stringSet: 'contains', idSet: 'contains',
+  number: 'eq',
+  datetime: 'gte',
+  text: 'eq',
+  boolean: 'eq',
+  enum: 'eq',
+  ref: 'eq',
+  richtext: 'contains',
+  stringSet: 'contains',
+  idSet: 'contains',
 }
 
 const ALL_OPS = new Set<string>(['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'contains', 'notContains'])

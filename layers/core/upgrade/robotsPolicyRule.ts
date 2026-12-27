@@ -1,12 +1,12 @@
-import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import type { Finding, Rule } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { docsAnchor } from "./ruleHelpers";
+import { effectiveModuleConfig } from '@michaelthielemann/kestrel'
+import type { Finding, Rule } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { docsAnchor } from './ruleHelpers'
 
-const RULE = "preset/robots-policy";
-const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";
+const RULE = 'preset/robots-policy'
+const DELIVERY_STATIC_MODULE = '@michaelthielemann/kestrel-delivery-static'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /**
@@ -18,24 +18,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export const robotsPolicyRule: Rule = {
   id: RULE,
-  since: "4.0.0",
+  since: '4.0.0',
   check(ctx) {
-    const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === DELIVERY_STATIC_MODULE);
-    if (entry === undefined) return [];
-    const config = effectiveModuleConfig(entry);
-    if (!isRecord(config) || config.robots === false) return [];
-    if (isRecord(config.robots) && config.robots.policy !== undefined) return [];
+    const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === DELIVERY_STATIC_MODULE)
+    if (entry === undefined) return []
+    const config = effectiveModuleConfig(entry)
+    if (!isRecord(config) || config.robots === false) return []
+    if (isRecord(config.robots) && config.robots.policy !== undefined) return []
     const finding: Finding = {
       id: RULE,
       rule: RULE,
-      severity: "warning",
-      tier: "source",
+      severity: 'warning',
+      tier: 'source',
       where: { module: DELIVERY_STATIC_MODULE, file: ctx.project.configFile },
       message: `${DELIVERY_STATIC_MODULE} sets no robots.policy, so robots.txt allows crawlers whenever the server runs with NODE_ENV=production, a staging server included, and KESTREL_ROBOTS_POLICY is not read`,
-      suggestion: 'set robots: { policy: envRobots().policy ?? "allow" } on the entry, so KESTREL_ROBOTS_POLICY decides per server and "allow" is the live site\'s fallback',
-      fix: { kind: "manual" },
-      docs: docsAnchor("preset-robots-policy"),
-    };
-    return [finding];
+      suggestion:
+        'set robots: { policy: envRobots().policy ?? "allow" } on the entry, so KESTREL_ROBOTS_POLICY decides per server and "allow" is the live site\'s fallback',
+      fix: { kind: 'manual' },
+      docs: docsAnchor('preset-robots-policy'),
+    }
+    return [finding]
   },
-};
+}

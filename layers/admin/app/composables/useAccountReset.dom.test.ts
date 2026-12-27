@@ -18,7 +18,9 @@ const unregister: (() => void)[] = []
 function server() {
   const identity = () => ({ id: account.id, claims: { username: account.id, roles: ['admin'] } })
   unregister.push(registerEndpoint('/api/me', { method: 'GET', handler: identity }))
-  unregister.push(registerEndpoint('/api/login', { method: 'POST', handler: () => ({ token: 't', identity: identity() }) }))
+  unregister.push(
+    registerEndpoint('/api/login', { method: 'POST', handler: () => ({ token: 't', identity: identity() }) }),
+  )
 }
 
 afterEach(() => {
@@ -73,7 +75,10 @@ describe('a change of account', () => {
     server()
     await signIn('u1')
     useTransferTracker().track('job-1', { name: 'site.zip', sha256: 'a'.repeat(64) })
-    useTransferTracker().job.value = boundaryCast<TransferJob>({ id: 'job-1', phase: 'uploading', expiresAt: Date.now() + 60_000 }, 'json')
+    useTransferTracker().job.value = boundaryCast<TransferJob>(
+      { id: 'job-1', phase: 'uploading', expiresAt: Date.now() + 60_000 },
+      'json',
+    )
     const stored = localStorage.getItem(`${TRANSFER_FILE_KEY}:u1`) ?? ''
     expect(stored).toContain('site.zip')
 

@@ -13,8 +13,12 @@ const LITERAL = /^(?:'([^'\\]*)'|"([^"\\]*)"|`([^`\\$]*)`)$/
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry)
-    if (statSync(full).isDirectory()) return entry === 'node_modules' || entry === '__fixtures__' || entry === '__lint_fixtures__' ? [] : sourceFiles(full)
-    const wanted = (full.endsWith('.ts') || full.endsWith('.vue')) && !full.endsWith('.test.ts') && !full.endsWith('.generated.ts')
+    if (statSync(full).isDirectory())
+      return entry === 'node_modules' || entry === '__fixtures__' || entry === '__lint_fixtures__'
+        ? []
+        : sourceFiles(full)
+    const wanted =
+      (full.endsWith('.ts') || full.endsWith('.vue')) && !full.endsWith('.test.ts') && !full.endsWith('.generated.ts')
     return wanted ? [full] : []
   })
 }
@@ -27,7 +31,7 @@ function splitTopLevel(text: string, separator: string): [string, string | null]
     if (quote !== null) {
       if (ch === '\\') i++
       else if (ch === quote) quote = null
-    } else if (ch === '\'' || ch === '"' || ch === '`') quote = ch
+    } else if (ch === "'" || ch === '"' || ch === '`') quote = ch
     else if (ch === '(' || ch === '[' || ch === '{') depth++
     else if (ch === ')' || ch === ']' || ch === '}') {
       if (depth === 0 && separator === ')') return [text.slice(0, i), text.slice(i + 1)]
@@ -60,7 +64,12 @@ function firstArgument(source: string, from: number): string {
   return splitTopLevel(call, ',')[0]
 }
 
-interface Call { file: string; method: string; names: string[]; argument: string }
+interface Call {
+  file: string
+  method: string
+  names: string[]
+  argument: string
+}
 
 function callsIn(file: string, source: string): Call[] {
   return [...source.matchAll(CALL)].map((match) => {
@@ -69,7 +78,9 @@ function callsIn(file: string, source: string): Call[] {
   })
 }
 
-const calls = ['layers/admin', 'layers/core', 'layers/public'].flatMap((layer) => sourceFiles(join(ROOT, layer))).flatMap((file) => callsIn(file.slice(ROOT.length), readFileSync(file, 'utf8')))
+const calls = ['layers/admin', 'layers/core', 'layers/public']
+  .flatMap((layer) => sourceFiles(join(ROOT, layer)))
+  .flatMap((file) => callsIn(file.slice(ROOT.length), readFileSync(file, 'utf8')))
 
 describe('the pipeline names layer code asks the capability resolver for', () => {
   it('finds the calls it is meant to check', () => {
@@ -78,23 +89,29 @@ describe('the pipeline names layer code asks the capability resolver for', () =>
 
   it('are all names the preset knows', () => {
     const known = new Set<string>(staticPipelineNames)
-    const unknown = calls.flatMap((call) => call.names.filter((name) => !known.has(name)).map((name) => `${call.file}: ${call.method}('${name}')`))
+    const unknown = calls.flatMap((call) =>
+      call.names.filter((name) => !known.has(name)).map((name) => `${call.file}: ${call.method}('${name}')`),
+    )
     expect(unknown).toEqual([])
   })
 
   it('leave consumer pipelines to the methods built for them', () => {
-    const offenders = calls.filter((call) => call.method === 'hasPipeline' || call.method === 'pipelineRoute').map((call) => call.file)
+    const offenders = calls
+      .filter((call) => call.method === 'hasPipeline' || call.method === 'pipelineRoute')
+      .map((call) => call.file)
     expect(offenders).toEqual([])
   })
 
   it('skips no call whose name it cannot read', () => {
-    const skipped = calls.filter((call) => call.names.length === 0).map((call) => `${call.file}: ${call.method}(${call.argument.trim()})`)
+    const skipped = calls
+      .filter((call) => call.names.length === 0)
+      .map((call) => `${call.file}: ${call.method}(${call.argument.trim()})`)
     expect(skipped).toEqual([])
   })
 
   it('reads a ternary as two names and ignores a variable', () => {
-    expect(namesOf('trash.value ? \'trashMedia\' : \'deleteMedia\'')).toEqual(['trashMedia', 'deleteMedia'])
+    expect(namesOf("trash.value ? 'trashMedia' : 'deleteMedia'")).toEqual(['trashMedia', 'deleteMedia'])
     expect(namesOf('name')).toEqual([])
-    expect(namesOf('\'pagesStalestatus\'')).toEqual(['pagesStalestatus'])
+    expect(namesOf("'pagesStalestatus'")).toEqual(['pagesStalestatus'])
   })
 })

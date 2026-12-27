@@ -41,7 +41,15 @@ describe('DashReplicationAlert', () => {
   })
 
   it('links the fixed line to System › Replication and describes it with a summary in the admin language, with an icon', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({
+          ...status,
+          note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z',
+        }),
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const link = wrapper.get('a')
@@ -56,7 +64,9 @@ describe('DashReplicationAlert', () => {
 
   it('keeps the server text closed behind a details toggle with a copy action', async () => {
     const note = 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z'
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const details = wrapper.get('details')
@@ -69,46 +79,89 @@ describe('DashReplicationAlert', () => {
 
   it.each([
     ['a stalled sync', 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z'],
-    ['an empty first start', 'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'],
+    [
+      'an empty first start',
+      'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start',
+    ],
   ])('shows %s as a warning with the same summary, never as information', async (_name, note) => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--info')
-    expect(wrapper.get('a').text()).toBe(en['replication.dashTitle'].replace('{title}', en['replication.noteTitle_one']))
+    expect(wrapper.get('a').text()).toBe(
+      en['replication.dashTitle'].replace('{title}', en['replication.noteTitle_one']),
+    )
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.replication-note__summary').text()).toBe(en['replication.noteAction'])
     wrapper.unmount()
   })
 
   it('describes the link with the translated summary of every coded note', async () => {
-    const notes = [{ code: 'empty-start', text: 'first' }, { code: 'not-yet-known', text: 'second' }]
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'first; second', notes }) }))
+    const notes = [
+      { code: 'empty-start', text: 'first' },
+      { code: 'not-yet-known', text: 'second' },
+    ]
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, note: 'first; second', notes }),
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const ids = (wrapper.get('a').attributes('aria-describedby') ?? '').split(' ')
-    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([`${en['replication.notes.empty-start']}${en['fix.label']}: ${en['replication.fix.empty-start']}`, `${en['replication.notes.unknown']}${en['fix.label']}: ${en['replication.fix.support']}`])
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toEqual([
+      `${en['replication.notes.empty-start']}${en['fix.label']}: ${en['replication.fix.empty-start']}`,
+      `${en['replication.notes.unknown']}${en['fix.label']}: ${en['replication.fix.support']}`,
+    ])
     expect(wrapper.findAll('details code').map((c) => c.text())).toEqual(['first', 'second'])
     expect(wrapper.get('svg').attributes('data-icon')).toBe('triangle-alert')
     expect(wrapper.get('.dash-replication').classes()).not.toContain('dash__alert--error')
-    expect(wrapper.get('a').text()).toBe(en['replication.dashTitle'].replace('{title}', en['replication.noteTitle_other'].replace('{n}', '2')))
+    expect(wrapper.get('a').text()).toBe(
+      en['replication.dashTitle'].replace('{title}', en['replication.noteTitle_other'].replace('{n}', '2')),
+    )
     wrapper.unmount()
   })
 
   it('shows a lost instance lock as an error', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'big; lost', notes: [{ code: 'database-size', text: 'big' }, { code: 'lock-lost', text: 'lost' }] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({
+          ...status,
+          note: 'big; lost',
+          notes: [
+            { code: 'database-size', text: 'big' },
+            { code: 'lock-lost', text: 'lost' },
+          ],
+        }),
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.get('.dash-replication').classes()).toContain('dash__alert--error')
     expect(wrapper.get('svg').attributes('data-icon')).toBe('circle-x')
-    expect(wrapper.get('a').text()).toBe(en['replication.dashTitle'].replace('{title}', en['replication.errorTitle_one']))
-    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([en['replication.notes.lock-lost'], en['replication.notes.database-size']])
+    expect(wrapper.get('a').text()).toBe(
+      en['replication.dashTitle'].replace('{title}', en['replication.errorTitle_one']),
+    )
+    expect(wrapper.findAll('.replication-note__summary').map((p) => p.text())).toEqual([
+      en['replication.notes.lock-lost'],
+      en['replication.notes.database-size'],
+    ])
     wrapper.unmount()
   })
 
   it('shows of an unused replica the first sentence and how long it is kept, and nothing to act on here', async () => {
-    const text = 'the database file x was missing; the backup holds the data of 2026-03-04T05:06:07.000Z; run kestrel restore --generation 20261223T104816Z-ab of kestrel-ops; retention keeps it at least until 2026-03-07T00:00:00.000Z'
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: text, notes: [{ code: 'replica-unused', text }] }) }))
+    const text =
+      'the database file x was missing; the backup holds the data of 2026-03-04T05:06:07.000Z; run kestrel restore --generation 20261223T104816Z-ab of kestrel-ops; retention keeps it at least until 2026-03-07T00:00:00.000Z'
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, note: text, notes: [{ code: 'replica-unused', text }] }),
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     const detail = wrapper.get(`[id="${wrapper.get('a').attributes('aria-describedby') ?? 'missing'}"]`)
@@ -120,7 +173,12 @@ describe('DashReplicationAlert', () => {
   })
 
   it('shows what a note says about stored content here too', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'x', notes: [{ code: 'restore-rejected', text: 'x' }] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, note: 'x', notes: [{ code: 'restore-rejected', text: 'x' }] }),
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.text()).toContain(en['replication.effect.restore-rejected'])
@@ -128,7 +186,12 @@ describe('DashReplicationAlert', () => {
   })
 
   it('renders nothing for an empty list of notes', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: null, notes: [] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, note: null, notes: [] }),
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.find('a').exists()).toBe(false)
@@ -148,13 +211,15 @@ describe('DashReplicationAlert', () => {
   })
 
   it('renders nothing when a consumer excluded the pipeline', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 404
-        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 404
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.find('a').exists()).toBe(false)
@@ -163,17 +228,21 @@ describe('DashReplicationAlert', () => {
   })
 
   it('reports any other load error as an alert', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(DashReplicationAlert)
     expect(wrapper.get('[role="alert"]').text()).toMatch(/Error ID\s[0-9a-f]{12}/)
-    expect(wrapper.get('[role="alert"]').classes()).toEqual(expect.arrayContaining(['ui-alert--error', 'ui-alert--band']))
+    expect(wrapper.get('[role="alert"]').classes()).toEqual(
+      expect.arrayContaining(['ui-alert--error', 'ui-alert--band']),
+    )
     wrapper.unmount()
   })
 })

@@ -16,7 +16,15 @@ import { pluralRule } from '../../utils/validation-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
-interface DashCard { name: string; icon: string; labelSrc: Localized | undefined; mode: 'multi' | 'single'; placement: 'rail' | 'system' | 'account'; count: number | null; countError: DisplayText | null }
+interface DashCard {
+  name: string
+  icon: string
+  labelSrc: Localized | undefined
+  mode: 'multi' | 'single'
+  placement: 'rail' | 'system' | 'account'
+  count: number | null
+  countError: DisplayText | null
+}
 
 const { t, lang } = useT()
 const capabilities = useCapabilities()
@@ -25,7 +33,12 @@ const api = useAdminApi()
 
 const cards = ref<DashCard[]>(
   collections.value
-    .filter((c) => c.nav !== false && c.placement !== 'account' && capabilities.hasVerb(c.name, c.mode === 'single' ? 'get' : 'listAll'))
+    .filter(
+      (c) =>
+        c.nav !== false &&
+        c.placement !== 'account' &&
+        capabilities.hasVerb(c.name, c.mode === 'single' ? 'get' : 'listAll'),
+    )
     .map((c) => ({
       name: c.name,
       icon: c.icon ?? 'file-text',
@@ -42,7 +55,9 @@ const usersCount = ref<number | null>(null)
 const usersCountError = ref<DisplayText | null>(null)
 const { count: brokenCount, error: brokenError, pause: brokenPause, load: loadBroken } = useBrokenCount()
 
-const presence = usePresenceMarks(() => cards.value.filter((c) => c.mode === 'single').map((c) => ({ collection: c.name })))
+const presence = usePresenceMarks(() =>
+  cards.value.filter((c) => c.mode === 'single').map((c) => ({ collection: c.name })),
+)
 
 async function loadCounts() {
   await Promise.all([
@@ -50,7 +65,9 @@ async function loadCounts() {
       .filter((c) => c.mode === 'multi')
       .map(async (c) => {
         try {
-          c.count = (await api<ListPage<unknown>>(capabilities.verbRoute(c.name, 'listAll'), { query: { limit: 1 } })).total
+          c.count = (
+            await api<ListPage<unknown>>(capabilities.verbRoute(c.name, 'listAll'), { query: { limit: 1 } })
+          ).total
           c.countError = null
         } catch (e) {
           c.count = null
@@ -60,7 +77,9 @@ async function loadCounts() {
     capabilities.has('listMedia')
       ? (async () => {
           try {
-            mediaCount.value = (await api<ListPage<unknown>>(capabilities.route('listMedia'), { query: { limit: 1 } })).total
+            mediaCount.value = (
+              await api<ListPage<unknown>>(capabilities.route('listMedia'), { query: { limit: 1 } })
+            ).total
             mediaCountError.value = null
           } catch (e) {
             mediaCount.value = null
@@ -83,16 +102,25 @@ async function loadCounts() {
 }
 
 const loading = ref(true)
-void Promise.all([loadCounts(), loadBroken()]).finally(() => { loading.value = false })
+void Promise.all([loadCounts(), loadBroken()]).finally(() => {
+  loading.value = false
+})
 
-const countFailures = computed(() => [
-  ...cards.value.map((c) => ({ label: resolveLocalized(c.labelSrc, lang.value) ?? humanizeFieldName(c.name), message: c.countError })),
-  { label: t('media.title'), message: mediaCountError.value },
-  { label: t('users.title'), message: usersCountError.value },
-].filter((f): f is { label: string, message: DisplayText } => f.message !== null))
+const countFailures = computed(() =>
+  [
+    ...cards.value.map((c) => ({
+      label: resolveLocalized(c.labelSrc, lang.value) ?? humanizeFieldName(c.name),
+      message: c.countError,
+    })),
+    { label: t('media.title'), message: mediaCountError.value },
+    { label: t('users.title'), message: usersCountError.value },
+  ].filter((f): f is { label: string; message: DisplayText } => f.message !== null),
+)
 const countShort = (message: DisplayText | null) => (message === null ? null : t('dash.countError'))
 
-const hasAnyCard = computed(() => cards.value.length > 0 || capabilities.has('listMedia') || capabilities.has('listUsers'))
+const hasAnyCard = computed(
+  () => cards.value.length > 0 || capabilities.has('listMedia') || capabilities.has('listUsers'),
+)
 const noCollectionsDefined = computed(() => collections.value.length === 0)
 </script>
 
@@ -102,11 +130,17 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
     <div class="dash__body">
       <div class="dash__notices">
-        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><div v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></div></KestrelUiAlert>
+        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band
+          ><div v-for="f in countFailures" :key="f.label" class="dash__failure">
+            <strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></div
+        ></KestrelUiAlert>
         <KestrelPauseAlert :pause="brokenPause" :text="brokenError" variant="error" band @again="loadBroken()" />
         <NuxtLink v-if="!brokenError && brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-          <span class="dash__title">{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}<KestrelUiIcon name="chevron-right" :size="14" /></span>
+          <span class="dash__title"
+            >{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount })
+            }}<KestrelUiIcon name="chevron-right" :size="14"
+          /></span>
         </NuxtLink>
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
@@ -122,7 +156,13 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :description="noCollectionsDefined ? t('dash.empty.desc') : t('capability.unavailable')"
         />
       </div>
-      <KestrelUiStatStrip v-else :label="t('dash.statsLabel')" :busy="loading" :busy-label="t('dash.loading')" :done-label="t('dash.loaded')">
+      <KestrelUiStatStrip
+        v-else
+        :label="t('dash.statsLabel')"
+        :busy="loading"
+        :busy-label="t('dash.loading')"
+        :done-label="t('dash.loaded')"
+      >
         <KestrelUiStat
           v-for="c in cards"
           :key="c.name"
@@ -134,11 +174,28 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :loading="loading && c.mode === 'multi'"
         >
           <template v-if="c.mode === 'single' && presence.enabled(c.name)" #beside>
-            <KestrelPresenceMark :names="presence.of(c.name)" :label="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)" />
+            <KestrelPresenceMark
+              :names="presence.of(c.name)"
+              :label="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)"
+            />
           </template>
         </KestrelUiStat>
-        <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="countShort(mediaCountError)" :loading="loading" />
-        <KestrelUiStat v-if="capabilities.has('listUsers')" to="/admin/system?tab=users" :label="t('users.title')" :value="usersCount" :error="countShort(usersCountError)" :loading="loading" />
+        <KestrelUiStat
+          v-if="capabilities.has('listMedia')"
+          to="/admin/media"
+          :label="t('media.title')"
+          :value="mediaCount"
+          :error="countShort(mediaCountError)"
+          :loading="loading"
+        />
+        <KestrelUiStat
+          v-if="capabilities.has('listUsers')"
+          to="/admin/system?tab=users"
+          :label="t('users.title')"
+          :value="usersCount"
+          :error="countShort(usersCountError)"
+          :loading="loading"
+        />
       </KestrelUiStatStrip>
     </div>
   </section>

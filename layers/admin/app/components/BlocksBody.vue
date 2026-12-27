@@ -2,7 +2,14 @@
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { BlockTreeCtx } from '../utils/block-tree'
-import { blockDisplayName, blockTypeLabel, collectAliasedBlocks, errorBearingIds, firstMatchingId, findInTree } from '../utils/block-tree'
+import {
+  blockDisplayName,
+  blockTypeLabel,
+  collectAliasedBlocks,
+  errorBearingIds,
+  firstMatchingId,
+  findInTree,
+} from '../utils/block-tree'
 import { collectionLabel } from '../utils/referrer-label'
 import { KEPT_HINTS } from '../utils/conflict-blocks'
 import type { FailedBlockText } from '../utils/render-failure'
@@ -30,7 +37,9 @@ const ctx = useEditorFormContext()
 const { values, setField, saving, locale, blocksField } = ctx
 const readOnly = computed(() => saving.value || !ctx.canWrite.value)
 
-const byName = computed<Record<string, SerializedBlock>>(() => Object.fromEntries(blocksWithImages.map((b) => [b.name, b])))
+const byName = computed<Record<string, SerializedBlock>>(() =>
+  Object.fromEntries(blocksWithImages.map((b) => [b.name, b])),
+)
 const allowedTypes = computed(() => blocksWithImages)
 
 const key = blocksField.value
@@ -51,17 +60,25 @@ const tree = useBlockTree(
 )
 const { selectedId, selectedBlock } = tree
 const blockSource = useBlockSource(ctx, key, byName, selectedBlock, content)
-const selectedKept = computed(() => (selectedBlock.value ? ctx.keptBlocks?.value.get(selectedBlock.value.id) : undefined))
+const selectedKept = computed(() =>
+  selectedBlock.value ? ctx.keptBlocks?.value.get(selectedBlock.value.id) : undefined,
+)
 
 const { collections } = useCollections()
 const ownCollection = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection))
 const hideable = computed(() => ownCollection.value?.blocks?.hideable === true)
-const recordLabel = computed(() => collectionLabel(ownCollection.value, ctx.pageFieldsBindings.value.collection, lang.value))
+const recordLabel = computed(() =>
+  collectionLabel(ownCollection.value, ctx.pageFieldsBindings.value.collection, lang.value),
+)
 
 const toast = useToast()
 const clipboard = useBlockClipboard(tree, { t, toast, hideable: () => hideable.value })
 
-const selectedLabel = computed(() => (selectedBlock.value ? blockTypeLabel(selectedBlock.value, byName.value[selectedBlock.value.type], lang.value) : undefined))
+const selectedLabel = computed(() =>
+  selectedBlock.value
+    ? blockTypeLabel(selectedBlock.value, byName.value[selectedBlock.value.type], lang.value)
+    : undefined,
+)
 const canvasNodes = computed(() => boundaryCast<BlockNode[]>(tree.blocks.value, 'json'))
 
 const panel = useEditorPanelView(selectedId)
@@ -85,7 +102,9 @@ function select(id: string | null): void {
 }
 
 function focusFieldsTitle(): void {
-  void nextTick(() => fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus())
+  void nextTick(() =>
+    fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus(),
+  )
 }
 
 const selectedPosition = computed(() => {
@@ -100,7 +119,13 @@ function moveSelected(dir: -1 | 1): void {
   if (!id || !found) return
   tree.move(id, dir)
   const block = found.block
-  treeCtx.announce(t('blocks.moved', { label: blockDisplayName(block, byName.value[block.type], lang.value), pos: found.index + dir + 1, total: found.siblings.length }))
+  treeCtx.announce(
+    t('blocks.moved', {
+      label: blockDisplayName(block, byName.value[block.type], lang.value),
+      pos: found.index + dir + 1,
+      total: found.siblings.length,
+    }),
+  )
 }
 
 const fieldsPane = ref<HTMLElement | null>(null)
@@ -116,7 +141,11 @@ function addAndFocus(parentId: string | null, slotName: string | null, type: str
   panel.showFields()
   let attempts = 0
   const tryFocus = () => {
-    const candidates = [...(fieldsPane.value?.querySelectorAll<HTMLElement>('input:not([type="hidden"]), textarea, button[role="combobox"], [contenteditable="true"]') ?? [])]
+    const candidates = [
+      ...(fieldsPane.value?.querySelectorAll<HTMLElement>(
+        'input:not([type="hidden"]), textarea, button[role="combobox"], [contenteditable="true"]',
+      ) ?? []),
+    ]
 
     const first = candidates.find((el) => !el.closest('.ui-rt-toolbar'))
     if (first) first.focus()
@@ -129,20 +158,29 @@ function removeBlock(id: string): void {
   tree.remove(id)
   const next = selectedId.value
   if (next && !panel.isPhone.value) focusRequest.value = { id: next }
-  else void nextTick(() => fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus())
+  else
+    void nextTick(() =>
+      fieldsPane.value?.querySelector<HTMLElement>('.block-fields__title, .editor3__pane-label')?.focus(),
+    )
 }
 
 function setHidden(id: string, hidden: boolean): void {
   const block = findInTree(tree.blocks.value, id)?.block
   if (!block || !ctx.canWrite.value || (hidden && !hideable.value)) return
   tree.setHidden(id, hidden)
-  announce(t(hidden ? 'blocks.hiddenAnnounce' : 'blocks.shownAnnounce', { name: blockDisplayName(block, byName.value[block.type], lang.value) }))
+  announce(
+    t(hidden ? 'blocks.hiddenAnnounce' : 'blocks.shownAnnounce', {
+      name: blockDisplayName(block, byName.value[block.type], lang.value),
+    }),
+  )
 }
 
 function insertMissing(): void {
   const { inserted, firstId } = blockSource.insertMissing()
   if (inserted === 0) return
-  announce(t(inserted === 1 ? 'translationSource.blocksInserted' : 'translationSource.blocksInsertedPlural', { n: inserted }))
+  announce(
+    t(inserted === 1 ? 'translationSource.blocksInserted' : 'translationSource.blocksInsertedPlural', { n: inserted }),
+  )
   if (firstId) jumpTo(firstId)
 }
 
@@ -154,15 +192,26 @@ function jumpTo(id: string): void {
 
 function duplicateBlock(id: string): void {
   const { droppedAliases } = tree.duplicate(id)
-  if (droppedAliases.length) toast.info(t('blocks.aliasNotCopied', { aliases: droppedAliases.map((alias) => t('blocks.aliasQuote', { alias })).join(', ') }))
+  if (droppedAliases.length)
+    toast.info(
+      t('blocks.aliasNotCopied', {
+        aliases: droppedAliases.map((alias) => t('blocks.aliasQuote', { alias })).join(', '),
+      }),
+    )
 }
 
 const treeCtx: BlockTreeCtx = {
   byName: byName.value,
   allowedTypes: allowedTypes.value,
-  get aliasedBlocks() { return aliasBinding ? collectAliasedBlocks(tree.blocks.value) : [] },
-  get hideable() { return hideable.value },
-  get keptBlocks() { return ctx.keptBlocks?.value },
+  get aliasedBlocks() {
+    return aliasBinding ? collectAliasedBlocks(tree.blocks.value) : []
+  },
+  get hideable() {
+    return hideable.value
+  },
+  get keptBlocks() {
+    return ctx.keptBlocks?.value
+  },
   ops: {
     select,
     add: addAndFocus,
@@ -170,70 +219,104 @@ const treeCtx: BlockTreeCtx = {
     move: tree.move,
     reorder: tree.reorder,
     duplicate: duplicateBlock,
-    copy: (id) => { void clipboard.copy(id) },
-    pasteAfter: (id) => { void clipboard.pasteAfter(id) },
+    copy: (id) => {
+      void clipboard.copy(id)
+    },
+    pasteAfter: (id) => {
+      void clipboard.pasteAfter(id)
+    },
     jumpTo,
     setHidden,
   },
   clipboard: {
-    get count() { return clipboard.clipboardCount.value },
+    get count() {
+      return clipboard.clipboardCount.value
+    },
     refresh: clipboard.refreshLocal,
-    pasteInto: (parentId, slotName) => { void clipboard.pasteInto(parentId, slotName) },
+    pasteInto: (parentId, slotName) => {
+      void clipboard.pasteInto(parentId, slotName)
+    },
   },
   announce,
 }
 
-const goneTypes = computed(() => (ctx.canWrite.value ? ctx.strays?.value ?? [] : []).flatMap(({ block, kind }) => (kind === 'type' && block !== null ? [block] : [])))
+const goneTypes = computed(() =>
+  (ctx.canWrite.value ? (ctx.strays?.value ?? []) : []).flatMap(({ block, kind }) =>
+    kind === 'type' && block !== null ? [block] : [],
+  ),
+)
 const refusedGone = computed(() => goneTypes.value.filter((id) => ctx.refusedGone?.value.has(id)))
 const directErrorIds = computed(() => new Set([...markedBlocks(ctx.blockErrors.value), ...refusedGone.value]))
 const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorIds.value))
 type MarkTexts = ReturnType<typeof blockMarkTexts>
-const textsOf = (list: BlockMarks, id: string) => blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
-const namesByBlock = (texts: ReadonlyMap<string, MarkTexts>) => new Map([...texts].flatMap(([id, { name }]) => (name === undefined ? [] : [[id, name] as const])))
+const textsOf = (list: BlockMarks, id: string) =>
+  blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
+const namesByBlock = (texts: ReadonlyMap<string, MarkTexts>) =>
+  new Map([...texts].flatMap(([id, { name }]) => (name === undefined ? [] : [[id, name] as const])))
 const markTexts = computed(() => perBlock(ctx.blockErrors.value, textsOf))
-const errorMessages = computed(() => new Map([...refusedGone.value.map((id): [string, string[]] => [id, [t('stray.type.text')]]), ...[...markTexts.value].map(([id, texts]): [string, string[]] => [id, texts.lines])]))
-const markNames = computed(() => new Map([...goneTypes.value.map((id) => [id, t('stray.type.text')] as const), ...namesByBlock(markTexts.value)]))
+const errorMessages = computed(
+  () =>
+    new Map([
+      ...refusedGone.value.map((id): [string, string[]] => [id, [t('stray.type.text')]]),
+      ...[...markTexts.value].map(([id, texts]): [string, string[]] => [id, texts.lines]),
+    ]),
+)
+const markNames = computed(
+  () =>
+    new Map([...goneTypes.value.map((id) => [id, t('stray.type.text')] as const), ...namesByBlock(markTexts.value)]),
+)
 const gapNames = computed(() => namesByBlock(perBlock(ctx.blockGaps?.value ?? new Map<string, BlockMarks>(), textsOf)))
 const gapIds = computed(() => errorBearingIds(tree.blocks.value, new Set(gapNames.value.keys())))
-const limitMessages = computed(() => new Map([
-  ...[...(ctx.limitBlocks?.value ?? [])].map(([id, list]): [string, string[]] => [id, [...new Set(list)]]),
-  ...goneTypes.value.map((id): [string, string[]] => [id, [t('stray.type.text')]]),
-]))
+const limitMessages = computed(
+  () =>
+    new Map([
+      ...[...(ctx.limitBlocks?.value ?? [])].map(([id, list]): [string, string[]] => [id, [...new Set(list)]]),
+      ...goneTypes.value.map((id): [string, string[]] => [id, [t('stray.type.text')]]),
+    ]),
+)
 
 const uploadingIds = computed(() => ctx.uploads?.uploadingBlocks.value ?? new Set<string>())
 const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())
-const selectedFailure = computed(() => (selectedId.value === null ? undefined : failedBlocks.value.get(selectedId.value)))
+const selectedFailure = computed(() =>
+  selectedId.value === null ? undefined : failedBlocks.value.get(selectedId.value),
+)
 
-const stopRevealLimit = watch(() => ctx.blockReveal?.value, (request) => {
-  if (!request) return
-  if (request.inStructure) {
-    jumpTo(request.id)
-    return
-  }
-  tree.select(request.id || null)
-  if (panel.isPhone.value) panel.showFields()
-  if (request.id) focusRequest.value = { id: request.id }
-})
+const stopRevealLimit = watch(
+  () => ctx.blockReveal?.value,
+  (request) => {
+    if (!request) return
+    if (request.inStructure) {
+      jumpTo(request.id)
+      return
+    }
+    tree.select(request.id || null)
+    if (panel.isPhone.value) panel.showFields()
+    if (request.id) focusRequest.value = { id: request.id }
+  },
+)
 onUnmounted(stopRevealLimit)
 
-ctx.registerRevealError(() => {
-  const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
-  if (flagged) {
-    tree.select(flagged)
+ctx.registerRevealError(
+  () => {
+    const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
+    if (flagged) {
+      tree.select(flagged)
+      if (panel.isPhone.value) panel.showFields()
+      void revealFieldError(flagged)
+      return
+    }
+    const failed = Object.values(ctx.errors).some(Boolean)
+    if (!failed && selectedId.value && limitMessages.value.has(selectedId.value)) return
+    if (selectedId.value) tree.select(null)
+    if (!failed) return
     if (panel.isPhone.value) panel.showFields()
-    void revealFieldError(flagged)
-    return
-  }
-  const failed = Object.values(ctx.errors).some(Boolean)
-  if (!failed && selectedId.value && limitMessages.value.has(selectedId.value)) return
-  if (selectedId.value) tree.select(null)
-  if (!failed) return
-  if (panel.isPhone.value) panel.showFields()
-  void revealFieldError(null)
-}, () => {
-  const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
-  return flagged !== null && (flagged !== selectedId.value || (panel.isPhone.value && panel.view.value !== 'fields'))
-})
+    void revealFieldError(null)
+  },
+  () => {
+    const flagged = firstMatchingId(tree.blocks.value, directErrorIds.value)
+    return flagged !== null && (flagged !== selectedId.value || (panel.isPhone.value && panel.view.value !== 'fields'))
+  },
+)
 
 async function revealFieldError(id: string | null): Promise<void> {
   await nextTick()
@@ -267,7 +350,11 @@ function onTreeKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="editor3" :class="{ 'editor3--phone': panel.isPhone.value }" :data-view="panel.isPhone.value ? panel.view.value : undefined">
+  <div
+    class="editor3"
+    :class="{ 'editor3--phone': panel.isPhone.value }"
+    :data-view="panel.isPhone.value ? panel.view.value : undefined"
+  >
     <div v-if="panel.isPhone.value" class="editor3__switch">
       <KestrelUiButtonGroup
         :model-value="panel.view.value"
@@ -276,7 +363,12 @@ function onTreeKeydown(e: KeyboardEvent): void {
         @update:model-value="onViewChange"
       />
     </div>
-    <nav v-show="!panel.isPhone.value || panel.view.value === 'structure'" class="editor3__tree" :aria-label="t('blocks.treeLabel')" @keydown="onTreeKeydown">
+    <nav
+      v-show="!panel.isPhone.value || panel.view.value === 'structure'"
+      class="editor3__tree"
+      :aria-label="t('blocks.treeLabel')"
+      @keydown="onTreeKeydown"
+    >
       <KestrelBlockTree
         root
         :root-label="recordLabel"
@@ -296,13 +388,31 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :readonly="!ctx.canWrite.value"
         :focus-request="focusRequest"
       />
-      <KestrelBlocksSource v-if="blockSource.source.value && blockSource.sourceOnly.value.length" :locale="blockSource.source.value.locale" :blocks="blockSource.sourceOnly.value" :can-copy="ctx.canWrite.value" :locked="saving" @copy="insertMissing" />
+      <KestrelBlocksSource
+        v-if="blockSource.source.value && blockSource.sourceOnly.value.length"
+        :locale="blockSource.source.value.locale"
+        :blocks="blockSource.sourceOnly.value"
+        :can-copy="ctx.canWrite.value"
+        :locked="saving"
+        @copy="insertMissing"
+      />
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
     </nav>
 
-    <KestrelBlocksPreviewPane v-show="!panel.isPhone.value || panel.view.value === 'structure'" :content="canvasNodes" :selected-id="selectedId" :selected-label="selectedLabel" @select="select" />
+    <KestrelBlocksPreviewPane
+      v-show="!panel.isPhone.value || panel.view.value === 'structure'"
+      :content="canvasNodes"
+      :selected-id="selectedId"
+      :selected-label="selectedLabel"
+      @select="select"
+    />
 
-    <section v-show="!panel.isPhone.value || panel.view.value === 'fields'" ref="fieldsPane" class="editor3__fields" :aria-label="t('blocks.fieldsLabel')">
+    <section
+      v-show="!panel.isPhone.value || panel.view.value === 'fields'"
+      ref="fieldsPane"
+      class="editor3__fields"
+      :aria-label="t('blocks.fieldsLabel')"
+    >
       <KestrelBlockFields
         v-if="selectedBlock"
         :key="selectedBlock.id"
@@ -327,17 +437,32 @@ function onTreeKeydown(e: KeyboardEvent): void {
         <template v-if="selectedKept || selectedFailure" #notice>
           <KestrelUiAlert v-if="selectedFailure" variant="error" live="off" class="editor3__kept">
             <div class="editor3__failure">
-              <p>{{ selectedFailure.message }}<template v-if="selectedFailure.where">{{ ' ' }}{{ selectedFailure.where }}</template></p>
+              <p>
+                {{ selectedFailure.message
+                }}<template v-if="selectedFailure.where">{{ ' ' }}{{ selectedFailure.where }}</template>
+              </p>
               <KestrelUiFixLine v-if="selectedFailure.fix" :fix="selectedFailure.fix" />
-              <DeliveryRetry v-if="selectedFailure.render" :collection="ctx.pageFieldsBindings.value.collection" :record-id="ctx.pageFieldsBindings.value.id" @retried="ctx.followRetry?.()" @focus-lost="focusFieldsTitle" />
+              <DeliveryRetry
+                v-if="selectedFailure.render"
+                :collection="ctx.pageFieldsBindings.value.collection"
+                :record-id="ctx.pageFieldsBindings.value.id"
+                @retried="ctx.followRetry?.()"
+                @focus-lost="focusFieldsTitle"
+              />
             </div>
           </KestrelUiAlert>
-          <KestrelUiAlert v-if="selectedKept" variant="warning" class="editor3__kept">{{ t(KEPT_HINTS[selectedKept]) }}</KestrelUiAlert>
+          <KestrelUiAlert v-if="selectedKept" variant="warning" class="editor3__kept">{{
+            t(KEPT_HINTS[selectedKept])
+          }}</KestrelUiAlert>
         </template>
       </KestrelBlockFields>
       <template v-else>
         <p class="editor3__pane-label" tabindex="-1">{{ recordLabel }}</p>
-        <KestrelPageFieldsPane class="editor3__pane-body" v-bind="ctx.pageFieldsBindings.value" v-on="ctx.pageFieldsHandlers" />
+        <KestrelPageFieldsPane
+          class="editor3__pane-body"
+          v-bind="ctx.pageFieldsBindings.value"
+          v-on="ctx.pageFieldsHandlers"
+        />
       </template>
     </section>
   </div>
@@ -443,10 +568,14 @@ function onTreeKeydown(e: KeyboardEvent): void {
       align-content: start;
       overflow-x: hidden;
       overflow-y: auto;
-      scroll-padding-block: calc(var(--k-h-panel-head) + var(--k-focus-width) + var(--k-focus-offset)) calc(var(--k-focus-width) + var(--k-focus-offset));
+      scroll-padding-block: calc(var(--k-h-panel-head) + var(--k-focus-width) + var(--k-focus-offset))
+        calc(var(--k-focus-width) + var(--k-focus-offset));
 
       &:has(.block-fields-toolbar) {
-        scroll-padding-block-start: calc(var(--k-h-panel-head) + var(--k-h-control-sm) + var(--k-space-6) + 2 * var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
+        scroll-padding-block-start: calc(
+          var(--k-h-panel-head) + var(--k-h-control-sm) + var(--k-space-6) + 2 * var(--k-line) + var(--k-focus-width) +
+            var(--k-focus-offset)
+        );
       }
 
       .editor3__tree,

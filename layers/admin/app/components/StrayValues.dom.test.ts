@@ -17,10 +17,31 @@ const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
 
 async function copyButtons(value: unknown, known: Record<string, string> = {}): Promise<number> {
-  const part: StrayValue = { path: ['body', 0, 'props', 'links'], pointer: '/body/0/props/links', holder: '/body/0', block: 'b', at: [], within: ['links'], name: 'links', kind: 'field', value }
-  const context = boundaryCast<EditorFormContext>({ strayTitle: (id: string) => known[id], strayCopyName: (id: string) => known[id] }, 'host')
-  const wrapper = await mountSuspended({ render: () => h(StrayValues, { parts: [part] }) }, { global: { provide: { [editorFormContextKey as symbol]: context } } })
-  const found = wrapper.findAll('button[aria-label]').filter((button) => (button.attributes('aria-label') ?? '').includes('Links') && button.classes().join(' ').includes('icon')).length
+  const part: StrayValue = {
+    path: ['body', 0, 'props', 'links'],
+    pointer: '/body/0/props/links',
+    holder: '/body/0',
+    block: 'b',
+    at: [],
+    within: ['links'],
+    name: 'links',
+    kind: 'field',
+    value,
+  }
+  const context = boundaryCast<EditorFormContext>(
+    { strayTitle: (id: string) => known[id], strayCopyName: (id: string) => known[id] },
+    'host',
+  )
+  const wrapper = await mountSuspended(
+    { render: () => h(StrayValues, { parts: [part] }) },
+    { global: { provide: { [editorFormContextKey as symbol]: context } } },
+  )
+  const found = wrapper
+    .findAll('button[aria-label]')
+    .filter(
+      (button) =>
+        (button.attributes('aria-label') ?? '').includes('Links') && button.classes().join(' ').includes('icon'),
+    ).length
   wrapper.unmount()
   return found
 }

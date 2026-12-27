@@ -20,11 +20,29 @@ const { t } = useT()
 <template>
   <div class="block-fields-toolbar" role="toolbar" :aria-label="t('blocks.inspectorActions', { name })">
     <KestrelUiTooltip side="bottom">
-      <KestrelUiButton type="button" variant="icon" size="sm" icon="arrow-up" :disabled="disabled" :aria-disabled="!canUp ? 'true' : undefined" :aria-label="t('blocks.inspectorUp')" @click="emit('move', -1)" />
+      <KestrelUiButton
+        type="button"
+        variant="icon"
+        size="sm"
+        icon="arrow-up"
+        :disabled="disabled"
+        :aria-disabled="!canUp ? 'true' : undefined"
+        :aria-label="t('blocks.inspectorUp')"
+        @click="emit('move', -1)"
+      />
       <template #content>{{ t('blocks.inspectorUp') }}</template>
     </KestrelUiTooltip>
     <KestrelUiTooltip side="bottom">
-      <KestrelUiButton type="button" variant="icon" size="sm" icon="arrow-down" :disabled="disabled" :aria-disabled="!canDown ? 'true' : undefined" :aria-label="t('blocks.inspectorDown')" @click="emit('move', 1)" />
+      <KestrelUiButton
+        type="button"
+        variant="icon"
+        size="sm"
+        icon="arrow-down"
+        :disabled="disabled"
+        :aria-disabled="!canDown ? 'true' : undefined"
+        :aria-label="t('blocks.inspectorDown')"
+        @click="emit('move', 1)"
+      />
       <template #content>{{ t('blocks.inspectorDown') }}</template>
     </KestrelUiTooltip>
     <KestrelUiSeparator size="sm" />
@@ -43,13 +61,32 @@ const { t } = useT()
         />
         <template #content>{{ t('blocks.inspectorHide') }}</template>
       </KestrelUiTooltip>
-      <KestrelUiFieldHelp v-if="hintOnHide && visibilityNote" side="bottom" :name="t('blocks.inspectorHide')">{{ visibilityNote }}</KestrelUiFieldHelp>
+      <KestrelUiFieldHelp v-if="hintOnHide && visibilityNote" side="bottom" :name="t('blocks.inspectorHide')">{{
+        visibilityNote
+      }}</KestrelUiFieldHelp>
     </template>
     <KestrelUiTooltip side="bottom">
-      <KestrelUiButton type="button" variant="icon" size="sm" icon="copy" :disabled="disabled" :aria-label="t('blocks.inspectorDuplicate')" @click="emit('duplicate')" />
+      <KestrelUiButton
+        type="button"
+        variant="icon"
+        size="sm"
+        icon="copy"
+        :disabled="disabled"
+        :aria-label="t('blocks.inspectorDuplicate')"
+        @click="emit('duplicate')"
+      />
       <template #content>{{ t('blocks.inspectorDuplicate') }}</template>
     </KestrelUiTooltip>
-    <KestrelUiButton type="button" class="block-fields-toolbar__remove" variant="danger" size="sm" icon="trash" :disabled="disabled" @click="emit('remove')">{{ t('blocks.menuRemove') }}</KestrelUiButton>
+    <KestrelUiButton
+      type="button"
+      class="block-fields-toolbar__remove"
+      variant="danger"
+      size="sm"
+      icon="trash"
+      :disabled="disabled"
+      @click="emit('remove')"
+      >{{ t('blocks.menuRemove') }}</KestrelUiButton
+    >
   </div>
 </template>
 

@@ -13,7 +13,12 @@ import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const rights = vi.hoisted(() => ({ all: false, without: '' }))
 
-vi.mock('#kestrel-admin/composables/useCapabilities', () => ({ useCapabilities: () => ({ has: () => rights.all, hasVerb: (_collection: string, verb: string) => rights.all && verb !== rights.without }) }))
+vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
+  useCapabilities: () => ({
+    has: () => rights.all,
+    hasVerb: (_collection: string, verb: string) => rights.all && verb !== rights.without,
+  }),
+}))
 
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
@@ -31,9 +36,11 @@ afterEach(() => {
 
 const CUSTOM: Workflow = { field: 'status', live: 'live', draft: 'entwurf' }
 
-async function light(props: { workflow?: Workflow, status?: string, stateWord?: string, savedAt?: number | null }) {
+async function light(props: { workflow?: Workflow; status?: string; stateWord?: string; savedAt?: number | null }) {
   const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, ...props } })
-  const result = { pill: wrapper.find('.editor-status-pill').exists() ? wrapper.find('.editor-status-pill').text() : null }
+  const result = {
+    pill: wrapper.find('.editor-status-pill').exists() ? wrapper.find('.editor-status-pill').text() : null,
+  }
   wrapper.unmount()
   return result
 }
@@ -53,7 +60,9 @@ describe('EditorStatus with a custom workflow', () => {
   })
 
   it('shows the done word only for a workflow that declares one', async () => {
-    expect((await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig' })).pill).toBe(en['editorStatus.word.finished'])
+    expect((await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig' })).pill).toBe(
+      en['editorStatus.word.finished'],
+    )
     expect((await light({ workflow: CUSTOM, status: '' })).pill).toBeNull()
   })
 
@@ -63,8 +72,12 @@ describe('EditorStatus with a custom workflow', () => {
   })
 
   it('keeps the draft, live and done words ahead of a given state word', async () => {
-    expect((await light({ workflow: CUSTOM, status: 'live', stateWord: 'In review' })).pill).toBe(en['editorStatus.word.published'])
-    expect((await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig', stateWord: 'In review' })).pill).toBe(en['editorStatus.word.finished'])
+    expect((await light({ workflow: CUSTOM, status: 'live', stateWord: 'In review' })).pill).toBe(
+      en['editorStatus.word.published'],
+    )
+    expect(
+      (await light({ workflow: { ...CUSTOM, done: 'fertig' }, status: 'fertig', stateWord: 'In review' })).pill,
+    ).toBe(en['editorStatus.word.finished'])
   })
 
   it('shows no pill at all without a workflow', async () => {
@@ -72,7 +85,9 @@ describe('EditorStatus with a custom workflow', () => {
   })
 })
 
-async function details(wrapper: { get: (selector: string) => { trigger: (event: string) => Promise<void> } }): Promise<string> {
+async function details(wrapper: {
+  get: (selector: string) => { trigger: (event: string) => Promise<void> }
+}): Promise<string> {
   await wrapper.get('.editor-status').trigger('click')
   await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__text')).not.toBeNull())
   return [...document.body.querySelectorAll('.editor-status-details')].map((node) => node.textContent ?? '').join(' ')
@@ -81,7 +96,10 @@ async function details(wrapper: { get: (selector: string) => { trigger: (event: 
 describe('EditorStatus save state', () => {
   it('shows one badge, green with a check for a published entry and grey for a draft', async () => {
     const workflow = { field: 'status', live: 'published', draft: 'draft' }
-    for (const [status, variant] of [['published', 'success'], ['draft', 'muted']]) {
+    for (const [status, variant] of [
+      ['published', 'success'],
+      ['draft', 'muted'],
+    ]) {
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow, status } })
       expect(wrapper.findAll('.ui-badge')).toHaveLength(1)
       expect(wrapper.get('.ui-badge').attributes('data-variant')).toBe(variant)
@@ -90,7 +108,10 @@ describe('EditorStatus save state', () => {
   })
 
   it('says how long ago the record was stored in the details, not beside the button', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, savedAt: Date.now() - 2 * 60_000 - 5_000 }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, savedAt: Date.now() - 2 * 60_000 - 5_000 },
+      attachTo: document.body,
+    })
     const when = en['editorStatus.word.savedAgo'].replace('{time}', '2 min. ago')
     expect(wrapper.text()).not.toContain(when)
     const button = wrapper.get('.editor-status')
@@ -102,7 +123,9 @@ describe('EditorStatus save state', () => {
 
   it('keeps the time of the details moving', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const delays = spyOnTimer('setInterval')
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, savedAt: Date.now() } })
     expect(delays()).toContain(30000)
@@ -139,7 +162,10 @@ describe('EditorStatus save state', () => {
   })
 
   it('gives no time in the details for a record whose store time is unknown', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, savedAt: null }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, savedAt: null },
+      attachTo: document.body,
+    })
     expect(await details(wrapper)).toContain(en['editorStatus.detail.saved'])
     expect(document.body.querySelector('.editor-status-detail__when')).toBeNull()
     wrapper.unmount()
@@ -165,8 +191,20 @@ describe('EditorStatus save state', () => {
 
 function entry(over: Partial<DeliveryEntry> = {}): DeliveryEntry {
   return {
-    type: 'pages', docId: 'p1', locale: 'en', state: 'live', path: '/about', error: null, publishedAt: 1,
-    stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 12, withheld: null, ...over,
+    type: 'pages',
+    docId: 'p1',
+    locale: 'en',
+    state: 'live',
+    path: '/about',
+    error: null,
+    publishedAt: 1,
+    stale: false,
+    staleSince: null,
+    staleFailed: false,
+    staleError: null,
+    dependencies: 12,
+    withheld: null,
+    ...over,
   }
 }
 
@@ -183,7 +221,10 @@ async function read(wrapper: Mounted): Promise<string> {
 }
 
 async function liveLamp(delivery: DeliveryEntry) {
-  const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery] }, attachTo: document.body })
+  const wrapper = await mountSuspended(EditorStatus, {
+    props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery] },
+    attachTo: document.body,
+  })
   const node = wrapper.find('.editor-status-live')
   const result = { tone: node.attributes('data-tone'), word: node.text(), label: await read(wrapper) }
   wrapper.unmount()
@@ -192,7 +233,9 @@ async function liveLamp(delivery: DeliveryEntry) {
 
 describe('EditorStatus delivery line and dependent re-renders', () => {
   it('shows no delivery line for a collection with no delivery pipelines', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: false, locale: 'en', delivery: [entry()] } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: false, locale: 'en', delivery: [entry()] },
+    })
     expect(wrapper.find('.editor-status-live').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -211,9 +254,13 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   ])('marks a page waiting for %s the same with and without its word', async (_case, waiting) => {
     const marks: string[] = []
     for (const hideLiveWord of [false, true]) {
-      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', hideLiveWord, ...waiting } })
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, locale: 'en', hideLiveWord, ...waiting },
+      })
       const badge = wrapper.get('.editor-status-live')
-      marks.push(badge.find('svg[data-icon]').exists() ? badge.get('svg[data-icon]').attributes('data-icon') ?? '' : 'dot')
+      marks.push(
+        badge.find('svg[data-icon]').exists() ? (badge.get('svg[data-icon]').attributes('data-icon') ?? '') : 'dot',
+      )
       wrapper.unmount()
     }
     expect(marks[0]).toBe(marks[1])
@@ -228,7 +275,15 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   })
 
   it('still offers the live page while it waits for its re-render', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', delivery: [entry({ stale: true })] } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        publicUrl: 'https://example.test/about',
+        delivery: [entry({ stale: true })],
+      },
+    })
     expect(wrapper.find('a.editor-status-open').attributes('href')).toBe('https://example.test/about')
     wrapper.unmount()
   })
@@ -253,18 +308,29 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   })
 
   it('says the same while the editor follows that render', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', deliveryWait: 'retrying', delivery: [entry({ state: 'error', error: 'x', stale: true, staleError: 'x' })] } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        deliveryWait: 'retrying',
+        delivery: [entry({ state: 'error', error: 'x', stale: true, staleError: 'x' })],
+      },
+    })
     expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('red')
     expect(wrapper.get('.editor-status-live').text()).toContain(en['editorStatus.word.error'])
     wrapper.unmount()
   })
 
   it('keeps a draft a draft even when it was marked', async () => {
-    expect((await liveLamp(entry({ state: 'draft', path: null, stale: true }))).word).toBe(en['editorStatus.word.notLive'])
+    expect((await liveLamp(entry({ state: 'draft', path: null, stale: true }))).word).toBe(
+      en['editorStatus.word.notLive'],
+    )
   })
 
   it('keeps the lamp to the word and the headline for a publish refused for blocks the page left out', async () => {
-    const reason = 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
+    const reason =
+      'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'
     expect(await liveLamp(entry({ state: 'error', error: reason }))).toEqual({
       tone: 'red',
       word: en['editorStatus.word.error'],
@@ -273,7 +339,15 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   })
 
   it('words a failed render of a page whose address a redirect rule covers as a warning in words', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [entry({ state: 'error', error: 'anything the renderer said' })] } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        redirected: '/about',
+        delivery: [entry({ state: 'error', error: 'anything the renderer said' })],
+      },
+    })
     expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
     expect(wrapper.text()).toContain(en['editorStatus.word.redirected'])
     expect(wrapper.text()).not.toContain(en['editorStatus.word.error'])
@@ -285,33 +359,80 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     ['stale', entry({ stale: true })],
     ['failed', entry({ state: 'error', error: 'x' })],
     ['stale and failed', entry({ stale: true, staleFailed: true })],
-  ])('says redirected in warning tone when a rule covers the delivered address of a %s entry', async (_name, delivered) => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [delivered] } })
-    expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
-    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.redirected'])
-    wrapper.unmount()
-  })
+  ])(
+    'says redirected in warning tone when a rule covers the delivered address of a %s entry',
+    async (_name, delivered) => {
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [delivered] },
+      })
+      expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
+      expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.redirected'])
+      wrapper.unmount()
+    },
+  )
 
   it.each([
-    ['its file stayed', { reason: 'redirected', target: '/team', filesKept: true } as const, 'editorStatus.word.redirected', 'editorStatus.live.redirectedKept'],
-    ['its file was removed', { reason: 'redirected', target: '/team', filesKept: false } as const, 'editorStatus.word.redirected', 'editorStatus.live.redirectedRemoved'],
-    ['the address is gone', { reason: 'gone', filesKept: false } as const, 'editorStatus.word.gone', 'editorStatus.live.gone'],
-  ] as const)('words a withheld page in warning tone, not as live or failed, when %s', async (_name, withheld, word, detail) => {
-    const delivered = entry({ state: 'withheld', withheld })
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', redirected: null, delivery: [delivered] }, attachTo: document.body })
-    const lamp = wrapper.get('.editor-status-live')
-    expect(lamp.attributes('data-tone')).toBe('amber')
-    expect(lamp.text()).toBe(en[word])
-    expect(await read(wrapper)).toBe(`${en[word]} — ${en[detail].replace('{path}', '/about').replace('{target}', '/team')}`)
-    expect(wrapper.find('a.editor-status-open').exists()).toBe(false)
-    wrapper.unmount()
-  })
+    [
+      'its file stayed',
+      { reason: 'redirected', target: '/team', filesKept: true } as const,
+      'editorStatus.word.redirected',
+      'editorStatus.live.redirectedKept',
+    ],
+    [
+      'its file was removed',
+      { reason: 'redirected', target: '/team', filesKept: false } as const,
+      'editorStatus.word.redirected',
+      'editorStatus.live.redirectedRemoved',
+    ],
+    [
+      'the address is gone',
+      { reason: 'gone', filesKept: false } as const,
+      'editorStatus.word.gone',
+      'editorStatus.live.gone',
+    ],
+  ] as const)(
+    'words a withheld page in warning tone, not as live or failed, when %s',
+    async (_name, withheld, word, detail) => {
+      const delivered = entry({ state: 'withheld', withheld })
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: {
+          dirty: false,
+          deliveryEnabled: true,
+          locale: 'en',
+          publicUrl: 'https://example.test/about',
+          redirected: null,
+          delivery: [delivered],
+        },
+        attachTo: document.body,
+      })
+      const lamp = wrapper.get('.editor-status-live')
+      expect(lamp.attributes('data-tone')).toBe('amber')
+      expect(lamp.text()).toBe(en[word])
+      expect(await read(wrapper)).toBe(
+        `${en[word]} — ${en[detail].replace('{path}', '/about').replace('{target}', '/team')}`,
+      )
+      expect(wrapper.find('a.editor-status-open').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
 
   it.each([
-    ['redirected', { reason: 'redirected', target: '/team', filesKept: true } as const, 'editorStatus.delivery.redirectedWaiting'],
+    [
+      'redirected',
+      { reason: 'redirected', target: '/team', filesKept: true } as const,
+      'editorStatus.delivery.redirectedWaiting',
+    ],
     ['gone', { reason: 'gone', filesKept: false } as const, 'editorStatus.delivery.goneWaiting'],
   ] as const)('says a re-render is waiting for a marked %s page', async (_name, withheld, detail) => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'withheld', withheld, stale: true })] }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        delivery: [entry({ state: 'withheld', withheld, stale: true })],
+      },
+      attachTo: document.body,
+    })
     const lamp = wrapper.get('.editor-status-live')
     expect(lamp.attributes('data-tone')).toBe('amber')
     expect(lamp.text()).toBe(en['editorStatus.word.waiting'])
@@ -321,7 +442,15 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
 
   it('keeps saying redirected, and that the last attempt failed, for a withheld page whose re-render failed', async () => {
     const withheld = { reason: 'redirected', target: '/team', filesKept: true } as const
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'withheld', withheld, stale: true, staleFailed: true, staleError: 'x' })] }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        delivery: [entry({ state: 'withheld', withheld, stale: true, staleFailed: true, staleError: 'x' })],
+      },
+      attachTo: document.body,
+    })
     const lamp = wrapper.get('.editor-status-live')
     expect(lamp.attributes('data-tone')).toBe('amber')
     expect(lamp.text()).toBe(en['editorStatus.word.redirected'])
@@ -330,31 +459,59 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
   })
 
   it('names the redirected address in the detail, which need not be the delivered one', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/new-address', delivery: [entry({ state: 'error', path: '/old-address', error: 'x' })] }, attachTo: document.body })
-    expect(await read(wrapper)).toBe(`${en['editorStatus.word.redirected']} — A redirect rule redirects this address. Changes to this page do not appear at /new-address.`)
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        redirected: '/new-address',
+        delivery: [entry({ state: 'error', path: '/old-address', error: 'x' })],
+      },
+      attachTo: document.body,
+    })
+    expect(await read(wrapper)).toBe(
+      `${en['editorStatus.word.redirected']} — A redirect rule redirects this address. Changes to this page do not appear at /new-address.`,
+    )
     wrapper.unmount()
   })
 
   it('keeps a draft not live although a rule covers its former address', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', redirected: '/about', delivery: [entry({ state: 'draft' })] } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        redirected: '/about',
+        delivery: [entry({ state: 'draft' })],
+      },
+    })
     expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.notLive'])
     wrapper.unmount()
   })
 
   it('keeps the error for a failed render when no rule covers the address', async () => {
-    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' }))).word).toBe(en['editorStatus.word.error'])
+    expect(
+      (await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 301, redirecting to /new' })))
+        .word,
+    ).toBe(en['editorStatus.word.error'])
   })
 
   it('keeps the plain error detail for any other publish failure', async () => {
-    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(`${en['editorStatus.word.error']} — ${en['editorStatus.live.error']}`)
+    expect((await liveLamp(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))).label).toBe(
+      `${en['editorStatus.word.error']} — ${en['editorStatus.live.error']}`,
+    )
   })
 
   it('offers the page while a failed publish leaves the previous version online, and not before a first publish', async () => {
     const props = { dirty: false, deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about' }
-    const kept = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x' })] } })
+    const kept = await mountSuspended(EditorStatus, {
+      props: { ...props, delivery: [entry({ state: 'error', error: 'x' })] },
+    })
     expect(kept.find('a.editor-status-open').exists()).toBe(true)
     kept.unmount()
-    const none = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x', path: null, publishedAt: null })] } })
+    const none = await mountSuspended(EditorStatus, {
+      props: { ...props, delivery: [entry({ state: 'error', error: 'x', path: null, publishedAt: null })] },
+    })
     expect(none.find('a.editor-status-open').exists()).toBe(false)
     none.unmount()
   })
@@ -365,14 +522,17 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
 
   it('reads a page without an entry by its stored status, and shows no lamp while the status could not be loaded', async () => {
     const props = { dirty: false, deliveryEnabled: true, locale: 'en', workflow: CUSTOM }
-    const lamp = async (extra: { status: string, delivery: DeliveryEntry[] | null }) => {
+    const lamp = async (extra: { status: string; delivery: DeliveryEntry[] | null }) => {
       const wrapper = await mountSuspended(EditorStatus, { props: { ...props, ...extra }, attachTo: document.body })
       const node = wrapper.find('.editor-status-live')
       const seen = node.exists() ? { tone: node.attributes('data-tone'), label: await read(wrapper) } : null
       wrapper.unmount()
       return seen
     }
-    expect(await lamp({ status: 'live', delivery: [] })).toEqual({ tone: 'neutral', label: `${en['editorStatus.word.waiting']} — ${en['editorStatus.delivery.firstPending']}` })
+    expect(await lamp({ status: 'live', delivery: [] })).toEqual({
+      tone: 'neutral',
+      label: `${en['editorStatus.word.waiting']} — ${en['editorStatus.delivery.firstPending']}`,
+    })
     expect(await lamp({ status: 'entwurf', delivery: [] })).toBeNull()
     expect(await lamp({ status: 'live', delivery: null })).toBeNull()
   })
@@ -382,12 +542,33 @@ describe('EditorStatus beside the badge', () => {
   const workflow = { field: 'status', live: 'published', draft: 'draft' }
 
   it.each([
-    ['a published page that is live', 'published', entry(), null, en['editorStatus.live.livePath'].replace('{path}', '/about')],
-    ['a draft that is not live', 'draft', entry({ state: 'draft', path: null, publishedAt: null }), null, en['editorStatus.detail.draft']],
-    ['a published page that is not live', 'published', entry({ state: 'draft', path: null }), 'editorStatus.word.notLive', en['editorStatus.detail.published']],
+    [
+      'a published page that is live',
+      'published',
+      entry(),
+      null,
+      en['editorStatus.live.livePath'].replace('{path}', '/about'),
+    ],
+    [
+      'a draft that is not live',
+      'draft',
+      entry({ state: 'draft', path: null, publishedAt: null }),
+      null,
+      en['editorStatus.detail.draft'],
+    ],
+    [
+      'a published page that is not live',
+      'published',
+      entry({ state: 'draft', path: null }),
+      'editorStatus.word.notLive',
+      en['editorStatus.detail.published'],
+    ],
     ['a draft that is still online', 'draft', entry(), 'editorStatus.word.live', en['editorStatus.detail.draft']],
   ] as const)('says only what the badge does not of %s', async (_case, status, delivered, word, detail) => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', workflow, status, delivery: [delivered] }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: true, locale: 'en', workflow, status, delivery: [delivered] },
+      attachTo: document.body,
+    })
     const lamp = wrapper.find('.editor-status-live')
     expect(lamp.exists() ? lamp.text() : null).toBe(word === null ? null : en[word])
     expect(await details(wrapper)).toContain(detail)
@@ -397,7 +578,10 @@ describe('EditorStatus beside the badge', () => {
 
 describe('EditorStatus while the queue still owes the delivery', () => {
   it('shows the amber waiting lamp instead of Live, whatever the old entry says', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [entry()] }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [entry()] },
+      attachTo: document.body,
+    })
     const node = wrapper.find('.editor-status-live')
     expect(node.attributes('data-tone')).toBe('amber')
     expect(node.text()).toBe(en['editorStatus.word.waiting'])
@@ -406,14 +590,19 @@ describe('EditorStatus while the queue still owes the delivery', () => {
   })
 
   it('shows the waiting lamp for a page with no entry yet, and Live again once it is no longer pending', async () => {
-    const first = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [] } })
+    const first = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [] },
+    })
     expect(first.find('.editor-status-live').attributes('data-tone')).toBe('amber')
     first.unmount()
     expect(await liveLamp(entry())).toMatchObject({ tone: 'green', word: en['editorStatus.word.live'] })
   })
 
   it('keeps the waiting lamp, with the longer-than-expected detail, once the delivery is overdue', async () => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'overdue', locale: 'en', delivery: [entry()] }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: true, deliveryWait: 'overdue', locale: 'en', delivery: [entry()] },
+      attachTo: document.body,
+    })
     const node = wrapper.find('.editor-status-live')
     expect(node.attributes('data-tone')).toBe('amber')
     expect(node.text()).toBe(en['editorStatus.word.waiting'])
@@ -422,26 +611,44 @@ describe('EditorStatus while the queue still owes the delivery', () => {
   })
 
   describe('the popover of a refused publish or a failed re-render', () => {
-    const HERO_THREW = '/about: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
+    const HERO_THREW =
+      '/about: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
 
-    async function shownPopover(delivery: DeliveryEntry, extra: { blockName?: FailedBlockName, collection?: string, recordId?: string } = {}) {
-      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...extra }, attachTo: document.body })
+    async function shownPopover(
+      delivery: DeliveryEntry,
+      extra: { blockName?: FailedBlockName; collection?: string; recordId?: string } = {},
+    ) {
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...extra },
+        attachTo: document.body,
+      })
       await opened(wrapper)
       return wrapper
     }
 
-    async function popoverOf(delivery: DeliveryEntry): Promise<{ text: string, copyLabel: string | null, idText: string | null }> {
+    async function popoverOf(
+      delivery: DeliveryEntry,
+    ): Promise<{ text: string; copyLabel: string | null; idText: string | null }> {
       const wrapper = await shownPopover(delivery)
-      const text = [...document.body.querySelectorAll('.editor-status-detail')].map((node) => node.textContent ?? '').join(' ')
-      const copyLabel = document.body.querySelector('.editor-status-detail__id button')?.getAttribute('aria-label') ?? null
+      const text = [...document.body.querySelectorAll('.editor-status-detail')]
+        .map((node) => node.textContent ?? '')
+        .join(' ')
+      const copyLabel =
+        document.body.querySelector('.editor-status-detail__id button')?.getAttribute('aria-label') ?? null
       const idText = document.body.querySelector('.editor-status-detail__id code')?.textContent ?? null
       wrapper.unmount()
       return { text, copyLabel, idText }
     }
 
     it.each([
-      ['the wording of today', 'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them'],
-      ['the wording older stored errors carry', 'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them'],
+      [
+        'the wording of today',
+        'renderer/nuxt: /about rendered without 2 part(s) of the page (blocks that threw or have no component in app/blocks/, or data that failed to load); the server log names them',
+      ],
+      [
+        'the wording older stored errors carry',
+        'renderer/nuxt: /about rendered without 2 block(s) that threw or have no component in app/blocks/; the server log names them',
+      ],
     ])('counts the left-out parts of a reason that names none, in %s', async (_name, error) => {
       const { text } = await popoverOf(entry({ state: 'error', error }))
       expect(text).toContain(en['editorStatus.failure.parts'].replace('{count}', '2'))
@@ -457,14 +664,28 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 
     it.each([
       ['a refused publish', { state: 'error' as const, error: HERO_THREW }],
-      ['a render that is tried again', { state: 'error' as const, error: HERO_THREW, stale: true, staleError: HERO_THREW }],
+      [
+        'a render that is tried again',
+        { state: 'error' as const, error: HERO_THREW, stale: true, staleError: HERO_THREW },
+      ],
       ['a re-render that is not tried again', { stale: true, staleFailed: true, staleError: HERO_THREW }],
-      ['a re-render of a redirected address', { state: 'withheld' as const, withheld: { reason: 'redirected' as const, target: '/team', filesKept: true }, stale: true, staleFailed: true, staleError: HERO_THREW }],
+      [
+        'a re-render of a redirected address',
+        {
+          state: 'withheld' as const,
+          withheld: { reason: 'redirected' as const, target: '/team', filesKept: true },
+          stale: true,
+          staleFailed: true,
+          staleError: HERO_THREW,
+        },
+      ],
     ])('names the failed block after %s, without the stored message', async (_name, failed) => {
       const { text } = await popoverOf(entry(failed))
       expect(text).toContain('“Hero”')
       expect(text).toContain(en['editorStatus.failure.block'])
-      expect(text).toContain(`${en['fix.label']}: ${en['editorStatus.failure.fixBlock'].replace('{step}', en['editorStatus.failure.step.save'])}`)
+      expect(text).toContain(
+        `${en['fix.label']}: ${en['editorStatus.failure.fixBlock'].replace('{step}', en['editorStatus.failure.step.save'])}`,
+      )
       expect(text).toContain(en['editorStatus.failure.adminOne'])
       expect(text).not.toContain('TypeError')
     })
@@ -473,7 +694,9 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       const wrapper = await shownPopover(entry({ state: 'error', error: 'renderer/nuxt: /about responded 404' }))
       const fix = document.body.querySelector('.fix-line')?.textContent ?? ''
       expect(fix).toBe(`${en['fix.label']}: ${en['editorStatus.delivery.askAdmin']}`)
-      expect(document.body.querySelector('.editor-status-detail')?.textContent).toContain(en['editorStatus.live.keepsPrevious'])
+      expect(document.body.querySelector('.editor-status-detail')?.textContent).toContain(
+        en['editorStatus.live.keepsPrevious'],
+      )
       expect(fix).not.toContain(en['editorStatus.live.keepsPrevious'])
       wrapper.unmount()
     })
@@ -486,25 +709,44 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       expect(labels()).not.toContain(en['editorStatus.rerender'])
       without.unmount()
       rights.all = true
-      onTestFinished(() => { rights.all = false })
+      onTestFinished(() => {
+        rights.all = false
+      })
       const wrapper = await shownPopover(failed, record)
       expect(labels()).toContain(en['editorStatus.rerender'])
       wrapper.unmount()
     })
 
-    it.each(['publishStatus', 'rerender'])('does not offer it without the right to %s, since the outcome would stay unknown or the render refused', async (verb) => {
-      Object.assign(rights, { all: true, without: verb })
-      onTestFinished(() => { Object.assign(rights, { all: false, without: '' }) })
-      const wrapper = await shownPopover(entry({ stale: true, staleFailed: true, staleError: HERO_THREW }), { collection: 'pages', recordId: 'p1' })
-      expect([...document.body.querySelectorAll('button')].map((node) => node.textContent?.trim())).not.toContain(en['editorStatus.rerender'])
-      wrapper.unmount()
-    })
+    it.each(['publishStatus', 'rerender'])(
+      'does not offer it without the right to %s, since the outcome would stay unknown or the render refused',
+      async (verb) => {
+        Object.assign(rights, { all: true, without: verb })
+        onTestFinished(() => {
+          Object.assign(rights, { all: false, without: '' })
+        })
+        const wrapper = await shownPopover(entry({ stale: true, staleFailed: true, staleError: HERO_THREW }), {
+          collection: 'pages',
+          recordId: 'p1',
+        })
+        expect([...document.body.querySelectorAll('button')].map((node) => node.textContent?.trim())).not.toContain(
+          en['editorStatus.rerender'],
+        )
+        wrapper.unmount()
+      },
+    )
 
     it('moves the focus to the status once the button to render again leaves', async () => {
       rights.all = true
-      onTestFinished(() => { rights.all = false })
-      const wrapper = await shownPopover(entry({ stale: true, staleFailed: true, staleError: HERO_THREW }), { collection: 'pages', recordId: 'p1' })
-      const button = [...document.body.querySelectorAll('button')].find((node) => node.textContent?.trim() === en['editorStatus.rerender'])
+      onTestFinished(() => {
+        rights.all = false
+      })
+      const wrapper = await shownPopover(entry({ stale: true, staleFailed: true, staleError: HERO_THREW }), {
+        collection: 'pages',
+        recordId: 'p1',
+      })
+      const button = [...document.body.querySelectorAll('button')].find(
+        (node) => node.textContent?.trim() === en['editorStatus.rerender'],
+      )
       button?.focus()
       expect(document.activeElement).toBe(button)
       await wrapper.setProps({ delivery: [entry()] })
@@ -518,16 +760,26 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       ['the layout', '/about: Page layout failed to render: TypeError; the server log has the message'],
     ])('does not offer to render again for %s, which a new attempt cannot repair', async (_name, staleError) => {
       rights.all = true
-      onTestFinished(() => { rights.all = false })
-      const wrapper = await shownPopover(entry({ stale: true, staleFailed: true, staleError }), { collection: 'pages', recordId: 'p1' })
+      onTestFinished(() => {
+        rights.all = false
+      })
+      const wrapper = await shownPopover(entry({ stale: true, staleFailed: true, staleError }), {
+        collection: 'pages',
+        recordId: 'p1',
+      })
       expect(document.body.querySelector('.editor-status-detail button')).toBeNull()
       expect(document.body.querySelector('.fix-line')).not.toBeNull()
       wrapper.unmount()
     })
 
     it('keeps the number of further failures outside the list that scrolls', async () => {
-      const lines = Array.from({ length: 10 }, (_, index) => `Block "hero" (position ${index + 1}, id b${index}) failed to render: TypeError`)
-      const wrapper = await shownPopover(entry({ state: 'error', error: `/about: ${lines.join('\n')}\n15 more; the server log has the message` }))
+      const lines = Array.from(
+        { length: 10 },
+        (_, index) => `Block "hero" (position ${index + 1}, id b${index}) failed to render: TypeError`,
+      )
+      const wrapper = await shownPopover(
+        entry({ state: 'error', error: `/about: ${lines.join('\n')}\n15 more; the server log has the message` }),
+      )
       const more = document.body.querySelector('.render-failure__more')
       expect(more?.textContent).toBe(en['editorStatus.failure.more'].replace('{count}', '15'))
       expect(more?.closest('.render-failure__list')).toBeNull()
@@ -548,7 +800,9 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     })
 
     it('leads to a field of the page left out of the render like to a block', async () => {
-      const error = renderProblemsReason('/about', [{ kind: 'text', type: '', field: '/intro', code: 'markup-too-deep' }])
+      const error = renderProblemsReason('/about', [
+        { kind: 'text', type: '', field: '/intro', code: 'markup-too-deep' },
+      ])
       const wrapper = await shownPopover(entry({ state: 'error', error }))
       document.body.querySelector<HTMLButtonElement>('.render-failure__jump')?.click()
       await vi.waitFor(() => expect(wrapper.emitted('showPlace')).toEqual([['/intro']]))
@@ -557,7 +811,9 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     })
 
     it('shows no English reason for any other failure, and the id it names under the support reference label with a copy action', async () => {
-      const { text, copyLabel, idText } = await popoverOf(entry({ state: 'error', error: 'renderer/nuxt: /about responded 502 (66d8c99e-3469-43c5-a883-c9749681133c)' }))
+      const { text, copyLabel, idText } = await popoverOf(
+        entry({ state: 'error', error: 'renderer/nuxt: /about responded 502 (66d8c99e-3469-43c5-a883-c9749681133c)' }),
+      )
       expect(text).toContain(en['editorStatus.live.error'])
       expect(text).toContain(en['editorStatus.live.referenceLabel'])
       expect(idText).toBe('66d8c99e-3469-43c5-a883-c9749681133c')
@@ -566,7 +822,9 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     })
 
     it('shows the run id a failed re-render names as the support reference, and not its error text', async () => {
-      const { text, idText } = await popoverOf(entry({ staleFailed: true, staleError: 'renderer/nuxt: render timed out (run 3f9a2c7b1e04)' }))
+      const { text, idText } = await popoverOf(
+        entry({ staleFailed: true, staleError: 'renderer/nuxt: render timed out (run 3f9a2c7b1e04)' }),
+      )
       expect(text).toContain(en['editorStatus.delivery.staleFailed'])
       expect(idText).toBe('3f9a2c7b1e04')
       expect(text).not.toContain('render timed out')
@@ -583,8 +841,18 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     it('copies the reference to the clipboard from the copy action', async () => {
       const writeText = vi.fn().mockResolvedValue(undefined)
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-      onTestFinished(() => { Reflect.deleteProperty(navigator, 'clipboard') })
-      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'failed (3f9a2c7b1e04)' })] }, attachTo: document.body })
+      onTestFinished(() => {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      })
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: {
+          dirty: false,
+          deliveryEnabled: true,
+          locale: 'en',
+          delivery: [entry({ state: 'error', error: 'failed (3f9a2c7b1e04)' })],
+        },
+        attachTo: document.body,
+      })
       await wrapper.find('.editor-status').trigger('click')
       await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__id button')).not.toBeNull())
       document.body.querySelector<HTMLButtonElement>('.editor-status-detail__id button')?.click()
@@ -595,10 +863,14 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 
   describe('the waiting entry', () => {
     it('asks for attention with a warning icon once the delivery is overdue, and keeps the dot while it is merely pending', async () => {
-      const overdue = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'overdue', locale: 'en', delivery: [entry()] } })
+      const overdue = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, deliveryWait: 'overdue', locale: 'en', delivery: [entry()] },
+      })
       expect(overdue.get('.editor-status-live svg').attributes('data-icon')).toBe('triangle-alert')
       overdue.unmount()
-      const pending = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [entry()] } })
+      const pending = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, deliveryWait: 'pending', locale: 'en', delivery: [entry()] },
+      })
       expect(pending.find('.editor-status-live svg').exists()).toBe(false)
       expect(pending.find('.editor-status-live .ui-status-dot').exists()).toBe(true)
       pending.unmount()
@@ -607,7 +879,10 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 
   describe('the status entries', () => {
     it('are a badge with the word and one button for the details, which opens nothing by itself', async () => {
-      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'x' })] }, attachTo: document.body })
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'x' })] },
+        attachTo: document.body,
+      })
       const live = wrapper.get('.editor-status-live')
       expect(live.classes()).toContain('ui-badge')
       expect(live.attributes('data-variant')).toBe('danger')
@@ -623,13 +898,37 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 
     it('stand in one order: the state, its details, the page, the delivery, the change that is not live, the older version', async () => {
       const wrapper = await mountSuspended(EditorStatus, {
-        props: { dirty: false, behind: true, copy: true, workflow: { field: 'status', live: 'published', draft: 'draft' }, status: 'published', deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', delivery: [entry({ stale: true, staleFailed: true })] },
+        props: {
+          dirty: false,
+          behind: true,
+          copy: true,
+          workflow: { field: 'status', live: 'published', draft: 'draft' },
+          status: 'published',
+          deliveryEnabled: true,
+          locale: 'en',
+          publicUrl: 'https://example.test/about',
+          delivery: [entry({ stale: true, staleFailed: true })],
+        },
       })
-      const found = wrapper.findAll('.editor-status-pill, button.editor-status, a.editor-status-open, .editor-status-copy, .editor-status-live, .editor-status-behind')
+      const found = wrapper
+        .findAll(
+          '.editor-status-pill, button.editor-status, a.editor-status-open, .editor-status-copy, .editor-status-live, .editor-status-behind',
+        )
         .map((node) => node.classes().find((name) => name.startsWith('editor-status')))
-      expect(found).toEqual(['editor-status-pill', 'editor-status', 'editor-status-open', 'editor-status-live', 'editor-status-copy', 'editor-status-behind'])
-      expect(wrapper.get('a.editor-status-open').element.parentElement).toBe(wrapper.get('button.editor-status').element.parentElement)
-      expect(wrapper.get('.editor-status-pill').element.parentElement).toBe(wrapper.get('button.editor-status').element.parentElement)
+      expect(found).toEqual([
+        'editor-status-pill',
+        'editor-status',
+        'editor-status-open',
+        'editor-status-live',
+        'editor-status-copy',
+        'editor-status-behind',
+      ])
+      expect(wrapper.get('a.editor-status-open').element.parentElement).toBe(
+        wrapper.get('button.editor-status').element.parentElement,
+      )
+      expect(wrapper.get('.editor-status-pill').element.parentElement).toBe(
+        wrapper.get('button.editor-status').element.parentElement,
+      )
       wrapper.unmount()
     })
   })
@@ -638,13 +937,25 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 describe('EditorStatus with a working copy', () => {
   const live: Workflow = { field: 'status', live: 'published', draft: 'draft' }
 
-  async function shown(props: { dirty?: boolean, copy?: boolean, copySlot?: boolean, copyInfo?: string, briefWithCopy?: boolean }) {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'published', ...props }, attachTo: document.body })
+  async function shown(props: {
+    dirty?: boolean
+    copy?: boolean
+    copySlot?: boolean
+    copyInfo?: string
+    briefWithCopy?: boolean
+  }) {
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, workflow: live, status: 'published', ...props },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     return wrapper
   }
 
-  it.each([['before the save', true], ['after it', false]])('says that the changes are not live in one amber badge %s', async (_when, dirty) => {
+  it.each([
+    ['before the save', true],
+    ['after it', false],
+  ])('says that the changes are not live in one amber badge %s', async (_when, dirty) => {
     const wrapper = await shown({ copy: true, dirty })
     const badge = wrapper.get('.editor-status-copy__badge')
     expect(badge.attributes('data-variant')).toBe('warning')
@@ -695,7 +1006,7 @@ describe('EditorStatus with a working copy', () => {
 })
 
 describe('EditorStatus without the delivery word', () => {
-  const states: { delivery: DeliveryEntry[], word: 'editorStatus.word.notLive' | 'editorStatus.word.error' }[] = [
+  const states: { delivery: DeliveryEntry[]; word: 'editorStatus.word.notLive' | 'editorStatus.word.error' }[] = [
     { delivery: [], word: 'editorStatus.word.notLive' },
     { delivery: [entry({ state: 'error', error: 'x' })], word: 'editorStatus.word.error' },
   ]
@@ -703,7 +1014,9 @@ describe('EditorStatus without the delivery word', () => {
   it('marks each state by a shape of its own and not by the colour of a dot', async () => {
     const icons: string[] = []
     for (const state of states) {
-      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, delivery: state.delivery, locale: 'en', hideLiveWord: true } })
+      const wrapper = await mountSuspended(EditorStatus, {
+        props: { dirty: false, deliveryEnabled: true, delivery: state.delivery, locale: 'en', hideLiveWord: true },
+      })
       const mark = wrapper.get('.editor-status-live')
       expect(mark.find('.ui-status-dot').exists()).toBe(false)
       expect(mark.text()).toBe(en[state.word])
@@ -718,7 +1031,9 @@ describe('EditorStatus without the delivery word', () => {
 describe('EditorStatus after a save whose page did not get online', () => {
   const workflow = { field: 'status', live: 'published', draft: 'draft' }
   const said = async (delivery: DeliveryEntry, status = 'published') => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', workflow, status, savedAt: 10, delivery: [delivery] } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: true, locale: 'en', workflow, status, savedAt: 10, delivery: [delivery] },
+    })
     const result = wrapper.get('.editor-status-sr').text()
     wrapper.unmount()
     return result
@@ -740,7 +1055,10 @@ describe('EditorStatus after a save whose page did not get online', () => {
 
 describe('EditorStatus after a render or withdrawal that failed', () => {
   async function open(delivery: DeliveryEntry, over: Record<string, unknown> = {}) {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...over }, attachTo: document.body })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [delivery], ...over },
+      attachTo: document.body,
+    })
     const tone = wrapper.get('.editor-status-live').attributes('data-tone')
     const label = await read(wrapper)
     const text = document.body.querySelector('.editor-status-detail')?.textContent ?? ''
@@ -749,18 +1067,39 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
   }
 
   it.each([
-    ['a re-render that gave up', entry({ stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
-    ['a first render that failed', entry({ state: 'error', error: 'x', path: null, publishedAt: null }), 'editorStatus.live.notOnline'],
-    ['a render that is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
+    [
+      'a re-render that gave up',
+      entry({ stale: true, staleFailed: true, staleError: 'x' }),
+      'editorStatus.live.keepsPrevious',
+    ],
+    [
+      'a first render that failed',
+      entry({ state: 'error', error: 'x', path: null, publishedAt: null }),
+      'editorStatus.live.notOnline',
+    ],
+    [
+      'a render that is tried again',
+      entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }),
+      'editorStatus.live.keepsPrevious',
+    ],
   ] as const)('says what visitors see after %s', async (_case, delivered, key) => {
     expect((await open(delivered)).text).toContain(en[key])
   })
 
   it('says the failure, its cause, the previous version and the fix in this order', async () => {
-    const moved: EditedDelivery = { ...entry({ state: 'error', error: 'x', reason: 'storage-name-too-long', failedPath: '/new' }), path: '/old', keepsPrevious: true }
+    const moved: EditedDelivery = {
+      ...entry({ state: 'error', error: 'x', reason: 'storage-name-too-long', failedPath: '/new' }),
+      path: '/old',
+      keepsPrevious: true,
+    }
     const { text } = await open(moved)
 
-    const places = [en['editorStatus.live.error'], 'is longer than the storage allows', en['editorStatus.live.keepsPreviousAt'].replace('{path}', '/old'), `${en['fix.label']}:`].map((part) => text.indexOf(part))
+    const places = [
+      en['editorStatus.live.error'],
+      'is longer than the storage allows',
+      en['editorStatus.live.keepsPreviousAt'].replace('{path}', '/old'),
+      `${en['fix.label']}:`,
+    ].map((part) => text.indexOf(part))
     expect(places).not.toContain(-1)
     expect(places).toEqual(places.toSorted((a, b) => a - b))
   })
@@ -769,8 +1108,22 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
     ['links the page at the address static delivery keeps it at', { keepsPrevious: true as const }, 'success', 1],
     ['treats a page as offline while its previous address may show something else', {}, 'muted', 0],
   ])('%s', async (_case, over, variant, links) => {
-    const moved: EditedDelivery = { ...entry({ state: 'error', error: 'x', failedPath: '/new' }), path: '/old', ...over }
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [moved], publicUrl: 'https://example.com/old', workflow: { field: 'status', live: 'published', draft: 'draft' }, status: 'published' } })
+    const moved: EditedDelivery = {
+      ...entry({ state: 'error', error: 'x', failedPath: '/new' }),
+      path: '/old',
+      ...over,
+    }
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        locale: 'en',
+        delivery: [moved],
+        publicUrl: 'https://example.com/old',
+        workflow: { field: 'status', live: 'published', draft: 'draft' },
+        status: 'published',
+      },
+    })
 
     expect(wrapper.get('.editor-status-pill').attributes('data-variant')).toBe(variant)
     expect(wrapper.findAll('.editor-status-open')).toHaveLength(links)
@@ -788,27 +1141,42 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
 
   it.each([
     ['is tried again', entry({ stale: true, staleError: 'x' }), 'editorStatus.delivery.withdrawRetrying'],
-    ['gave up', entry({ state: 'error', error: 'x', stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.delivery.withdrawFailed'],
-  ] as const)('says a withdrawn page is still online when withdrawing it failed and %s', async (_case, delivered, key) => {
-    const lamp = await open({ ...delivered, staleSince: 11 }, { workflow, status: 'draft', savedAt: 10 })
-    expect(lamp.tone).toBe('red')
-    expect(lamp.label).toContain(en[key])
-    expect(lamp.text).not.toContain(en['editorStatus.live.keepsPrevious'])
-  })
+    [
+      'gave up',
+      entry({ state: 'error', error: 'x', stale: true, staleFailed: true, staleError: 'x' }),
+      'editorStatus.delivery.withdrawFailed',
+    ],
+  ] as const)(
+    'says a withdrawn page is still online when withdrawing it failed and %s',
+    async (_case, delivered, key) => {
+      const lamp = await open({ ...delivered, staleSince: 11 }, { workflow, status: 'draft', savedAt: 10 })
+      expect(lamp.tone).toBe('red')
+      expect(lamp.label).toContain(en[key])
+      expect(lamp.text).not.toContain(en['editorStatus.live.keepsPrevious'])
+    },
+  )
 
   it('says overdue without naming a tab the person cannot open', async () => {
     expect((await open(entry(), { deliveryWait: 'overdue' })).label).toContain(en['editorStatus.delivery.overdueAdmin'])
   })
 
   it('does not blame a withdrawal for a failure marked before the page was saved', async () => {
-    const lamp = await open(entry({ stale: true, staleSince: 9, staleError: 'x' }), { workflow, status: 'draft', savedAt: 10 })
+    const lamp = await open(entry({ stale: true, staleSince: 9, staleError: 'x' }), {
+      workflow,
+      status: 'draft',
+      savedAt: 10,
+    })
     expect(lamp.label).not.toContain(en['editorStatus.delivery.withdrawRetrying'])
   })
 
   it('names the events tab in the overdue text to someone who may open it', async () => {
     rights.all = true
-    onTestFinished(() => { rights.all = false })
-    expect((await open(entry(), { deliveryWait: 'overdue' })).label).toContain(en['editorStatus.delivery.overdue'].replace('{tab}', en['system.tabs.events']))
+    onTestFinished(() => {
+      rights.all = false
+    })
+    expect((await open(entry(), { deliveryWait: 'overdue' })).label).toContain(
+      en['editorStatus.delivery.overdue'].replace('{tab}', en['system.tabs.events']),
+    )
   })
 })
 
@@ -816,21 +1184,55 @@ describe('EditorStatus of a form that is not stored', () => {
   it.each([
     ['was never stored', 'new', 'editorStatus.detail.neverSaved'],
     ['was deleted elsewhere', 'gone', 'editorStatus.detail.gone'],
-  ] as const)('never says that all is saved for an entry that %s, also after a failed save', async (_case, absent, key) => {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, absent } })
-    await wrapper.setProps({ saving: true })
-    await wrapper.setProps({ saving: false })
-    expect(wrapper.get('.editor-status-sr').text()).toBe((en as Record<string, string>)[key])
-    wrapper.unmount()
-  })
+  ] as const)(
+    'never says that all is saved for an entry that %s, also after a failed save',
+    async (_case, absent, key) => {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, absent } })
+      await wrapper.setProps({ saving: true })
+      await wrapper.setProps({ saving: false })
+      expect(wrapper.get('.editor-status-sr').text()).toBe((en as Record<string, string>)[key])
+      wrapper.unmount()
+    },
+  )
 })
 
 describe('EditorStatus for an address the storage cannot hold', () => {
-  const delivery = [boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: null, failedPath: '/sehr-lang', error: 'x', reason: 'storage-name-too-long', publishedAt: null, stale: true, staleFailed: true, staleError: null, staleReason: null }, 'json')]
-  const button = () => [...document.body.querySelectorAll<HTMLButtonElement>('.editor-status-details button')].find((node) => node.textContent?.includes(en['editorStatus.failure.toAddress']))
+  const delivery = [
+    boundaryCast<DeliveryEntry>(
+      {
+        type: 'pages',
+        docId: 'p',
+        locale: 'de',
+        state: 'error',
+        path: null,
+        failedPath: '/sehr-lang',
+        error: 'x',
+        reason: 'storage-name-too-long',
+        publishedAt: null,
+        stale: true,
+        staleFailed: true,
+        staleError: null,
+        staleReason: null,
+      },
+      'json',
+    ),
+  ]
+  const button = () =>
+    [...document.body.querySelectorAll<HTMLButtonElement>('.editor-status-details button')].find((node) =>
+      node.textContent?.includes(en['editorStatus.failure.toAddress']),
+    )
 
   async function opened(addressField?: string) {
-    const wrapper = await mountSuspended(EditorStatus, { attachTo: document.body, props: { dirty: false, deliveryEnabled: true, delivery, locale: 'de', ...(addressField === undefined ? {} : { addressField }) } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      attachTo: document.body,
+      props: {
+        dirty: false,
+        deliveryEnabled: true,
+        delivery,
+        locale: 'de',
+        ...(addressField === undefined ? {} : { addressField }),
+      },
+    })
     onTestFinished(() => wrapper.unmount())
     await details(wrapper)
     return wrapper
@@ -853,10 +1255,29 @@ describe('EditorStatus for an address the storage cannot hold', () => {
 
 describe('EditorStatus pill of a published page', () => {
   const workflow = { field: 'status', live: 'published', draft: 'draft' }
-  const delivered = (over: Partial<DeliveryEntry>) => [boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: null, error: 'x', publishedAt: 1, stale: false, staleFailed: false, staleError: null, ...over }, 'json')]
+  const delivered = (over: Partial<DeliveryEntry>) => [
+    boundaryCast<DeliveryEntry>(
+      {
+        type: 'pages',
+        docId: 'p',
+        locale: 'de',
+        state: 'error',
+        path: null,
+        error: 'x',
+        publishedAt: 1,
+        stale: false,
+        staleFailed: false,
+        staleError: null,
+        ...over,
+      },
+      'json',
+    ),
+  ]
 
   async function variant(props: Record<string, unknown>): Promise<string | undefined> {
-    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow, status: 'published', locale: 'de', ...props } })
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { dirty: false, workflow, status: 'published', locale: 'de', ...props },
+    })
     onTestFinished(() => wrapper.unmount())
     return wrapper.get('.editor-status-pill').attributes('data-variant')
   }

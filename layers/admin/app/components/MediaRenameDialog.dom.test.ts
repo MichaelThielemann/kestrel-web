@@ -12,7 +12,10 @@ function dialog(): Element {
 
 describe('MediaRenameDialog', () => {
   it('shows a taken name as a warning and any other failure as an error', async () => {
-    const wrapper = await mountSuspended(MediaRenameDialog, { props: { open: true, name: 'a.png', error: 'taken', tone: 'warning' }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaRenameDialog, {
+      props: { open: true, name: 'a.png', error: 'taken', tone: 'warning' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     expect(dialog().querySelector('.ui-alert--warning')?.textContent).toContain('taken')
@@ -21,17 +24,30 @@ describe('MediaRenameDialog', () => {
   })
 
   it('sets the technical line of a failure apart from its sentence', async () => {
-    const error = { message: 'Renaming failed. Try again later.', technical: [{ text: 'step media.rename' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
-    const wrapper = await mountSuspended(MediaRenameDialog, { props: { open: true, name: 'a.png', error }, attachTo: document.body })
+    const error = {
+      message: 'Renaming failed. Try again later.',
+      technical: [{ text: 'step media.rename' }, { text: 'error ID a1b2', errorId: 'a1b2' }],
+    }
+    const wrapper = await mountSuspended(MediaRenameDialog, {
+      props: { open: true, name: 'a.png', error },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const alert = dialog().querySelector('.ui-alert--error')
     expect(alert?.querySelector('.ui-message-lines__message')?.textContent).toBe('Renaming failed. Try again later.')
-    expect([...alert?.querySelectorAll('.ui-message-lines__part') ?? []].map((part) => part.textContent?.replaceAll('\u00a0', ' '))).toEqual(['step media.rename', '· error ID a1b2'])
+    expect(
+      [...(alert?.querySelectorAll('.ui-message-lines__part') ?? [])].map((part) =>
+        part.textContent?.replaceAll('\u00a0', ' '),
+      ),
+    ).toEqual(['step media.rename', '· error ID a1b2'])
   })
 
   it('asks to clear the failure when the name is edited', async () => {
-    const wrapper = await mountSuspended(MediaRenameDialog, { props: { open: true, name: 'a.png', error: 'taken', tone: 'warning' }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaRenameDialog, {
+      props: { open: true, name: 'a.png', error: 'taken', tone: 'warning' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const input = dialog().querySelector('input')
@@ -45,7 +61,10 @@ describe('MediaRenameDialog', () => {
 
 describe('the name a rename stores', () => {
   async function type(name: string, value: string, kind: 'file' | 'folder' = 'file') {
-    const wrapper = await mountSuspended(MediaRenameDialog, { props: { open: true, name, kind }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaRenameDialog, {
+      props: { open: true, name, kind },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const input = dialog().querySelector('input')
@@ -61,7 +80,10 @@ describe('the name a rename stores', () => {
     expect([input.value, note()]).toEqual([' Mein Foto.jpg', null])
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
-    expect([input.value, note()]).toEqual(['Mein-Foto.jpg', `${en['corrections.edgeWhiteSpace']} ${en['corrections.fileNameForm']}`])
+    expect([input.value, note()]).toEqual([
+      'Mein-Foto.jpg',
+      `${en['corrections.edgeWhiteSpace']} ${en['corrections.fileNameForm']}`,
+    ])
   })
 
   it('is sent on Enter with what was changed for the message of the closed dialog', async () => {
@@ -94,7 +116,11 @@ describe('the name a rename stores', () => {
     expect(counter()).toBe('224 / 200')
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
-    expect([input.value.length, counter(), note()]).toEqual([200, '200 / 200', 'Name shortened because it was too long.'])
+    expect([input.value.length, counter(), note()]).toEqual([
+      200,
+      '200 / 200',
+      'Name shortened because it was too long.',
+    ])
   })
 
   it('names the slashes a folder loses', async () => {

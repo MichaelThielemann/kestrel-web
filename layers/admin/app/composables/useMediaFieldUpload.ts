@@ -39,51 +39,90 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
   const pending = ref<PendingUpload[]>([])
   const refusal = ref<UploadRefusal | null>(null)
   const problem = ref('')
-  const stored: { id: string, fileName: string, item: MediaItem }[] = []
+  const stored: { id: string; fileName: string; item: MediaItem }[] = []
   let refusals = 0
   let startedWith = ''
 
   function sayLost(batch: typeof stored): void {
-    const places = new Map(batch.flatMap(({ item, fileName }) => lostIn({ result: item }).map((lost) => {
-      const kind = lost.path.endsWith('/filename') ? 'fileName' : 'file'
-      const label = t(kind === 'fileName' ? 'mediaDetail.name' : 'media.typeFile')
-      return [lost, { label: t('corrections.placeNamed', { label, name: saidName(item.filename) }), kind, given: fileName }] as const
-    })))
+    const places = new Map(
+      batch.flatMap(({ item, fileName }) =>
+        lostIn({ result: item }).map((lost) => {
+          const kind = lost.path.endsWith('/filename') ? 'fileName' : 'file'
+          const label = t(kind === 'fileName' ? 'mediaDetail.name' : 'media.typeFile')
+          return [
+            lost,
+            { label: t('corrections.placeNamed', { label, name: saidName(item.filename) }), kind, given: fileName },
+          ] as const
+        }),
+      ),
+    )
     if (places.size === 0) return
-    toastDone(deps, null, correctionsNotice(t, deps.lang?.(), { corrections: [...places.keys()], total: places.size }, (lost) => places.get(lost) ?? { label: '' }, t('corrections.uploadLead')))
+    toastDone(
+      deps,
+      null,
+      correctionsNotice(
+        t,
+        deps.lang?.(),
+        { corrections: [...places.keys()], total: places.size },
+        (lost) => places.get(lost) ?? { label: '' },
+        t('corrections.uploadLead'),
+      ),
+    )
   }
 
   const upload = useMediaUpload({
     onQueued: (item) => options.onStarted?.(item),
-    onReady: (item) => { if (item.result) stored.push({ id: item.id, fileName: item.filename, item: item.result }) },
+    onReady: (item) => {
+      if (item.result) stored.push({ id: item.id, fileName: item.filename, item: item.result })
+    },
     onError: (item) => options.onFailed?.(item),
     onRefused: (item) => options.onRefused?.(item),
     onSettled: ({ stopped }) => {
       if (stopped || !stored.length) return
       const batch = stored.splice(0)
       sayLost(batch)
-      options.onUploaded(batch.map((entry) => entry.item), options.snapshot() === startedWith, batch.map((entry) => entry.id))
+      options.onUploaded(
+        batch.map((entry) => entry.item),
+        options.snapshot() === startedWith,
+        batch.map((entry) => entry.id),
+      )
     },
   })
 
   const patterns = computed(() => mediaAcceptPatterns(options.accept()))
   const types = computed(() => (patterns.value ? acceptLabel(t, patterns.value) : ''))
-  const shown = computed<UploadItem[]>(() => upload.queue.value.filter((item) => item.status !== 'done' && item.status !== 'cancelled'))
+  const shown = computed<UploadItem[]>(() =>
+    upload.queue.value.filter((item) => item.status !== 'done' && item.status !== 'cancelled'),
+  )
   const canCancel = (item: UploadItem) => item.status !== 'failed' && item.status !== 'skipped'
   const notice = computed(() => {
     if (shown.value.some((item) => item.retry !== undefined)) return t('upload.busy.notice')
-    return shown.value.filter((item) => item.status === 'failed').map(failedText).join(' ')
+    return shown.value
+      .filter((item) => item.status === 'failed')
+      .map(failedText)
+      .join(' ')
   })
 
   function failedText({ filename, message, noAnswer }: UploadItem): string {
     const said = message === undefined ? [] : [messageOf(message), fixOf(message)]
-    return [t(noAnswer ? 'field.media.uploadNamed' : 'field.media.uploadFailed', { name: filename }), ...said].filter(Boolean).join(' ')
+    return [t(noAnswer ? 'field.media.uploadNamed' : 'field.media.uploadFailed', { name: filename }), ...said]
+      .filter(Boolean)
+      .join(' ')
   }
 
-  function unhandled(): { id: string, name: string }[] {
-    const sending = upload.queue.value.filter((item) => item.status === 'queued' || item.status === 'uploading' || item.status === 'postponed' || item.status === 'processing')
+  function unhandled(): { id: string; name: string }[] {
+    const sending = upload.queue.value.filter(
+      (item) =>
+        item.status === 'queued' ||
+        item.status === 'uploading' ||
+        item.status === 'postponed' ||
+        item.status === 'processing',
+    )
     if (!sending.length) return []
-    return [...stored.map((entry) => ({ id: entry.id, name: entry.item.filename })), ...sending.map((item) => ({ id: item.id, name: item.filename }))]
+    return [
+      ...stored.map((entry) => ({ id: entry.id, name: entry.item.filename })),
+      ...sending.map((item) => ({ id: item.id, name: item.filename })),
+    ]
   }
 
   function cancel(id: string): void {
@@ -145,5 +184,25 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     refusal.value = null
   }
 
-  return { dialogOpen, pending, refusal, problem, dismissRefusal, unhandled, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry, canRetry: upload.canRetry, dismiss, cancel, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
+  return {
+    dialogOpen,
+    pending,
+    refusal,
+    problem,
+    dismissRefusal,
+    unhandled,
+    types,
+    sending: upload.sending,
+    queue: shown,
+    offer,
+    confirm,
+    onDialogOpen,
+    retry,
+    canRetry: upload.canRetry,
+    dismiss,
+    cancel,
+    canCancel,
+    notice,
+    maxUploadBytes: upload.maxUploadBytes,
+  }
 }

@@ -21,7 +21,12 @@ function editorOf(wrapper: Awaited<ReturnType<typeof mountWith>>): Editor {
 }
 
 function below(editor: Editor): MouseEvent {
-  return new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientY: editor.view.dom.getBoundingClientRect().bottom + 40 })
+  return new MouseEvent('mousedown', {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientY: editor.view.dom.getBoundingClientRect().bottom + 40,
+  })
 }
 
 describe('ui/Richtext after the last block', () => {
@@ -182,11 +187,53 @@ describe('ui/Richtext after the last block', () => {
   const enter = (editor: Editor) => editor.commands.keyboardShortcut('Enter')
   const end = (editor: Editor) => editor.commands.setTextSelection(editor.state.doc.content.size - 1)
   const typed: [string, string, (editor: Editor) => void, string][] = [
-    ['one empty line at the end', '<p>Text</p>', (e) => { end(e); enter(e) }, '<p>Text</p><p></p>'],
-    ['two empty lines at the end', '<p>Text</p>', (e) => { end(e); enter(e); enter(e) }, '<p>Text</p><p></p><p></p>'],
-    ['an empty line between two paragraphs', '<p>A</p><p>B</p>', (e) => { e.commands.setTextSelection(2); enter(e) }, '<p>A</p><p></p><p>B</p>'],
-    ['a list left with Enter twice', '<ul><li><p>Point</p></li></ul>', (e) => { e.commands.setTextSelection(e.state.doc.content.size - 3); enter(e); enter(e) }, '<ul><li><p>Point</p></li></ul><p></p>'],
-    ['a press below the last block followed by Enter', LIST, (e) => { press(e); enter(e) }, `${LIST}<p></p><p></p>`],
+    [
+      'one empty line at the end',
+      '<p>Text</p>',
+      (e) => {
+        end(e)
+        enter(e)
+      },
+      '<p>Text</p><p></p>',
+    ],
+    [
+      'two empty lines at the end',
+      '<p>Text</p>',
+      (e) => {
+        end(e)
+        enter(e)
+        enter(e)
+      },
+      '<p>Text</p><p></p><p></p>',
+    ],
+    [
+      'an empty line between two paragraphs',
+      '<p>A</p><p>B</p>',
+      (e) => {
+        e.commands.setTextSelection(2)
+        enter(e)
+      },
+      '<p>A</p><p></p><p>B</p>',
+    ],
+    [
+      'a list left with Enter twice',
+      '<ul><li><p>Point</p></li></ul>',
+      (e) => {
+        e.commands.setTextSelection(e.state.doc.content.size - 3)
+        enter(e)
+        enter(e)
+      },
+      '<ul><li><p>Point</p></li></ul><p></p>',
+    ],
+    [
+      'a press below the last block followed by Enter',
+      LIST,
+      (e) => {
+        press(e)
+        enter(e)
+      },
+      `${LIST}<p></p><p></p>`,
+    ],
   ]
 
   it.each(typed)('keeps %s through leaving, undo, redo and save', async (_name, start, type, stored) => {
@@ -217,27 +264,32 @@ describe('ui/Richtext after the last block', () => {
   }
   const ends = [LIST, '<ul><li><p>Point</p></li></ul><h2>Head</h2>', '<p>a</p><blockquote><p>Point</p></blockquote>']
 
-  it.each(['Backspace', 'Delete', 'Tab'].flatMap((name) => ends.map((end) => [name, end] as const)))('only takes the opened paragraph away on %s after %s', async (name, stored) => {
-    const wrapper = await mountWith(stored)
-    const editor = editorOf(wrapper)
-    editor.view.setProps({ handleScrollToSelection: () => true })
-    press(editor)
-    const event = key(editor, name)
-    await nextTick()
-    expect(editor.getHTML()).toBe(stored)
-    expect(editor.state.selection.from).toBe(Selection.atEnd(editor.state.doc).from)
-    expect(event.defaultPrevented).toBe(name !== 'Tab')
-    expect(editor.can().undo()).toBe(false)
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    wrapper.unmount()
-  })
+  it.each(['Backspace', 'Delete', 'Tab'].flatMap((name) => ends.map((end) => [name, end] as const)))(
+    'only takes the opened paragraph away on %s after %s',
+    async (name, stored) => {
+      const wrapper = await mountWith(stored)
+      const editor = editorOf(wrapper)
+      editor.view.setProps({ handleScrollToSelection: () => true })
+      press(editor)
+      const event = key(editor, name)
+      await nextTick()
+      expect(editor.getHTML()).toBe(stored)
+      expect(editor.state.selection.from).toBe(Selection.atEnd(editor.state.doc).from)
+      expect(event.defaultPrevented).toBe(name !== 'Tab')
+      expect(editor.can().undo()).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+    },
+  )
 
   it('takes it away on a Backspace that only reaches the key handlers, as a touch keyboard sends it', async () => {
     const wrapper = await mountWith(LIST)
     const editor = editorOf(wrapper)
     editor.view.setProps({ handleScrollToSelection: () => true })
     press(editor)
-    editor.view.someProp('handleKeyDown', (handle) => handle(editor.view, new KeyboardEvent('keydown', { key: 'Backspace' })))
+    editor.view.someProp('handleKeyDown', (handle) =>
+      handle(editor.view, new KeyboardEvent('keydown', { key: 'Backspace' })),
+    )
     await nextTick()
     expect(editor.getHTML()).toBe(LIST)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()

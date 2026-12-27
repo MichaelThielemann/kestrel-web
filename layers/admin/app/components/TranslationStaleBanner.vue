@@ -16,11 +16,21 @@ const { t } = useT()
 
 <template>
   <KestrelUiAlert variant="warning" class="translation-stale-banner">
-    {{ t(canWrite ? 'editor.translationStale' : 'editor.translationStaleReader', { locale: sourceLocale.toUpperCase() }) }}
+    {{
+      t(canWrite ? 'editor.translationStale' : 'editor.translationStaleReader', { locale: sourceLocale.toUpperCase() })
+    }}
     <KestrelUiMessageLines v-if="refusal" class="translation-stale-banner__refusal" :text="refusal" />
     <template v-if="canConfirm" #actions>
       <KestrelUiDisabledHint :reason="dirty ? t('editor.translationCurrentUnsaved') : undefined">
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="check" :loading="busy" :disabled="dirty" @click="emit('confirm')">
+        <KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="check"
+          :loading="busy"
+          :disabled="dirty"
+          @click="emit('confirm')"
+        >
           {{ t('editor.translationCurrent') }}
         </KestrelUiButton>
       </KestrelUiDisabledHint>

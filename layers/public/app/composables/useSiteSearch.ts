@@ -1,7 +1,24 @@
-import { computed, onScopeDispose, ref, shallowRef, toValue, watch, type MaybeRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import {
+  computed,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  toValue,
+  watch,
+  type MaybeRef,
+  type MaybeRefOrGetter,
+  type Ref,
+} from 'vue'
 import type { NuxtApp } from '#app'
 import { isFreshFile, releaseExportedFile, type ExportedFile } from '../utils/exported-file'
-import { dropIndex, holdIndex, loadSearchData, searchDataAt, type HeldIndex, type SearchData } from '../utils/search-data'
+import {
+  dropIndex,
+  holdIndex,
+  loadSearchData,
+  searchDataAt,
+  type HeldIndex,
+  type SearchData,
+} from '../utils/search-data'
 import { withoutRepeatedPages } from '../utils/search-sources'
 import {
   normalizeSearchToken,
@@ -62,7 +79,7 @@ interface Result {
 
 interface Memory {
   query: Ref<string>
-  revealed: { key: string, count: number }
+  revealed: { key: string; count: number }
 }
 
 const memories = new WeakMap<NuxtApp, Memory>()
@@ -90,7 +107,12 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     infix = true,
     normalize = normalizeSearchToken,
   } = options
-  const matching = { prefix, fuzzy, infix, boost: { title: 4, headings: 2, description: 1.5, text: 1, ...options.boost } }
+  const matching = {
+    prefix,
+    fuzzy,
+    infix,
+    boost: { title: 4, headings: 2, description: 1.5, text: 1, ...options.boost },
+  }
 
   const status = ref<SiteSearchStatus>('idle')
   const searched = ref('')
@@ -117,13 +139,18 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
   const searchable = (): boolean => query.value.trim().length >= minLength && /[\p{L}\p{N}]/u.test(query.value)
   const resultKey = (): string => `${url.value}\n${collection.value ?? ''}\n${searched.value}`
 
-  const matchesIn = (name: string): SiteSearchMatch[] => (result.value?.matches ?? []).filter(({ entry }) => entry.collection?.name === name)
-  const matches = computed(() => (collection.value === null ? (result.value?.distinct ?? []) : matchesIn(collection.value)))
+  const matchesIn = (name: string): SiteSearchMatch[] =>
+    (result.value?.matches ?? []).filter(({ entry }) => entry.collection?.name === name)
+  const matches = computed(() =>
+    collection.value === null ? (result.value?.distinct ?? []) : matchesIn(collection.value),
+  )
   const hits = computed<SiteSearchHit[]>(() => {
     const index = result.value?.index
     return index ? matches.value.slice(0, shown.value).map((match) => siteSearchHit(index, match, excerptLength)) : []
   })
-  const collections = computed<SiteSearchCollectionCount[]>(() => (result.value?.collections ?? []).map(({ name, label }) => ({ name, label, count: matchesIn(name).length })))
+  const collections = computed<SiteSearchCollectionCount[]>(() =>
+    (result.value?.collections ?? []).map(({ name, label }) => ({ name, label, count: matchesIn(name).length })),
+  )
 
   function settle(next: SiteSearchStatus): void {
     status.value = next
@@ -135,7 +162,8 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     shown.value = memory.revealed.key === resultKey() ? Math.max(limit, memory.revealed.count) : limit
   }
 
-  const load = (file: ExportedFile<SearchData>, target: string): Promise<void> => loadSearchData(file, target, user, nuxtApp, baseURL)
+  const load = (file: ExportedFile<SearchData>, target: string): Promise<void> =>
+    loadSearchData(file, target, user, nuxtApp, baseURL)
 
   function hold(data: SearchData): HeldIndex {
     if (holding && holding !== data) dropIndex(holding, normalize, user)
@@ -148,7 +176,10 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     const held = hold(data)
     if (!held.ready) {
       if (status.value !== 'ready') settle('loading')
-      const built = await held.built.then(() => true, () => false)
+      const built = await held.built.then(
+        () => true,
+        () => false,
+      )
       if (current !== run) return
       if (source && source.data !== data) return show(source.data ?? null, current)
       if (!built) {
@@ -158,7 +189,13 @@ export function useSiteSearch(options: SiteSearchOptions = {}) {
     }
     const index = held.ready!
     const found = runSiteSearch(index, query.value, matching)
-    result.value = { index, collections: data.collections, incomplete: data.incomplete, matches: found, distinct: withoutRepeatedPages(index, found) }
+    result.value = {
+      index,
+      collections: data.collections,
+      incomplete: data.incomplete,
+      matches: found,
+      distinct: withoutRepeatedPages(index, found),
+    }
     searched.value = query.value
     startOfList()
     status.value = 'ready'

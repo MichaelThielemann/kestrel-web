@@ -38,16 +38,60 @@ function schema(names: (keyof typeof routes)[]): AdminSchema {
 
 function job(changes: Partial<TransferJob>): TransferJob {
   return {
-    id: 'job-1', kind: 'import', phase: 'checked', size: 2048, received: 2048, parts: 1, failure: null, createdAt: 1, expiresAt: 2, manifest: null, notChecked: [],
-    counts: { content: { pages: 3 }, media: 0, framing: 0, users: 0 }, mode: 'migration', conflictMode: null, includeBroken: false,
-    removeHiddenBlocks: false, removeUndeclared: false, undeclared: null, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
-    summary: { 'content.pages': { new: 1, changed: 2 } }, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
+    id: 'job-1',
+    kind: 'import',
+    phase: 'checked',
+    size: 2048,
+    received: 2048,
+    parts: 1,
+    failure: null,
+    createdAt: 1,
+    expiresAt: 2,
+    manifest: null,
+    notChecked: [],
+    counts: { content: { pages: 3 }, media: 0, framing: 0, users: 0 },
+    mode: 'migration',
+    conflictMode: null,
+    includeBroken: false,
+    removeHiddenBlocks: false,
+    removeUndeclared: false,
+    undeclared: null,
+    omitHiddenBlocks: false,
+    hiddenBlocks: null,
+    wave: null,
+    step: null,
+    summary: { 'content.pages': { new: 1, changed: 2 } },
+    overwrite: null,
+    broken: null,
+    omittableBlockFields: null,
+    blocking: null,
+    stopBlocked: null,
+    finishedAt: null,
+    incomplete: null,
     ...changes,
   }
 }
 
 function item(entry: number, changes: Partial<TransferReportItem>): TransferReportItem {
-  return { entry, area: 'content', collection: 'pages', locale: 'en', label: `Page ${entry}`, check: 'new', outcome: null, reason: null, failure: null, notes: [], problems: {}, attempts: 0, passes: ['check'], sourceId: null, targetId: null, overwrite: null, ...changes }
+  return {
+    entry,
+    area: 'content',
+    collection: 'pages',
+    locale: 'en',
+    label: `Page ${entry}`,
+    check: 'new',
+    outcome: null,
+    reason: null,
+    failure: null,
+    notes: [],
+    problems: {},
+    attempts: 0,
+    passes: ['check'],
+    sourceId: null,
+    targetId: null,
+    overwrite: null,
+    ...changes,
+  }
 }
 
 function brokenCounts(skipped: number, skippedOverwrite: number): TransferJob['broken'] {
@@ -65,7 +109,12 @@ afterEach(() => {
 
 describe('SystemTransfer', () => {
   it('names the missing right on the half the account may not use and leaves the other half usable', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['startTransferExport', 'readTransferExport']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['startTransferExport', 'readTransferExport']),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemTransfer)
@@ -76,18 +125,30 @@ describe('SystemTransfer', () => {
   })
 
   it('picks up a checked import this browser follows and shows the result of the check', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({}) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
-      method: 'GET',
-      handler: () => ({ items: [item(1, {}), item(2, { check: 'changed' }), item(3, { check: 'invalid', reason: 'missing-target' })], total: 3 }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({
+          items: [item(1, {}), item(2, { check: 'changed' }), item(3, { check: 'invalid', reason: 'missing-target' })],
+          total: 3,
+        }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
 
     const wrapper = await mountSuspended(SystemTransfer)
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.checked.lead.migration']))
-    expect(wrapper.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))).toEqual([['1', '0', '2', '0', '0']])
+    expect(wrapper.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))).toEqual([
+      ['1', '0', '2', '0', '0'],
+    ])
     expect(wrapper.text()).toContain(en['transfer.export.denied'])
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.reason.missing-target']))
     expect(wrapper.text()).toContain('Page 3 (EN)')
@@ -97,7 +158,12 @@ describe('SystemTransfer', () => {
 })
 
 describe('SystemTransfer import outcomes', () => {
-  const importRoutes: (keyof typeof routes)[] = ['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']
+  const importRoutes: (keyof typeof routes)[] = [
+    'createTransferUpload',
+    'readTransferJob',
+    'readTransferReport',
+    'cancelTransferJob',
+  ]
 
   async function follow(current: TransferJob, report: () => unknown = () => ({ items: [], total: 0 })) {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(importRoutes) }))
@@ -143,18 +209,24 @@ describe('SystemTransfer import outcomes', () => {
   })
 
   it('offers to retry what failed, in the words of the failed entries', async () => {
-    const wrapper = await follow(job({ phase: 'finished', conflictMode: 'skip', summary: { 'content.pages': { created: 1, failed: 1 } } }), () => ({ items: [item(1, { outcome: 'failed' })], total: 1 }))
+    const wrapper = await follow(
+      job({ phase: 'finished', conflictMode: 'skip', summary: { 'content.pages': { created: 1, failed: 1 } } }),
+      () => ({ items: [item(1, { outcome: 'failed' })], total: 1 }),
+    )
     await vi.waitFor(() => expect(wrapper.findAll('button').map((button) => button.text())).toContain('Retry failed'))
     wrapper.unmount()
   })
 
   it('reports a report download that failed instead of doing nothing', async () => {
     let calls = 0
-    const wrapper = await follow(job({ phase: 'finished', conflictMode: 'skip', summary: { 'content.pages': { created: 1 } } }), () => {
-      calls += 1
-      if (calls > 1) throw createError({ statusCode: 500, statusMessage: 'unavailable' })
-      return { items: [item(1, { outcome: 'created' })], total: 1 }
-    })
+    const wrapper = await follow(
+      job({ phase: 'finished', conflictMode: 'skip', summary: { 'content.pages': { created: 1 } } }),
+      () => {
+        calls += 1
+        if (calls > 1) throw createError({ statusCode: 500, statusMessage: 'unavailable' })
+        return { items: [item(1, { outcome: 'created' })], total: 1 }
+      },
+    )
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.report.download']))
     const download = wrapper.findAll('button').find((button) => button.text() === en['transfer.report.download'])
     await download?.trigger('click')
@@ -166,27 +238,56 @@ describe('SystemTransfer import outcomes', () => {
 
 describe('SystemTransfer confirm', () => {
   it('explains a start the server refused because the import moved on, without the server text', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () =>
+          schema([
+            'createTransferUpload',
+            'readTransferJob',
+            'readTransferReport',
+            'cancelTransferJob',
+            'confirmTransferJob',
+          ]),
+      }),
+    )
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ createdAt: ++reads }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [item(1, {})], total: 1 }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/confirm', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 409)
-        return { error: 'job is not checked', code: 'CONFLICT', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ createdAt: ++reads }) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items: [item(1, {})], total: 1 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/confirm', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 409)
+          return { error: 'job is not checked', code: 'CONFLICT', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
 
     const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.checked.import']))
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
-    const start = () => [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === en['transfer.confirm.start'])
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.checked.import'])
+      ?.trigger('click')
+    const start = () =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+        (button) => button.textContent?.trim() === en['transfer.confirm.start'],
+      )
     await vi.waitFor(() => expect(start()).toBeDefined())
     start()?.click()
-    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(en['transfer.error.phase']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(en['transfer.error.phase']),
+    )
     expect(document.body.querySelector('[role="dialog"]')?.textContent).not.toContain('job is not checked')
     const footer = document.body.querySelector('[role="dialog"] .ui-dialog__footer')
     expect(footer?.querySelector('.ui-alert--warning')?.textContent).toContain(en['transfer.error.phase'])
@@ -200,17 +301,57 @@ describe('SystemTransfer confirm', () => {
 describe('SystemTransfer after the confirmation', () => {
   it('shows the running import the server answers with, without another read', async () => {
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => (reads++ === 0 ? job({}) : new Promise<never>(() => {})) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [item(1, {})], total: 1 }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/confirm', { method: 'POST', handler: () => job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 2, total: 5 }, progress: { total: 10, settled: 4 } }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () =>
+          schema([
+            'createTransferUpload',
+            'readTransferJob',
+            'readTransferReport',
+            'cancelTransferJob',
+            'confirmTransferJob',
+          ]),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', {
+        method: 'GET',
+        handler: () => (reads++ === 0 ? job({}) : new Promise<never>(() => {})),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items: [item(1, {})], total: 1 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/confirm', {
+        method: 'POST',
+        handler: () =>
+          job({
+            phase: 'importing',
+            conflictMode: 'skip',
+            wave: 1,
+            step: { current: 2, total: 5 },
+            progress: { total: 10, settled: 4 },
+          }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
 
     const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.checked.import']))
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
-    const start = () => [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === en['transfer.confirm.start'])
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.checked.import'])
+      ?.trigger('click')
+    const start = () =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+        (button) => button.textContent?.trim() === en['transfer.confirm.start'],
+      )
     await vi.waitFor(() => expect(start()).toBeDefined())
     start()?.click()
 
@@ -220,11 +361,23 @@ describe('SystemTransfer after the confirmation', () => {
 })
 
 describe('SystemTransfer late answers', () => {
-  const routeNames: (keyof typeof routes)[] = ['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']
+  const routeNames: (keyof typeof routes)[] = [
+    'createTransferUpload',
+    'readTransferJob',
+    'readTransferReport',
+    'cancelTransferJob',
+  ]
 
   function heldAnswer() {
-    const gate: { asked: number, answered: number, release: () => void, wait: Promise<void> } = { asked: 0, answered: 0, release: () => {}, wait: Promise.resolve() }
-    gate.wait = new Promise<void>((resolve) => { gate.release = resolve })
+    const gate: { asked: number; answered: number; release: () => void; wait: Promise<void> } = {
+      asked: 0,
+      answered: 0,
+      release: () => {},
+      wait: Promise.resolve(),
+    }
+    gate.wait = new Promise<void>((resolve) => {
+      gate.release = resolve
+    })
     const handler = (current: TransferJob) => async () => {
       gate.asked += 1
       await gate.wait
@@ -234,12 +387,22 @@ describe('SystemTransfer late answers', () => {
     return { gate, handler }
   }
 
-  async function answerAfterAnotherImport(path: string, method: 'GET' | 'POST', current: TransferJob, act?: () => Promise<void>) {
+  async function answerAfterAnotherImport(
+    path: string,
+    method: 'GET' | 'POST',
+    current: TransferJob,
+    act?: () => Promise<void>,
+  ) {
     const { gate, handler } = heldAnswer()
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(routeNames) }))
     if (act) {
       unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({}) }))
-      unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+      unregisterAll.push(
+        registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+          method: 'GET',
+          handler: () => ({ items: [], total: 0 }),
+        }),
+      )
     }
     unregisterAll.push(registerEndpoint(path, { method, handler: handler(current) }))
     await useSchema().load()
@@ -261,27 +424,58 @@ describe('SystemTransfer late answers', () => {
   })
 
   it('does not write the answer of a cancel after another import was started', async () => {
-    await answerAfterAnotherImport('/api/admin/transfer/jobs/job-1/cancel', 'POST', job({ phase: 'cancelled' }), async () => {
-      const button = (scope: string, label: string) => [...document.body.querySelectorAll<HTMLButtonElement>(scope)].find((candidate) => candidate.textContent?.trim() === label)
-      const open = () => button('.transfer button', en['transfer.cancel.discard.open'])
-      await vi.waitFor(() => expect(open()).toBeDefined())
-      open()?.click()
-      const confirm = () => button('[role="dialog"] button, [role="alertdialog"] button', en['transfer.cancel.discard.confirm'])
-      await vi.waitFor(() => expect(confirm()).toBeDefined())
-      confirm()?.click()
-    })
+    await answerAfterAnotherImport(
+      '/api/admin/transfer/jobs/job-1/cancel',
+      'POST',
+      job({ phase: 'cancelled' }),
+      async () => {
+        const button = (scope: string, label: string) =>
+          [...document.body.querySelectorAll<HTMLButtonElement>(scope)].find(
+            (candidate) => candidate.textContent?.trim() === label,
+          )
+        const open = () => button('.transfer button', en['transfer.cancel.discard.open'])
+        await vi.waitFor(() => expect(open()).toBeDefined())
+        open()?.click()
+        const confirm = () =>
+          button('[role="dialog"] button, [role="alertdialog"] button', en['transfer.cancel.discard.confirm'])
+        await vi.waitFor(() => expect(confirm()).toBeDefined())
+        confirm()?.click()
+      },
+    )
     expect(useTransferTracker().job.value).toBeNull()
   })
 })
 
 describe('SystemTransfer overwrite and stop', () => {
   const replace: NonNullable<TransferReportItem['overwrite']> = { action: 'replace', reason: null, requires: [] }
-  const counts = (neither: number, includeBroken: number) => ({ neither, includeBroken, removeHiddenBlocks: neither, both: includeBroken })
+  const counts = (neither: number, includeBroken: number) => ({
+    neither,
+    includeBroken,
+    removeHiddenBlocks: neither,
+    both: includeBroken,
+  })
 
   async function checked(current: TransferJob, items: TransferReportItem[]) {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () =>
+          schema([
+            'createTransferUpload',
+            'readTransferJob',
+            'readTransferReport',
+            'cancelTransferJob',
+            'confirmTransferJob',
+          ]),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => current }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items, total: items.length }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
     const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
@@ -301,7 +495,11 @@ describe('SystemTransfer overwrite and stop', () => {
     await press(document.activeElement, mode === 'stop' ? 'End' : 'ArrowDown')
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(label))
     await press(document.activeElement, 'Enter')
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en[mode === 'stop' ? 'transfer.conflict.stopHint' : 'transfer.conflict.overwriteHint']))
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(
+        en[mode === 'stop' ? 'transfer.conflict.stopHint' : 'transfer.conflict.overwriteHint'],
+      ),
+    )
   }
 
   it('counts and lists the entries the check says an overwrite replaces, with the reason the check gave', async () => {
@@ -311,10 +509,19 @@ describe('SystemTransfer overwrite and stop', () => {
       item(4, { check: 'changed', overwrite: { action: 'skip', reason: 'no-route', requires: [] } }),
       item(5, { check: 'changed', overwrite: { action: 'replace', reason: null, requires: ['includeBroken'] } }),
     ]
-    const wrapper = await checked(job({ summary: { 'content.pages': { changed: 3, conflict: 1 } }, overwrite: { total: counts(2, 3), areas: { 'content.pages': counts(2, 3) } } }), items)
+    const wrapper = await checked(
+      job({
+        summary: { 'content.pages': { changed: 3, conflict: 1 } },
+        overwrite: { total: counts(2, 3), areas: { 'content.pages': counts(2, 3) } },
+      }),
+      items,
+    )
     await choose(wrapper, 'overwrite')
     await vi.waitFor(() => expect(wrapper.text()).toContain('2 existing entries will be replaced.'))
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.checked.import'])
+      ?.trigger('click')
     const list = () => document.body.querySelector('.transfer-confirm__list')?.textContent ?? ''
     await vi.waitFor(() => expect(list()).toContain('Page 2 (EN)'))
     expect(list()).toContain('Page 3 (EN)')
@@ -327,37 +534,74 @@ describe('SystemTransfer overwrite and stop', () => {
   it.each([
     ['skip', 'skip' as const, { offline: 1, skipped: 2 }],
     ['overwrite', 'overwrite' as const, { offline: 3, skipped: 4 }],
-  ])('counts in one notice the entries with empty required fields, with the conflict mode %s', async (_name, mode, expected) => {
-    const found = { skipped: 2, skippedOverwrite: 4, offline: 1, offlineOverwrite: 3 }
-    const none = { skipped: 0, skippedOverwrite: 0, offline: 0, offlineOverwrite: 0 }
-    const choices = { neither: found, includeBroken: none, removeHiddenBlocks: none, both: none }
-    const wrapper = await checked(job({ incomplete: { total: choices, areas: { 'content.pages': choices } } }), [item(1, {})])
-    if (mode === 'overwrite') await choose(wrapper, mode)
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
-    const part = (key: 'transfer.confirm.incompleteOfflinePart' | 'transfer.confirm.incompleteSkippedPart', n: number) => en[`${key}_${n === 1 ? 'one' : 'other'}`].replace('{n}', String(n))
-    const cause = en['transfer.confirm.incompleteBoth']
-      .replace('{total}', String(expected.offline + expected.skipped))
-      .replace('{offline}', part('transfer.confirm.incompleteOfflinePart', expected.offline))
-      .replace('{skipped}', part('transfer.confirm.incompleteSkippedPart', expected.skipped))
-    const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
-    await vi.waitFor(() => expect(dialog()).toContain(cause))
-    const warned = [...document.body.querySelectorAll('.ui-alert--warning')].map((alert) => alert.textContent ?? '')
-    expect(warned.some((text) => text.includes(en['transfer.confirm.migrationStates']))).toBe(true)
-    wrapper.unmount()
-  })
+  ])(
+    'counts in one notice the entries with empty required fields, with the conflict mode %s',
+    async (_name, mode, expected) => {
+      const found = { skipped: 2, skippedOverwrite: 4, offline: 1, offlineOverwrite: 3 }
+      const none = { skipped: 0, skippedOverwrite: 0, offline: 0, offlineOverwrite: 0 }
+      const choices = { neither: found, includeBroken: none, removeHiddenBlocks: none, both: none }
+      const wrapper = await checked(job({ incomplete: { total: choices, areas: { 'content.pages': choices } } }), [
+        item(1, {}),
+      ])
+      if (mode === 'overwrite') await choose(wrapper, mode)
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === en['transfer.checked.import'])
+        ?.trigger('click')
+      const part = (
+        key: 'transfer.confirm.incompleteOfflinePart' | 'transfer.confirm.incompleteSkippedPart',
+        n: number,
+      ) => en[`${key}_${n === 1 ? 'one' : 'other'}`].replace('{n}', String(n))
+      const cause = en['transfer.confirm.incompleteBoth']
+        .replace('{total}', String(expected.offline + expected.skipped))
+        .replace('{offline}', part('transfer.confirm.incompleteOfflinePart', expected.offline))
+        .replace('{skipped}', part('transfer.confirm.incompleteSkippedPart', expected.skipped))
+      const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+      await vi.waitFor(() => expect(dialog()).toContain(cause))
+      const warned = [...document.body.querySelectorAll('.ui-alert--warning')].map((alert) => alert.textContent ?? '')
+      expect(warned.some((text) => text.includes(en['transfer.confirm.migrationStates']))).toBe(true)
+      wrapper.unmount()
+    },
+  )
 
   it('says once under the report heading how to close the gaps of the listed entries', async () => {
     const gaps = { incomplete: { action: 'offline' as const, total: 1, gaps: [{ paths: ['/title'], total: 1 }] } }
     const items = [item(1, { outcome: 'created', problems: gaps }), item(2, { outcome: 'created', problems: gaps })]
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ phase: 'finished', conflictMode: 'skip' }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () =>
+          schema([
+            'createTransferUpload',
+            'readTransferJob',
+            'readTransferReport',
+            'cancelTransferJob',
+            'confirmTransferJob',
+          ]),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', {
+        method: 'GET',
+        handler: () => job({ phase: 'finished', conflictMode: 'skip' }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items, total: items.length }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
     const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.report.problems']))
-    await vi.waitFor(() => expect(wrapper.findAll('.fix-line').map((line) => line.text())).toEqual([`${en['fix.label']}: ${en['transfer.report.gapsFix.written']}`]))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.fix-line').map((line) => line.text())).toEqual([
+        `${en['fix.label']}: ${en['transfer.report.gapsFix.written']}`,
+      ]),
+    )
     wrapper.unmount()
   })
 
@@ -365,16 +609,49 @@ describe('SystemTransfer overwrite and stop', () => {
     ['skipped', ['skipped'] as const, 'transfer.report.gapsFix.skipped' as const],
     ['written and skipped', ['created', 'skipped'] as const, 'transfer.report.gapsFix.both' as const],
   ])('words the fix of the report for %s entries', async (_name, outcomes, key) => {
-    const problems = (action: 'offline' | 'skip') => ({ incomplete: { action, total: 1, gaps: [{ paths: ['/title'], total: 1 }] } })
-    const items = outcomes.map((outcome, i) => item(i + 1, outcome === 'skipped' ? { outcome, reason: 'incomplete', problems: problems('skip') } : { outcome, problems: problems('offline') }))
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ phase: 'finished', conflictMode: 'skip' }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    const problems = (action: 'offline' | 'skip') => ({
+      incomplete: { action, total: 1, gaps: [{ paths: ['/title'], total: 1 }] },
+    })
+    const items = outcomes.map((outcome, i) =>
+      item(
+        i + 1,
+        outcome === 'skipped'
+          ? { outcome, reason: 'incomplete', problems: problems('skip') }
+          : { outcome, problems: problems('offline') },
+      ),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () =>
+          schema([
+            'createTransferUpload',
+            'readTransferJob',
+            'readTransferReport',
+            'cancelTransferJob',
+            'confirmTransferJob',
+          ]),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', {
+        method: 'GET',
+        handler: () => job({ phase: 'finished', conflictMode: 'skip' }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items, total: items.length }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
     const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
 
-    await vi.waitFor(() => expect(wrapper.findAll('.fix-line').map((line) => line.text())).toContain(`${en['fix.label']}: ${en[key]}`))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.fix-line').map((line) => line.text())).toContain(`${en['fix.label']}: ${en[key]}`),
+    )
     wrapper.unmount()
   })
 
@@ -387,7 +664,10 @@ describe('SystemTransfer overwrite and stop', () => {
   })
 
   it('blocks a stop only when the server says so and names how many entries block it', async () => {
-    const free = await checked(job({ summary: { 'content.pages': { new: 1, changed: 2 } }, blocking: 0, stopBlocked: false }), [item(1, {})])
+    const free = await checked(
+      job({ summary: { 'content.pages': { new: 1, changed: 2 } }, blocking: 0, stopBlocked: false }),
+      [item(1, {})],
+    )
     await choose(free, 'stop')
     expect(free.text()).not.toContain('so “Stop the import” does not start')
     free.unmount()
@@ -395,17 +675,29 @@ describe('SystemTransfer overwrite and stop', () => {
     useTransferTracker().track(null)
     useSchema().clear()
 
-    const stopped = await checked(job({ summary: { 'content.pages': { new: 1 } }, blocking: 3, stopBlocked: true }), [item(1, {})])
+    const stopped = await checked(job({ summary: { 'content.pages': { new: 1 } }, blocking: 3, stopBlocked: true }), [
+      item(1, {}),
+    ])
     await choose(stopped, 'stop')
     expect(stopped.text()).toContain('The check found 3 changed, colliding or invalid entries')
-    expect(stopped.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.attributes('disabled')).toBeDefined()
+    expect(
+      stopped
+        .findAll('button')
+        .find((button) => button.text() === en['transfer.checked.import'])
+        ?.attributes('disabled'),
+    ).toBeDefined()
     stopped.unmount()
   })
 })
 
 describe('SystemTransfer running import', () => {
   async function running(current: TransferJob) {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => current }))
     await useSchema().load()
     useTransferTracker().track('job-1')
@@ -414,7 +706,15 @@ describe('SystemTransfer running import', () => {
 
   it('names the step of the waves the import planned and no counter while it completes links', async () => {
     const delays = spyOnTimer('setTimeout')
-    const importing = await running(job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 2, total: 5 }, progress: { total: 10, settled: 4 } }))
+    const importing = await running(
+      job({
+        phase: 'importing',
+        conflictMode: 'skip',
+        wave: 1,
+        step: { current: 2, total: 5 },
+        progress: { total: 10, settled: 4 },
+      }),
+    )
     await vi.waitFor(() => expect(importing.text()).toContain('step 2 of 5'))
     expect(delays()).toContain(1500)
     importing.unmount()
@@ -422,7 +722,9 @@ describe('SystemTransfer running import', () => {
     useTransferTracker().track(null)
     useSchema().clear()
 
-    const relinking = await running(job({ phase: 'relinking', conflictMode: 'skip', wave: 4, step: null, progress: { total: 10, settled: 10 } }))
+    const relinking = await running(
+      job({ phase: 'relinking', conflictMode: 'skip', wave: 4, step: null, progress: { total: 10, settled: 10 } }),
+    )
     await vi.waitFor(() => expect(relinking.text()).toContain(en['transfer.relinking.label']))
     expect(relinking.text()).not.toContain('10 of 10')
     expect(relinking.text()).not.toMatch(/step \d+ of/)
@@ -431,40 +733,76 @@ describe('SystemTransfer running import', () => {
 })
 
 describe('SystemTransfer import that is being planned', () => {
-  it.each([[{ total: 10, settled: 0 }], [undefined]])('says that it is being prepared and counts nothing, with progress %j', async (progress) => {
-    const planning = await (async () => {
-      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
-      unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ phase: 'importing', conflictMode: 'skip', wave: null, step: null, progress }) }))
-      await useSchema().load()
-      useTransferTracker().track('job-1')
-      return mountSuspended(SystemTransfer)
-    })()
+  it.each([[{ total: 10, settled: 0 }], [undefined]])(
+    'says that it is being prepared and counts nothing, with progress %j',
+    async (progress) => {
+      const planning = await (async () => {
+        unregisterAll.push(
+          registerEndpoint('/api/admin/schema', {
+            method: 'GET',
+            handler: () =>
+              schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+          }),
+        )
+        unregisterAll.push(
+          registerEndpoint('/api/admin/transfer/jobs/job-1', {
+            method: 'GET',
+            handler: () => job({ phase: 'importing', conflictMode: 'skip', wave: null, step: null, progress }),
+          }),
+        )
+        await useSchema().load()
+        useTransferTracker().track('job-1')
+        return mountSuspended(SystemTransfer)
+      })()
 
-    await vi.waitFor(() => expect(planning.text()).toContain(en['transfer.importing.preparing']))
-    expect(planning.text()).not.toMatch(/\d+ of \d+/)
-    expect(planning.get('[role="progressbar"]').attributes('aria-valuenow')).toBeUndefined()
-    planning.unmount()
-  })
+      await vi.waitFor(() => expect(planning.text()).toContain(en['transfer.importing.preparing']))
+      expect(planning.text()).not.toMatch(/\d+ of \d+/)
+      expect(planning.get('[role="progressbar"]').attributes('aria-valuenow')).toBeUndefined()
+      planning.unmount()
+    },
+  )
 })
 
 describe('SystemTransfer running import that cannot be read', () => {
   it('says so and reads again at once on request', async () => {
     let down = true
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', {
-      method: 'GET',
-      handler: () => {
-        reads += 1
-        if (down) throw createError({ statusCode: 500 })
-        return job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 1, total: 2 }, progress: { total: 10, settled: 4 } })
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', {
+        method: 'GET',
+        handler: () => {
+          reads += 1
+          if (down) throw createError({ statusCode: 500 })
+          return job({
+            phase: 'importing',
+            conflictMode: 'skip',
+            wave: 1,
+            step: { current: 1, total: 2 },
+            progress: { total: 10, settled: 4 },
+          })
+        },
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
-    useTransferTracker().job.value = job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 1, total: 2 }, progress: { total: 10, settled: 4 } })
+    useTransferTracker().job.value = job({
+      phase: 'importing',
+      conflictMode: 'skip',
+      wave: 1,
+      step: { current: 1, total: 2 },
+      progress: { total: 10, settled: 4 },
+    })
     const importing = await mountSuspended(SystemTransfer, { attachTo: document.body })
-    await vi.waitFor(() => expect(importing.text()).toContain(en['transfer.error.state']), { timeout: 8000, interval: 100 })
+    await vi.waitFor(() => expect(importing.text()).toContain(en['transfer.error.state']), {
+      timeout: 8000,
+      interval: 100,
+    })
     expect(importing.text()).toContain(en['transfer.error.retrying'])
 
     down = false
@@ -483,16 +821,32 @@ describe('SystemTransfer running import that cannot be read', () => {
 
 describe('SystemTransfer report of a cancelled import', () => {
   async function reported(current: TransferJob, items: TransferReportItem[]) {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport']),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => current }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items, total: items.length }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
     return mountSuspended(SystemTransfer)
   }
 
-  it.each([[{ cancelled: 20, failed: 4 }, true], [{ failed: 4 }, false]])('counts the cancelled entries in a column of their own only when there are some: %j', async (counts, shown) => {
-    const wrapper = await reported(job({ phase: 'cancelled', conflictMode: 'skip', summary: { 'content.pages': counts } }), [item(1, { outcome: 'failed' })])
+  it.each([
+    [{ cancelled: 20, failed: 4 }, true],
+    [{ failed: 4 }, false],
+  ])('counts the cancelled entries in a column of their own only when there are some: %j', async (counts, shown) => {
+    const wrapper = await reported(
+      job({ phase: 'cancelled', conflictMode: 'skip', summary: { 'content.pages': counts } }),
+      [item(1, { outcome: 'failed' })],
+    )
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.report.problems']))
     const headings = wrapper.findAll('th[scope="col"]').map((cell) => cell.text())
@@ -504,8 +858,18 @@ describe('SystemTransfer report of a cancelled import', () => {
 
 describe('System tab for import and export', () => {
   it('appears after the users tab for an account with either transfer right and stays hidden without both', async () => {
-    for (const [names, shown] of [[['createTransferUpload'], true], [['startTransferExport'], true], [[], false]] as const) {
-      const unregister = registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema([...names]), capabilities: { ...schema([...names]).capabilities, listUsers: { method: 'GET', path: '/admin/users' } } }) })
+    for (const [names, shown] of [
+      [['createTransferUpload'], true],
+      [['startTransferExport'], true],
+      [[], false],
+    ] as const) {
+      const unregister = registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => ({
+          ...schema([...names]),
+          capabilities: { ...schema([...names]).capabilities, listUsers: { method: 'GET', path: '/admin/users' } },
+        }),
+      })
       await useSchema().load()
       const tabs = useSystemTabs().visibleTabs.value
       expect(tabs.includes('transfer')).toBe(shown)
@@ -517,12 +881,29 @@ describe('System tab for import and export', () => {
 })
 
 describe('TransferImportConfirm', () => {
-  const base = { open: true, mode: 'import' as const, broken: 0, hiddenBlocks: 0, revisions: false, busy: false, error: null, areaOf: () => 'Pages' }
+  const base = {
+    open: true,
+    mode: 'import' as const,
+    broken: 0,
+    hiddenBlocks: 0,
+    revisions: false,
+    busy: false,
+    error: null,
+    areaOf: () => 'Pages',
+  }
 
   it('names every entry an overwrite replaces and starts only after the editor ticks that it understood', async () => {
-    const replacements = [item(2, { check: 'changed', overwrite: { action: 'replace', reason: null, requires: [] } }), item(5, { check: 'conflict', reason: 'conflict', overwrite: { action: 'replace', reason: null, requires: [] } })]
+    const replacements = [
+      item(2, { check: 'changed', overwrite: { action: 'replace', reason: null, requires: [] } }),
+      item(5, { check: 'conflict', reason: 'conflict', overwrite: { action: 'replace', reason: null, requires: [] } }),
+    ]
     const wrapper = await mountSuspended(TransferImportConfirm, {
-      props: { ...base, choice: { conflictMode: 'overwrite', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }, replaced: 2, replacements },
+      props: {
+        ...base,
+        choice: { conflictMode: 'overwrite', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false },
+        replaced: 2,
+        replacements,
+      },
       attachTo: document.body,
     })
     const dialog = () => document.body.querySelector('[role="dialog"]')
@@ -532,7 +913,9 @@ describe('TransferImportConfirm', () => {
     expect(text).toContain(en['transfer.confirm.replacedLost'])
     expect(text).toContain('Page 2 (EN)')
     expect(text).toContain('Page 5 (EN)')
-    const start = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === en['transfer.confirm.start'])
+    const start = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent?.trim() === en['transfer.confirm.start'],
+    )
     expect(start?.disabled).toBe(true)
     expect(document.body.querySelector('.ui-dialog__footer .transfer-confirm__tick')).not.toBeNull()
     document.body.querySelector<HTMLInputElement>('.transfer-confirm__tick input')?.click()
@@ -542,7 +925,12 @@ describe('TransferImportConfirm', () => {
 
   it('asks for no tick and names nothing when the import leaves existing entries as they are', async () => {
     const wrapper = await mountSuspended(TransferImportConfirm, {
-      props: { ...base, choice: { conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }, replaced: 0, replacements: [] },
+      props: {
+        ...base,
+        choice: { conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false },
+        replaced: 0,
+        replacements: [],
+      },
       attachTo: document.body,
     })
     await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).not.toBeNull())
@@ -554,9 +942,19 @@ describe('TransferImportConfirm', () => {
 
 describe('SystemTransfer offers what the server says', () => {
   async function opened(current: TransferJob, items: TransferReportItem[]) {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => current }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: 1500 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items, total: 1500 }),
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
     return mountSuspended(SystemTransfer)
@@ -575,14 +973,24 @@ describe('SystemTransfer offers what the server says', () => {
     beyond.unmount()
     reset()
 
-    const none = await opened(job({ broken: brokenCounts(0, 0) }), [item(1, { problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } })])
+    const none = await opened(job({ broken: brokenCounts(0, 0) }), [
+      item(1, { problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }),
+    ])
     await vi.waitFor(() => expect(none.text()).toContain(en['transfer.checked.import']))
     expect(none.text()).not.toContain(en['transfer.checked.includeBroken'])
     none.unmount()
   })
 
   it('lists what a staged file holds as one line per area, with the number beside its name', async () => {
-    const wrapper = await opened(job({ phase: 'staged', mode: null, summary: null, counts: { content: { pages: 3 }, media: 1, framing: 0, users: 0 } }), [])
+    const wrapper = await opened(
+      job({
+        phase: 'staged',
+        mode: null,
+        summary: null,
+        counts: { content: { pages: 3 }, media: 1, framing: 0, users: 0 },
+      }),
+      [],
+    )
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.staged.check']))
     const facts = wrapper.get('.ui-fact-list')
     expect(facts.findAll('dt').map((term) => term.text())).toEqual(['Pages', en['transfer.area.media']])
@@ -593,7 +1001,8 @@ describe('SystemTransfer offers what the server says', () => {
   })
 
   it('offers to leave hidden blocks of the file out only when the staged job names block fields', async () => {
-    const staged = (omittableBlockFields: Record<string, string[]> | null) => job({ phase: 'staged', mode: null, summary: null, omittableBlockFields })
+    const staged = (omittableBlockFields: Record<string, string[]> | null) =>
+      job({ phase: 'staged', mode: null, summary: null, omittableBlockFields })
     const offered = await opened(staged({ pages: ['body'] }), [])
     await vi.waitFor(() => expect(offered.text()).toContain(en['transfer.staged.check']))
     expect(offered.text()).toContain(en['transfer.staged.omitHiddenBlocks'])
@@ -608,28 +1017,40 @@ describe('SystemTransfer offers what the server says', () => {
 
   const exportSchema = (): AdminSchema => {
     const base = schema(['startTransferExport', 'readTransferExport'])
-    return { ...base, capabilities: { ...base.capabilities, listMedia: { method: 'GET', path: '/admin/media' }, listUsers: { method: 'GET', path: '/admin/users' }, describeTransferExport: { method: 'POST', path: '/admin/transfer/exports/describe' } } }
+    return {
+      ...base,
+      capabilities: {
+        ...base.capabilities,
+        listMedia: { method: 'GET', path: '/admin/media' },
+        listUsers: { method: 'GET', path: '/admin/users' },
+        describeTransferExport: { method: 'POST', path: '/admin/transfer/exports/describe' },
+      },
+    }
   }
 
   it('offers to leave hidden blocks out of an export when the server says the choice allows it, and sends it along', async () => {
     const asked: unknown[] = []
     const started: unknown[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', {
-      method: 'POST',
-      handler: async (event) => {
-        const body: unknown = await readBody(event)
-        asked.push(body)
-        return { omittableBlockFields: { pages: ['body'] } }
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', {
-      method: 'POST',
-      handler: async (event) => {
-        started.push(await readBody(event))
-        return { ...job({ phase: 'exporting' }), kind: 'export', id: 'exp-1' }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/describe', {
+        method: 'POST',
+        handler: async (event) => {
+          const body: unknown = await readBody(event)
+          asked.push(body)
+          return { omittableBlockFields: { pages: ['body'] } }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports', {
+        method: 'POST',
+        handler: async (event) => {
+          started.push(await readBody(event))
+          return { ...job({ phase: 'exporting' }), kind: 'export', id: 'exp-1' }
+        },
+      }),
+    )
     await useSchema().load()
     const described = spyOnTimer('setTimeout')
     const wrapper = await mountSuspended(SystemTransfer)
@@ -638,7 +1059,10 @@ describe('SystemTransfer offers what the server says', () => {
     expect(asked.length).toBeGreaterThan(0)
     await wrapper.get('[role="switch"]').trigger('click')
     const polled = spyOnTimer('setTimeout')
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.export.start'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.export.start'])
+      ?.trigger('click')
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.cancel']))
     expect(polled()).toContain(1500)
     expect(started).toHaveLength(1)
@@ -646,31 +1070,63 @@ describe('SystemTransfer offers what the server says', () => {
     wrapper.unmount()
   })
 
-  it.each(['exporting', 'finished'] as const)('asks before a navigation leaves an export that is %s behind', async (phase) => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => ({ omittableBlockFields: {} }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => ({ ...job({ phase }), kind: 'export', id: 'exp-1' }) }))
-    await useSchema().load()
-    const wrapper = await mountOnPage(SystemTransfer)
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.start']))
-    expect(tabCloseWarns()).toBe(false)
+  it.each(['exporting', 'finished'] as const)(
+    'asks before a navigation leaves an export that is %s behind',
+    async (phase) => {
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
+      unregisterAll.push(
+        registerEndpoint('/api/admin/transfer/exports/describe', {
+          method: 'POST',
+          handler: () => ({ omittableBlockFields: {} }),
+        }),
+      )
+      unregisterAll.push(
+        registerEndpoint('/api/admin/transfer/exports', {
+          method: 'POST',
+          handler: () => ({ ...job({ phase }), kind: 'export', id: 'exp-1' }),
+        }),
+      )
+      await useSchema().load()
+      const wrapper = await mountOnPage(SystemTransfer)
+      await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.start']))
+      expect(tabCloseWarns()).toBe(false)
 
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.export.start'])?.trigger('click')
-    await vi.waitFor(() => expect(wrapper.text()).not.toContain(en['transfer.export.lead']))
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === en['transfer.export.start'])
+        ?.trigger('click')
+      await vi.waitFor(() => expect(wrapper.text()).not.toContain(en['transfer.export.lead']))
 
-    expect(tabCloseWarns()).toBe(true)
-    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.export.title'], keep: en['ask.codes.keep'] })
-  })
+      expect(tabCloseWarns()).toBe(true)
+      expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({
+        title: en['ask.export.title'],
+        keep: en['ask.codes.keep'],
+      })
+    },
+  )
 
   it('asks as leaving does before "again" drops an export that was not saved', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => ({ omittableBlockFields: {} }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => ({ ...job({ phase: 'finished' }), kind: 'export', id: 'exp-1' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/describe', {
+        method: 'POST',
+        handler: () => ({ omittableBlockFields: {} }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports', {
+        method: 'POST',
+        handler: () => ({ ...job({ phase: 'finished' }), kind: 'export', id: 'exp-1' }),
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountOnPage(SystemTransfer)
     const press = async (label: string) => {
       await vi.waitFor(() => expect(wrapper.findAll('button').some((button) => button.text() === label)).toBe(true))
-      await wrapper.findAll('button').find((button) => button.text() === label)?.trigger('click')
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === label)
+        ?.trigger('click')
     }
     await press(en['transfer.export.start'])
 
@@ -685,8 +1141,15 @@ describe('SystemTransfer offers what the server says', () => {
   })
 
   it('asks about the chosen file when a navigation would stop an import upload', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob']) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: () => new Promise(() => {}) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob']),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: () => new Promise(() => {}) }),
+    )
     await useSchema().load()
     const wrapper = await mountOnPage(SystemTransfer)
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.upload.start']))
@@ -694,10 +1157,17 @@ describe('SystemTransfer offers what the server says', () => {
     const input = wrapper.get('input[type="file"]')
     Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'site.zip')], configurable: true })
     await input.trigger('change')
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.upload.start'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.upload.start'])
+      ?.trigger('click')
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.upload.stay']))
 
-    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.importUpload.title'], text: en['ask.importUpload.text'], confirm: en['ask.upload.confirm'] })
+    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({
+      title: en['ask.importUpload.title'],
+      text: en['ask.importUpload.text'],
+      confirm: en['ask.upload.confirm'],
+    })
     wrapper.unmount()
   })
 
@@ -705,22 +1175,43 @@ describe('SystemTransfer offers what the server says', () => {
     let broken = true
     const saved = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:saved')
     const base = exportSchema()
-    const withDownload = { ...base, capabilities: { ...base.capabilities, downloadTransferExport: { method: 'GET', path: '/admin/transfer/exports/:id/download' } } }
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withDownload }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => ({ omittableBlockFields: {} }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => ({ ...job({ phase: 'finished', parts: 2 }), kind: 'export', id: 'exp-1' }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/exp-1/download', {
-      method: 'GET',
-      handler: (event) => {
-        if (broken && event.path.endsWith('part=1')) throw createError({ statusCode: 500 })
-        return 'part'
+    const withDownload = {
+      ...base,
+      capabilities: {
+        ...base.capabilities,
+        downloadTransferExport: { method: 'GET', path: '/admin/transfer/exports/:id/download' },
       },
-    }))
+    }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withDownload }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/describe', {
+        method: 'POST',
+        handler: () => ({ omittableBlockFields: {} }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports', {
+        method: 'POST',
+        handler: () => ({ ...job({ phase: 'finished', parts: 2 }), kind: 'export', id: 'exp-1' }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/exp-1/download', {
+        method: 'GET',
+        handler: (event) => {
+          if (broken && event.path.endsWith('part=1')) throw createError({ statusCode: 500 })
+          return 'part'
+        },
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountOnPage(SystemTransfer)
     const press = async (label: string) => {
       await vi.waitFor(() => expect(wrapper.findAll('button').some((button) => button.text() === label)).toBe(true))
-      await wrapper.findAll('button').find((button) => button.text() === label)?.trigger('click')
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === label)
+        ?.trigger('click')
     }
     await press(en['transfer.export.start'])
     await press(en['transfer.export.download'])
@@ -743,22 +1234,28 @@ describe('SystemTransfer offers what the server says', () => {
     const later: { answer: () => void } = { answer: () => undefined }
     let calls = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', {
-      method: 'POST',
-      handler: async () => {
-        calls += 1
-        if (calls === 1) return { omittableBlockFields: { pages: ['body'] } }
-        await new Promise<void>((resolve) => { later.answer = resolve })
-        return { omittableBlockFields: {} }
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', {
-      method: 'POST',
-      handler: async (event) => {
-        started.push(await readBody(event))
-        return { ...job({ phase: 'exporting' }), kind: 'export', id: 'exp-1' }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/describe', {
+        method: 'POST',
+        handler: async () => {
+          calls += 1
+          if (calls === 1) return { omittableBlockFields: { pages: ['body'] } }
+          await new Promise<void>((resolve) => {
+            later.answer = resolve
+          })
+          return { omittableBlockFields: {} }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports', {
+        method: 'POST',
+        handler: async (event) => {
+          started.push(await readBody(event))
+          return { ...job({ phase: 'exporting' }), kind: 'export', id: 'exp-1' }
+        },
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountSuspended(SystemTransfer)
     await vi.waitFor(() => expect(wrapper.find('[role="switch"]').exists()).toBe(true))
@@ -766,7 +1263,10 @@ describe('SystemTransfer offers what the server says', () => {
     const media = wrapper.findAll('label').find((label) => label.text() === en['transfer.area.media'])
     await media?.get('input').setValue(false)
     expect(wrapper.find('[role="switch"]').exists()).toBe(false)
-    await wrapper.findAll('button').find((button) => button.text() === en['transfer.export.start'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.export.start'])
+      ?.trigger('click')
     await vi.waitFor(() => expect(calls).toBe(2))
     later.answer()
     await vi.waitFor(() => expect(started).toHaveLength(1))
@@ -777,7 +1277,15 @@ describe('SystemTransfer offers what the server says', () => {
   it('does not offer to leave hidden blocks out of an export the server says it cannot leave them out of', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
     let answered = 0
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => { answered += 1; return { omittableBlockFields: {} } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/exports/describe', {
+        method: 'POST',
+        handler: () => {
+          answered += 1
+          return { omittableBlockFields: {} }
+        },
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountSuspended(SystemTransfer)
     await vi.waitFor(() => expect(answered).toBeGreaterThan(0))
@@ -790,17 +1298,58 @@ describe('SystemTransfer offers what the server says', () => {
 describe('SystemTransfer while a check is starting', () => {
   it('follows the check after the editor left and came back before the answer', async () => {
     let release: () => void = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     let current = job({ phase: 'staged' })
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']), capabilities: { ...schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']).capabilities, checkTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/check' } } }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => { reads += 1; return current } }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/check', { method: 'POST', handler: async () => { await gate; current = job({ phase: 'checking' }); return current } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => ({
+          ...schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+          capabilities: {
+            ...schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob'])
+              .capabilities,
+            checkTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/check' },
+          },
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', {
+        method: 'GET',
+        handler: () => {
+          reads += 1
+          return current
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+        method: 'GET',
+        handler: () => ({ items: [], total: 0 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1/check', {
+        method: 'POST',
+        handler: async () => {
+          await gate
+          current = job({ phase: 'checking' })
+          return current
+        },
+      }),
+    )
     await useSchema().load()
     useTransferTracker().track('job-1')
     let api: ReturnType<typeof useTransferImport> | undefined
-    const Probe = defineComponent({ setup() { api = useTransferImport((area) => area); return () => h('div') } })
+    const Probe = defineComponent({
+      setup() {
+        api = useTransferImport((area) => area)
+        return () => h('div')
+      },
+    })
 
     const left = await mountSuspended(Probe)
     await vi.waitFor(() => expect(api?.step.value).toBe('staged'))

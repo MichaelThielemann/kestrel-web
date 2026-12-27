@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { fieldPathLabel, isMountReferrer, isTechnicalId, referrerHref, referrerLabel, referrerLocale, referrerLocalesLabel, referrerPath, referrerKey } from './referrer-label'
+import {
+  fieldPathLabel,
+  isMountReferrer,
+  isTechnicalId,
+  referrerHref,
+  referrerLabel,
+  referrerLocale,
+  referrerLocalesLabel,
+  referrerPath,
+  referrerKey,
+} from './referrer-label'
 
 const pageFields: Record<string, SerializedField> = {
   title: { type: 'text', required: false, unique: false, localized: false },
@@ -19,15 +29,26 @@ describe('referrer labels', () => {
   it('names the collection for a record that is not loaded and says untitled for one without a title, never its id', () => {
     expect(referrerLabel(ref, null, pageFields, names)).toBe('Page')
     expect(referrerLabel(ref, { title: '' }, pageFields, names)).toBe('Untitled')
-    expect(referrerLabel({ type: 'news', id: 'n1', fields: ['body'] }, { title: 'x' }, undefined, names)).toBe('Untitled')
+    expect(referrerLabel({ type: 'news', id: 'n1', fields: ['body'] }, { title: 'x' }, undefined, names)).toBe(
+      'Untitled',
+    )
   })
 
   it('names only the collection for a single document', () => {
-    expect(referrerLabel({ type: 'settings', id: 'singleton', fields: [] }, { title: 'x' }, pageFields, { single: true, label: 'Settings', untitled: 'Untitled' })).toBe('Settings')
+    expect(
+      referrerLabel({ type: 'settings', id: 'singleton', fields: [] }, { title: 'x' }, pageFields, {
+        single: true,
+        label: 'Settings',
+        untitled: 'Untitled',
+      }),
+    ).toBe('Settings')
   })
 
   it('links a single document to its collection page and any other record to its own', () => {
-    const collections = [{ name: 'settings', mode: 'single' as const }, { name: 'pages', mode: 'multi' as const }]
+    const collections = [
+      { name: 'settings', mode: 'single' as const },
+      { name: 'pages', mode: 'multi' as const },
+    ]
     expect(referrerHref({ type: 'settings', id: 'singleton', fields: [] }, collections)).toBe('/admin/settings')
     expect(referrerHref(ref, collections, '?locale=de')).toBe('/admin/pages/p1?locale=de')
   })
@@ -44,13 +65,49 @@ describe('referrer labels', () => {
   })
 
   describe('fieldPathLabel', () => {
-    const hero: SerializedBlock = { name: 'hero', label: { de: 'Titelbild', en: 'Hero' }, fields: { cta: { type: 'text', required: false, unique: false, localized: false, label: { de: 'Schaltfläche', en: 'Button' } } } }
-    const fields: Record<string, SerializedField> = {
-      body: { type: 'json', required: false, unique: false, localized: false, label: { de: 'Block-Struktur', en: 'Block structure' } },
-      seo: { type: 'json', required: false, unique: false, localized: false },
-      items: { type: 'repeater', required: false, unique: false, localized: false, label: 'Items', options: { fields: { caption: { type: 'text', required: false, unique: false, localized: false, label: 'Caption text' } } } },
+    const hero: SerializedBlock = {
+      name: 'hero',
+      label: { de: 'Titelbild', en: 'Hero' },
+      fields: {
+        cta: {
+          type: 'text',
+          required: false,
+          unique: false,
+          localized: false,
+          label: { de: 'Schaltfläche', en: 'Button' },
+        },
+      },
     }
-    const context = { fields, doc: { body: [{ type: 'text' }, { type: 'hero' }] }, blocks: { hero }, lang: 'de', t: (key: string) => key, fallback: 'Inhalt' }
+    const fields: Record<string, SerializedField> = {
+      body: {
+        type: 'json',
+        required: false,
+        unique: false,
+        localized: false,
+        label: { de: 'Block-Struktur', en: 'Block structure' },
+      },
+      seo: { type: 'json', required: false, unique: false, localized: false },
+      items: {
+        type: 'repeater',
+        required: false,
+        unique: false,
+        localized: false,
+        label: 'Items',
+        options: {
+          fields: {
+            caption: { type: 'text', required: false, unique: false, localized: false, label: 'Caption text' },
+          },
+        },
+      },
+    }
+    const context = {
+      fields,
+      doc: { body: [{ type: 'text' }, { type: 'hero' }] },
+      blocks: { hero },
+      lang: 'de',
+      t: (key: string) => key,
+      fallback: 'Inhalt',
+    }
 
     it('names a top-level field by its label', () => {
       expect(fieldPathLabel('body', context)).toBe('Block-Struktur')
@@ -58,7 +115,9 @@ describe('referrer labels', () => {
 
     it('names the block at a position and its field by their labels, not by a lookup across all blocks', () => {
       expect(fieldPathLabel('body[1].cta', context)).toBe('Block-Struktur › Titelbild › Schaltfläche')
-      expect(fieldPathLabel('body[1].props.cta', { ...context, doc: { body: [{ type: 'text' }, { type: 'hero' }] } })).toBe('Block-Struktur › Titelbild › Schaltfläche')
+      expect(
+        fieldPathLabel('body[1].props.cta', { ...context, doc: { body: [{ type: 'text' }, { type: 'hero' }] } }),
+      ).toBe('Block-Struktur › Titelbild › Schaltfläche')
       expect(fieldPathLabel('body[0].cta', context)).toBe('Block-Struktur › Cta')
     })
 

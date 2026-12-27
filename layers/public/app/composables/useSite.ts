@@ -17,7 +17,8 @@ export function splitSitePath(path: string): { locale: string; rest: string } {
   const segments = path.split('/').filter(Boolean)
   const first = segments[0]
   const isLocale = first !== undefined && (locales as readonly string[]).includes(first)
-  if (isLocale && (prefixPrimary || first !== defaultLocale)) return { locale: first, rest: `/${segments.slice(1).join('/')}` }
+  if (isLocale && (prefixPrimary || first !== defaultLocale))
+    return { locale: first, rest: `/${segments.slice(1).join('/')}` }
   return { locale: defaultLocale, rest: path }
 }
 
@@ -29,7 +30,9 @@ export function usePreviewSiteLocale() {
 export function useSiteLocale() {
   const route = useRoute()
   const preview = usePreviewSiteLocale()
-  return computed(() => (route.path.startsWith('/_preview/') ? preview.value : null) ?? splitSitePath(route.path).locale)
+  return computed(
+    () => (route.path.startsWith('/_preview/') ? preview.value : null) ?? splitSitePath(route.path).locale,
+  )
 }
 
 export function useSiteLocaleLinks() {
@@ -51,7 +54,8 @@ export function useSiteSettings(locale: Ref<string>) {
         return toSiteSettings(await api<AnonymousOf<'getSettings'>>('/settings', { query: { locale: locale.value } }))
       } catch (e) {
         if (apiErrorStatus(e) !== 404) {
-          if (import.meta.server) reportRequestProblem(nuxtApp, `site settings "${locale.value}"`, path, requestFailure(e), e)
+          if (import.meta.server)
+            reportRequestProblem(nuxtApp, `site settings "${locale.value}"`, path, requestFailure(e), e)
           throw e
         }
         return emptySiteSettings()

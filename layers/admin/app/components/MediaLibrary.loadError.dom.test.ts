@@ -25,24 +25,34 @@ mockNuxtImport('useSchema', () => () => ({
 
 const down = { list: false, folders: false }
 let heldList: Promise<void> | null = null
-const folders: { folder: string, count: number }[] = []
+const folders: { folder: string; count: number }[] = []
 let held: Promise<void> | null = null
 const unregisterAll: (() => void)[] = []
 
 beforeEach(async () => {
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-  unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: async (event) => {
-    await held
-    if (!down.folders) return folders
-    setResponseStatus(event, 500)
-    return { error: 'boom', code: 'INTERNAL' }
-  } }))
-  unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: async (event) => {
-    await heldList
-    if (!down.list) return { items: [], total: 0 }
-    setResponseStatus(event, 500)
-    return { error: 'boom', code: 'INTERNAL' }
-  } }))
+  unregisterAll.push(
+    registerEndpoint('/api/media/folders', {
+      method: 'GET',
+      handler: async (event) => {
+        await held
+        if (!down.folders) return folders
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL' }
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: async (event) => {
+        await heldList
+        if (!down.list) return { items: [], total: 0 }
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL' }
+      },
+    }),
+  )
   await useSchema().load()
 })
 
@@ -61,23 +71,26 @@ describe('MediaLibrary when loading fails', () => {
     ['the folders in the library', 'folders', false],
     ['the listing in the picker', 'list', true],
     ['the folders in the picker', 'folders', true],
-  ] as const)('offers to load again after %s failed, and drops the message once it worked', async (_label, what, pick) => {
-    down[what] = true
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick }, attachTo: document.body })
-    onTestFinished(() => wrapper.unmount())
-    await vi.waitFor(() => expect(wrapper.find('[data-test="media-retry"]').exists()).toBe(true))
+  ] as const)(
+    'offers to load again after %s failed, and drops the message once it worked',
+    async (_label, what, pick) => {
+      down[what] = true
+      const wrapper = await mountSuspended(MediaLibrary, { props: { pick }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await vi.waitFor(() => expect(wrapper.find('[data-test="media-retry"]').exists()).toBe(true))
 
-    const alert = wrapper.get('.ui-alert--error')
-    expect(alert.text()).toContain(en['media.loadError'].replace(/\.$/, ''))
-    expect(alert.find(`button[aria-label^="${en['error.idCopy'].split('{id}')[0]}"]`).exists()).toBe(true)
-    expect(wrapper.get('[data-test="media-retry"]').text()).toBe(en['common.retry'])
+      const alert = wrapper.get('.ui-alert--error')
+      expect(alert.text()).toContain(en['media.loadError'].replace(/\.$/, ''))
+      expect(alert.find(`button[aria-label^="${en['error.idCopy'].split('{id}')[0]}"]`).exists()).toBe(true)
+      expect(wrapper.get('[data-test="media-retry"]').text()).toBe(en['common.retry'])
 
-    down[what] = false
-    await wrapper.get('[data-test="media-retry"]').trigger('click')
+      down[what] = false
+      await wrapper.get('[data-test="media-retry"]').trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
-    expect(document.activeElement).toBe(wrapper.element)
-  })
+      await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+      expect(document.activeElement).toBe(wrapper.element)
+    },
+  )
 
   it('switches the path editor off and asks for no file to be chosen after a failed load', async () => {
     down.list = true
@@ -120,7 +133,9 @@ describe('MediaLibrary when loading fails', () => {
   it('keeps focus on the library when a folder opened before the first file list fails to load', async () => {
     folders.push({ folder: 'team', count: 1 })
     let answer: () => void = () => {}
-    heldList = new Promise<void>((resolve) => { answer = resolve })
+    heldList = new Promise<void>((resolve) => {
+      answer = resolve
+    })
     const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('[data-test="folder-team"]').exists()).toBe(true))
@@ -142,7 +157,9 @@ describe('MediaLibrary when loading fails', () => {
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-retry"]').exists()).toBe(true))
     let answer: () => void = () => {}
-    held = new Promise<void>((resolve) => { answer = resolve })
+    held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
 
     await wrapper.get('[data-test="media-retry"]').trigger('click')
 

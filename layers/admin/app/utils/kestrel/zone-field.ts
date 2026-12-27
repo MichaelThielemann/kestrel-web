@@ -6,7 +6,10 @@ import { dateRangeMode, dateRangeToText, isDateRange, textToDateRange } from './
 
 /** The `zoneField` a `datetime` or `dateRange` field names, `undefined` when it names none or is a range of times of day. */
 export function zoneFieldName(field: FieldDef): string | undefined {
-  const name: unknown = fieldIs(field, 'datetime') || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time') ? field.options?.zoneField : undefined
+  const name: unknown =
+    fieldIs(field, 'datetime') || (fieldIs(field, 'dateRange') && field.options?.mode !== 'time')
+      ? field.options?.zoneField
+      : undefined
   return typeof name === 'string' && name !== '' ? name : undefined
 }
 

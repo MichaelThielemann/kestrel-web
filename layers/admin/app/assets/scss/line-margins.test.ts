@@ -29,9 +29,13 @@ describe('the vertical margins of the admin', () => {
   })
 
   it('are told from other declarations', () => {
-    expect(heightMargins('a { margin-block-start: calc((var(--k-h-control) - var(--k-h-control-sm)) / 2); }')).toHaveLength(1)
+    expect(
+      heightMargins('a { margin-block-start: calc((var(--k-h-control) - var(--k-h-control-sm)) / 2); }'),
+    ).toHaveLength(1)
     expect(heightMargins('a { margin: calc(var(--k-leading-md) / 2) 0 0 }')).toHaveLength(1)
     expect(heightMargins('a { margin: 0; line-height: var(--k-leading-md); }')).toEqual([])
-    expect(heightMargins('a { scroll-margin-block-start: var(--k-h-bar); margin-inline-end: var(--k-h-target-min); }')).toEqual([])
+    expect(
+      heightMargins('a { scroll-margin-block-start: var(--k-h-bar); margin-inline-end: var(--k-h-target-min); }'),
+    ).toEqual([])
   })
 })

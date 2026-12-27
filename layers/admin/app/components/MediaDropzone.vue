@@ -6,7 +6,9 @@ const { t } = useT()
 
 <template>
   <div class="media-library__dropzone" aria-hidden="true">
-    <span class="media-library__dropzone-card"><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span>
+    <span class="media-library__dropzone-card"
+      ><KestrelUiIcon name="upload" :size="22" />{{ t('media.dropToUpload') }}</span
+    >
   </div>
 </template>
 

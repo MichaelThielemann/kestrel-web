@@ -25,13 +25,34 @@ mockNuxtImport('useSchema', () => () => ({
 
 function file(id: string, folder: string): MediaItem {
   return {
-    id, filename: `${id}.png`, folder, contentType: 'image/png', size: 10, path: `/media/${id}/${id}.png`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: 'x', title: null,
-    description: null, variants: [], variantCounts: { done: 1, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: `${id}.png`,
+    folder,
+    contentType: 'image/png',
+    size: 10,
+    path: `/media/${id}/${id}.png`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: 'x',
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 1, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
-const folders: MediaFolder[] = [{ folder: 'brand', count: 1 }, { folder: 'brand/logos', count: 2 }, { folder: 'events', count: 5 }]
+const folders: MediaFolder[] = [
+  { folder: 'brand', count: 1 },
+  { folder: 'brand/logos', count: 2 },
+  { folder: 'events', count: 5 },
+]
 const unregisterAll: (() => void)[] = []
 const asked: Record<string, unknown>[] = []
 
@@ -40,15 +61,17 @@ beforeEach(async () => {
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
   unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => folders }))
-  unregisterAll.push(registerEndpoint('/api/media', {
-    method: 'GET',
-    handler: (event) => {
-      const query = getQuery(event)
-      asked.push({ ...query })
-      if (query.folder === undefined) return { items: [], total: 9 }
-      return { items: [file(`in-${String(query.folder) || 'top'}`, String(query.folder))], total: 1 }
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: (event) => {
+        const query = getQuery(event)
+        asked.push({ ...query })
+        if (query.folder === undefined) return { items: [], total: 9 }
+        return { items: [file(`in-${String(query.folder) || 'top'}`, String(query.folder))], total: 1 }
+      },
+    }),
+  )
   await useSchema().load()
 })
 
@@ -69,7 +92,11 @@ describe('MediaLibrary folder tree', () => {
     const wrapper = await mountLibrary()
 
     await vi.waitFor(() => expect(wrapper.get('[data-test="tree-root"] .media-folders__count').text()).toBe('9'))
-    expect(wrapper.findAll('[data-test="media-folders"] [role="treeitem"]').map((el) => el.text())).toEqual(['All media99 files', 'brand33 files', 'events55 files'])
+    expect(wrapper.findAll('[data-test="media-folders"] [role="treeitem"]').map((el) => el.text())).toEqual([
+      'All media99 files',
+      'brand33 files',
+      'events55 files',
+    ])
   })
 
   it('lists the files of the folder of a clicked row and marks the row', async () => {
@@ -92,7 +119,11 @@ describe('MediaLibrary folder tree', () => {
   it('does not raise the drop overlay for the all-media row of the tree', async () => {
     const wrapper = await mountLibrary({ pick: true })
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-in-top"]').exists()).toBe(true))
-    const dragEvent = (type: string) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], dropEffect: 'none' } }); return e }
+    const dragEvent = (type: string) => {
+      const e = new Event(type, { bubbles: true, cancelable: true })
+      Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], dropEffect: 'none' } })
+      return e
+    }
 
     wrapper.get('.media-library').element.dispatchEvent(dragEvent('dragenter'))
     wrapper.get('[data-test="tree-root"]').element.dispatchEvent(dragEvent('dragover'))
@@ -103,8 +134,19 @@ describe('MediaLibrary folder tree', () => {
 
   it('puts the path editor beside the folder choice on a phone', async () => {
     const wide = window.matchMedia
-    onTestFinished(() => { window.matchMedia = wide })
-    window.matchMedia = (media: string): MediaQueryList => ({ matches: media.includes('max-width'), media, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })
+    onTestFinished(() => {
+      window.matchMedia = wide
+    })
+    window.matchMedia = (media: string): MediaQueryList => ({
+      matches: media.includes('max-width'),
+      media,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })
     const wrapper = await mountLibrary({ pick: true })
 
     expect(wrapper.find('.media-folders [data-test="path-edit"]').exists()).toBe(true)

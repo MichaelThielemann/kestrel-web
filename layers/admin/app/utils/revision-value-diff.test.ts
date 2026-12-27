@@ -3,7 +3,12 @@ import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { blockPropDiffs, diffValue, type ValueDiff } from './revision-value-diff'
 
-const field = (type: string, options?: Record<string, unknown>): SerializedField => ({ type, required: false, unique: false, ...(options ? { options } : {}) })
+const field = (type: string, options?: Record<string, unknown>): SerializedField => ({
+  type,
+  required: false,
+  unique: false,
+  ...(options ? { options } : {}),
+})
 const text = field('text')
 const richtext = field('richtext')
 const repeater = field('repeater', { fields: { title: text, body: richtext, link: field('text') } })
@@ -57,7 +62,9 @@ describe('diffValue on repeaters', () => {
   const row = (title: string, body = '<p>x</p>') => ({ title, body })
 
   it('lists only the rows that differ, with the fields that differ in them', () => {
-    const rows = rowsOf(diffValue(repeater, [row('One'), row('Two'), row('Three')], [row('One'), row('Two changed'), row('Three')]))
+    const rows = rowsOf(
+      diffValue(repeater, [row('One'), row('Two'), row('Three')], [row('One'), row('Two changed'), row('Three')]),
+    )
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ status: 'changed', position: 2 })
     expect(rows[0]?.fields.map((entry) => entry.name)).toEqual(['title'])
@@ -112,7 +119,12 @@ describe('diffValue on repeaters', () => {
 
 describe('blockPropDiffs', () => {
   const definitions = { text: { body: richtext, heading: text }, gallery: { slides: repeater } }
-  const block = (id: string, type: string, props: Record<string, unknown>, slots?: Record<string, BlockNode[]>): BlockNode => ({ id, type, props, ...(slots ? { slots } : {}) })
+  const block = (
+    id: string,
+    type: string,
+    props: Record<string, unknown>,
+    slots?: Record<string, BlockNode[]>,
+  ): BlockNode => ({ id, type, props, ...(slots ? { slots } : {}) })
 
   it('compares the props of blocks that exist in both trees by id', () => {
     const before = [block('a', 'text', { heading: 'Old head', body: '<p>same</p>' })]
@@ -126,31 +138,52 @@ describe('blockPropDiffs', () => {
   it('reaches blocks inside slots and repeaters inside props', () => {
     const slide = (title: string) => ({ title, body: '<p>x</p>' })
     const before = [block('s', 'text', {}, { default: [block('g', 'gallery', { slides: [slide('One')] })] })]
-    const after = [block('s', 'text', {}, { default: [block('g', 'gallery', { slides: [slide('One'), slide('Two')] })] })]
+    const after = [
+      block('s', 'text', {}, { default: [block('g', 'gallery', { slides: [slide('One'), slide('Two')] })] }),
+    ]
     const result = blockPropDiffs(before, after, definitions)
     expect(Object.keys(result)).toEqual(['g'])
     expect(result.g?.[0]?.diff).toMatchObject({ kind: 'rows' })
   })
 
   it('skips blocks that moved without a prop change, that exist in one tree only, or that changed type', () => {
-    const before = [block('a', 'text', { heading: 'x' }), block('b', 'text', { heading: 'y' }), block('c', 'text', { heading: 'z' })]
-    const after = [block('b', 'text', { heading: 'y' }), block('a', 'gallery', { slides: [] }), block('d', 'text', { heading: 'z' })]
+    const before = [
+      block('a', 'text', { heading: 'x' }),
+      block('b', 'text', { heading: 'y' }),
+      block('c', 'text', { heading: 'z' }),
+    ]
+    const after = [
+      block('b', 'text', { heading: 'y' }),
+      block('a', 'gallery', { slides: [] }),
+      block('d', 'text', { heading: 'z' }),
+    ]
     expect(blockPropDiffs(before, after, definitions)).toEqual({})
   })
 
   it('ignores the props of a type that is defined without fields and compares those of an undefined type', () => {
-    const changed = (type: string) => blockPropDiffs([block('a', type, { x: 'old' })], [block('a', type, { x: 'new' })], { plain: {} })
+    const changed = (type: string) =>
+      blockPropDiffs([block('a', type, { x: 'old' })], [block('a', type, { x: 'new' })], { plain: {} })
     expect(changed('plain')).toEqual({})
     expect(Object.keys(changed('gone'))).toEqual(['a'])
   })
 
   it('returns nothing when a block has no id', () => {
-    expect(blockPropDiffs([{ id: '', type: 'text', props: { heading: 'a' } }], [{ id: '', type: 'text', props: { heading: 'b' } }], definitions)).toEqual({})
+    expect(
+      blockPropDiffs(
+        [{ id: '', type: 'text', props: { heading: 'a' } }],
+        [{ id: '', type: 'text', props: { heading: 'b' } }],
+        definitions,
+      ),
+    ).toEqual({})
   })
 
   it('marks the side that does not store a prop with a default, and never names the default itself', () => {
-    const withDefaults = { notice: { heading: { ...text, default: 'News' }, dated: { ...field('boolean'), default: true } } }
-    const child = (props: Record<string, unknown>) => [block('s', 'text', {}, { default: [block('n', 'notice', props)] })]
+    const withDefaults = {
+      notice: { heading: { ...text, default: 'News' }, dated: { ...field('boolean'), default: true } },
+    }
+    const child = (props: Record<string, unknown>) => [
+      block('s', 'text', {}, { default: [block('n', 'notice', props)] }),
+    ]
     expect(blockPropDiffs(child({}), child({ heading: '', dated: null }), withDefaults)).toEqual({
       n: [
         { name: 'heading', diff: { kind: 'value', before: undefined, after: '', notStored: 'before' } },
@@ -160,34 +193,67 @@ describe('blockPropDiffs', () => {
     expect(blockPropDiffs(child({ dated: false }), child({}), withDefaults)).toEqual({
       n: [{ name: 'dated', diff: { kind: 'value', before: false, after: undefined, notStored: 'after' } }],
     })
-    expect(blockPropDiffs(child({ heading: 'News' }), child({ heading: '' }), withDefaults).n?.[0]?.diff).toMatchObject({ kind: 'words' })
+    expect(blockPropDiffs(child({ heading: 'News' }), child({ heading: '' }), withDefaults).n?.[0]?.diff).toMatchObject(
+      { kind: 'words' },
+    )
     expect(blockPropDiffs(child({}), child({}), withDefaults)).toEqual({})
   })
 
   describe('of a prop with a default that one side does not store', () => {
     const lines = field('repeater', { fields: { title: text } })
-    const withDefaults = { notice: { heading: { ...text, default: 'News' }, body: { ...richtext, default: '<p>News</p>' }, lines: { ...lines, default: [{ title: 'News' }] } } }
+    const withDefaults = {
+      notice: {
+        heading: { ...text, default: 'News' },
+        body: { ...richtext, default: '<p>News</p>' },
+        lines: { ...lines, default: [{ title: 'News' }] },
+      },
+    }
     const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ')
-    const diffOf = (before: Record<string, unknown>, after: Record<string, unknown>) => blockPropDiffs([block('n', 'notice', before)], [block('n', 'notice', after)], withDefaults).n?.[0]?.diff
+    const diffOf = (before: Record<string, unknown>, after: Record<string, unknown>) =>
+      blockPropDiffs([block('n', 'notice', before)], [block('n', 'notice', after)], withDefaults).n?.[0]?.diff
 
-    it.each([['heading', long], ['body', `<p>${long}</p>`]])('keeps the whole text of %s', (name, value) => {
-      expect(diffOf({ [name]: value }, {})).toEqual({ kind: 'words', ops: [{ kind: 'removed', text: long }], formattingOnly: false, notStored: 'after' })
-      expect(diffOf({}, { [name]: value })).toEqual({ kind: 'words', ops: [{ kind: 'added', text: long }], formattingOnly: false, notStored: 'before' })
+    it.each([
+      ['heading', long],
+      ['body', `<p>${long}</p>`],
+    ])('keeps the whole text of %s', (name, value) => {
+      expect(diffOf({ [name]: value }, {})).toEqual({
+        kind: 'words',
+        ops: [{ kind: 'removed', text: long }],
+        formattingOnly: false,
+        notStored: 'after',
+      })
+      expect(diffOf({}, { [name]: value })).toEqual({
+        kind: 'words',
+        ops: [{ kind: 'added', text: long }],
+        formattingOnly: false,
+        notStored: 'before',
+      })
     })
 
     it('keeps every row of a repeater', () => {
       const rows = [{ title: 'One' }, { title: 'Two' }]
       const removed = diffOf({ lines: rows }, {})
       expect(removed).toMatchObject({ kind: 'rows', notStored: 'after' })
-      expect(rowsOf(removed ?? null).map((row) => [row.status, row.position])).toEqual([['removed', 1], ['removed', 2]])
+      expect(rowsOf(removed ?? null).map((row) => [row.status, row.position])).toEqual([
+        ['removed', 1],
+        ['removed', 2],
+      ])
       const added = diffOf({}, { lines: rows })
       expect(added).toMatchObject({ kind: 'rows', notStored: 'before' })
-      expect(rowsOf(added ?? null).map((row) => [row.status, row.position])).toEqual([['added', 1], ['added', 2]])
+      expect(rowsOf(added ?? null).map((row) => [row.status, row.position])).toEqual([
+        ['added', 1],
+        ['added', 2],
+      ])
     })
 
     it('shows both sides where there is no text and no row to show', () => {
       expect(diffOf({}, { lines: [] })).toEqual({ kind: 'value', before: undefined, after: [], notStored: 'before' })
-      expect(diffOf({ body: '<p></p>' }, {})).toEqual({ kind: 'value', before: '<p></p>', after: undefined, notStored: 'after' })
+      expect(diffOf({ body: '<p></p>' }, {})).toEqual({
+        kind: 'value',
+        before: '<p></p>',
+        after: undefined,
+        notStored: 'after',
+      })
     })
   })
 })

@@ -36,7 +36,8 @@ describe('portal targets', () => {
       const source = readFileSync(file, 'utf8')
       for (const tag of [...source.matchAll(/<([A-Z][A-Za-z]*Portal)(?:\s|>)/g)].map((match) => match[1] ?? '')) {
         for (const opening of openingTags(source, tag)) {
-          if (!opening.includes(PORTAL_TARGET)) offenders.push(`${relative(appDir, file)}: <${tag}> misses ${PORTAL_TARGET}`)
+          if (!opening.includes(PORTAL_TARGET))
+            offenders.push(`${relative(appDir, file)}: <${tag}> misses ${PORTAL_TARGET}`)
         }
       }
     }
@@ -49,7 +50,8 @@ describe('portal targets', () => {
       const source = readFileSync(file, 'utf8')
       for (const tag of NESTED_PORTAL_COMPONENTS) {
         for (const opening of openingTags(source, tag)) {
-          if (!opening.includes(NESTED_PORTAL_TARGET)) offenders.push(`${relative(appDir, file)}: <${tag}> misses ${NESTED_PORTAL_TARGET}`)
+          if (!opening.includes(NESTED_PORTAL_TARGET))
+            offenders.push(`${relative(appDir, file)}: <${tag}> misses ${NESTED_PORTAL_TARGET}`)
         }
       }
     }

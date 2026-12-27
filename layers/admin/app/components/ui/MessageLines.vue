@@ -5,14 +5,39 @@ import { fixOf, linesOf, messageOf, technicalOf, type DisplayText } from '../../
 import { breakParts } from '../../utils/break-parts'
 import { linePlaces, placeParts, type ListedPlace } from '../../utils/place-parts'
 
-const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; subject?: string; linkPlaces?: boolean; localeHref?: (locale: string) => string; alert?: boolean }>(), { text: null, copyId: true, keepNames: false, subject: undefined, linkPlaces: false, localeHref: undefined, alert: false })
+const props = withDefaults(
+  defineProps<{
+    text?: DisplayText | null
+    copyId?: boolean
+    keepNames?: boolean
+    subject?: string
+    linkPlaces?: boolean
+    localeHref?: (locale: string) => string
+    alert?: boolean
+  }>(),
+  {
+    text: null,
+    copyId: true,
+    keepNames: false,
+    subject: undefined,
+    linkPlaces: false,
+    localeHref: undefined,
+    alert: false,
+  },
+)
 const emit = defineEmits<{ place: [pointer: string] }>()
 
 useSpokenText(() => props.text)
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
-const blocks = computed(() => (typeof props.text === 'string' ? [] : props.text?.blocks ?? []))
-const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null, address: /^[^\p{L}\p{N}]*\//u.test(text) })))
+const blocks = computed(() => (typeof props.text === 'string' ? [] : (props.text?.blocks ?? [])))
+const segments = computed(() =>
+  message.value.split(/(\s+)/).map((text) => ({
+    text,
+    parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null,
+    address: /^[^\p{L}\p{N}]*\//u.test(text),
+  })),
+)
 const lines = computed(() => (props.text ? linesOf(props.text) : []))
 const listed = computed(() => {
   const named = props.linkPlaces ? linePlaces(props.text) : []
@@ -22,12 +47,14 @@ const fix = computed(() => (props.text ? fixOf(props.text) : undefined))
 const technical = computed(() => (props.text ? technicalOf(props.text).filter((part) => !part.server) : []))
 const server = computed(() => (props.text ? technicalOf(props.text).filter((part) => part.server) : []))
 const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
-const places = computed(() => listed.value.map(({ place, text }): ListedPlace => ({
-  name: place?.label,
-  leads: place?.pointer !== undefined,
-  href: place?.locale === undefined ? undefined : props.localeHref?.(place.locale),
-  text,
-})))
+const places = computed(() =>
+  listed.value.map(({ place, text }): ListedPlace => ({
+    name: place?.label,
+    leads: place?.pointer !== undefined,
+    href: place?.locale === undefined ? undefined : props.localeHref?.(place.locale),
+    text,
+  })),
+)
 
 function go(at: number) {
   const pointer = listed.value[at]?.place?.pointer
@@ -46,12 +73,37 @@ function go(at: number) {
     </template>
     <template v-else>
       <span v-if="message || !lines.length" class="ui-message-lines__message" :role="alert ? 'alert' : undefined">
-        <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
-        <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name" :class="{ 'ui-message-lines__name--address': segment.address }"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
+        <template v-if="linked"
+          ><template v-for="(part, i) in linked" :key="i"
+            ><KestrelUiPlaceLink
+              v-if="part.pointer"
+              class="ui-message-lines__place"
+              @go="emit('place', part.pointer)"
+              >{{ part.text }}</KestrelUiPlaceLink
+            ><KestrelUiPlaceLink
+              v-else-if="part.locale && localeHref"
+              class="ui-message-lines__place"
+              :href="localeHref(part.locale)"
+              >{{ part.text }}</KestrelUiPlaceLink
+            ><template v-else>{{ part.text }}</template></template
+          ></template
+        >
+        <template v-else-if="keepNames"
+          ><template v-for="(segment, i) in segments" :key="i"
+            ><span
+              v-if="segment.parts"
+              class="ui-message-lines__name"
+              :class="{ 'ui-message-lines__name--address': segment.address }"
+              ><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr /></template></span
+            ><template v-else>{{ segment.text }}</template></template
+          ></template
+        >
         <template v-else>{{ message }}</template>
       </span>
       <KestrelUiPlaceList v-if="places.length" :places="places" @go="go" />
-      <template v-else><span v-for="(line, i) in lines" :key="i" class="ui-message-lines__line">{{ line }}</span></template>
+      <template v-else
+        ><span v-for="(line, i) in lines" :key="i" class="ui-message-lines__line">{{ line }}</span></template
+      >
       <div v-if="$slots.facts" class="ui-message-lines__facts"><slot name="facts" /></div>
       <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
     </template>
@@ -60,7 +112,15 @@ function go(at: number) {
       <KestrelUiDotList>
         <template v-for="(part, i) in technical" :key="i">
           <template v-if="i > 0">{{ ' ' }}</template>
-          <span class="ui-message-lines__part" :class="{ 'ui-message-lines__part--id': part.errorId }"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
+          <span class="ui-message-lines__part" :class="{ 'ui-message-lines__part--id': part.errorId }"
+            ><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text
+            }}<KestrelErrorIdCopy
+              v-if="part.errorId && copyId"
+              :id="part.errorId"
+              variant="ghost"
+              size="sm"
+              class="ui-message-lines__copy"
+          /></span>
         </template>
       </KestrelUiDotList>
     </span>

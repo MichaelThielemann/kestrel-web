@@ -36,8 +36,17 @@ export interface ReferencePlace {
 /** The files and entries the document holds, those of its fields first, then those of its blocks. */
 export function documentReferences({ fields, values, blocksField, blocks }: DocumentForm): DocumentReference[] {
   const own = Object.fromEntries(Object.entries(fields).filter(([name]) => name !== blocksField))
-  const inBlocks = blocksField === '' ? [] : blockReferences(new Map(blocks.map((block) => [block.name, block])), values[blocksField], fieldTypes, [blocksField])
-  return [...heldReferences(own, values, fieldTypes), ...inBlocks].map((held) => ({ ...held, pointer: pointerOf(held.path), carrier: String(held.path[0]) }))
+  const inBlocks =
+    blocksField === ''
+      ? []
+      : blockReferences(new Map(blocks.map((block) => [block.name, block])), values[blocksField], fieldTypes, [
+          blocksField,
+        ])
+  return [...heldReferences(own, values, fieldTypes), ...inBlocks].map((held) => ({
+    ...held,
+    pointer: pointerOf(held.path),
+    carrier: String(held.path[0]),
+  }))
 }
 
 /** `references` by the field they stand in, in their order. */
@@ -59,10 +68,20 @@ export function wayTo({ path, blockId }: DocumentReference): string[] {
 }
 
 /** The place of `reference` for a notice above the form; a hidden field leads where `pastHidden` says. */
-export function referencePlace(reference: DocumentReference, form: DocumentForm, lang: string, t: Translate): ReferencePlace {
+export function referencePlace(
+  reference: DocumentReference,
+  form: DocumentForm,
+  lang: string,
+  t: Translate,
+): ReferencePlace {
   const { hidden, pointer, item } = reference
   const name = placeName(pointer, form.values, { fields: form.fields, blocks: form.blocks }, lang, t)
-  if (hidden === undefined) return { where: name, pointer: item === undefined ? pointer : `${pointer}/${item}`, hiddenBy: [] }
+  if (hidden === undefined)
+    return { where: name, pointer: item === undefined ? pointer : `${pointer}/${item}`, hiddenBy: [] }
   const hiddenBy = hidingFields(hidden, lang)
-  return { where: `${name} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`, pointer: pastHidden(hidden), hiddenBy }
+  return {
+    where: `${name} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`,
+    pointer: pastHidden(hidden),
+    hiddenBy,
+  }
 }

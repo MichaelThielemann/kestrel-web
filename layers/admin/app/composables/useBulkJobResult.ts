@@ -33,7 +33,10 @@ export interface JobResult {
  * changes. `gone` holds once the server no longer has the job. `onRead` is called with an ended job, as the server
  * answered it, once its whole result is there to look at.
  */
-export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: BulkJob) => void): {
+export function useBulkJobResult(
+  job: () => BulkJob | undefined,
+  onRead: (job: BulkJob) => void,
+): {
   result: Readonly<Ref<JobResult | null>>
   loading: Readonly<Ref<boolean>>
   error: Readonly<Ref<DisplayText | null>>
@@ -51,15 +54,27 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
   let wanted = PAGE
   let latest = 0
 
-  async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult & { job: BulkJob } | null> {
+  async function read(
+    current: BulkJob,
+    mine: number,
+    background: boolean,
+  ): Promise<(JobResult & { job: BulkJob }) | null> {
     const failures: BulkJobFailure[] = []
     const left: string[] = []
-    const noted: Record<keyof RestoreNotes, NotedEntry[]> = { incomplete: [], unoffered: [], undeclared: [], replaced: [] }
+    const noted: Record<keyof RestoreNotes, NotedEntry[]> = {
+      incomplete: [],
+      unoffered: [],
+      undeclared: [],
+      replaced: [],
+    }
     const corrected: JobResult['corrected'][number][] = []
     const restored: RestoredEntry[] = []
     let unloaded = 0
     for (let offset = 0; ; offset += PAGE) {
-      const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: current.id }), { query: { limit: PAGE, offset }, background })
+      const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: current.id }), {
+        query: { limit: PAGE, offset },
+        background,
+      })
       if (mine !== latest) return null
       const ended = !isUnderWay(page)
       const end = offset + PAGE
@@ -79,7 +94,11 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
         restored.push(...(page.restored?.items ?? []))
       }
       const { incomplete, unoffered, undeclared = 0, replaced = 0 } = restoreNotes(page)
-      if ((unloaded === 0 || end >= wanted) && (!ended || end >= Math.max(incomplete, unoffered, undeclared, replaced, fixed.total, page.restored?.total ?? 0))) return { failures, left, corrected, noted, restored, unloaded, job: page }
+      if (
+        (unloaded === 0 || end >= wanted) &&
+        (!ended || end >= Math.max(incomplete, unoffered, undeclared, replaced, fixed.total, page.restored?.total ?? 0))
+      )
+        return { failures, left, corrected, noted, restored, unloaded, job: page }
     }
   }
 
@@ -104,16 +123,26 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
     }
   }
 
-  const stopJob = watch(() => job()?.id, () => {
-    result.value = null
-    error.value = null
-    gone.value = false
-    wanted = PAGE
-    void load(false)
-  }, { immediate: true })
-  const stopChange = watch(() => { const current = job(); return current === undefined ? '' : `${current.id}|${current.state}|${current.failed}` }, (now, before) => {
-    if (now.split('|')[0] === before.split('|')[0]) void load(true)
-  })
+  const stopJob = watch(
+    () => job()?.id,
+    () => {
+      result.value = null
+      error.value = null
+      gone.value = false
+      wanted = PAGE
+      void load(false)
+    },
+    { immediate: true },
+  )
+  const stopChange = watch(
+    () => {
+      const current = job()
+      return current === undefined ? '' : `${current.id}|${current.state}|${current.failed}`
+    },
+    (now, before) => {
+      if (now.split('|')[0] === before.split('|')[0]) void load(true)
+    },
+  )
   onUnmounted(() => {
     latest += 1
     stopJob()
@@ -121,8 +150,14 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
   })
 
   return {
-    result, loading, error, gone,
-    loadMore: () => { wanted += PAGE; return load(false) },
+    result,
+    loading,
+    error,
+    gone,
+    loadMore: () => {
+      wanted += PAGE
+      return load(false)
+    },
     reload: () => load(false),
   }
 }

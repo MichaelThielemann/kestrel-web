@@ -10,7 +10,9 @@ const POLL_MS = 60_000
 
 export type InboxStatus = 'idle' | 'loading' | 'ready' | 'error'
 
-interface Changed { unread: number }
+interface Changed {
+  unread: number
+}
 
 function inboxState() {
   return {
@@ -59,7 +61,19 @@ export function useInbox(open: Ref<boolean>) {
   const { t } = useT()
   const capabilities = useCapabilities()
   const available = computed(() => capabilities.has('inboxMessages'))
-  const { unread, items, status, total, loadingMore, failure, actionFailure, sequence, applied, account, inBackground } = inboxState()
+  const {
+    unread,
+    items,
+    status,
+    total,
+    loadingMore,
+    failure,
+    actionFailure,
+    sequence,
+    applied,
+    account,
+    inBackground,
+  } = inboxState()
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
@@ -86,7 +100,10 @@ export function useInbox(open: Ref<boolean>) {
   }
 
   function readPage(offset: number, background: boolean): Promise<InboxPage> {
-    return api<InboxPage>(capabilities.route('inboxMessages'), { query: { limit: INBOX_PAGE_LIMIT, offset }, background })
+    return api<InboxPage>(capabilities.route('inboxMessages'), {
+      query: { limit: INBOX_PAGE_LIMIT, offset },
+      background,
+    })
   }
 
   async function readList(background: boolean): Promise<void> {
@@ -156,12 +173,16 @@ export function useInbox(open: Ref<boolean>) {
   function schedule(): void {
     clearTimer()
     if (disposed || document.hidden) return
-    timer = setTimeout(() => { void tick() }, POLL_MS)
+    timer = setTimeout(() => {
+      void tick()
+    }, POLL_MS)
   }
 
   async function tick(): Promise<void> {
     clearTimer()
-    inFlight ??= refresh(true).finally(() => { inFlight = null })
+    inFlight ??= refresh(true).finally(() => {
+      inFlight = null
+    })
     await inFlight
     schedule()
   }
@@ -188,14 +209,18 @@ export function useInbox(open: Ref<boolean>) {
     const chosen = new Set(ids)
     return act(
       () => api<Changed>(capabilities.route('markInboxRead'), { body: { ids: [...chosen] } }),
-      () => { items.value = items.value.map((message) => (chosen.has(message.id) ? { ...message, read: true } : message)) },
+      () => {
+        items.value = items.value.map((message) => (chosen.has(message.id) ? { ...message, read: true } : message))
+      },
     )
   }
 
   function markAllRead(): Promise<boolean> {
     return act(
       () => api<Changed>(capabilities.route('markInboxRead'), { body: { all: true } }),
-      () => { items.value = items.value.map((message) => ({ ...message, read: true })) },
+      () => {
+        items.value = items.value.map((message) => ({ ...message, read: true }))
+      },
     )
   }
 
@@ -232,7 +257,9 @@ export function useInbox(open: Ref<boolean>) {
       if (document.hidden) clearTimer()
       else void tick()
     }
-    const onFocus = () => { void refresh(true) }
+    const onFocus = () => {
+      void refresh(true)
+    }
     document.addEventListener('visibilitychange', onVisibility, { passive: true })
     window.addEventListener('focus', onFocus, { passive: true })
     removeListeners = () => {
@@ -249,5 +276,21 @@ export function useInbox(open: Ref<boolean>) {
     removeListeners = null
   })
 
-  return { available, unread, items, inBackground, total, loadingMore, status, failure, actionFailure, load, loadMore, markRead, markAllRead, remove, removeAll }
+  return {
+    available,
+    unread,
+    items,
+    inBackground,
+    total,
+    loadingMore,
+    status,
+    failure,
+    actionFailure,
+    load,
+    loadMore,
+    markRead,
+    markAllRead,
+    remove,
+    removeAll,
+  }
 }

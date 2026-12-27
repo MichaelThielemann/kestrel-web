@@ -23,19 +23,46 @@ const noteOf = inject(fieldNoteKey, null)
 const notes = computed(() => noteOf?.(props.fieldKey ?? props.name) ?? {})
 const note = computed(() => notes.value.warning)
 const correction = inject(fieldCorrectionKey, null)?.(props.fieldKey ?? props.name)
-const text = computed({ get: () => model.value ?? '', set: (value) => { model.value = value } })
-const cleanable = computed(() => ({ value: model.value, multiline: c.value.multiline, disabled: props.disabled, write: (value: string) => { model.value = value } }))
+const text = computed({
+  get: () => model.value ?? '',
+  set: (value) => {
+    model.value = value
+  },
+})
+const cleanable = computed(() => ({
+  value: model.value,
+  multiline: c.value.multiline,
+  disabled: props.disabled,
+  write: (value: string) => {
+    model.value = value
+  },
+}))
 const typed = useCorrectedInput(text, correction ?? typedText)
 const viewOnly = useViewOnly()
 const corrected = computed(() => typed.note.value ?? notes.value.corrected ?? (viewOnly.value ? undefined : null))
 function describedBy(base: string | undefined): string | undefined {
   return [base, props.error ? undefined : note.value?.id].filter(Boolean).join(' ') || undefined
 }
-const { counter, warning, over, spoken } = useTextLimit(() => model.value, () => (viewOnly.value ? undefined : c.value.maxlength), () => props.name)
+const { counter, warning, over, spoken } = useTextLimit(
+  () => model.value,
+  () => (viewOnly.value ? undefined : c.value.maxlength),
+  () => props.name,
+)
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap ?? warning" :required="c.required" :counter="counter" :counter-warning="over" :note="corrected" :cleanable="cleanable">
+  <UiField
+    :id="id"
+    :label="name"
+    :hint="hint"
+    :error="error"
+    :warning="gap ?? warning"
+    :required="c.required"
+    :counter="counter"
+    :counter-warning="over"
+    :note="corrected"
+    :cleanable="cleanable"
+  >
     <template #default="f">
       <UiTextarea
         v-if="c.multiline"

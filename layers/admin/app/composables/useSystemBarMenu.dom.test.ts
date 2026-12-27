@@ -4,7 +4,22 @@ import type { SingletonActionsEditor } from '../utils/editor-expose'
 import { useSystemBarMenu } from './useSystemBarMenu'
 
 function editor(over: Partial<SingletonActionsEditor> = {}): SingletonActionsEditor {
-  return { dirty: false, canSave: false, canWrite: true, saving: false, canUndo: false, canRedo: false, undo: () => {}, redo: () => {}, workflow: undefined, savedStatus: '', gone: false, canRecreate: false, formId: 'form-a', ...over }
+  return {
+    dirty: false,
+    canSave: false,
+    canWrite: true,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    undo: () => {},
+    redo: () => {},
+    workflow: undefined,
+    savedStatus: '',
+    gone: false,
+    canRecreate: false,
+    formId: 'form-a',
+    ...over,
+  }
 }
 
 describe('useSystemBarMenu', () => {

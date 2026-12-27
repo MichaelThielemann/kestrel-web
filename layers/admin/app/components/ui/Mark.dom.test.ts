@@ -5,7 +5,11 @@ import Mark from './Mark.vue'
 
 describe('Mark', () => {
   it('draws the cut for its size as path elements in currentColor', async () => {
-    for (const [size, cut] of [[16, 'small'], [24, 'medium'], [32, 'standard']] as const) {
+    for (const [size, cut] of [
+      [16, 'small'],
+      [24, 'medium'],
+      [32, 'standard'],
+    ] as const) {
       const wrapper = await mountSuspended(Mark, { props: { size } })
       const paths = wrapper.findAll('path')
       expect(paths).toHaveLength(markCuts[cut].length)

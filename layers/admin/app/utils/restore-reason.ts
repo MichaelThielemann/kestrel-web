@@ -18,13 +18,31 @@ export interface RestoredRow {
 }
 
 /** Why a job did not bring back a row of the trash, or not wholly, in the words of a restore from the trash view, with the entry that has its address or its value. */
-export function restoreReason(deps: ActionDeps, failed: EachItemResult<unknown>, row: RestoredRow): Pick<ResultPart, 'refs' | 'refsLabel'> & { reason: FailureParts } {
+export function restoreReason(
+  deps: ActionDeps,
+  failed: EachItemResult<unknown>,
+  row: RestoredRow,
+): Pick<ResultPart, 'refs' | 'refsLabel'> & { reason: FailureParts } {
   const { t } = deps
   if (isJobReason(failed)) return { reason: resultReason(t, failed) }
-  if (failed.written === true) return { reason: resultReason(t, failed, { message: t('trash.restoredWritten'), fix: t('trash.restoredWritten.fix') }) }
-  const answer = new ApiError(failed.status ?? 0, failed.message ?? '', failed.code, failed.retryable, failed.runId, failed.step, failed.details)
+  if (failed.written === true)
+    return {
+      reason: resultReason(t, failed, { message: t('trash.restoredWritten'), fix: t('trash.restoredWritten.fix') }),
+    }
+  const answer = new ApiError(
+    failed.status ?? 0,
+    failed.message ?? '',
+    failed.code,
+    failed.retryable,
+    failed.runId,
+    failed.step,
+    failed.details,
+  )
   const said = refusalOf(deps, answer, row)
   const { refusal } = said
   if (refusal === 'other' && said.lines.length === 0) return { reason: resultReason(t, failed) }
-  return { reason: resultReason(t, failed, partsOf(refusedText(t, refusal, { ...said, kind: row.item.kind }))), ...holderRefs(t, said) }
+  return {
+    reason: resultReason(t, failed, partsOf(refusedText(t, refusal, { ...said, kind: row.item.kind }))),
+    ...holderRefs(t, said),
+  }
 }

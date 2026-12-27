@@ -29,7 +29,8 @@ function isWildcardType(major: string): major is keyof typeof WILDCARD_KEYS {
 export function acceptLabel(t: Translate, patterns: readonly string[]): string {
   const labels = patterns.map((pattern) => {
     const major = pattern.slice(0, pattern.indexOf('/'))
-    if (pattern.endsWith('/*')) return isWildcardType(major) ? t(WILDCARD_KEYS[major]) : t('media.accept.typeFiles', { type: major })
+    if (pattern.endsWith('/*'))
+      return isWildcardType(major) ? t(WILDCARD_KEYS[major]) : t('media.accept.typeFiles', { type: major })
     return typeLabel({ filename: '', contentType: pattern }, pattern)
   })
   return [...new Set(labels)].join(', ')

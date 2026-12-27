@@ -11,7 +11,9 @@ const WORST_FIRST: readonly RelayState[] = ['error', 'pending', 'queued', 'done'
 
 /** How the document's own publishing or unpublishing went, folded from `_events`; the other pipelines a save starts (marking the pages that show it) never count. `undefined` when neither ran. */
 export function ownDeliveryStatus(events: EventRelayStatus | null | undefined): RelayState | undefined {
-  const own = new Set((events?.pipelines ?? []).filter((entry) => isOwnDeliveryPipeline(entry.pipeline)).map((entry) => entry.status))
+  const own = new Set(
+    (events?.pipelines ?? []).filter((entry) => isOwnDeliveryPipeline(entry.pipeline)).map((entry) => entry.status),
+  )
   return WORST_FIRST.find((status) => own.has(status))
 }
 
@@ -24,7 +26,10 @@ export function deliverySnapshot<I extends { form: EditFormPort }>(): ActionStep
 }
 
 /** What following a write needs of the form. */
-export type FollowPort = Pick<EditFormPort, 'deliveryEnabled' | 'hasDelivery' | 'workflow' | 'loadDelivery' | 'trackDelivery'>
+export type FollowPort = Pick<
+  EditFormPort,
+  'deliveryEnabled' | 'hasDelivery' | 'workflow' | 'loadDelivery' | 'trackDelivery'
+>
 
 /** Whether the written record is in a state that takes its page off the site. */
 export function isWithdrawn(workflow: ReturnType<FollowPort['workflow']>, record: Document | null): boolean {
@@ -33,12 +38,21 @@ export function isWithdrawn(workflow: ReturnType<FollowPort['workflow']>, record
 }
 
 /** Reads the delivery status after a write of the record and follows the delivery the queue still owes for it. */
-export async function followWrite(form: FollowPort, record: Document | null, events: EventRelayStatus | null | undefined): Promise<void> {
+export async function followWrite(
+  form: FollowPort,
+  record: Document | null,
+  events: EventRelayStatus | null | undefined,
+): Promise<void> {
   if (!form.deliveryEnabled) return
   await form.loadDelivery()
   const own = form.hasDelivery ? ownDeliveryStatus(events) : undefined
   const savedAt = record?.updatedAt
-  form.trackDelivery(typeof savedAt === 'number' ? savedAt : null, own !== undefined && isQueuedDelivery(own), isWithdrawn(form.workflow(), record), own === 'done')
+  form.trackDelivery(
+    typeof savedAt === 'number' ? savedAt : null,
+    own !== undefined && isQueuedDelivery(own),
+    isWithdrawn(form.workflow(), record),
+    own === 'done',
+  )
 }
 
 export function deliveryRefresh<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
@@ -73,7 +87,9 @@ export function nextStepText(t: Translate, canRerender: boolean): string {
 
 /** What the editor says once a delivery took longer than it follows it. */
 export function overdueText(t: Translate, seesEvents: boolean): string {
-  return seesEvents ? t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') }) : t('editorStatus.delivery.overdueAdmin')
+  return seesEvents
+    ? t('editorStatus.delivery.overdue', { tab: t('system.tabs.events') })
+    : t('editorStatus.delivery.overdueAdmin')
 }
 
 /** How long a toast that names a place to retry stays, long enough to read it and open that place. */
@@ -96,7 +112,9 @@ export function deliveryToast<I extends WithDeps & { form: EditFormPort }>(): Ac
     if (status === undefined || status === 'done') return
     const { t, toast } = ctx.input.deps
     const withdrawn = isWithdrawn(ctx.input.form.workflow(), outcome.record) && ctx.input.form.wasOnline()
-    if (status === 'error') toast.error(deliveryFailedText(t, withdrawn, ctx.input.deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
-    else if (!ctx.input.form.uploadsLeft?.().length) ctx.input.form.noteDeliveryToast(toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS))
+    if (status === 'error')
+      toast.error(deliveryFailedText(t, withdrawn, ctx.input.deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
+    else if (!ctx.input.form.uploadsLeft?.().length)
+      ctx.input.form.noteDeliveryToast(toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS))
   })
 }

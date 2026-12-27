@@ -33,7 +33,11 @@ export function originsForSave(
     if (text === null || text === undefined) continue
     const suggestion = taken[field]
     if (suggestion !== undefined) {
-      origins[field] = { kind: text === suggestion.text ? 'ai' : 'mixed', tool: suggestion.tool, model: suggestion.model }
+      origins[field] = {
+        kind: text === suggestion.text ? 'ai' : 'mixed',
+        tool: suggestion.tool,
+        model: suggestion.model,
+      }
       continue
     }
     const before = stored[field]
@@ -63,6 +67,12 @@ export function originKind(
 }
 
 /** The origin the server holds for each suggested text of `item`; `null` for a text without one, also when an older server leaves `textOrigin` out. */
-export function storedOriginsOf(item: { textOrigin?: MediaItem['textOrigin'] }): Record<SuggestedField, MediaTextOrigin | null> {
-  return { alt: item.textOrigin?.alt ?? null, title: item.textOrigin?.title ?? null, description: item.textOrigin?.description ?? null }
+export function storedOriginsOf(item: {
+  textOrigin?: MediaItem['textOrigin']
+}): Record<SuggestedField, MediaTextOrigin | null> {
+  return {
+    alt: item.textOrigin?.alt ?? null,
+    title: item.textOrigin?.title ?? null,
+    description: item.textOrigin?.description ?? null,
+  }
 }

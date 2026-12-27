@@ -3,8 +3,11 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import WorkingCopyDiscardDialog from './WorkingCopyDiscardDialog.vue'
 
-async function open(props: { busy?: boolean, dirty?: boolean } = {}) {
-  const wrapper = await mountSuspended(WorkingCopyDiscardDialog, { props: { open: true, busy: false, dirty: false, ...props }, attachTo: document.body })
+async function open(props: { busy?: boolean; dirty?: boolean } = {}) {
+  const wrapper = await mountSuspended(WorkingCopyDiscardDialog, {
+    props: { open: true, busy: false, dirty: false, ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
   return wrapper

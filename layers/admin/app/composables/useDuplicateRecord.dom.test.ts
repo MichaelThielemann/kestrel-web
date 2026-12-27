@@ -11,24 +11,40 @@ import { currentQuestion } from './useConfirmQuestion'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
 const opened: unknown[] = []
-mockNuxtImport('navigateTo', () => (to: unknown) => { opened.push(to); return Promise.resolve() })
+mockNuxtImport('navigateTo', () => (to: unknown) => {
+  opened.push(to)
+  return Promise.resolve()
+})
 
 const schema: AdminSchema = {
   locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-  collections: [{
-    name: 'pages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: true, layoutField: false,
-    blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
-    workflow: { field: 'status', live: 'published', draft: 'draft' },
-    fields: {
-      slug: { type: 'slug', required: true, unique: true, localized: true },
-      title: { type: 'text', required: true, unique: false, localized: true },
-      status: { type: 'choice', required: true, unique: false, localized: true },
+  collections: [
+    {
+      name: 'pages',
+      mode: 'multi',
+      translatable: true,
+      routed: true,
+      published: true,
+      hasSlug: true,
+      seo: false,
+      status: true,
+      layoutField: false,
+      blocks: { enabled: false },
+      editor: 'fields',
+      nav: true,
+      placement: 'rail',
+      workflow: { field: 'status', live: 'published', draft: 'draft' },
+      fields: {
+        slug: { type: 'slug', required: true, unique: true, localized: true },
+        title: { type: 'text', required: true, unique: false, localized: true },
+        status: { type: 'choice', required: true, unique: false, localized: true },
+      },
+      capabilities: {
+        readAny: { method: 'GET', path: '/admin/pages/:id' },
+        create: { method: 'POST', path: '/pages' },
+      },
     },
-    capabilities: {
-      readAny: { method: 'GET', path: '/admin/pages/:id' },
-      create: { method: 'POST', path: '/pages' },
-    },
-  }],
+  ],
   features: [],
   capabilities: {},
 }
@@ -47,25 +63,39 @@ describe('useDuplicateRecord', () => {
 
   async function mounted(options: UseDuplicateRecordOptions) {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/p1', {
-      method: 'GET',
-      handler: () => ({ id: 'p1', slug: 'about', title: 'About', status: 'published', _translations: { de: true, en: true }, createdAt: 0, updatedAt: 0 }),
-    }))
-    unregisterAll.push(registerEndpoint('/api/pages', {
-      method: 'POST',
-      handler: async (event) => {
-        created.push(await readBody(event))
-        return { id: 'p2', createdAt: 0, updatedAt: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1', {
+        method: 'GET',
+        handler: () => ({
+          id: 'p1',
+          slug: 'about',
+          title: 'About',
+          status: 'published',
+          _translations: { de: true, en: true },
+          createdAt: 0,
+          updatedAt: 0,
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/pages', {
+        method: 'POST',
+        handler: async (event) => {
+          created.push(await readBody(event))
+          return { id: 'p2', createdAt: 0, updatedAt: 0 }
+        },
+      }),
+    )
     await useSchema().load()
     let api!: ReturnType<typeof useDuplicateRecord>
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        api = useDuplicateRecord(() => 'pages', options)
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          api = useDuplicateRecord(() => 'pages', options)
+          return () => h('div')
+        },
+      }),
+    )
     return { api, wrapper }
   }
 
@@ -86,12 +116,17 @@ describe('useDuplicateRecord', () => {
   it('asks before anything is written about input that opening the copy would drop', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     const { api, wrapper } = await mounted({ locale: () => 'de' })
-    const field = await mountSuspended(defineComponent({
-      setup() {
-        useUnsavedGuard(() => true, () => ({ title: 'upload', text: '', confirm: 'leave', keep: 'stay' }))
-        return () => h('div')
-      },
-    }))
+    const field = await mountSuspended(
+      defineComponent({
+        setup() {
+          useUnsavedGuard(
+            () => true,
+            () => ({ title: 'upload', text: '', confirm: 'leave', keep: 'stay' }),
+          )
+          return () => h('div')
+        },
+      }),
+    )
 
     const duplicated = api.duplicate('p1')
     expect((await replyToQuestion(false)).title).toBe('upload')

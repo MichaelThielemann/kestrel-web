@@ -7,23 +7,61 @@ import type { WorkingCopyState } from '../utils/working-copy'
 import RecordHeaderActions from './RecordHeaderActions.vue'
 
 const workflow: Workflow = { field: 'status', live: 'published', draft: 'draft' }
-const idle: WorkingCopyState = { pending: false, mine: false, live: true, canApply: false, canDiscard: false, blocked: null, applying: false, discarding: false }
+const idle: WorkingCopyState = {
+  pending: false,
+  mine: false,
+  live: true,
+  canApply: false,
+  canDiscard: false,
+  blocked: null,
+  applying: false,
+  discarding: false,
+}
 const baseProps = {
-  showHistory: false, saving: false, canUndo: false, canRedo: false, canSave: true, canWrite: true, canDelete: false, canDuplicate: false,
-  duplicating: false, deleting: false, formId: 'test-form', workflow, canPublish: true, published: true, publishBlocked: false, dirty: false,
-  status: 'published', deliveryEnabled: false, delivery: [], deliveryLoading: false, deliveryWait: null, locale: 'en', publicUrl: '',
+  showHistory: false,
+  saving: false,
+  canUndo: false,
+  canRedo: false,
+  canSave: true,
+  canWrite: true,
+  canDelete: false,
+  canDuplicate: false,
+  duplicating: false,
+  deleting: false,
+  formId: 'test-form',
+  workflow,
+  canPublish: true,
+  published: true,
+  publishBlocked: false,
+  dirty: false,
+  status: 'published',
+  deliveryEnabled: false,
+  delivery: [],
+  deliveryLoading: false,
+  deliveryWait: null,
+  locale: 'en',
+  publicUrl: '',
 }
 
 function stubMatchMedia(phone: boolean) {
   window.matchMedia = (media: string) => ({
-    matches: phone && media === '(max-width: 640px)', media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: phone && media === '(max-width: 640px)',
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 }
 
 async function mount(props: Record<string, unknown>, phone = false) {
   stubMatchMedia(phone)
-  const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(RecordHeaderActions, {
+    props: { ...baseProps, ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
   return wrapper
@@ -62,9 +100,16 @@ describe('RecordHeaderActions with a working copy', () => {
   })
 
   it('says beside the button that the changes are not live, and nothing beside it for a draft with a leftover copy', async () => {
-    for (const [live, words] of [[true, [en['workingCopy.word.saved']]], [false, []]] as const) {
+    for (const [live, words] of [
+      [true, [en['workingCopy.word.saved']]],
+      [false, []],
+    ] as const) {
       const wrapper = await mount({ copy: { ...idle, live, pending: true }, status: live ? 'published' : 'draft' })
-      expect(wrapper.findAll('.editor-status-copy:not([aria-hidden]) .editor-status-copy__badge').map((badge) => badge.text())).toEqual(words)
+      expect(
+        wrapper
+          .findAll('.editor-status-copy:not([aria-hidden]) .editor-status-copy__badge')
+          .map((badge) => badge.text()),
+      ).toEqual(words)
       wrapper.unmount()
     }
   })
@@ -102,20 +147,33 @@ describe('RecordHeaderActions with a working copy', () => {
     const wrapper = await mount({ copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } }, true)
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.trim().startsWith(en['common.publish']))
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) =>
+      el.textContent?.trim().startsWith(en['common.publish']),
+    )
     expect(item?.textContent).toContain(en['workingCopy.blockedNoRight'])
     expect(item?.textContent).not.toContain(en['workingCopy.apply'])
   })
 
   it('puts publishing first in the phone menu when it is possible to publish', async () => {
-    const wrapper = await mount({ savesCopy: true, showHistory: true, canDelete: true, copy: { ...idle, pending: true, canApply: true, canDiscard: true } }, true)
+    const wrapper = await mount(
+      {
+        savesCopy: true,
+        showHistory: true,
+        canDelete: true,
+        copy: { ...idle, pending: true, canApply: true, canDiscard: true },
+      },
+      true,
+    )
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     expect(document.querySelector('.ui-menu__item')?.textContent?.trim()).toBe(en['common.publish'])
   })
 
   it('leaves publishing in its place in the phone menu while it is not possible', async () => {
-    const wrapper = await mount({ savesCopy: true, showHistory: true, copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } }, true)
+    const wrapper = await mount(
+      { savesCopy: true, showHistory: true, copy: { ...idle, pending: true, canApply: false, blocked: 'noRight' } },
+      true,
+    )
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     expect(document.querySelector('.ui-menu__item')?.textContent?.trim()).toBe(en['revisions.open'])
@@ -125,7 +183,9 @@ describe('RecordHeaderActions with a working copy', () => {
     const wrapper = await mount({ copy: { ...idle, pending: true, canDiscard: true } })
     await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('keydown', { key: 'ArrowDown' })
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
-    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.includes(en['workingCopy.discard']))
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) =>
+      el.textContent?.includes(en['workingCopy.discard']),
+    )
     expect(item).toBeDefined()
     item!.click()
     await vi.waitFor(() => expect(wrapper.emitted('discard')).toHaveLength(1))

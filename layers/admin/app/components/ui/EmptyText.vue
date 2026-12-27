@@ -2,14 +2,19 @@
 import { computed, useTemplateRef } from 'vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
-type Shape =
-  | { as?: 'p' | 'span'; value?: string | number | null }
-  | { as?: 'td'; value?: never }
+type Shape = { as?: 'p' | 'span'; value?: string | number | null } | { as?: 'td'; value?: never }
 
-const props = withDefaults(defineProps<Shape & { size?: 'sm' | 'md'; label?: string }>(), { as: 'p', size: 'md', value: undefined, label: undefined })
+const props = withDefaults(defineProps<Shape & { size?: 'sm' | 'md'; label?: string }>(), {
+  as: 'p',
+  size: 'md',
+  value: undefined,
+  label: undefined,
+})
 
 const { t } = useT()
-const present = computed(() => props.value !== undefined && props.value !== null && props.value !== '' && props.value !== '—')
+const present = computed(
+  () => props.value !== undefined && props.value !== null && props.value !== '' && props.value !== '—',
+)
 const root = useTemplateRef<HTMLElement>('root')
 
 defineExpose({ focus: () => root.value?.focus() })
@@ -17,7 +22,11 @@ defineExpose({ focus: () => root.value?.focus() })
 
 <template>
   <template v-if="present">{{ value }}</template>
-  <component :is="as" v-else ref="root" class="ui-empty-text" :class="{ 'ui-empty-text--sm': size === 'sm' }"><slot><span aria-hidden="true">—</span><span class="ui-empty-text__sr">{{ label ?? t('common.noValue') }}</span></slot></component>
+  <component :is="as" v-else ref="root" class="ui-empty-text" :class="{ 'ui-empty-text--sm': size === 'sm' }"
+    ><slot
+      ><span aria-hidden="true">—</span><span class="ui-empty-text__sr">{{ label ?? t('common.noValue') }}</span></slot
+    ></component
+  >
 </template>
 
 <style lang="scss">

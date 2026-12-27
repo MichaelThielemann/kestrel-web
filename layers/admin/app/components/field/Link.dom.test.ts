@@ -25,13 +25,20 @@ afterEach(() => {
 })
 
 function settingsInput(name: string): HTMLInputElement | null {
-  const label = [...document.body.querySelectorAll<HTMLLabelElement>('.ui-popover label, [role="dialog"] label')].find((node) => node.textContent.trim() === name)
+  const label = [...document.body.querySelectorAll<HTMLLabelElement>('.ui-popover label, [role="dialog"] label')].find(
+    (node) => node.textContent.trim() === name,
+  )
   return label ? document.body.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`) : null
 }
 
 async function openSettings(field: FieldDef) {
   const wrapper = await mountSuspended(Link, {
-    props: { field, name: 'Link', locale: 'en', modelValue: { type: 'external', url: 'https://example.com', label: 'Read on' } },
+    props: {
+      field,
+      name: 'Link',
+      locale: 'en',
+      modelValue: { type: 'external', url: 'https://example.com', label: 'Read on' },
+    },
     attachTo: document.body,
   })
   await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
@@ -58,17 +65,27 @@ describe('field/Link language of the edited content', () => {
 
 describe('field/Link type segment', () => {
   async function mountLink(field: FieldDef, modelValue: LinkValue | null = null) {
-    const wrapper = await mountSuspended(Link, { props: { field, name: 'Link', locale: 'en', modelValue }, attachTo: document.body })
+    const wrapper = await mountSuspended(Link, {
+      props: { field, name: 'Link', locale: 'en', modelValue },
+      attachTo: document.body,
+    })
     return wrapper
   }
-  const segment = (wrapper: Awaited<ReturnType<typeof mountLink>>) => wrapper.find(`[aria-label="${en['field.link.link_type']}"]`)
+  const segment = (wrapper: Awaited<ReturnType<typeof mountLink>>) =>
+    wrapper.find(`[aria-label="${en['field.link.link_type']}"]`)
 
   it('offers the link types as a segment above the value, the internal one first', async () => {
     const wrapper = await mountLink({ type: 'link' }, { type: 'external', url: 'https://example.com' })
     const items = segment(wrapper).findAll('button')
-    expect(items.map((b) => b.text())).toEqual([en['field.link.type_internal'], en['field.link.type_url'], en['field.link.type_email'], en['field.link.type_phone']])
+    expect(items.map((b) => b.text())).toEqual([
+      en['field.link.type_internal'],
+      en['field.link.type_url'],
+      en['field.link.type_email'],
+      en['field.link.type_phone'],
+    ])
     expect(items.map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
-    const follows = segment(wrapper).element.compareDocumentPosition(wrapper.get('input').element) & Node.DOCUMENT_POSITION_FOLLOWING
+    const follows =
+      segment(wrapper).element.compareDocumentPosition(wrapper.get('input').element) & Node.DOCUMENT_POSITION_FOLLOWING
     expect(follows).toBeTruthy()
     wrapper.unmount()
   })
@@ -76,9 +93,21 @@ describe('field/Link type segment', () => {
   it('switches the value input with the type', async () => {
     const wrapper = await mountLink({ type: 'link' }, { type: 'external', url: 'https://example.com' })
     const input = () => wrapper.get('input').attributes()
-    expect(input()).toMatchObject({ type: 'text', inputmode: 'url', autocomplete: 'url', spellcheck: 'false', autocapitalize: 'off' })
+    expect(input()).toMatchObject({
+      type: 'text',
+      inputmode: 'url',
+      autocomplete: 'url',
+      spellcheck: 'false',
+      autocapitalize: 'off',
+    })
     await segment(wrapper).findAll('button')[2]?.trigger('click')
-    expect(input()).toMatchObject({ type: 'text', inputmode: 'email', autocomplete: 'email', spellcheck: 'false', autocapitalize: 'off' })
+    expect(input()).toMatchObject({
+      type: 'text',
+      inputmode: 'email',
+      autocomplete: 'email',
+      spellcheck: 'false',
+      autocapitalize: 'off',
+    })
     await segment(wrapper).findAll('button')[3]?.trigger('click')
     expect(input()).toMatchObject({ type: 'tel', autocomplete: 'tel', spellcheck: 'false' })
     wrapper.unmount()
@@ -92,7 +121,11 @@ describe('field/Link type segment', () => {
 
   it('lists only the allowed types', async () => {
     const wrapper = await mountLink({ type: 'link', options: { types: ['tel', 'email'] } })
-    expect(segment(wrapper).findAll('button').map((b) => b.text())).toEqual([en['field.link.type_email'], en['field.link.type_phone']])
+    expect(
+      segment(wrapper)
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual([en['field.link.type_email'], en['field.link.type_phone']])
     wrapper.unmount()
   })
 
@@ -106,7 +139,10 @@ describe('field/Link type segment', () => {
   })
 
   it('labels the link text and the anchor of an internal link, each with an example in the empty field', async () => {
-    const wrapper = await mountLink({ type: 'link', options: { types: ['internal'] } }, { type: 'internal', collection: 'pages', id: 'p1' })
+    const wrapper = await mountLink(
+      { type: 'link', options: { types: ['internal'] } },
+      { type: 'internal', collection: 'pages', id: 'p1' },
+    )
     await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
     await vi.waitFor(() => expect(settingsInput(en['field.link.text'])).not.toBeNull())
     expect(settingsInput(en['field.link.text'])?.placeholder).toBe(en['field.link.label_placeholder'])
@@ -118,9 +154,19 @@ describe('field/Link type segment', () => {
 describe('field/Link error', () => {
   it('sets what to do about a refused address apart from its cause', async () => {
     const error = `${en['validation.linkAddress']}\n${en['fix.label']}: ${en['validation.linkAddress.fix']}`
-    const wrapper = await mountSuspended(Link, { props: { field: { type: 'link' }, name: 'Link', locale: 'en', modelValue: { type: 'external', url: 'no-address' }, error } })
+    const wrapper = await mountSuspended(Link, {
+      props: {
+        field: { type: 'link' },
+        name: 'Link',
+        locale: 'en',
+        modelValue: { type: 'external', url: 'no-address' },
+        error,
+      },
+    })
     expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['validation.linkAddress'])
-    expect(wrapper.get('.ui-field__error .fix-line').text()).toBe(`${en['fix.label']}: ${en['validation.linkAddress.fix']}`)
+    expect(wrapper.get('.ui-field__error .fix-line').text()).toBe(
+      `${en['fix.label']}: ${en['validation.linkAddress.fix']}`,
+    )
     await wrapper.setProps({ error: 'Required' })
     expect(wrapper.get('.ui-field__error').text()).toBe('Required')
     expect(wrapper.find('.fix-line').exists()).toBe(false)
@@ -130,7 +176,10 @@ describe('field/Link error', () => {
 
 describe('field/Link correction of an address', () => {
   const mounted = async (modelValue: LinkValue) => {
-    const wrapper = await mountSuspended(Link, { props: { field: { type: 'link' }, name: 'Link', locale: 'en', modelValue }, attachTo: document.body })
+    const wrapper = await mountSuspended(Link, {
+      props: { field: { type: 'link' }, name: 'Link', locale: 'en', modelValue },
+      attachTo: document.body,
+    })
     return wrapper
   }
 
@@ -174,10 +223,19 @@ describe('field/Link correction of an address', () => {
 
 describe('field/Link hints and warnings about the address', () => {
   async function mounted(modelValue: unknown) {
-    return mountSuspended(Link, { props: { field: { type: 'link' }, name: 'Link', locale: 'en', modelValue: boundaryCast<LinkValue>(modelValue, 'host') }, attachTo: document.body })
+    return mountSuspended(Link, {
+      props: {
+        field: { type: 'link' },
+        name: 'Link',
+        locale: 'en',
+        modelValue: boundaryCast<LinkValue>(modelValue, 'host'),
+      },
+      attachTo: document.body,
+    })
   }
   type Mounted = Awaited<ReturnType<typeof mounted>>
-  const warning = (wrapper: Mounted) => (wrapper.find('.ui-field__warning').exists() ? wrapper.get('.ui-field__warning').text() : '')
+  const warning = (wrapper: Mounted) =>
+    wrapper.find('.ui-field__warning').exists() ? wrapper.get('.ui-field__warning').text() : ''
   const type = async (wrapper: Mounted, value: string) => {
     wrapper.get('input').element.value = value
     await wrapper.get('input').trigger('input')
@@ -218,7 +276,9 @@ describe('field/Link hints and warnings about the address', () => {
     await type(wrapper, '')
     expect(warning(wrapper)).toContain(en['field.link.textUnaddressed'])
     expect(warning(wrapper)).toContain(en['field.link.addressFix'])
-    await vi.waitFor(() => expect(wrapper.get('[role="status"].ui-live-status').text()).toContain(en['field.link.textUnaddressed']))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[role="status"].ui-live-status').text()).toContain(en['field.link.textUnaddressed']),
+    )
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null])
     await type(wrapper, 'https://example.com')
     expect(warning(wrapper)).toBe('')
@@ -231,7 +291,9 @@ describe('field/Link hints and warnings about the address', () => {
     const wrapper = await mounted(stored)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     await type(wrapper, 'https://b.example')
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ type: 'external', url: 'https://b.example', label: null }])
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+      { type: 'external', url: 'https://b.example', label: null },
+    ])
     await type(wrapper, 'https://example.com')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([stored])
     wrapper.unmount()
@@ -255,7 +317,9 @@ describe('field/Link hints and warnings about the address', () => {
   })
 
   const spoken = (wrapper: Mounted) => wrapper.get('[role="status"].ui-live-status').text()
-  const leaveInput = async (wrapper: Mounted) => { await wrapper.get('input').trigger('blur') }
+  const leaveInput = async (wrapper: Mounted) => {
+    await wrapper.get('input').trigger('blur')
+  }
 
   it('hints at an address only once its field is left, and says it aloud with the name of the field', async () => {
     const wrapper = await mounted({ type: 'email', email: '' })
@@ -297,7 +361,9 @@ describe('field/Link hints and warnings about the address', () => {
     await input.trigger('input')
     await input.trigger('keydown', { key: 'Tab' })
     boundaryCast<HTMLInputElement>(input.element, 'host').dispatchEvent(new Event('change'))
-    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).element))
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).element),
+    )
     wrapper.unmount()
   })
 
@@ -321,7 +387,12 @@ describe('field/Link hints and warnings about the address', () => {
 
   it('says nothing about an address in a field that is only shown', async () => {
     const wrapper = await mountSuspended(Link, {
-      props: { field: { type: 'link' }, name: 'Link', locale: 'en', modelValue: { type: 'email', email: 'info.example.com' } },
+      props: {
+        field: { type: 'link' },
+        name: 'Link',
+        locale: 'en',
+        modelValue: { type: 'email', email: 'info.example.com' },
+      },
       global: { provide: { [viewOnlyKey as symbol]: computed(() => true) } },
       attachTo: document.body,
     })
@@ -330,7 +401,15 @@ describe('field/Link hints and warnings about the address', () => {
   })
 
   it('warns about an anchor without a chosen page', async () => {
-    const wrapper = await mountSuspended(Link, { props: { field: { type: 'link', options: { types: ['internal'] } }, name: 'Link', locale: 'en', modelValue: null }, attachTo: document.body })
+    const wrapper = await mountSuspended(Link, {
+      props: {
+        field: { type: 'link', options: { types: ['internal'] } },
+        name: 'Link',
+        locale: 'en',
+        modelValue: null,
+      },
+      attachTo: document.body,
+    })
     await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
     await vi.waitFor(() => expect(settingsInput(en['field.link.anchor'])).not.toBeNull())
     const anchor = settingsInput(en['field.link.anchor'])!
@@ -352,7 +431,18 @@ describe('field/Link when the form replaces what a field holds', () => {
     const host = defineComponent({
       setup() {
         provide(editorFormContextKey, boundaryCast<EditorFormContext>({ kept, markInvalid: () => {} }, 'host'))
-        return () => h(Link, { field: { type: 'link' }, fieldKey: 'link', name: 'Link', locale: 'en', modelValue: value.value, 'onUpdate:modelValue': (next: LinkValue | null | undefined) => { written.push(next); value.value = next ?? null } })
+        return () =>
+          h(Link, {
+            field: { type: 'link' },
+            fieldKey: 'link',
+            name: 'Link',
+            locale: 'en',
+            modelValue: value.value,
+            'onUpdate:modelValue': (next: LinkValue | null | undefined) => {
+              written.push(next)
+              value.value = next ?? null
+            },
+          })
       },
     })
     const wrapper = await mountSuspended(host, { attachTo: document.body })
@@ -365,7 +455,10 @@ describe('field/Link when the form replaces what a field holds', () => {
     return { wrapper, value, written, kept }
   }
 
-  it.each([['the stored link', stored], ['another link', theirs]])('shows %s after the changes were discarded and writes nothing', async (_, next) => {
+  it.each([
+    ['the stored link', stored],
+    ['another link', theirs],
+  ])('shows %s after the changes were discarded and writes nothing', async (_, next) => {
     const { wrapper, value, written, kept } = await held()
     kept.clear()
     value.value = next

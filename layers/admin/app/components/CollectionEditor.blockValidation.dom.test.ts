@@ -9,7 +9,14 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 import CollectionEditor from './CollectionEditor.vue'
 
 const { schema } = vi.hoisted(() => {
-  const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title', options: { minLength: 3 } }
+  const titleField: SerializedField = {
+    type: 'text',
+    required: true,
+    unique: false,
+    localized: true,
+    label: 'Title',
+    options: { minLength: 3 },
+  }
   const bodyField: SerializedField = { type: 'json', required: false, unique: false, localized: true, label: 'Body' }
   const home: AdminSchema['collections'][number] = {
     name: 'blockHome',
@@ -52,8 +59,14 @@ mockNuxtImport('useSchema', () => () => ({
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -71,7 +84,17 @@ const body = [
 async function mountHome() {
   const saved: Record<string, unknown>[] = []
   unregisterAll.push(
-    registerEndpoint('/api/admin/blockHome', { method: 'GET', handler: (): Document => ({ id: 'single', title: 'Start', body, createdAt: 0, updatedAt: 0, _translations: { de: true } }) }),
+    registerEndpoint('/api/admin/blockHome', {
+      method: 'GET',
+      handler: (): Document => ({
+        id: 'single',
+        title: 'Start',
+        body,
+        createdAt: 0,
+        updatedAt: 0,
+        _translations: { de: true },
+      }),
+    }),
     registerEndpoint('/api/blockHome', {
       method: 'PUT',
       handler: async (event) => {
@@ -80,7 +103,10 @@ async function mountHome() {
       },
     }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'blockHome', id: 'single' }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'blockHome', id: 'single' },
+    attachTo: document.body,
+  })
   await vi.waitFor(() => expect(wrapper.find('[data-block-id="b2"] .block-tree__node-label').exists()).toBe(true))
   return { wrapper, saved }
 }
@@ -96,7 +122,11 @@ describe('a block with an empty required field', () => {
 
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe('Not saved. Required field is empty:'))
+    await vi.waitFor(() =>
+      expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(
+        'Not saved. Required field is empty:',
+      ),
+    )
     expect(wrapper.findAll('.editor__error li').map((line) => line.text())).toEqual(['Hero (position 2) › Heading'])
     expect(saved).toHaveLength(0)
     expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--error')
@@ -118,7 +148,9 @@ describe('a block with an empty required field', () => {
     expect(wrapper.find('.editor__error-action').exists()).toBe(false)
 
     await wrapper.get('.editor__error li a').trigger('click')
-    await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'),
+    )
     wrapper.unmount()
   })
 
@@ -131,8 +163,15 @@ describe('a block with an empty required field', () => {
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.findAll('.editor__error a.ui-place-link').map((place) => place.text())).toEqual(['Title', 'Hero (position 2) › Heading']))
-    await vi.waitFor(() => expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('title'))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.editor__error a.ui-place-link').map((place) => place.text())).toEqual([
+        'Title',
+        'Hero (position 2) › Heading',
+      ]),
+    )
+    await vi.waitFor(() =>
+      expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('title'),
+    )
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('title')
     expect(wrapper.find('[data-place-mark]').exists()).toBe(false)
@@ -154,7 +193,9 @@ describe('a block with an empty required field', () => {
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     expect(wrapper.find('.editor__error-action').exists()).toBe(false)
     await places[1]?.trigger('click')
-    await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'),
+    )
     wrapper.unmount()
   })
 

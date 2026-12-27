@@ -5,11 +5,15 @@ import { nextTick, watch, type WatchSource } from 'vue'
  * the element focused when `order` changes is focused once more after the new order is in place.
  */
 export function useKeptFocus(order: WatchSource | WatchSource[]): void {
-  watch(order, () => {
-    const held = document.activeElement
-    if (!(held instanceof HTMLElement) || held === document.body) return
-    void nextTick(() => {
-      if (held.isConnected && document.activeElement === document.body) held.focus({ preventScroll: true })
-    })
-  }, { flush: 'pre' })
+  watch(
+    order,
+    () => {
+      const held = document.activeElement
+      if (!(held instanceof HTMLElement) || held === document.body) return
+      void nextTick(() => {
+        if (held.isConnected && document.activeElement === document.body) held.focus({ preventScroll: true })
+      })
+    },
+    { flush: 'pre' },
+  )
 }

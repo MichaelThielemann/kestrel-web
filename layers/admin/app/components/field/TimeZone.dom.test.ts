@@ -8,7 +8,10 @@ import FieldTimeZone from './TimeZone.vue'
 
 const SITE_ZONE = 'Europe/Berlin'
 
-function mountZone(props: { modelValue?: string | null; required?: boolean; error?: string | null } = {}, provide: Record<symbol, unknown> = {}) {
+function mountZone(
+  props: { modelValue?: string | null; required?: boolean; error?: string | null } = {},
+  provide: Record<symbol, unknown> = {},
+) {
   const field = boundaryCast<FieldDef>({ type: 'timeZone', label: 'Zone', required: props.required ?? false }, 'json')
   return mountSuspended(FieldTimeZone, {
     attachTo: document.body,

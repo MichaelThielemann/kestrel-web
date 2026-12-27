@@ -12,7 +12,9 @@ export function useBootStatus() {
   const answer = useState<string | null>('kestrel-boot-error', () => null)
   const checked = useState<boolean>('kestrel-boot-checked', () => false)
   const { t } = useT()
-  const error = computed<DisplayText | null>(() => (answer.value === null ? null : withoutFix(unwordedAnswer(t, answer.value, t('bootFailure.notReady')))))
+  const error = computed<DisplayText | null>(() =>
+    answer.value === null ? null : withoutFix(unwordedAnswer(t, answer.value, t('bootFailure.notReady'))),
+  )
 
   onMounted(async () => {
     if (checked.value) return

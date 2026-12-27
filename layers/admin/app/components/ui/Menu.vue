@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem, ContextMenuCheckboxItem, ContextMenuSeparator } from 'reka-ui'
+import {
+  ContextMenuRoot,
+  ContextMenuTrigger,
+  ContextMenuPortal,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuCheckboxItem,
+  ContextMenuSeparator,
+} from 'reka-ui'
 import UiMenuItemBody from './MenuItemBody.vue'
 import { dangerLast, hintsOnce } from '../../utils/menu-order'
 import type { IconSpec } from '../../utils/icons'
@@ -45,14 +53,16 @@ function choose(event: Event, value: string) {
             class="ui-menu__item ui-menu__item--choice"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="choose($event, it.value)"
-          ><UiMenuItemBody :item="it" :selection="selection" /></ContextMenuCheckboxItem>
+            ><UiMenuItemBody :item="it" :selection="selection"
+          /></ContextMenuCheckboxItem>
           <ContextMenuItem
             v-else
             :disabled="it.disabled"
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="emit('select', it.value)"
-          ><UiMenuItemBody :item="it" /></ContextMenuItem>
+            ><UiMenuItemBody :item="it"
+          /></ContextMenuItem>
         </template>
       </ContextMenuContent>
     </ContextMenuPortal>

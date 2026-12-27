@@ -2,16 +2,30 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, outcomeWords, type OutcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
-import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
+import type {
+  TransferConflictMode,
+  TransferJob,
+  TransferMode,
+  TransferReportItem,
+  TransferReportPage,
+} from '../types/api'
 import { isCorrectedNote } from '../utils/reported-corrections'
-import { isTransferProblem, isTransferRunning, transferFailedDisplay, transferFailureDisplay, transferFailureText, transferRequestText } from '../utils/transfer'
+import {
+  isTransferProblem,
+  isTransferRunning,
+  transferFailedDisplay,
+  transferFailureDisplay,
+  transferFailureText,
+  transferRequestText,
+} from '../utils/transfer'
 import { compactText, withMessage } from '../utils/display-text'
 import { isServerBusy } from '../utils/busy-retry'
 import { useActionDeps } from './useActionDeps'
 import { useImportUpload } from './useImportUpload'
 import { useTransferTracker } from './useTransferTracker'
 
-export type ImportStep = 'choose' | 'uploading' | 'staged' | 'checking' | 'checked' | 'importing' | 'finished' | 'failed' | 'cancelled'
+export type ImportStep =
+  'choose' | 'uploading' | 'staged' | 'checking' | 'checked' | 'importing' | 'finished' | 'failed' | 'cancelled'
 
 /** What the editor chose before confirming an import. */
 export interface ImportChoice {
@@ -42,7 +56,9 @@ export function useTransferImport(areaOf: (area: string) => string) {
   let failures = 0
   const items = ref<TransferReportItem[]>([])
   const problems = computed(() => items.value.filter(isTransferProblem))
-  const corrected = computed(() => items.value.filter((item) => item.notes.some(isCorrectedNote) && !isTransferProblem(item)))
+  const corrected = computed(() =>
+    items.value.filter((item) => item.notes.some(isCorrectedNote) && !isTransferProblem(item)),
+  )
   const reportTotal = ref(0)
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
@@ -62,7 +78,9 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const refusal = computed<DisplayText | null>(() => {
     const failed = job.value
-    return failed?.failure ? transferFailureDisplay(failed.failure, transferFailureText(failed.failure, t, areaOf, 'import'), failed.id, t) : null
+    return failed?.failure
+      ? transferFailureDisplay(failed.failure, transferFailureText(failed.failure, t, areaOf, 'import'), failed.id, t)
+      : null
   })
 
   function stopPolling() {
@@ -87,10 +105,18 @@ export function useTransferImport(areaOf: (area: string) => string) {
     const outdated = () => disposed || id.value !== asked || job.value !== before
     let answer: TransferJob
     const control = new AbortController()
-    const overdue = new Promise<never>((_, reject) => control.signal.addEventListener('abort', () => reject(new Error('read limit reached')), { once: true }))
+    const overdue = new Promise<never>((_, reject) =>
+      control.signal.addEventListener('abort', () => reject(new Error('read limit reached')), { once: true }),
+    )
     const limit = setTimeout(() => control.abort(), READ_LIMIT_MS)
     try {
-      answer = await Promise.race([deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: asked }), { background, signal: control.signal }), overdue])
+      answer = await Promise.race([
+        deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: asked }), {
+          background,
+          signal: control.signal,
+        }),
+        overdue,
+      ])
     } catch (e) {
       if (outdated()) return
       throw e
@@ -103,7 +129,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
   function poll() {
     stopPolling()
     if (disposed || document.hidden || refused.value) return
-    timer = setTimeout(() => { void tick() }, Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS))
+    timer = setTimeout(
+      () => {
+        void tick()
+      },
+      Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS),
+    )
   }
 
   async function tick() {
@@ -138,16 +169,25 @@ export function useTransferImport(areaOf: (area: string) => string) {
     const details = apiErrorDetails(e)
     const reason = details?.reason
     if (isServerBusy(e)) {
-      error.value = transferFailedDisplay(t, e, lead, { message: t('reason.server.body-budget'), fix: t('upload.busy.fix') })
+      error.value = transferFailedDisplay(t, e, lead, {
+        message: t('reason.server.body-budget'),
+        fix: t('upload.busy.fix'),
+      })
       return
     }
     if (apiErrorCode(e) === 'CONFLICT' && (reason === undefined || reason === 'phase')) {
-      error.value = details?.phase === 'cancelled' ? compactText(transferRequestText('phase', t, areaOf, 'import', details)) : t('transfer.error.phase')
+      error.value =
+        details?.phase === 'cancelled'
+          ? compactText(transferRequestText('phase', t, areaOf, 'import', details))
+          : t('transfer.error.phase')
       stale.value = true
       void read(true).catch(() => undefined)
       return
     }
-    error.value = typeof reason === 'string' && reason !== 'phase' ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead, outcome ?? undefined)
+    error.value =
+      typeof reason === 'string' && reason !== 'phase'
+        ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details))
+        : apiErrorDisplay(t, e, lead, outcome ?? undefined)
   }
 
   async function showEnded(asked: TransferJob): Promise<void> {
@@ -176,44 +216,79 @@ export function useTransferImport(areaOf: (area: string) => string) {
     }
   }
 
-  const check = (mode: TransferMode, omitHiddenBlocks: boolean) => run(async () => {
-    if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) } }))
-    poll()
-  }, t('transfer.error.check'), outcomeWords(t, 'importCheck'))
+  const check = (mode: TransferMode, omitHiddenBlocks: boolean) =>
+    run(
+      async () => {
+        if (id.value === null) return
+        apply(
+          await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), {
+            body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) },
+          }),
+        )
+        poll()
+      },
+      t('transfer.error.check'),
+      outcomeWords(t, 'importCheck'),
+    )
 
-  const confirm = (choice: ImportChoice) => run(async () => {
-    if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, removeUndeclared: choice.removeUndeclared, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } }))
-    items.value = []
-    poll()
-  }, t('transfer.error.confirm'), outcomeWords(t, 'importConfirm'))
+  const confirm = (choice: ImportChoice) =>
+    run(
+      async () => {
+        if (id.value === null) return
+        apply(
+          await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), {
+            body: {
+              conflictMode: choice.conflictMode,
+              includeBroken: choice.includeBroken,
+              removeUndeclared: choice.removeUndeclared,
+              ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}),
+            },
+          }),
+        )
+        items.value = []
+        poll()
+      },
+      t('transfer.error.confirm'),
+      outcomeWords(t, 'importConfirm'),
+    )
 
-  const cancel = () => run(async () => {
-    if (id.value === null) return
-    stopPolling()
-    try {
-      apply(await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value })))
-    } catch (e) {
-      if (job.value !== null && isTransferRunning(job.value.phase)) poll()
-      throw e
-    }
-    await loadProblems()
-  }, t('transfer.error.cancel'), outcomeWords(t, 'importCancel'))
+  const cancel = () =>
+    run(
+      async () => {
+        if (id.value === null) return
+        stopPolling()
+        try {
+          apply(await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value })))
+        } catch (e) {
+          if (job.value !== null && isTransferRunning(job.value.phase)) poll()
+          throw e
+        }
+        await loadProblems()
+      },
+      t('transfer.error.cancel'),
+      outcomeWords(t, 'importCancel'),
+    )
 
-  const retry = () => run(async () => {
-    if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('retryTransferJob', { id: id.value })))
-    items.value = []
-    poll()
-  }, t('transfer.error.retry'), outcomeWords(t, 'importRetry'))
+  const retry = () =>
+    run(
+      async () => {
+        if (id.value === null) return
+        apply(await deps.api<TransferJob>(deps.capabilities.route('retryTransferJob', { id: id.value })))
+        items.value = []
+        poll()
+      },
+      t('transfer.error.retry'),
+      outcomeWords(t, 'importRetry'),
+    )
 
   async function reportPages(limit: number): Promise<TransferReportItem[]> {
     const items: TransferReportItem[] = []
     const asked = id.value
     if (asked === null) return items
     for (let offset = 0; offset < limit; offset += REPORT_PAGE) {
-      const page = await deps.api<TransferReportPage>(deps.capabilities.route('readTransferReport', { id: asked }), { query: { limit: REPORT_PAGE, offset } })
+      const page = await deps.api<TransferReportPage>(deps.capabilities.route('readTransferReport', { id: asked }), {
+        query: { limit: REPORT_PAGE, offset },
+      })
       items.push(...page.items)
       if (id.value !== asked) break
       reportTotal.value = page.total
@@ -236,10 +311,14 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   async function reportFile(): Promise<Blob | null> {
     const file: { blob: Blob | null } = { blob: null }
-    await run(async () => {
-      const items = await reportPages(Number.MAX_SAFE_INTEGER)
-      file.blob = new Blob([JSON.stringify({ job: job.value, items }, null, 2)], { type: 'application/json' })
-    }, t('transfer.error.reportFile'), null)
+    await run(
+      async () => {
+        const items = await reportPages(Number.MAX_SAFE_INTEGER)
+        file.blob = new Blob([JSON.stringify({ job: job.value, items }, null, 2)], { type: 'application/json' })
+      },
+      t('transfer.error.reportFile'),
+      null,
+    )
     return file.blob
   }
 
@@ -257,9 +336,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
     else await loadProblems()
   }
 
-  watch(() => job.value !== null && isTransferRunning(job.value.phase), (running) => {
-    if (running) poll()
-  })
+  watch(
+    () => job.value !== null && isTransferRunning(job.value.phase),
+    (running) => {
+      if (running) poll()
+    },
+  )
 
   function onVisibility() {
     if (document.hidden) stopPolling()
@@ -288,5 +370,27 @@ export function useTransferImport(areaOf: (area: string) => string) {
     stopPolling()
   })
 
-  return { ...uploads, job, busy, error, stale, unreachable, reading, refused, items, problems, corrected, reportTotal, step, refusal, check, confirm, cancel, retry, readNow, reset, reportFile }
+  return {
+    ...uploads,
+    job,
+    busy,
+    error,
+    stale,
+    unreachable,
+    reading,
+    refused,
+    items,
+    problems,
+    corrected,
+    reportTotal,
+    step,
+    refusal,
+    check,
+    confirm,
+    cancel,
+    retry,
+    readNow,
+    reset,
+    reportFile,
+  }
 }

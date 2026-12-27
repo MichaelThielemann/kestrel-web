@@ -7,8 +7,34 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { redirectRuleError, redirectRuleDetails, redirectRuleList } from './redirect-rule-errors'
 
-const FROM = ['blank', 'only-slashes', 'too-long', 'scheme-or-host', 'query-or-fragment', 'control-characters', 'backslash', 'dot-segments', 'adjacent-double-wildcards', 'too-many-wildcards', 'reserved-path']
-const TO = ['blank', 'only-slashes', 'control-characters', 'backslash', 'protocol-relative', 'unsupported-scheme', 'invalid-url', 'embedded-credentials', 'placeholder-in-host', 'placeholder-out-of-range', 'placeholder-syntax', 'automatic-redirect-loop', 'redirect-loop']
+const FROM = [
+  'blank',
+  'only-slashes',
+  'too-long',
+  'scheme-or-host',
+  'query-or-fragment',
+  'control-characters',
+  'backslash',
+  'dot-segments',
+  'adjacent-double-wildcards',
+  'too-many-wildcards',
+  'reserved-path',
+]
+const TO = [
+  'blank',
+  'only-slashes',
+  'control-characters',
+  'backslash',
+  'protocol-relative',
+  'unsupported-scheme',
+  'invalid-url',
+  'embedded-credentials',
+  'placeholder-in-host',
+  'placeholder-out-of-range',
+  'placeholder-syntax',
+  'automatic-redirect-loop',
+  'redirect-loop',
+]
 const RULES = [
   ...FROM.map((reason) => ({ field: 'from', reason })),
   ...TO.map((reason) => ({ field: 'to', reason })),
@@ -16,8 +42,10 @@ const RULES = [
 ]
 const WHOLE = ['not-a-list', 'too-many-rules', 'too-complex']
 
-const interpolate = (template: string, params?: Record<string, unknown>) => template.replace(/\{(\w+)\}/g, (m, k: string) => (params?.[k] != null ? String(params[k]) : m))
-const translator = (catalog: Catalog) => (key: string, params?: Record<string, unknown>) => interpolate(catalog[key] ?? key, params)
+const interpolate = (template: string, params?: Record<string, unknown>) =>
+  template.replace(/\{(\w+)\}/g, (m, k: string) => (params?.[k] != null ? String(params[k]) : m))
+const translator = (catalog: Catalog) => (key: string, params?: Record<string, unknown>) =>
+  interpolate(catalog[key] ?? key, params)
 const wire = (value: object) => boundaryCast<ApiErrorDetails>(value, 'json')
 const tEn = translator(en)
 const tDe = translator(de)
@@ -39,17 +67,21 @@ describe('redirectRuleError', () => {
   it.each(WHOLE)('words the rejected list %s without a row or a field', (reason) => {
     const english = redirectRuleError(tEn, wire({ reason }))
     const german = redirectRuleError(tDe, wire({ reason }))
-    for (const said of [english, german]) expect(Object.keys(said ?? {}).filter((key) => key !== 'fix')).toEqual(['text'])
+    for (const said of [english, german])
+      expect(Object.keys(said ?? {}).filter((key) => key !== 'fix')).toEqual(['text'])
     expect(german?.text).not.toBe(english?.text)
     expect(english?.text).not.toMatch(/^redirects\./)
   })
 
-  it.each([...RULES, ...WHOLE.map((reason) => ({ field: undefined, reason }))])('says what to do about $field $reason in both admin languages', ({ field, reason }) => {
-    const details = wire({ ...(field === undefined ? {} : { row: 3, field }), reason, path: '/admin' })
-    const [english, german] = [redirectRuleError(tEn, details)?.fix, redirectRuleError(tDe, details)?.fix]
-    for (const fix of [english, german]) expect(fix).toMatch(/^(?!redirects\.).+\.$/)
-    expect(german).not.toBe(english)
-  })
+  it.each([...RULES, ...WHOLE.map((reason) => ({ field: undefined, reason }))])(
+    'says what to do about $field $reason in both admin languages',
+    ({ field, reason }) => {
+      const details = wire({ ...(field === undefined ? {} : { row: 3, field }), reason, path: '/admin' })
+      const [english, german] = [redirectRuleError(tEn, details)?.fix, redirectRuleError(tDe, details)?.fix]
+      for (const fix of [english, german]) expect(fix).toMatch(/^(?!redirects\.).+\.$/)
+      expect(german).not.toBe(english)
+    },
+  )
 
   it('fills the reserved prefix into the text', () => {
     const details = { row: 1, field: 'from', reason: 'reserved-path', path: '/admin' }
@@ -80,7 +112,11 @@ describe('redirectRuleError', () => {
   })
 
   it('words a reason that names a path without one, leaving no placeholder', () => {
-    for (const details of [{ row: 1, field: 'from', reason: 'reserved-path' }, { row: 1, field: 'to', reason: 'automatic-redirect-loop' }, { row: 1, field: 'to', reason: 'redirect-loop' }]) {
+    for (const details of [
+      { row: 1, field: 'from', reason: 'reserved-path' },
+      { row: 1, field: 'to', reason: 'automatic-redirect-loop' },
+      { row: 1, field: 'to', reason: 'redirect-loop' },
+    ]) {
       for (const t of [tEn, tDe]) {
         const text = redirectRuleError(t, wire(details))?.text
         expect(text).toBeTruthy()
@@ -140,7 +176,12 @@ describe('redirectRuleError', () => {
 
 describe('redirectRuleDetails', () => {
   it('takes the structured details of a rejected rule', () => {
-    expect(redirectRuleDetails(wire({ row: 2, field: 'to', reason: 'invalid-url', path: '/x' }))).toEqual({ row: 2, field: 'to', reason: 'invalid-url', path: '/x' })
+    expect(redirectRuleDetails(wire({ row: 2, field: 'to', reason: 'invalid-url', path: '/x' }))).toEqual({
+      row: 2,
+      field: 'to',
+      reason: 'invalid-url',
+      path: '/x',
+    })
   })
   it('drops what is not of the documented shape', () => {
     expect(redirectRuleDetails(wire({ row: 'x', field: 7, reason: 'blank', path: 3 }))).toEqual({ reason: 'blank' })
@@ -152,7 +193,16 @@ describe('redirectRuleDetails', () => {
 })
 
 describe('redirectRuleList', () => {
-  const list = (...names: string[]) => boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: Object.fromEntries(names.map((name) => [name, { type: 'text' }])) } }, 'json')
+  const list = (...names: string[]) =>
+    boundaryCast<SerializedField>(
+      {
+        type: 'repeater',
+        required: false,
+        unique: false,
+        options: { fields: Object.fromEntries(names.map((name) => [name, { type: 'text' }])) },
+      },
+      'json',
+    )
 
   it('finds the list of rules by what its rows hold, whatever it is called', () => {
     expect(redirectRuleList({ notes: list('label'), moves: list('from', 'to', 'status') })).toBe('moves')

@@ -13,7 +13,12 @@ const published = vi.hoisted(() => ({ snapshots: [] as unknown[] }))
 
 vi.mock('#kestrel-core/app/utils/preview-channel', async (importOriginal) => {
   const original = await importOriginal<typeof import('#kestrel-core/app/utils/preview-channel')>()
-  return { ...original, publishPreview: (_key: string, snapshot: unknown) => { published.snapshots.push(snapshot) } }
+  return {
+    ...original,
+    publishPreview: (_key: string, snapshot: unknown) => {
+      published.snapshots.push(snapshot)
+    },
+  }
 })
 
 function titles(): unknown[] {
@@ -22,7 +27,15 @@ function titles(): unknown[] {
 
 function provideContext(values: Record<string, unknown>) {
   const valuesRevision = ref(0)
-  onTestFinished(watch(values, () => { valuesRevision.value++ }, { deep: true, flush: 'sync' }))
+  onTestFinished(
+    watch(
+      values,
+      () => {
+        valuesRevision.value++
+      },
+      { deep: true, flush: 'sync' },
+    ),
+  )
   const ctx = {
     values,
     valuesRevision,
@@ -34,7 +47,10 @@ function provideContext(values: Record<string, unknown>) {
 
 async function mountPreview(content: BlockNode[] = []) {
   const values = reactive<Record<string, unknown>>({ title: 'Start', slug: 'start' })
-  const wrapper = await mountSuspended(BlockPreview, { props: { content }, global: { provide: provideContext(values) } })
+  const wrapper = await mountSuspended(BlockPreview, {
+    props: { content },
+    global: { provide: provideContext(values) },
+  })
   onTestFinished(() => wrapper.unmount())
   published.snapshots.length = 0
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -66,9 +82,18 @@ describe('BlockPreview', () => {
   })
 
   it('sends the name the editor gives each block, nested ones too, in the language of the admin', async () => {
-    const { values } = await mountPreview([{ id: 'a', type: 'columns', props: {}, slots: { left: [{ id: 'b', type: 'hero', props: { heading: 'Opening hours' } }] } }])
+    const { values } = await mountPreview([
+      {
+        id: 'a',
+        type: 'columns',
+        props: {},
+        slots: { left: [{ id: 'b', type: 'hero', props: { heading: 'Opening hours' } }] },
+      },
+    ])
     await type(values, 'x', 300)
-    const names = published.snapshots.map((snapshot) => boundaryCast<PreviewSnapshot>(snapshot, 'json').blockNames).at(-1)
+    const names = published.snapshots
+      .map((snapshot) => boundaryCast<PreviewSnapshot>(snapshot, 'json').blockNames)
+      .at(-1)
     expect(names?.lang).toBe('en')
     expect(names?.byId?.b).toBe(`${names?.byType.hero} – Opening hours`)
     expect(names?.byId?.a).toBe(names?.byType.columns)
@@ -122,7 +147,9 @@ describe('BlockPreview', () => {
 
   it('publishes at once when the preview opens in a new tab, and drops the pending update', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
-    onTestFinished(() => { open.mockRestore() })
+    onTestFinished(() => {
+      open.mockRestore()
+    })
     const { wrapper, values } = await mountPreview()
 
     await type(values, 'cd', 10)
@@ -142,9 +169,15 @@ describe('BlockPreview', () => {
     Object.defineProperty(iframe, 'contentWindow', { value: { postMessage: post }, configurable: true })
 
     await wrapper.setProps({ selectedId: 'b1', selectedLabel: 'Hero' })
-    expect(post).toHaveBeenLastCalledWith({ type: 'kestrel-preview:selected', id: 'b1', label: 'Hero' }, window.location.origin)
+    expect(post).toHaveBeenLastCalledWith(
+      { type: 'kestrel-preview:selected', id: 'b1', label: 'Hero' },
+      window.location.origin,
+    )
     await wrapper.setProps({ selectedLabel: 'Banner' })
-    expect(post).toHaveBeenLastCalledWith({ type: 'kestrel-preview:selected', id: 'b1', label: 'Banner' }, window.location.origin)
+    expect(post).toHaveBeenLastCalledWith(
+      { type: 'kestrel-preview:selected', id: 'b1', label: 'Banner' },
+      window.location.origin,
+    )
     await wrapper.setProps({ selectedId: null, selectedLabel: undefined })
     expect(post).toHaveBeenLastCalledWith({ type: 'kestrel-preview:selected', id: null }, window.location.origin)
   })
@@ -155,15 +188,24 @@ describe('BlockPreview', () => {
     published.snapshots.length = 0
 
     values.title = 'Changed while closed'
-    const reopened = await mountSuspended(BlockPreview, { props: { content: [] }, global: { provide: provideContext(values) } })
+    const reopened = await mountSuspended(BlockPreview, {
+      props: { content: [] },
+      global: { provide: provideContext(values) },
+    })
     onTestFinished(() => reopened.unmount())
 
     expect(titles()).toEqual(['Changed while closed'])
   })
 
   it('reloads through the publish path when an image of the page was reframed with its variants rendered, and ignores other images', async () => {
-    const framed = (id: string) => boundaryCast<MediaItem>({ id, available: true, variantCounts: { done: 2, pending: 0, error: 0, failed: 0 } }, 'host')
-    const { wrapper } = await mountPreview([boundaryCast<BlockNode>({ id: 'b1', type: 'hero', props: { image: 'img-1' } }, 'host')])
+    const framed = (id: string) =>
+      boundaryCast<MediaItem>(
+        { id, available: true, variantCounts: { done: 2, pending: 0, error: 0, failed: 0 } },
+        'host',
+      )
+    const { wrapper } = await mountPreview([
+      boundaryCast<BlockNode>({ id: 'b1', type: 'hero', props: { image: 'img-1' } }, 'host'),
+    ])
     const iframe = wrapper.get('iframe').element
 
     await notifyMediaFramed(framed('img-2'))

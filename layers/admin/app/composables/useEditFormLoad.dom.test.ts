@@ -9,16 +9,22 @@ import { useValueVersions } from './useValueVersions'
 
 function loader(verbs: CollectionVerb[], row: Record<string, unknown> = { updatedAt: 0 }) {
   const requested: string[] = []
-  const deps = boundaryCast<ActionDeps>({
-    api: (route: { path: string }) => {
-      requested.push(route.path)
-      return Promise.resolve({ id: 'notice', createdAt: 0, title: 'Entwurf', ...row })
+  const deps = boundaryCast<ActionDeps>(
+    {
+      api: (route: { path: string }) => {
+        requested.push(route.path)
+        return Promise.resolve({ id: 'notice', createdAt: 0, title: 'Entwurf', ...row })
+      },
+      capabilities: {
+        hasVerb: (_collection: string, verb: CollectionVerb) => verbs.includes(verb),
+        verbRoute: (collection: string, verb: CollectionVerb) => ({
+          method: 'GET',
+          path: verb === 'getAny' ? `/admin/${collection}` : `/${collection}`,
+        }),
+      },
     },
-    capabilities: {
-      hasVerb: (_collection: string, verb: CollectionVerb) => verbs.includes(verb),
-      verbRoute: (collection: string, verb: CollectionVerb) => ({ method: 'GET', path: verb === 'getAny' ? `/admin/${collection}` : `/${collection}` }),
-    },
-  }, 'host')
+    'host',
+  )
   const versions = useValueVersions()
   const load = useEditFormLoad({
     deps,

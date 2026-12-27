@@ -10,7 +10,10 @@ provide(fieldNoteKey, (fieldKey) => {
   const own = (props.notes ?? []).filter((note) => note.field === fieldKey)
   const warning = own.find((note) => note.tone === undefined)
   const corrected = own.filter((note) => note.tone === 'info').map((note) => note.text)
-  return { ...(warning ? { warning: { ...warning, id } } : {}), ...(corrected.length ? { corrected: corrected.join(' ') } : {}) }
+  return {
+    ...(warning ? { warning: { ...warning, id } } : {}),
+    ...(corrected.length ? { corrected: corrected.join(' ') } : {}),
+  }
 })
 </script>
 

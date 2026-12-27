@@ -29,7 +29,10 @@ export interface StatusOption {
 }
 
 /** Why the input of an editor could not be saved, in the words and the tone of the notice above its form. */
-export interface SaveRefusal { text: DisplayText, tone: 'error' | 'warning' }
+export interface SaveRefusal {
+  text: DisplayText
+  tone: 'error' | 'warning'
+}
 
 /** What is wrong with `comment` for a step that needs one, or `null`. */
 export function commentProblemOf(t: Translate, comment: string): DisplayText | null {
@@ -66,7 +69,7 @@ export interface ScheduleView {
   id: string
   transition: string
   at: number
-  by: { id: string | null, name: string | null }
+  by: { id: string | null; name: string | null }
   createdAt: number
   state: 'pending' | 'missed'
   blocked: Block | null
@@ -86,8 +89,8 @@ export interface HistoryItem {
   transition: string
   from: string
   to: string
-  actor: { id: string | null, name: string | null }
-  scheduledBy: { id: string | null, name: string | null } | null
+  actor: { id: string | null; name: string | null }
+  scheduledBy: { id: string | null; name: string | null } | null
   comment: string | null
   at: number
 }
@@ -107,7 +110,12 @@ const STATE_WORDS: Readonly<Record<string, string>> = { review: 'workflow.state.
 const BLOCK_CODES: readonly string[] = ['incomplete', 'defaultLocale', 'sameActor', 'unknownActor', 'locked', 'state']
 
 /** The admin text of a transition: the project's own label, else the built-in text of a template's transition, else the name. */
-export function transitionLabel(collection: Pick<AdminCollection, 'workflowLabels'>, name: string, t: AdminWord, lang: string): string {
+export function transitionLabel(
+  collection: Pick<AdminCollection, 'workflowLabels'>,
+  name: string,
+  t: AdminWord,
+  lang: string,
+): string {
   const own: Localized | undefined = collection.workflowLabels?.transitions?.[name]
   const text = resolveLocalized(own, lang)
   if (text !== undefined) return text
@@ -116,11 +124,17 @@ export function transitionLabel(collection: Pick<AdminCollection, 'workflowLabel
 }
 
 /** The admin text of a workflow state: the project's own label, else the status field's choice, else the built-in text. */
-export function stateLabel(collection: Pick<AdminCollection, 'workflowLabels' | 'workflow'>, state: string, t: AdminWord, lang: string): string {
+export function stateLabel(
+  collection: Pick<AdminCollection, 'workflowLabels' | 'workflow'>,
+  state: string,
+  t: AdminWord,
+  lang: string,
+): string {
   const own: Localized | undefined = collection.workflowLabels?.states?.[state]
   const text = resolveLocalized(own, lang)
   if (text !== undefined) return text
-  const key = (collection.workflow === undefined ? undefined : workflowWordKey(collection.workflow, state)) ?? STATE_WORDS[state]
+  const key =
+    (collection.workflow === undefined ? undefined : workflowWordKey(collection.workflow, state)) ?? STATE_WORDS[state]
   return key === undefined ? state : t(key)
 }
 
@@ -128,48 +142,86 @@ const KEPT_REQUIRED = 'kept-required'
 
 const isKeptGap = (block: Block): boolean => block.code === 'incomplete' && block.details?.reason === KEPT_REQUIRED
 
-const localeName = (details: Record<string, unknown> | undefined): string => (typeof details?.locale === 'string' ? details.locale.toUpperCase() : '')
+const localeName = (details: Record<string, unknown> | undefined): string =>
+  typeof details?.locale === 'string' ? details.locale.toUpperCase() : ''
 
 /** The sentence for why a transition is blocked, from the code `workflow@1` reports; an unknown code reads generically. */
 export function blockText(block: Block, t: (key: string, params?: Record<string, unknown>) => string): string {
   const locale = localeName(block.details)
   if (isKeptGap(block)) return t('workflow.blocked.kept-required')
   if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale })
-  if (isMarkupReason(block.code)) return locale === '' ? t(`workflow.blocked.${block.code}`) : t(`workflow.blocked.${block.code}.locale`, { locale })
+  if (isMarkupReason(block.code))
+    return locale === '' ? t(`workflow.blocked.${block.code}`) : t(`workflow.blocked.${block.code}.locale`, { locale })
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
 }
 
 /** What to do about a blocked transition, where the place of the message does not show it. */
-export const blockFix = (block: Block, t: (key: string) => string): string | undefined => (isKeptGap(block) ? t('workflow.blocked.kept-required.fix') : undefined)
+export const blockFix = (block: Block, t: (key: string) => string): string | undefined =>
+  isKeptGap(block) ? t('workflow.blocked.kept-required.fix') : undefined
 
 function unreadBlock({ code, details }: Block, t: Translate): UnreadText | undefined {
   const { path, locale } = details ?? {}
-  return unreadText(t, { reason: code, ...(typeof path === 'string' ? { path } : {}), ...(typeof locale === 'string' ? { locale } : {}) })
+  return unreadText(t, {
+    reason: code,
+    ...(typeof path === 'string' ? { path } : {}),
+    ...(typeof locale === 'string' ? { locale } : {}),
+  })
 }
 
 /** That the planned step would not run on the stored entry as it is today, why, and what to do about it. */
-export interface ScheduleReason { lead: string, cause: string, fix?: string }
+export interface ScheduleReason {
+  lead: string
+  cause: string
+  fix?: string
+}
 
 /** The languages of the stored entry `scheduleBlock` names places from for `block`: those with an empty required field, or the one with a text the server does not read. */
 export function blockedLocales(block: Block, shown: string): string[] {
-  if (block.code === 'incomplete') return [...new Set(gapGroups(block.details?.gaps).map((group) => group.locale ?? shown))]
+  if (block.code === 'incomplete')
+    return [...new Set(gapGroups(block.details?.gaps).map((group) => group.locale ?? shown))]
   if (!isMarkupReason(block.code)) return []
   return [typeof block.details?.locale === 'string' ? block.details.locale : shown]
 }
 
 /** Why a step to be planned is blocked today, with the places of empty required fields and of a text the server does not read named from the stored entry. */
-export function scheduleBlock(block: Block, documents: Readonly<Record<string, Record<string, unknown>>>, schema: GapSchema, lang: string, t: Translate, shown: string): ScheduleReason {
+export function scheduleBlock(
+  block: Block,
+  documents: Readonly<Record<string, Record<string, unknown>>>,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+  shown: string,
+): ScheduleReason {
   const lead = t('workflow.scheduleBlocked')
   const unread = unreadBlock(block, t)
   if (unread !== undefined && unread.pointer !== '') {
     const document = documents[unread.locale ?? shown] ?? documents[''] ?? null
     const language = unread.locale === undefined || unread.locale === shown ? '' : ` (${unread.locale.toUpperCase()})`
-    return { lead, cause: `${placeName(unread.pointer, document, schema, lang, t)}${language}: ${unread.cause}`, fix: t(`workflow.scheduleFix.${block.code}`) }
+    return {
+      lead,
+      cause: `${placeName(unread.pointer, document, schema, lang, t)}${language}: ${unread.cause}`,
+      fix: t(`workflow.scheduleFix.${block.code}`),
+    }
   }
-  if (isKeptGap(block)) return { lead: t('workflow.scheduleNotLive'), cause: blockText(block, t), fix: t('workflow.scheduleFix.kept-required') }
-  const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? null })) : []
+  if (isKeptGap(block))
+    return {
+      lead: t('workflow.scheduleNotLive'),
+      cause: blockText(block, t),
+      fix: t('workflow.scheduleFix.kept-required'),
+    }
+  const groups =
+    block.code === 'incomplete'
+      ? gapGroups(block.details?.gaps).map((group) => ({
+          ...group,
+          document: documents[group.locale ?? ''] ?? documents[''] ?? null,
+        }))
+      : []
   if (groups.length === 0) return { lead, cause: blockText(block, t) }
-  return { lead: t('workflow.scheduleNotLive'), cause: t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) }), fix: t('workflow.scheduleGaps.fix') }
+  return {
+    lead: t('workflow.scheduleNotLive'),
+    cause: t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) }),
+    fix: t('workflow.scheduleGaps.fix'),
+  }
 }
 
 /** Why a planned step was not run, and what to do about it where something is likely to help. */
@@ -183,10 +235,17 @@ const MISSED_CODES: readonly string[] = ['defaultLocale', 'sameActor', 'unknownA
 function missedCause(block: Block, locale: string | undefined, t: Translate, lang: string): string | undefined {
   const { code, details = {} } = block
   if (isKeptGap(block)) return t('workflow.missedCause.kept-required')
-  if (code === 'incomplete') return typeof details.total === 'number' ? t('workflow.missedCause.incompleteTotal', { total: details.total }) : t('workflow.missedCause.incomplete')
-  if (code === 'late' && typeof details.latenessSeconds === 'number') return t('workflow.missedCause.late', { span: formatSpan(details.latenessSeconds, lang) })
+  if (code === 'incomplete')
+    return typeof details.total === 'number'
+      ? t('workflow.missedCause.incompleteTotal', { total: details.total })
+      : t('workflow.missedCause.incomplete')
+  if (code === 'late' && typeof details.latenessSeconds === 'number')
+    return t('workflow.missedCause.late', { span: formatSpan(details.latenessSeconds, lang) })
   if (isMarkupReason(code)) return blockText(block, t)
-  if (code === 'gone') return locale === undefined ? t('workflow.missedCause.gone') : t('workflow.missedCause.goneLocale', { locale: locale.toUpperCase() })
+  if (code === 'gone')
+    return locale === undefined
+      ? t('workflow.missedCause.gone')
+      : t('workflow.missedCause.goneLocale', { locale: locale.toUpperCase() })
   return MISSED_CODES.includes(code) ? t(`workflow.missedCause.${code}`, { locale: localeName(details) }) : undefined
 }
 
@@ -194,13 +253,25 @@ function missedCause(block: Block, locale: string | undefined, t: Translate, lan
  * The wording of the reason stored with a planned step that was not run, for the entry and the bell alike; `locale` is
  * the language of a translatable entry the step was planned for. A reason without a wording reads as an unknown cause.
  */
-export function missedReason(block: Block | null, locale: string | undefined, t: Translate, lang: string): MissedReason {
+export function missedReason(
+  block: Block | null,
+  locale: string | undefined,
+  t: Translate,
+  lang: string,
+): MissedReason {
   const cause = block === null ? undefined : missedCause(block, locale, t, lang)
   if (block === null || cause === undefined) {
     const { message, fix } = unknownCause(t)
     return { cause: message, ...(fix === undefined ? {} : { fix }) }
   }
-  return block.code === 'gone' ? { cause } : { cause, fix: t(`workflow.missedFix.${isKeptGap(block) ? KEPT_REQUIRED : block.code}`, { locale: localeName(block.details) }) }
+  return block.code === 'gone'
+    ? { cause }
+    : {
+        cause,
+        fix: t(`workflow.missedFix.${isKeptGap(block) ? KEPT_REQUIRED : block.code}`, {
+          locale: localeName(block.details),
+        }),
+      }
 }
 
 /** The transitions the caller may run, in the order of the definition, each with whether the saved state allows it and what blocks it. */
@@ -242,11 +313,17 @@ export interface BulkStep {
 
 /** `verb` for a step that keeps the admin's own word, so that a whole sentence can be worded for it. */
 export function builtInVerb(collection: Pick<AdminCollection, 'workflowLabels'>, name: string): { verb?: string } {
-  return collection.workflowLabels?.transitions?.[name] === undefined && Object.hasOwn(TRANSITION_WORDS, name) ? { verb: name } : {}
+  return collection.workflowLabels?.transitions?.[name] === undefined && Object.hasOwn(TRANSITION_WORDS, name)
+    ? { verb: name }
+    : {}
 }
 
 /** Every transition of the collection the caller may run, in the order of the definition. */
-export function bulkSteps(collection: Pick<AdminCollection, 'transitions' | 'workflow' | 'workflowLabels'>, t: AdminWord, lang: string): BulkStep[] {
+export function bulkSteps(
+  collection: Pick<AdminCollection, 'transitions' | 'workflow' | 'workflowLabels'>,
+  t: AdminWord,
+  lang: string,
+): BulkStep[] {
   const live = collection.workflow?.live
   return (collection.transitions ?? [])
     .filter((transition) => transition.run !== undefined)
@@ -277,7 +354,11 @@ export function stepIcon(step: Pick<BulkStep, 'toLive' | 'offLive'> & { name?: s
 
 /** The `stepIcon` of a transition in a workflow whose public state is `live`. */
 export function transitionIcon(transition: AdminTransition, live: string | undefined): IconName {
-  return stepIcon({ name: transition.name, toLive: transition.to === live, offLive: live !== undefined && transition.from.includes(live) })
+  return stepIcon({
+    name: transition.name,
+    toLive: transition.to === live,
+    offLive: live !== undefined && transition.from.includes(live),
+  })
 }
 
 /** How the header lays out the open `views`: one main button, the rest in a menu, and the steps that can be planned. */

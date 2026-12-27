@@ -15,14 +15,17 @@ describe('the bar over the lists of the insights', () => {
     ['config', InsightsConfig, 'insights.configFilterLabel', 'insights.config.searchPlaceholder'],
     ['modules', InsightsModules, 'insights.filterLabel', 'insights.modulesSearchPlaceholder'],
     ['pipelines', InsightsPipelines, 'insights.filterLabel', 'insights.pipelinesSearchPlaceholder'],
-  ] as const)('is the same over the %s: one search that says what it looks for, and the count at the end', async (_name, list, label, placeholder) => {
-    const wrapper = await mountSuspended(list, { props: { manifest } })
+  ] as const)(
+    'is the same over the %s: one search that says what it looks for, and the count at the end',
+    async (_name, list, label, placeholder) => {
+      const wrapper = await mountSuspended(list, { props: { manifest } })
 
-    const bar = wrapper.get('.insights-bar')
-    const search = bar.get('.insights-bar__search input')
-    expect(search.attributes('aria-label')).toBe(en[label])
-    expect(search.attributes('placeholder')).toBe(en[placeholder])
-    expect(bar.element.lastElementChild).toBe(bar.get('.insights-bar__count[role="status"]').element)
-    wrapper.unmount()
-  })
+      const bar = wrapper.get('.insights-bar')
+      const search = bar.get('.insights-bar__search input')
+      expect(search.attributes('aria-label')).toBe(en[label])
+      expect(search.attributes('placeholder')).toBe(en[placeholder])
+      expect(bar.element.lastElementChild).toBe(bar.get('.insights-bar__count[role="status"]').element)
+      wrapper.unmount()
+    },
+  )
 })

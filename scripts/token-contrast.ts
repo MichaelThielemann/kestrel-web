@@ -30,15 +30,40 @@ export const PAIRS: Pair[] = [
   { name: 'body text on bg-canvas', foreground: '--k-text', background: '--k-bg-canvas', role: 'text' },
   { name: 'secondary text on bg-canvas', foreground: '--k-text-secondary', background: '--k-bg-canvas', role: 'text' },
   { name: 'body text on bg-surface', foreground: '--k-text', background: '--k-bg-surface', role: 'text' },
-  { name: 'secondary text on bg-surface', foreground: '--k-text-secondary', background: '--k-bg-surface', role: 'text' },
+  {
+    name: 'secondary text on bg-surface',
+    foreground: '--k-text-secondary',
+    background: '--k-bg-surface',
+    role: 'text',
+  },
   { name: 'body text on bg-subtle', foreground: '--k-text', background: '--k-bg-subtle', role: 'text' },
   { name: 'secondary text on bg-subtle', foreground: '--k-text-secondary', background: '--k-bg-subtle', role: 'text' },
   { name: 'body text on accent-tint', foreground: '--k-text', background: '--k-accent-tint', role: 'text' },
-  { name: 'secondary text on accent-tint', foreground: '--k-text-secondary', background: '--k-accent-tint', role: 'text' },
+  {
+    name: 'secondary text on accent-tint',
+    foreground: '--k-text-secondary',
+    background: '--k-accent-tint',
+    role: 'text',
+  },
   { name: 'body text on accent-tint-hover', foreground: '--k-text', background: '--k-accent-tint-hover', role: 'text' },
-  { name: 'secondary text on accent-tint-hover', foreground: '--k-text-secondary', background: '--k-accent-tint-hover', role: 'text' },
-  { name: 'body text on accent-tint-active', foreground: '--k-text', background: '--k-accent-tint-active', role: 'text' },
-  { name: 'secondary text on accent-tint-active', foreground: '--k-text-secondary', background: '--k-accent-tint-active', role: 'text' },
+  {
+    name: 'secondary text on accent-tint-hover',
+    foreground: '--k-text-secondary',
+    background: '--k-accent-tint-hover',
+    role: 'text',
+  },
+  {
+    name: 'body text on accent-tint-active',
+    foreground: '--k-text',
+    background: '--k-accent-tint-active',
+    role: 'text',
+  },
+  {
+    name: 'secondary text on accent-tint-active',
+    foreground: '--k-text-secondary',
+    background: '--k-accent-tint-active',
+    role: 'text',
+  },
   { name: 'body text on bg-active', foreground: '--k-text', background: '--k-bg-active', role: 'text' },
   { name: 'secondary text on bg-active', foreground: '--k-text-secondary', background: '--k-bg-active', role: 'text' },
   { name: 'muted text on bg-canvas', foreground: '--k-text-muted', background: '--k-bg-canvas', role: 'text' },
@@ -53,8 +78,18 @@ export const PAIRS: Pair[] = [
   { name: 'muted text on accent-tint', foreground: '--k-text-muted', background: '--k-accent-tint', role: 'text' },
   { name: 'accent text on accent-tint', foreground: '--k-accent', background: '--k-accent-tint', role: 'text' },
   { name: 'visited link on accent-tint', foreground: '--k-link-visited', background: '--k-accent-tint', role: 'text' },
-  { name: 'accent text on selected row (hover)', foreground: '--k-accent-hover', background: '--k-accent-tint-hover', role: 'text' },
-  { name: 'accent text on selected row (pressed)', foreground: '--k-accent-active', background: '--k-accent-tint-active', role: 'text' },
+  {
+    name: 'accent text on selected row (hover)',
+    foreground: '--k-accent-hover',
+    background: '--k-accent-tint-hover',
+    role: 'text',
+  },
+  {
+    name: 'accent text on selected row (pressed)',
+    foreground: '--k-accent-active',
+    background: '--k-accent-tint-active',
+    role: 'text',
+  },
   { name: 'label on accent', foreground: '--k-on-accent', background: '--k-accent', role: 'text' },
   { name: 'label on accent-hover', foreground: '--k-on-accent', background: '--k-accent-hover', role: 'text' },
   { name: 'label on accent-active', foreground: '--k-on-accent', background: '--k-accent-active', role: 'text' },
@@ -62,7 +97,12 @@ export const PAIRS: Pair[] = [
   { name: 'danger text on bg-surface', foreground: '--k-danger-text', background: '--k-bg-surface', role: 'text' },
   { name: 'danger text on bg-subtle', foreground: '--k-danger-text', background: '--k-bg-subtle', role: 'text' },
   { name: 'danger text on danger-tint', foreground: '--k-danger-text', background: '--k-danger-tint', role: 'text' },
-  { name: 'danger text on danger-tint-active', foreground: '--k-danger-text', background: '--k-danger-tint-active', role: 'text' },
+  {
+    name: 'danger text on danger-tint-active',
+    foreground: '--k-danger-text',
+    background: '--k-danger-tint-active',
+    role: 'text',
+  },
   { name: 'danger as text on bg-canvas', foreground: '--k-danger', background: '--k-bg-canvas', role: 'text' },
   { name: 'danger as text on bg-surface', foreground: '--k-danger', background: '--k-bg-surface', role: 'text' },
   { name: 'danger as text on bg-subtle', foreground: '--k-danger', background: '--k-bg-subtle', role: 'text' },
@@ -72,7 +112,12 @@ export const PAIRS: Pair[] = [
   { name: 'success text on bg-canvas', foreground: '--k-success-text', background: '--k-bg-canvas', role: 'text' },
   { name: 'success text on bg-surface', foreground: '--k-success-text', background: '--k-bg-surface', role: 'text' },
   { name: 'success text on bg-subtle', foreground: '--k-success-text', background: '--k-bg-subtle', role: 'text' },
-  { name: 'success text on success-tint', foreground: '--k-success-text', background: '--k-success-tint', role: 'text' },
+  {
+    name: 'success text on success-tint',
+    foreground: '--k-success-text',
+    background: '--k-success-tint',
+    role: 'text',
+  },
   { name: 'success as text on bg-canvas', foreground: '--k-success', background: '--k-bg-canvas', role: 'text' },
   { name: 'success as text on bg-surface', foreground: '--k-success', background: '--k-bg-surface', role: 'text' },
   { name: 'label on success', foreground: '--k-on-success', background: '--k-success', role: 'text' },
@@ -81,7 +126,12 @@ export const PAIRS: Pair[] = [
   { name: 'warning text on bg-canvas', foreground: '--k-warning-text', background: '--k-bg-canvas', role: 'text' },
   { name: 'warning text on bg-surface', foreground: '--k-warning-text', background: '--k-bg-surface', role: 'text' },
   { name: 'warning text on bg-subtle', foreground: '--k-warning-text', background: '--k-bg-subtle', role: 'text' },
-  { name: 'warning text on warning-tint', foreground: '--k-warning-text', background: '--k-warning-tint', role: 'text' },
+  {
+    name: 'warning text on warning-tint',
+    foreground: '--k-warning-text',
+    background: '--k-warning-tint',
+    role: 'text',
+  },
   { name: 'label on warning', foreground: '--k-on-warning', background: '--k-warning', role: 'text' },
   { name: 'label on warning-hover', foreground: '--k-on-warning', background: '--k-warning-hover', role: 'text' },
   { name: 'label on warning-active', foreground: '--k-on-warning', background: '--k-warning-active', role: 'text' },
@@ -91,8 +141,18 @@ export const PAIRS: Pair[] = [
   { name: 'search hit', foreground: '--k-text', background: '--k-highlight', role: 'text' },
   { name: 'current search hit', foreground: '--k-on-warning', background: '--k-highlight-current', role: 'text' },
   { name: 'selected text', foreground: '--k-text', background: '--k-selection-bg', role: 'text' },
-  { name: 'label on media scrim', foreground: '--k-on-media', background: '--k-media-scrim over --k-bg-canvas', role: 'text' },
-  { name: 'preview text on preview canvas', foreground: '--k-preview-text', background: '--k-preview-bg', role: 'text' },
+  {
+    name: 'label on media scrim',
+    foreground: '--k-on-media',
+    background: '--k-media-scrim over --k-bg-canvas',
+    role: 'text',
+  },
+  {
+    name: 'preview text on preview canvas',
+    foreground: '--k-preview-text',
+    background: '--k-preview-bg',
+    role: 'text',
+  },
   { name: 'control border on bg-canvas', foreground: '--k-border-strong', background: '--k-bg-canvas', role: 'ui' },
   { name: 'control border on bg-surface', foreground: '--k-border-strong', background: '--k-bg-surface', role: 'ui' },
   { name: 'control border on bg-subtle', foreground: '--k-border-strong', background: '--k-bg-subtle', role: 'ui' },
@@ -100,7 +160,12 @@ export const PAIRS: Pair[] = [
   { name: 'focus ring on bg-surface', foreground: '--k-focus-ring', background: '--k-bg-surface', role: 'ui' },
   { name: 'focus ring on bg-subtle', foreground: '--k-focus-ring', background: '--k-bg-subtle', role: 'ui' },
   { name: 'focus ring on accent-tint', foreground: '--k-focus-ring', background: '--k-accent-tint', role: 'ui' },
-  { name: 'focus ring on accent-tint-active', foreground: '--k-focus-ring', background: '--k-accent-tint-active', role: 'ui' },
+  {
+    name: 'focus ring on accent-tint-active',
+    foreground: '--k-focus-ring',
+    background: '--k-accent-tint-active',
+    role: 'ui',
+  },
   { name: 'focus ring on bg-active', foreground: '--k-focus-ring', background: '--k-bg-active', role: 'ui' },
   { name: 'danger graphic on bg-canvas', foreground: '--k-danger', background: '--k-bg-canvas', role: 'ui' },
   { name: 'success graphic on bg-canvas', foreground: '--k-success', background: '--k-bg-canvas', role: 'ui' },
@@ -116,15 +181,40 @@ export const PAIRS: Pair[] = [
   { name: 'history lane 4 on surface', foreground: '--k-lane-4', background: '--k-bg-surface', role: 'ui' },
   { name: 'history lane 5 on surface', foreground: '--k-lane-5', background: '--k-bg-surface', role: 'ui' },
   { name: 'history lane 6 on surface', foreground: '--k-lane-6', background: '--k-bg-surface', role: 'ui' },
-  { name: 'disabled label on bg-canvas', foreground: '--k-disabled-text', background: '--k-bg-canvas', role: 'inactive-text' },
-  { name: 'disabled label on bg-surface', foreground: '--k-disabled-text', background: '--k-bg-surface', role: 'inactive-text' },
-  { name: 'disabled label on bg-subtle', foreground: '--k-disabled-text', background: '--k-bg-subtle', role: 'inactive-text' },
-  { name: 'set disabled control mark', foreground: '--k-disabled-bg', background: '--k-disabled-fill', role: 'inactive-text' },
+  {
+    name: 'disabled label on bg-canvas',
+    foreground: '--k-disabled-text',
+    background: '--k-bg-canvas',
+    role: 'inactive-text',
+  },
+  {
+    name: 'disabled label on bg-surface',
+    foreground: '--k-disabled-text',
+    background: '--k-bg-surface',
+    role: 'inactive-text',
+  },
+  {
+    name: 'disabled label on bg-subtle',
+    foreground: '--k-disabled-text',
+    background: '--k-bg-subtle',
+    role: 'inactive-text',
+  },
+  {
+    name: 'set disabled control mark',
+    foreground: '--k-disabled-bg',
+    background: '--k-disabled-fill',
+    role: 'inactive-text',
+  },
   { name: 'separator on bg-canvas', foreground: '--k-border', background: '--k-bg-canvas', role: 'decorative' },
   { name: 'separator on bg-surface', foreground: '--k-border', background: '--k-bg-surface', role: 'decorative' },
 ]
 
-interface Rgba { r: number; g: number; b: number; a: number }
+interface Rgba {
+  r: number
+  g: number
+  b: number
+  a: number
+}
 
 function parseColor(value: string): Rgba | null {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim())
@@ -140,7 +230,10 @@ function parseColor(value: string): Rgba | null {
   }
   const fn = /^rgba?\(([^)]+)\)$/i.exec(value.trim())
   if (!fn) return null
-  const parts = (fn[1] ?? '').split(/[,/]/).map((part) => part.trim()).filter(Boolean)
+  const parts = (fn[1] ?? '')
+    .split(/[,/]/)
+    .map((part) => part.trim())
+    .filter(Boolean)
   const [r, g, b, a] = parts
   if (r === undefined || g === undefined || b === undefined) return null
   return { r: Number(r), g: Number(g), b: Number(b), a: a === undefined ? 1 : Number(a) }
@@ -245,10 +338,19 @@ export function measure(themes: Record<string, Record<string, string>> = tokenTh
     for (const pair of PAIRS) {
       const foreground = colorOf(tokens, pair.foreground)
       const background = colorOf(tokens, pair.background)
-      if (!foreground || !background) throw new Error(`${theme}: unknown token in pair "${pair.name}" (${pair.foreground} on ${pair.background})`)
+      if (!foreground || !background)
+        throw new Error(`${theme}: unknown token in pair "${pair.name}" (${pair.foreground} on ${pair.background})`)
       const ratio = Math.round(contrast(foreground.color, background.color) * 100) / 100
       const threshold = THRESHOLDS[pair.role]
-      out.push({ ...pair, theme, foregroundValue: foreground.value, backgroundValue: background.value, ratio, threshold, passes: ratio >= threshold })
+      out.push({
+        ...pair,
+        theme,
+        foregroundValue: foreground.value,
+        backgroundValue: background.value,
+        ratio,
+        threshold,
+        passes: ratio >= threshold,
+      })
     }
   }
   return out
@@ -262,17 +364,24 @@ export function markdownTable(measurements: Measurement[]): string {
     if (!light || !dark) continue
     const required = light.threshold === 0 ? 'decorative' : `${light.threshold}:1`
     const cell = (m: Measurement): string => `${m.foregroundValue} on ${m.backgroundValue} — ${m.ratio.toFixed(2)}:1`
-    lines.push(`| ${pair.name} | \`${pair.foreground}\` | \`${pair.background}\` | ${required} | ${cell(light)} | ${cell(dark)} |`)
+    lines.push(
+      `| ${pair.name} | \`${pair.foreground}\` | \`${pair.background}\` | ${required} | ${cell(light)} | ${cell(dark)} |`,
+    )
   }
   return lines.join('\n')
 }
 
 export function markdownTableByTheme(measurements: Measurement[]): string {
-  const lines = ['| Theme | Pair | Foreground | Background | Ratio | Required | Result |', '|---|---|---|---|---|---|---|']
+  const lines = [
+    '| Theme | Pair | Foreground | Background | Ratio | Required | Result |',
+    '|---|---|---|---|---|---|---|',
+  ]
   for (const m of measurements) {
     const required = m.threshold === 0 ? 'decorative' : `${m.threshold}:1`
     const result = m.threshold === 0 ? '—' : m.passes ? 'pass' : 'FAIL'
-    lines.push(`| ${m.theme} | ${m.name} | \`${m.foreground}\` ${m.foregroundValue} | \`${m.background}\` ${m.backgroundValue} | ${m.ratio.toFixed(2)}:1 | ${required} | ${result} |`)
+    lines.push(
+      `| ${m.theme} | ${m.name} | \`${m.foreground}\` ${m.foregroundValue} | \`${m.background}\` ${m.backgroundValue} | ${m.ratio.toFixed(2)}:1 | ${required} | ${result} |`,
+    )
   }
   return lines.join('\n')
 }

@@ -22,7 +22,8 @@ const LONGEST = 40
 
 const short = (text: string): string => (text.length > LONGEST ? `${text.slice(0, LONGEST)}…` : text)
 /** The words for `n` of something that `key` names under `richtext.loss.`, in the number that fits. */
-export const counted = (t: Translate, key: string, n: number, values: Record<string, string> = {}): string => t(`richtext.loss.${key}_${n === 1 ? 'one' : 'other'}`, { n, ...values }).replace(/^(\d+) /, '$1\u00a0')
+export const counted = (t: Translate, key: string, n: number, values: Record<string, string> = {}): string =>
+  t(`richtext.loss.${key}_${n === 1 ? 'one' : 'other'}`, { n, ...values }).replace(/^(\d+) /, '$1\u00a0')
 const words = (texts: readonly string[]): string[] => texts.filter((text) => text !== '')
 const quoted = (t: Translate, text: string): string => t('richtext.loss.linkText', { text: short(text) })
 
@@ -33,7 +34,9 @@ function listed(texts: readonly string[]): string {
 
 function linkedPicture(t: Translate, { alt, link = '' }: LostPicture): string {
   const picture = alt === '' ? t('richtext.loss.withoutAlt') : quoted(t, alt)
-  return parseRichtextLinkHref(link) ? t('richtext.loss.pictureLinkInternal', { picture }) : t('richtext.loss.pictureLink', { picture, address: short(link) })
+  return parseRichtextLinkHref(link)
+    ? t('richtext.loss.pictureLinkInternal', { picture })
+    : t('richtext.loss.pictureLink', { picture, address: short(link) })
 }
 
 function pictures(t: Translate, all: readonly LostPicture[]): string {
@@ -50,16 +53,28 @@ function pictures(t: Translate, all: readonly LostPicture[]): string {
 }
 
 function formats(t: Translate, loss: RichtextLoss): string {
-  return [...new Set(loss.formats)].map((key) => (key.startsWith('richtext.heading') ? t(key).replace(/ /g, '\u00a0') : t(key))).join(', ')
+  return [...new Set(loss.formats)]
+    .map((key) => (key.startsWith('richtext.heading') ? t(key).replace(/ /g, '\u00a0') : t(key)))
+    .join(', ')
 }
 
-const linkName = (t: Translate, { text, address }: TextLink): string => t('richtext.loss.linkAddress', { link: text === '' ? t('richtext.loss.withoutText') : quoted(t, text), address: short(address) })
+const linkName = (t: Translate, { text, address }: TextLink): string =>
+  t('richtext.loss.linkAddress', {
+    link: text === '' ? t('richtext.loss.withoutText') : quoted(t, text),
+    address: short(address),
+  })
 
 function cleanedItems(t: Translate, cleaned: readonly CleanedPart[]): string[] {
   const embeds = cleaned.flatMap((part) => (part.kind === 'embed' ? [part.address] : []))
   const names = cleaned.flatMap((part) => (part.kind === 'other' ? [part.name] : []))
   const scripts = cleaned.filter(({ kind }) => kind === 'script').length
-  const embedded = embeds.some((address) => address !== undefined) ? counted(t, 'embed', embeds.length, { names: listed(embeds.map((address) => (address === undefined ? t('richtext.loss.withoutAddress') : short(address)))) }) : counted(t, 'embedUnnamed', embeds.length)
+  const embedded = embeds.some((address) => address !== undefined)
+    ? counted(t, 'embed', embeds.length, {
+        names: listed(
+          embeds.map((address) => (address === undefined ? t('richtext.loss.withoutAddress') : short(address))),
+        ),
+      })
+    : counted(t, 'embedUnnamed', embeds.length)
   return [
     ...(embeds.length ? [embedded] : []),
     ...(scripts ? [counted(t, 'script', scripts)] : []),
@@ -69,15 +84,18 @@ function cleanedItems(t: Translate, cleaned: readonly CleanedPart[]): string[] {
 }
 
 /** What goes from a stored text in a few words, to name it beside its place. */
-export const removedItems = (t: Translate, loss: RichtextLoss): string => [
-  ...(loss.pictures.length ? [pictures(t, loss.pictures)] : []),
-  ...(loss.tables ? [counted(t, 'table', loss.tables)] : []),
-  ...(loss.formats.length ? [t('richtext.loss.formatItem', { formats: formats(t, loss) })] : []),
-  ...(loss.alignment ? [t('richtext.loss.aligned')] : []),
-  ...(loss.links.length ? [counted(t, 'link', loss.links.length, { names: listed(loss.links.map((link) => linkName(t, link))) })] : []),
-  ...(loss.anchors ? [counted(t, 'anchor', loss.anchors)] : []),
-  ...cleanedItems(t, loss.cleaned),
-].join(', ')
+export const removedItems = (t: Translate, loss: RichtextLoss): string =>
+  [
+    ...(loss.pictures.length ? [pictures(t, loss.pictures)] : []),
+    ...(loss.tables ? [counted(t, 'table', loss.tables)] : []),
+    ...(loss.formats.length ? [t('richtext.loss.formatItem', { formats: formats(t, loss) })] : []),
+    ...(loss.alignment ? [t('richtext.loss.aligned')] : []),
+    ...(loss.links.length
+      ? [counted(t, 'link', loss.links.length, { names: listed(loss.links.map((link) => linkName(t, link))) })]
+      : []),
+    ...(loss.anchors ? [counted(t, 'anchor', loss.anchors)] : []),
+    ...cleanedItems(t, loss.cleaned),
+  ].join(', ')
 
 function anchorEffect(t: Translate, loss: RichtextLoss): string {
   return loss.anchors ? ` ${t('richtext.loss.anchorEffect')}` : ''
@@ -103,30 +121,47 @@ function joined(blocks: readonly FailureParts[]): DisplayText {
   return blocks.length === 1 ? joinTexts(blocks) : { ...partsOf(joinTexts(blocks)), blocks }
 }
 
-const withLastFix = (texts: readonly string[], fix?: string): FailureParts[] => texts.map((message, i) => ({ message, ...(fix !== undefined && i === texts.length - 1 ? { fix } : {}) }))
+const withLastFix = (texts: readonly string[], fix?: string): FailureParts[] =>
+  texts.map((message, i) => ({ message, ...(fix !== undefined && i === texts.length - 1 ? { fix } : {}) }))
 
-function viewedNote(t: Translate, loss: RichtextLoss): { title: string, text: DisplayText } {
+function viewedNote(t: Translate, loss: RichtextLoss): { title: string; text: DisplayText } {
   const items = removedItems(t, { ...loss, alignment: false })
   return {
     title: t(items ? 'richtext.loss.titleViewed' : 'richtext.loss.title'),
-    text: joined(withLastFix([
-      ...(items ? [t('richtext.loss.viewed', { items })] : []),
-      ...(loss.tables ? [counted(t, 'rowsViewed', loss.tables)] : []),
-      ...(loss.alignment ? [t('richtext.loss.alignment')] : []),
-    ])),
+    text: joined(
+      withLastFix([
+        ...(items ? [t('richtext.loss.viewed', { items })] : []),
+        ...(loss.tables ? [counted(t, 'rowsViewed', loss.tables)] : []),
+        ...(loss.alignment ? [t('richtext.loss.alignment')] : []),
+      ]),
+    ),
   }
 }
 
 function editorBlocks(t: Translate, loss: RichtextLoss, state: StoredTextState): FailureParts[] {
   const stored = state === 'stored'
   const wordsStay = state === 'reworded' ? [] : [t('richtext.loss.wordsStay')]
-  const onlyFormats = loss.formats.length > 0 && loss.pictures.length + loss.tables + loss.anchors + loss.links.length === 0
-  return withLastFix([
-    ...(onlyFormats ? [[t(`richtext.loss.formats.${stored ? 'stored' : 'edited'}`, { formats: formats(t, loss) }), t('richtext.loss.cause.formats'), ...wordsStay].join(' ')] : []),
-    ...(removesAnything(loss) && !onlyFormats ? [goneText(t, loss, stored)] : []),
-    ...(loss.tables && state !== 'reworded' ? [counted(t, 'rows', loss.tables)] : []),
-    ...(loss.links.length ? [[counted(t, 'link.cause', loss.links.length), ...(loss.tables ? [] : wordsStay)].join(' ')] : []),
-  ], fixFor(t, loss, stored))
+  const onlyFormats =
+    loss.formats.length > 0 && loss.pictures.length + loss.tables + loss.anchors + loss.links.length === 0
+  return withLastFix(
+    [
+      ...(onlyFormats
+        ? [
+            [
+              t(`richtext.loss.formats.${stored ? 'stored' : 'edited'}`, { formats: formats(t, loss) }),
+              t('richtext.loss.cause.formats'),
+              ...wordsStay,
+            ].join(' '),
+          ]
+        : []),
+      ...(removesAnything(loss) && !onlyFormats ? [goneText(t, loss, stored)] : []),
+      ...(loss.tables && state !== 'reworded' ? [counted(t, 'rows', loss.tables)] : []),
+      ...(loss.links.length
+        ? [[counted(t, 'link.cause', loss.links.length), ...(loss.tables ? [] : wordsStay)].join(' ')]
+        : []),
+    ],
+    fixFor(t, loss, stored),
+  )
 }
 
 const needsPlace = (loss: RichtextLoss): boolean => removesAnything({ ...loss, links: [], alignment: false })
@@ -146,16 +181,33 @@ function textFix(t: Translate, loss: RichtextLoss, blocks: boolean): string | un
   return fixes.length ? fixes.join(' ') : undefined
 }
 
-function cleanedBlocks(t: Translate, loss: RichtextLoss, state: StoredTextState, holder: TextHolder | undefined, { blocks, alone }: { blocks: boolean, alone: boolean }): FailureParts[] {
+function cleanedBlocks(
+  t: Translate,
+  loss: RichtextLoss,
+  state: StoredTextState,
+  holder: TextHolder | undefined,
+  { blocks, alone }: { blocks: boolean; alone: boolean },
+): FailureParts[] {
   if (!removesAnything(loss)) return []
   const items = removedItems(t, loss)
   const after = state === 'stored' ? holder?.after : undefined
-  const gone = after === undefined ? t(`richtext.loss.gone.${state === 'stored' && !holder ? 'stored' : 'edited'}`, { items }) : t('removal.gone.after', { items, after })
+  const gone =
+    after === undefined
+      ? t(`richtext.loss.gone.${state === 'stored' && !holder ? 'stored' : 'edited'}`, { items })
+      : t('removal.gone.after', { items, after })
   const fix = textFix(t, loss, blocks)
-  return [{ message: `${gone}${alone ? '' : ` ${t('ask.removal.cause.cleaned')}`}${anchorEffect(t, loss)}`, ...(fix === undefined ? {} : { fix }) }]
+  return [
+    {
+      message: `${gone}${alone ? '' : ` ${t('ask.removal.cause.cleaned')}`}${anchorEffect(t, loss)}`,
+      ...(fix === undefined ? {} : { fix }),
+    },
+  ]
 }
 
-function titleOf(kept: RichtextLoss | null, cleaned: RichtextLoss): 'titleCleaned' | 'titleContent' | 'title' | 'titleAnchors' | 'titleLinks' {
+function titleOf(
+  kept: RichtextLoss | null,
+  cleaned: RichtextLoss,
+): 'titleCleaned' | 'titleContent' | 'title' | 'titleAnchors' | 'titleLinks' {
   if (kept === null) return 'titleCleaned'
   if (kept.pictures.length + kept.tables > 0) return 'titleContent'
   if (removesAnything(kept.formats.length ? { ...cleaned, alignment: false } : cleaned)) return 'titleCleaned'
@@ -167,10 +219,23 @@ function titleOf(kept: RichtextLoss | null, cleaned: RichtextLoss): 'titleCleane
  * text with a `holder` loses what the server takes out although nobody changed the text itself. `blocks` says whether the
  * entry has any.
  */
-export function storedNote(t: Translate, loss: RichtextLoss, state: StoredTextState, holder?: TextHolder, blocks = true): { title: string, text: DisplayText } {
+export function storedNote(
+  t: Translate,
+  loss: RichtextLoss,
+  state: StoredTextState,
+  holder?: TextHolder,
+  blocks = true,
+): { title: string; text: DisplayText } {
   if (state === 'viewed') return viewedNote(t, loss)
-  const cleaned = state === 'stored' && holder ? holder.cleaning : { ...NO_LOSS, alignment: loss.alignment, cleaned: loss.cleaned }
+  const cleaned =
+    state === 'stored' && holder ? holder.cleaning : { ...NO_LOSS, alignment: loss.alignment, cleaned: loss.cleaned }
   const own = beyond(loss, cleaned)
   const kept = removesAnything(own) ? own : null
-  return { title: t(`richtext.loss.${titleOf(kept, cleaned)}`), text: joined([...(kept ? editorBlocks(t, kept, state) : []), ...cleanedBlocks(t, cleaned, state, holder, { blocks, alone: kept === null })]) }
+  return {
+    title: t(`richtext.loss.${titleOf(kept, cleaned)}`),
+    text: joined([
+      ...(kept ? editorBlocks(t, kept, state) : []),
+      ...cleanedBlocks(t, cleaned, state, holder, { blocks, alone: kept === null }),
+    ]),
+  }
 }

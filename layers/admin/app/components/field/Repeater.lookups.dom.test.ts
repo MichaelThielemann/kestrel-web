@@ -24,7 +24,11 @@ mockNuxtImport('useSchema', () => () => ({
 const field: FieldDef = { type: 'repeater', options: { fields: { label: { type: 'text' }, image: { type: 'media' } } } }
 const ids = Array.from({ length: 30 }, (_, i) => `m${i}`)
 const value = ids.map((id, i) => ({ label: `Row ${i + 1}`, image: id }))
-const mount = () => mountSuspended(Repeater, { attachTo: document.body, props: { field, name: 'Items', fieldKey: 'items', locale: 'en', modelValue: value } })
+const mount = () =>
+  mountSuspended(Repeater, {
+    attachTo: document.body,
+    props: { field, name: 'Items', fieldKey: 'items', locale: 'en', modelValue: value },
+  })
 
 describe('Repeater headers of a long list', () => {
   const asked: string[] = []
@@ -38,9 +42,25 @@ describe('Repeater headers of a long list', () => {
         const wanted = String(getQuery(event).ids)
         asked.push(wanted)
         const items = wanted.split(',').map((id) => ({
-          id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-          createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 4, height: 4,
-          alt: null, title: null, description: null, variants: [], variantCounts: { done: 1, pending: 0, error: 0, failed: 0 }, focus: null,
+          id,
+          filename: `${id}.jpg`,
+          folder: '',
+          contentType: 'image/jpeg',
+          size: 1,
+          path: `/media/${id}/${id}.jpg`,
+          available: true,
+          createdAt: 1,
+          updatedAt: 1,
+          provenance: { origin: 'human' },
+          textOrigin: { alt: null, description: null, title: null },
+          width: 4,
+          height: 4,
+          alt: null,
+          title: null,
+          description: null,
+          variants: [],
+          variantCounts: { done: 1, pending: 0, error: 0, failed: 0 },
+          focus: null,
           framing: { focus: null, crops: {}, width: 4, height: 4, ratios: [] },
         }))
         return { items, total: items.length }
@@ -57,7 +77,11 @@ describe('Repeater headers of a long list', () => {
 
   it('look up the file names of all rows at once', async () => {
     const wrapper = await mount()
-    await vi.waitFor(() => expect(wrapper.findAll('.ui-repeater__summary').map((summary) => summary.text())).toEqual(ids.map((id) => `${id}.jpg`)))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('.ui-repeater__summary').map((summary) => summary.text())).toEqual(
+        ids.map((id) => `${id}.jpg`),
+      ),
+    )
     await flushPromises()
     const ofTheHeaders = asked.filter((wanted) => wanted.includes(','))
     expect(ofTheHeaders).toHaveLength(1)
@@ -67,11 +91,16 @@ describe('Repeater headers of a long list', () => {
 
   it('watch no header for its size', async () => {
     const watched: Element[] = []
-    vi.stubGlobal('ResizeObserver', class {
-      observe(el: Element) { watched.push(el) }
-      unobserve() {}
-      disconnect() {}
-    })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(el: Element) {
+          watched.push(el)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
     const wrapper = await mount()
     await flushPromises()
     expect(watched.filter((el) => el.closest('.ui-repeater__toggle'))).toHaveLength(0)

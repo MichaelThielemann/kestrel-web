@@ -25,15 +25,24 @@ export function useMediaRename(opts: UseMediaRenameOptions) {
     return target.type === 'file' ? target.file.filename : target.folder.name
   })
 
-  const renameParent = computed(() => (renameTarget.value?.type === 'folder' ? parentFolder(renameTarget.value.folder.path) ?? '' : undefined))
+  const renameParent = computed(() =>
+    renameTarget.value?.type === 'folder' ? (parentFolder(renameTarget.value.folder.path) ?? '') : undefined,
+  )
 
-  let told: { key: string, toast: unknown } | null = null
+  let told: { key: string; toast: unknown } | null = null
   function closeTold(key: string) {
     if (told?.key !== key) return
     if (typeof told.toast === 'number') opts.deps.toast.dismiss?.(told.toast)
     told = null
   }
-  onUnmounted(watch(() => opts.editedFile?.() ?? null, (id) => { if (id !== null) closeTold(`file:${id}`) }))
+  onUnmounted(
+    watch(
+      () => opts.editedFile?.() ?? null,
+      (id) => {
+        if (id !== null) closeTold(`file:${id}`)
+      },
+    ),
+  )
 
   function openRename(item: LibraryItem) {
     opts.ops.setError?.(null)
@@ -50,15 +59,25 @@ export function useMediaRename(opts: UseMediaRenameOptions) {
   async function onConfirmRename(name: string, corrected?: string) {
     const target = renameTarget.value
     if (!target || !opts.canRename(target)) return
-    const rtarget: RenameTarget = target.type === 'file'
-      ? { kind: 'file-rename', id: target.file.id, filename: name }
-      : { kind: 'folder-rename', path: target.folder.path, name }
+    const rtarget: RenameTarget =
+      target.type === 'file'
+        ? { kind: 'file-rename', id: target.file.id, filename: name }
+        : { kind: 'folder-rename', path: target.folder.path, name }
     const r = await runAction(renameMedia, { deps: opts.deps, target: rtarget, ops: opts.ops, refresh: opts.refresh })
     toastUnexpected(opts.deps, r)
     if (!r.ok) return
     closeRename()
-    const key = target.type === 'file' ? itemKey(target) : `folder:${joinFolder(parentFolder(target.folder.path) ?? '', name)}`
-    told = { key, toast: sayFieldCorrected(opts.deps, opts.deps.t(target.type === 'file' ? 'mediaDetail.name' : 'media.folderName'), name, corrected) }
+    const key =
+      target.type === 'file' ? itemKey(target) : `folder:${joinFolder(parentFolder(target.folder.path) ?? '', name)}`
+    told = {
+      key,
+      toast: sayFieldCorrected(
+        opts.deps,
+        opts.deps.t(target.type === 'file' ? 'mediaDetail.name' : 'media.folderName'),
+        name,
+        corrected,
+      ),
+    }
   }
 
   return { renameOpen, renameTarget, renameName, renameParent, openRename, closeRename, onConfirmRename }

@@ -1,3 +1,3 @@
-declare module "#kestrel/layouts" {
-  export const kestrelLayouts: string[];
+declare module '#kestrel/layouts' {
+  export const kestrelLayouts: string[]
 }

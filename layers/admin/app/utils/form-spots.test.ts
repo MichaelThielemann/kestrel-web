@@ -6,15 +6,45 @@ import { formSpots } from './form-spots'
 vi.mock('#kestrel/field-types', () => ({ default: {} }))
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
 
-const field = (type: string, extra: Record<string, unknown> = {}) => boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
-const rows = field('repeater', { options: { fields: { title: field('text'), more: field('repeater', { options: { fields: { n: field('number') } } }), hint: field('text', { condition: { field: 'title', is: 'a' } }) } } })
-const block = boundaryCast<SerializedBlock>({ name: 'box', fields: { rows, tone: field('text', { default: 'calm' }), extra: field('text', { condition: { field: 'tone', is: 'calm' } }) }, slots: ['main'] }, 'json')
+const field = (type: string, extra: Record<string, unknown> = {}) =>
+  boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
+const rows = field('repeater', {
+  options: {
+    fields: {
+      title: field('text'),
+      more: field('repeater', { options: { fields: { n: field('number') } } }),
+      hint: field('text', { condition: { field: 'title', is: 'a' } }),
+    },
+  },
+})
+const block = boundaryCast<SerializedBlock>(
+  {
+    name: 'box',
+    fields: {
+      rows,
+      tone: field('text', { default: 'calm' }),
+      extra: field('text', { condition: { field: 'tone', is: 'calm' } }),
+    },
+    slots: ['main'],
+  },
+  'json',
+)
 
-const found = (form: Parameters<typeof formSpots>[0]) => [...formSpots(form)].map(({ pointer, carrier, blockId, way, value }) => ({ pointer, carrier, blockId, way: way.join(' '), value }))
+const found = (form: Parameters<typeof formSpots>[0]) =>
+  [...formSpots(form)].map(({ pointer, carrier, blockId, way, value }) => ({
+    pointer,
+    carrier,
+    blockId,
+    way: way.join(' '),
+    value,
+  }))
 
 describe('formSpots', () => {
   it('gives the fields of the document and of its rows at every depth, also those a condition hides, as the server judges them', () => {
-    const values = { 'a/b': 1, 'rows': [{ title: 'a', hint: 'x', more: [{ n: 2 }] }, { title: 'b', hint: 'y' }, 'no row'] }
+    const values = {
+      'a/b': 1,
+      rows: [{ title: 'a', hint: 'x', more: [{ n: 2 }] }, { title: 'b', hint: 'y' }, 'no row'],
+    }
     expect(found({ fields: { 'a/b': field('number'), rows }, values, blocksField: '', blocks: [] })).toEqual([
       { pointer: '/a~1b', carrier: 'a/b', blockId: undefined, way: 'a/b', value: 1 },
       { pointer: '/rows', carrier: 'rows', blockId: undefined, way: 'rows', value: values.rows },
@@ -29,7 +59,14 @@ describe('formSpots', () => {
   })
 
   it('gives the props of blocks in slots, with the field the blocks are written in', () => {
-    const body = [{ id: 'b1', type: 'box', props: { tone: 'loud' }, slots: { main: [{ id: 'b2', type: 'box', props: { rows: [{ title: 'c' }] } }] } }]
+    const body = [
+      {
+        id: 'b1',
+        type: 'box',
+        props: { tone: 'loud' },
+        slots: { main: [{ id: 'b2', type: 'box', props: { rows: [{ title: 'c' }] } }] },
+      },
+    ]
     const spots = found({ fields: { body: field('json') }, values: { body }, blocksField: 'body', blocks: [block] })
     expect(spots.map(({ pointer, blockId }) => `${blockId} ${pointer}`)).toEqual([
       'b1 /body/0/props/rows',

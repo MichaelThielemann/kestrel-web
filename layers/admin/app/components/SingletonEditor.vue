@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import type { EditorExpose } from '../utils/editor-expose'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
@@ -15,13 +14,16 @@ import { findCollection } from '#kestrel-admin/utils/collections'
 import { changesQuestion } from '../utils/questions'
 import { redirectRuleList } from '../utils/redirect-rule-errors'
 
-const props = withDefaults(defineProps<{
-  collection: string
-  title: string
-  localeParam?: string
-  heading?: boolean
-  bar?: boolean
-}>(), { localeParam: undefined, heading: true, bar: true })
+const props = withDefaults(
+  defineProps<{
+    collection: string
+    title: string
+    localeParam?: string
+    heading?: boolean
+    bar?: boolean
+  }>(),
+  { localeParam: undefined, heading: true, bar: true },
+)
 
 const { t, lang } = useT()
 
@@ -37,18 +39,42 @@ if (props.collection === 'redirects') {
   const field = computed(() => redirectRuleList(findCollection(schema.value, props.collection)?.fields))
   const rules = () => editorRef.value?.values[field.value ?? '']
   const hints = useRedirectRuleHints(useActionDeps(), { field: () => field.value, rules, primary: () => primary.value })
-  provide(rowNotesKey, computed(() => (field.value === undefined ? {} : { [field.value]: withCorrectedRules(t, lang.value, field.value, draftRules(rules()), editorRef.value?.corrected ?? null, hints.value[field.value] ?? {}) })))
+  provide(
+    rowNotesKey,
+    computed(() =>
+      field.value === undefined
+        ? {}
+        : {
+            [field.value]: withCorrectedRules(
+              t,
+              lang.value,
+              field.value,
+              draftRules(rules()),
+              editorRef.value?.corrected ?? null,
+              hints.value[field.value] ?? {},
+            ),
+          },
+    ),
+  )
   provide(fieldCorrectionKey, redirectCorrection)
 }
 
 defineExpose({ editor: editorRef })
 
-useUnsavedGuard(() => editorRef.value?.hasUnsavedInput() ?? false, () => changesQuestion(t, props.title, editorRef.value?.leaveText()), { written: true })
+useUnsavedGuard(
+  () => editorRef.value?.hasUnsavedInput() ?? false,
+  () => changesQuestion(t, props.title, editorRef.value?.leaveText()),
+  { written: true },
+)
 </script>
 
 <template>
   <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
-    <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :title="heading ? title : undefined">
+    <KestrelAdminBar
+      v-if="bar && (heading || editorRef?.canWrite !== false)"
+      class="singleton__bar"
+      :title="heading ? title : undefined"
+    >
       <template #default="{ primaryFirst }">
         <KestrelSingletonActions :editor="editorRef" :primary-first="primaryFirst" />
       </template>

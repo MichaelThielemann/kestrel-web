@@ -18,7 +18,9 @@ function sources(dir: string): string[] {
 
 describe('shared state and a change of account', () => {
   it('has every shared state either reset or marked as independent of the account', () => {
-    const found = sharedStateIn(sources(ROOT).map((path) => ({ file: relative(ROOT, path), text: readFileSync(path, 'utf8') })))
+    const found = sharedStateIn(
+      sources(ROOT).map((path) => ({ file: relative(ROOT, path), text: readFileSync(path, 'utf8') })),
+    )
     expect(found).toEqual([...RESET, ...Object.keys(INDEPENDENT)].sort())
   })
 

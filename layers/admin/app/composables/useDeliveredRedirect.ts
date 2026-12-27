@@ -15,12 +15,20 @@ export interface SavedAddress {
 }
 
 /** The `SavedAddress` of a document, from its stored values; null when it has no slug field. */
-export function savedAddress(collection: string, id: string, locale: string, values: Record<string, unknown>, fields: readonly string[]): SavedAddress | null {
+export function savedAddress(
+  collection: string,
+  id: string,
+  locale: string,
+  values: Record<string, unknown>,
+  fields: readonly string[],
+): SavedAddress | null {
   if (!fields.includes(SLUG_FIELD)) return null
   const slug = values[SLUG_FIELD]
   const parent = values[PARENT_FIELD]
   return {
-    collection, id, locale,
+    collection,
+    id,
+    locale,
     slug: typeof slug === 'string' ? slug : '',
     ...(fields.includes(PARENT_FIELD) ? { parent: typeof parent === 'string' && parent !== '' ? parent : null } : {}),
   }
@@ -32,7 +40,11 @@ export function savedAddress(collection: string, id: string, locale: string, val
  * is the address the saved slug and parent give. A draft is never redirected, a withheld delivery says itself why the
  * address is not shown, and a failed request keeps the last answer.
  */
-export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilities'>, delivered: () => DeliveryEntry | null, saved: () => SavedAddress | null): Ref<string | null> {
+export function useDeliveredRedirect(
+  deps: Pick<ActionDeps, 'api' | 'capabilities'>,
+  delivered: () => DeliveryEntry | null,
+  saved: () => SavedAddress | null,
+): Ref<string | null> {
   const redirected = ref<string | null>(null)
   let asked: string | null = null
   let request = 0
@@ -41,7 +53,13 @@ export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilitie
     const address = saved()
     if (address === null || !deps.capabilities.hasVerb(address.collection, 'previewPath')) return null
     const body = previewBody({ id: address.id, slug: address.slug, locale: address.locale, parent: address.parent })
-    return (await deps.api<PathPreview>(deps.capabilities.verbRoute(address.collection, 'previewPath'), { body, quiet: true, changesNothing: true })).path
+    return (
+      await deps.api<PathPreview>(deps.capabilities.verbRoute(address.collection, 'previewPath'), {
+        body,
+        quiet: true,
+        changesNothing: true,
+      })
+    ).path
   }
 
   async function ask(): Promise<void> {
@@ -65,7 +83,13 @@ export function useDeliveredRedirect(deps: Pick<ActionDeps, 'api' | 'capabilitie
     }
   }
 
-  watch([delivered, () => JSON.stringify(saved())], () => { void ask() }, { immediate: true })
+  watch(
+    [delivered, () => JSON.stringify(saved())],
+    () => {
+      void ask()
+    },
+    { immediate: true },
+  )
 
   return redirected
 }

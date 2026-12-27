@@ -1,4 +1,17 @@
-import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, toValue, unref, useId, watch, type ComputedRef, type Ref } from 'vue'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  toValue,
+  unref,
+  useId,
+  watch,
+  type ComputedRef,
+  type Ref,
+} from 'vue'
 import { dataFilePath, type DataItem } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { locales } from '~~/shared/model'
 import type data from '#kestrel/consumer-data'
@@ -6,13 +19,28 @@ import type fieldTypes from '#kestrel/field-types'
 import type { DataItemOf } from '#kestrel/collections-ui'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import type { CollectionDataStatus, CollectionDataUse, CollectionTextPath } from '../utils/collection-data-options'
-import { orderByField, readEntries, textAt, valueAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
+import {
+  orderByField,
+  readEntries,
+  textAt,
+  valueAt,
+  type CollectionEntries,
+  type ReadPart,
+} from '../utils/collection-items'
 import { dataFileReader } from '../utils/data-files'
 import { useEntryAnchor } from '../utils/entry-anchor'
 import { reportLargeList, reportRequestProblem, requestFailure } from '../utils/render-problems'
 import { loadSearchEngine } from '../utils/search-engine'
 import { MissingDataError, servedDataReader } from '../utils/served-data'
-import { createSiteSearchIndex, markHtml, markTerms, normalizeSearchToken, runSiteSearch, type SearchSegment, type SiteSearchIndex } from '../utils/site-search'
+import {
+  createSiteSearchIndex,
+  markHtml,
+  markTerms,
+  normalizeSearchToken,
+  runSiteSearch,
+  type SearchSegment,
+  type SiteSearchIndex,
+} from '../utils/site-search'
 import { useSiteLocale } from './useSite'
 
 /** The name of a collection `shared/data.ts` publishes. */
@@ -74,8 +102,18 @@ const MATCHING = { prefix: true, fuzzy: 0.2, infix: true, boost: { title: 4, hea
  *
  * `const { items } = useCollectionData('team')`
  */
-export function useCollectionData<Name extends CollectionDataName>(name: Name, options: CollectionDataUse<CollectionDataItem<Name>> = {}): CollectionDataResult<CollectionDataItem<Name>> {
-  const { filter, clearFilter, sort, limit = Number.POSITIVE_INFINITY, search = [], anchor } = boundaryCast<CollectionDataUse<DataItem> & { search?: readonly string[] }>(options, 'host')
+export function useCollectionData<Name extends CollectionDataName>(
+  name: Name,
+  options: CollectionDataUse<CollectionDataItem<Name>> = {},
+): CollectionDataResult<CollectionDataItem<Name>> {
+  const {
+    filter,
+    clearFilter,
+    sort,
+    limit = Number.POSITIVE_INFINITY,
+    search = [],
+    anchor,
+  } = boundaryCast<CollectionDataUse<DataItem> & { search?: readonly string[] }>(options, 'host')
   const compare = typeof sort === 'function' ? sort : undefined
   const orderNow = (): string => (typeof sort === 'function' ? '' : String(unref(sort) ?? ''))
   const needsAll = (): boolean => filter !== undefined || compare !== undefined || orderNow() !== ''
@@ -102,7 +140,11 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
 
   const own = followsRefs ? `:${useId()}` : ''
   const firstOrder = orderNow()
-  const { data: view, error: viewError, status: viewStatus } = useAsyncData<CollectionView | null>(
+  const {
+    data: view,
+    error: viewError,
+    status: viewStatus,
+  } = useAsyncData<CollectionView | null>(
     () => `data:${name}:${locale.value}:${Number.isFinite(limit) ? limit : ''}:${firstOrder}${own}`,
     async () => {
       try {
@@ -112,7 +154,12 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
         const listed = arrange(found.items, firstOrder)
         const items = Number.isFinite(limit) ? listed.slice(0, limit) : listed
         if (import.meta.server && !Number.isFinite(limit)) reportLargeList(nuxtApp, name, items.length, route)
-        return { items, matching: ordered ? listed.length : found.total, complete: found.complete && !ordered && items.length === found.items.length, total: found.total }
+        return {
+          items,
+          matching: ordered ? listed.length : found.total,
+          complete: found.complete && !ordered && items.length === found.items.length,
+          total: found.total,
+        }
       } catch (error) {
         if (import.meta.server) reportRequestProblem(nuxtApp, `data "${name}"`, route, requestFailure(error), error)
         if (error instanceof MissingDataError) return null
@@ -121,7 +168,12 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     },
     {
       default: () => null,
-      ...(followsRefs ? { getCachedData: (key: string, app: typeof nuxtApp) => (app.isHydrating ? boundaryCast<CollectionView | undefined>(app.payload.data[key], 'json') : undefined) } : {}),
+      ...(followsRefs
+        ? {
+            getCachedData: (key: string, app: typeof nuxtApp) =>
+              app.isHydrating ? boundaryCast<CollectionView | undefined>(app.payload.data[key], 'json') : undefined,
+          }
+        : {}),
     },
   )
 
@@ -149,13 +201,20 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     const built = index.value
     if (searched.value === '' || built === null || built.of !== entries.value?.items) return null
     const listed = new Set(arranged.value)
-    return runSiteSearch(built.engine, searched.value, MATCHING, (position) => listed.has(built.of[position]!)).map((match) => ({ item: built.of[match.position]!, terms: match.terms }))
+    return runSiteSearch(built.engine, searched.value, MATCHING, (position) => listed.has(built.of[position]!)).map(
+      (match) => ({ item: built.of[match.position]!, terms: match.terms }),
+    )
   })
   const termsOf = computed(() => new Map(matches.value?.map(({ item, terms }) => [item.id, terms])))
 
   const held = computed(() => arranged.value ?? (loaded.value ?? view.value)?.items ?? [])
-  const isUnknown = computed(() => matches.value === null && (failure.value !== null || gone.value) && (searched.value !== '' || (filter !== undefined && !held.value.every((item) => filter(item)))))
-  const listed = computed(() => (isUnknown.value ? [] : matches.value?.map(({ item }) => item) ?? held.value))
+  const isUnknown = computed(
+    () =>
+      matches.value === null &&
+      (failure.value !== null || gone.value) &&
+      (searched.value !== '' || (filter !== undefined && !held.value.every((item) => filter(item)))),
+  )
+  const listed = computed(() => (isUnknown.value ? [] : (matches.value?.map(({ item }) => item) ?? held.value)))
   const items = computed(() => (Number.isFinite(shown.value) ? listed.value.slice(0, shown.value) : listed.value))
   const total = computed(() => {
     if (isUnknown.value) return 0
@@ -163,7 +222,12 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     if (entries.value === null) return view.value?.matching ?? 0
     return entries.value.complete ? (arranged.value?.length ?? 0) : entries.value.total
   })
-  const error = computed(() => asking.value ? null : failure.value ?? (viewError.value && !answered.value ? new Error(viewError.value.message, { cause: viewError.value }) : null))
+  const error = computed(() =>
+    asking.value
+      ? null
+      : (failure.value ??
+        (viewError.value && !answered.value ? new Error(viewError.value.message, { cause: viewError.value }) : null)),
+  )
   const status = computed<CollectionDataStatus>(() => {
     if (error.value) return 'error'
     if (asking.value || viewStatus.value === 'idle' || viewStatus.value === 'pending') return 'loading'
@@ -175,16 +239,31 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     const held = loaded.value
     if ((held ?? view.value)?.complete) return true
     if (held) return !needsAll() && held.items.length >= Math.min(needed(), held.total)
-    return view.value !== null && !followsRefs && orderNow() === firstOrder && view.value.items.length >= Math.min(needed(), view.value.matching)
+    return (
+      view.value !== null &&
+      !followsRefs &&
+      orderNow() === firstOrder &&
+      view.value.items.length >= Math.min(needed(), view.value.matching)
+    )
   }
 
-  const indexed = (held: CollectionEntries | null): boolean => searched.value === '' || !held?.complete || index.value?.of === held.items
+  const indexed = (held: CollectionEntries | null): boolean =>
+    searched.value === '' || !held?.complete || index.value?.of === held.items
 
   async function indexOf(held: CollectionEntries | null): Promise<BuiltIndex | null> {
     if (held === null || indexed(held)) return index.value
     const [first = '', ...others] = search
-    const documents = held.items.map((item) => ({ url: '', title: textAt(item, first), headings: [], description: '', text: others.map((path) => textAt(item, path)).join('\n') }))
-    return { of: held.items, engine: await createSiteSearchIndex(await loadSearchEngine(), documents, locale.value, normalizeSearchToken) }
+    const documents = held.items.map((item) => ({
+      url: '',
+      title: textAt(item, first),
+      headings: [],
+      description: '',
+      text: others.map((path) => textAt(item, path)).join('\n'),
+    }))
+    return {
+      of: held.items,
+      engine: await createSiteSearchIndex(await loadSearchEngine(), documents, locale.value, normalizeSearchToken),
+    }
   }
 
   async function provide(asked: boolean, again: boolean): Promise<void> {
@@ -234,7 +313,12 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
         awaited = latest
         await awaited
       }
-      if (failure.value !== null || gone.value || (!entries.value?.complete && (loaded.value?.items.length ?? 0) <= held)) return false
+      if (
+        failure.value !== null ||
+        gone.value ||
+        (!entries.value?.complete && (loaded.value?.items.length ?? 0) <= held)
+      )
+        return false
     }
   }
 
@@ -247,7 +331,10 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     return reveal(id)
   }
 
-  const anchorOf = anchor === undefined ? () => undefined : useEntryAnchor(nuxtApp, { collection: name, pattern: anchor, path: route, show })
+  const anchorOf =
+    anchor === undefined
+      ? () => undefined
+      : useEntryAnchor(nuxtApp, { collection: name, pattern: anchor, path: route, show })
 
   if (import.meta.client) {
     watch(query, () => {
@@ -286,7 +373,10 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
       if (view.value && !loaded.value) void ensure(searched.value !== '')
     })
     onMounted(() => {
-      if (followsRefs) onNuxtReady(() => { if (!disposed) void ensure(false) })
+      if (followsRefs)
+        onNuxtReady(() => {
+          if (!disposed) void ensure(false)
+        })
     })
   }
 
@@ -297,31 +387,34 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
     reader?.release()
   })
 
-  return boundaryCast<CollectionDataResult<CollectionDataItem<Name>>>({
-    items,
-    item: computed(() => items.value[0] ?? null),
-    total,
-    status,
-    error,
-    refresh: (): Promise<void> => ensure(true, true),
-    async showMore(): Promise<void> {
-      if (!Number.isFinite(limit)) return
-      shown.value += limit
-      await ensure(true)
+  return boundaryCast<CollectionDataResult<CollectionDataItem<Name>>>(
+    {
+      items,
+      item: computed(() => items.value[0] ?? null),
+      total,
+      status,
+      error,
+      refresh: (): Promise<void> => ensure(true, true),
+      async showMore(): Promise<void> {
+        if (!Number.isFinite(limit)) return
+        shown.value += limit
+        await ensure(true)
+      },
+      reveal,
+      query,
+      marked(item: DataItem, path: string): SearchSegment[] {
+        const text = textAt(item, path)
+        const terms = termsOf.value.get(item.id)
+        if (terms && index.value) return markTerms(index.value.engine, text, terms)
+        return text === '' ? [] : [{ text, match: false }]
+      },
+      markedHtml(item: DataItem, path: string): string {
+        const html = valueAt(item, path)
+        const terms = termsOf.value.get(item.id)
+        return terms && index.value ? markHtml(index.value.engine, html, terms) : html
+      },
+      anchorOf: ({ id }: DataItem) => anchorOf(id),
     },
-    reveal,
-    query,
-    marked(item: DataItem, path: string): SearchSegment[] {
-      const text = textAt(item, path)
-      const terms = termsOf.value.get(item.id)
-      if (terms && index.value) return markTerms(index.value.engine, text, terms)
-      return text === '' ? [] : [{ text, match: false }]
-    },
-    markedHtml(item: DataItem, path: string): string {
-      const html = valueAt(item, path)
-      const terms = termsOf.value.get(item.id)
-      return terms && index.value ? markHtml(index.value.engine, html, terms) : html
-    },
-    anchorOf: ({ id }: DataItem) => anchorOf(id),
-  }, 'host')
+    'host',
+  )
 }

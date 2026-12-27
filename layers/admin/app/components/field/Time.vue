@@ -23,18 +23,24 @@ const step = computed(() => {
 
 const typedInvalid = ref(false)
 const rejected = ref<string | null>(null)
-const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, () => timeProblem(rejected.value ?? '', t).message, {
-  value: () => model.value,
-  read: () => (typedInvalid.value && rejected.value !== null ? { draft: rejected.value, text: rejected.value } : null),
-  restore: (typed) => {
-    rejected.value = typed
-    typedInvalid.value = true
+const holdInput = useHeldInput<string>(
+  () => props.fieldKey,
+  () => props.name,
+  () => timeProblem(rejected.value ?? '', t).message,
+  {
+    value: () => model.value,
+    read: () =>
+      typedInvalid.value && rejected.value !== null ? { draft: rejected.value, text: rejected.value } : null,
+    restore: (typed) => {
+      rejected.value = typed
+      typedInvalid.value = true
+    },
+    reset: () => {
+      rejected.value = null
+      typedInvalid.value = false
+    },
   },
-  reset: () => {
-    rejected.value = null
-    typedInvalid.value = false
-  },
-})
+)
 function onRejected(typed: string) {
   rejected.value = typed
   if (typedInvalid.value) holdInput(true)

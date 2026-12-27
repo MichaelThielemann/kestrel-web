@@ -9,7 +9,10 @@ import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
 
 async function mountEditor(content: string) {
-  const wrapper = await mountSuspended(UiRichtext, { props: { modelValue: content, locale: 'en', ariaLabel: 'Body' }, attachTo: document.body })
+  const wrapper = await mountSuspended(UiRichtext, {
+    props: { modelValue: content, locale: 'en', ariaLabel: 'Body' },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
   const editor = boundaryCast<Editor>(wrapper.findComponent(RichtextToolbar).props('editor'), 'host')
@@ -22,7 +25,8 @@ async function mountEditor(content: string) {
 }
 
 const dialog = () => document.querySelector<HTMLElement>('.ui-dialog__content--screen')
-const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+const escape = () =>
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
 
 describe('ui/Richtext full screen', () => {
   it('offers a toggle button with a label and a pressed state', async () => {
@@ -87,7 +91,10 @@ describe('ui/Richtext full screen', () => {
     button().click()
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     const panel = () => dialog()?.querySelector('.ui-rt-toolbar__link') ?? null
-    const press = (target: Element) => target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
+    const press = (target: Element) =>
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+      )
 
     dialog()?.querySelector<HTMLButtonElement>('[data-item="link"]')?.click()
     await vi.waitFor(() => expect(panel()).not.toBeNull())
@@ -132,12 +139,21 @@ describe('field/Richtext in full screen', () => {
 
   it('saves the page from the dialog header with the same save button', async () => {
     const dirty = ref(true)
-    const context = boundaryCast<EditorFormContext>({
-      baselineGeneration: ref(0),
-      saving: ref(false),
-      blocksField: ref('body'),
-      saveState: computed(() => ({ state: dirty.value ? 'save' as const : 'saved' as const, off: !dirty.value, behind: false, savedAt: null, formId: 'entry-form' })),
-    }, 'host')
+    const context = boundaryCast<EditorFormContext>(
+      {
+        baselineGeneration: ref(0),
+        saving: ref(false),
+        blocksField: ref('body'),
+        saveState: computed(() => ({
+          state: dirty.value ? ('save' as const) : ('saved' as const),
+          off: !dirty.value,
+          behind: false,
+          savedAt: null,
+          formId: 'entry-form',
+        })),
+      },
+      'host',
+    )
     const wrapper = await mountSuspended(FieldRichtext, {
       props: { field: { type: 'richtext' }, name: 'Body', locale: 'en', modelValue: '<p>x</p>', id: 'body' },
       attachTo: document.body,
@@ -148,31 +164,64 @@ describe('field/Richtext in full screen', () => {
     expect(document.querySelector('.ui-dialog__header .ui-save-button__button')).toBeNull()
     document.querySelector<HTMLButtonElement>('[data-rt-fullscreen]')?.click()
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .ui-save-button__button')).not.toBeNull())
-    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe('save')
-    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('form')).toBe('entry-form')
+    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe(
+      'save',
+    )
+    expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('form')).toBe(
+      'entry-form',
+    )
     dirty.value = false
-    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe('saved'))
+    await vi.waitFor(() =>
+      expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.getAttribute('data-state')).toBe(
+        'saved',
+      ),
+    )
   })
   it('goes by the name the header gives the button', async () => {
-    const context = boundaryCast<EditorFormContext>({
-      baselineGeneration: ref(0),
-      saving: ref(false),
-      blocksField: ref('body'),
-      saveState: computed(() => ({ state: 'save' as const, off: false, behind: false, savedAt: null, formId: 'entry-form', label: 'Create again', name: undefined })),
-    }, 'host')
+    const context = boundaryCast<EditorFormContext>(
+      {
+        baselineGeneration: ref(0),
+        saving: ref(false),
+        blocksField: ref('body'),
+        saveState: computed(() => ({
+          state: 'save' as const,
+          off: false,
+          behind: false,
+          savedAt: null,
+          formId: 'entry-form',
+          label: 'Create again',
+          name: undefined,
+        })),
+      },
+      'host',
+    )
     await fullscreen(context)
     expect(document.querySelector('.ui-dialog__header .ui-save-button__button')?.textContent).toContain('Create again')
   })
 
   it('gives way to the form when a save is refused, so the reason and the field are to be seen', async () => {
     const exits: Array<() => Promise<void>> = []
-    const context = boundaryCast<EditorFormContext>({
-      baselineGeneration: ref(0),
-      saving: ref(false),
-      blocksField: ref('body'),
-      saveState: computed(() => ({ state: 'save' as const, off: false, behind: false, savedAt: null, formId: 'entry-form' })),
-      onRefusedSave: (leave: () => Promise<void>) => { exits.push(leave); return () => { exits.splice(exits.indexOf(leave), 1) } },
-    }, 'host')
+    const context = boundaryCast<EditorFormContext>(
+      {
+        baselineGeneration: ref(0),
+        saving: ref(false),
+        blocksField: ref('body'),
+        saveState: computed(() => ({
+          state: 'save' as const,
+          off: false,
+          behind: false,
+          savedAt: null,
+          formId: 'entry-form',
+        })),
+        onRefusedSave: (leave: () => Promise<void>) => {
+          exits.push(leave)
+          return () => {
+            exits.splice(exits.indexOf(leave), 1)
+          }
+        },
+      },
+      'host',
+    )
     const wrapper = await fullscreen(context)
 
     await Promise.all(exits.map((leave) => leave()))

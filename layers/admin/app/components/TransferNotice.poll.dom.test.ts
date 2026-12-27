@@ -12,7 +12,10 @@ const { api } = vi.hoisted(() => ({ api: vi.fn() }))
 
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
-  useCapabilities: () => ({ has: (name: string) => name === 'readRunningTransferExports', route: (name: string) => ({ method: 'GET', path: name }) }),
+  useCapabilities: () => ({
+    has: (name: string) => name === 'readRunningTransferExports',
+    route: (name: string) => ({ method: 'GET', path: name }),
+  }),
 }))
 
 const exporting = { items: [{ id: 'e1', kind: 'export', phase: 'packing', createdAt: 1, mine: false }], total: 1 }
@@ -59,7 +62,10 @@ describe('TransferNotice after a failed read', () => {
 
   it('asks ever more rarely, but at least every five minutes', async () => {
     const at: number[] = []
-    api.mockImplementation(() => { at.push(Date.now()); return Promise.reject(refused(503)) })
+    api.mockImplementation(() => {
+      at.push(Date.now())
+      return Promise.reject(refused(503))
+    })
     const wrapper = await mountSuspended(TransferNotice)
     await later(40 * 60_000)
     const gaps = at.slice(1).map((time, i) => time - (at[i] ?? 0))
@@ -106,7 +112,9 @@ describe('TransferNotice after a failed read', () => {
     expect(api).toHaveBeenCalledTimes(1)
   })
 
-  const own = () => { useTransferTracker().job.value = boundaryCast<TransferJob>(JSON.parse('{"phase":"importing"}'), 'json') }
+  const own = () => {
+    useTransferTracker().job.value = boundaryCast<TransferJob>(JSON.parse('{"phase":"importing"}'), 'json')
+  }
 
   it.each([401, 403])('drops a shown job after a %i and asks nothing more', async (status) => {
     api.mockResolvedValueOnce(exporting).mockRejectedValue(refused(status))
@@ -183,7 +191,10 @@ describe('TransferNotice after a failed read', () => {
   it('asks at least every 30 seconds while the own transfer runs', async () => {
     own()
     const at: number[] = []
-    api.mockImplementation(() => { at.push(Date.now()); return Promise.reject(refused(503)) })
+    api.mockImplementation(() => {
+      at.push(Date.now())
+      return Promise.reject(refused(503))
+    })
     const wrapper = await mountSuspended(TransferNotice)
     await later(10 * 60_000)
     expect(Math.max(...at.slice(1).map((time, i) => time - (at[i] ?? 0)))).toBe(30_000)

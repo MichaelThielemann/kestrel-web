@@ -3,7 +3,15 @@ import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities, type CapabilitiesApi } from '#kestrel-admin/composables/useCapabilities'
 import { useSystemTabs } from '#kestrel-admin/composables/useSystemTabs'
-import { SYSTEM_AREAS, runningSystemRequests, systemAttentionStores, type AreaOrder, type AreaOutcome, type SystemAnswers, type SystemArea } from './systemAttentionState'
+import {
+  SYSTEM_AREAS,
+  runningSystemRequests,
+  systemAttentionStores,
+  type AreaOrder,
+  type AreaOutcome,
+  type SystemAnswers,
+  type SystemArea,
+} from './systemAttentionState'
 import { replicationNoteNeedsAction } from '../utils/replication-note-body'
 import { replicationNotes } from '../utils/replication-notes'
 
@@ -133,7 +141,9 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
       return { ok: false, error: null }
     }
     try {
-      sent.answer(await api<SystemAnswers[A]>(RULES[area].route(capabilities), { background: true, timeout: REQUEST_TIMEOUT_MS }))
+      sent.answer(
+        await api<SystemAnswers[A]>(RULES[area].route(capabilities), { background: true, timeout: REQUEST_TIMEOUT_MS }),
+      )
       return { ok: true }
     } catch (error) {
       sent.failed(error)
@@ -153,7 +163,9 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
     const held = inFlight()
     let pending = held.get(area)
     if (!pending) {
-      pending = request(area).finally(() => { held.delete(area) })
+      pending = request(area).finally(() => {
+        held.delete(area)
+      })
       held.set(area, pending)
     }
     return pending
@@ -165,7 +177,13 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
   }
 
   async function read(area: SystemArea): Promise<AreaOutcome> {
-    if (!inFlight().has(area) && answers.value[area] !== undefined && !orders.value[area]?.failures && askedWithin(area, FRESH_MS)) return { ok: true }
+    if (
+      !inFlight().has(area) &&
+      answers.value[area] !== undefined &&
+      !orders.value[area]?.failures &&
+      askedWithin(area, FRESH_MS)
+    )
+      return { ok: true }
     return join(area)
   }
 

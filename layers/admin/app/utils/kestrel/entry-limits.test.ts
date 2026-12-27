@@ -3,7 +3,8 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { entryLimits, limitState } from './entry-limits'
 
-const field = (type: string, options: Record<string, unknown>) => boundaryCast<FieldDef>({ type, required: false, unique: false, options }, 'json')
+const field = (type: string, options: Record<string, unknown>) =>
+  boundaryCast<FieldDef>({ type, required: false, unique: false, options }, 'json')
 
 describe('entryLimits', () => {
   it('reads the minimum and the maximum of a repeater', () => {
@@ -21,7 +22,17 @@ describe('entryLimits', () => {
   })
 
   it('reads both limits of a relation field that takes several entries, and nothing for a single entry', () => {
-    const relation = (many: boolean) => boundaryCast<FieldDef>({ type: 'relation', required: false, unique: false, relation: { collection: 'pages', many }, options: { min: 2, max: 4 } }, 'json')
+    const relation = (many: boolean) =>
+      boundaryCast<FieldDef>(
+        {
+          type: 'relation',
+          required: false,
+          unique: false,
+          relation: { collection: 'pages', many },
+          options: { min: 2, max: 4 },
+        },
+        'json',
+      )
     expect(entryLimits(relation(true))).toEqual({ min: 2, max: 4 })
     expect(entryLimits(relation(false))).toEqual({})
   })

@@ -29,11 +29,19 @@ type Translate = (key: string, params?: Record<string, unknown>) => string
 const describe = (page: LivePage) => (page.label === undefined ? page.path : `${page.label} (${page.path})`)
 
 /** The note for each rule row (0-based) that the server skips or whose source redirects at least one of `pages`, from the answer to `redirects.match` for their paths. */
-export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: RedirectsMatchAnswer): Record<number, RowNote> {
+export function ruleNotes(
+  t: Translate,
+  pages: readonly LivePage[],
+  answer: RedirectsMatchAnswer,
+): Record<number, RowNote> {
   const notes: Record<number, RowNote> = {}
   for (const { row, field, reason, path } of answer.skippedRules) {
     const wording = redirectRuleError(t, { row, ...(field ? { field } : {}), reason, ...(path ? { path } : {}) })
-    if (wording) notes[row - 1] = { text: causeAndFix(t, t('redirects.rule.skipped', { reason: wording.text }), wording.fix), field: field ?? 'from' }
+    if (wording)
+      notes[row - 1] = {
+        text: causeAndFix(t, t('redirects.rule.skipped', { reason: wording.text }), wording.fix),
+        field: field ?? 'from',
+      }
   }
   const byPath = new Map<string, LivePage>()
   for (const page of pages) if (!byPath.has(page.path)) byPath.set(page.path, page)
@@ -55,7 +63,13 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
       const also = wildcard.has(row)
       const byPathKey = also ? 'redirects.rule.coversPath' : 'redirects.rule.coversPathExact'
       const byTitleKey = also ? 'redirects.rule.coversPage' : 'redirects.rule.coversPageExact'
-      notes[row - 1] = { field: 'from', text: first.label === undefined ? t(byPathKey, { path: first.path }) : t(byTitleKey, { title: first.label, path: first.path }) }
+      notes[row - 1] = {
+        field: 'from',
+        text:
+          first.label === undefined
+            ? t(byPathKey, { path: first.path })
+            : t(byTitleKey, { title: first.label, path: first.path }),
+      }
       continue
     }
     notes[row - 1] = {
@@ -69,7 +83,11 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
 }
 
 /** `found` with every other rule that has a source noted as not checked against all live pages, so that a missing note never reads as "matches none". */
-export function uncheckedNotes(t: Translate, rules: readonly { from?: string }[], found: Record<number, RowNote>): Record<number, RowNote> {
+export function uncheckedNotes(
+  t: Translate,
+  rules: readonly { from?: string }[],
+  found: Record<number, RowNote>,
+): Record<number, RowNote> {
   const notes = { ...found }
   rules.forEach((rule, row) => {
     if (rule.from) notes[row] ??= { field: 'from', text: t('redirects.rule.unchecked') }
@@ -78,19 +96,38 @@ export function uncheckedNotes(t: Translate, rules: readonly { from?: string }[]
 }
 
 /** The row (0-based) and the address of a redirect rule that the JSON Pointer `path` names in the field `list`, which holds the rules; `null` for another value. */
-export function ruleAddressAt(list: string | undefined, path: string): { row: number, field: 'from' | 'to' } | null {
+export function ruleAddressAt(list: string | undefined, path: string): { row: number; field: 'from' | 'to' } | null {
   const [, name, row = '', field, ...deeper] = path.split('/')
-  return name === list && /^\d+$/.test(row) && (field === 'from' || field === 'to') && deeper.length === 0 ? { row: Number(row), field } : null
+  return name === list && /^\d+$/.test(row) && (field === 'from' || field === 'to') && deeper.length === 0
+    ? { row: Number(row), field }
+    : null
 }
 
 /** `found` with a note at each address of a rule in the field `list` that the last save corrected, as long as it holds what was stored. */
-export function withCorrectedRules(t: Translate, lang: string | undefined, list: string, rules: readonly { from?: string, to?: string }[], saved: Pick<SavedCorrections, 'corrections' | 'given'> | null, found: Readonly<Record<number, RowNote>>): Record<number, readonly RowNote[]> {
+export function withCorrectedRules(
+  t: Translate,
+  lang: string | undefined,
+  list: string,
+  rules: readonly { from?: string; to?: string }[],
+  saved: Pick<SavedCorrections, 'corrections' | 'given'> | null,
+  found: Readonly<Record<number, RowNote>>,
+): Record<number, readonly RowNote[]> {
   const notes: Record<number, RowNote[]> = {}
   for (const [row, note] of Object.entries(found)) notes[Number(row)] = [note]
   for (const correction of saved?.corrections.corrections ?? []) {
     const { row, field } = ruleAddressAt(list, correction.path) ?? {}
-    if (row === undefined || field === undefined || correction.written === undefined || rules[row]?.[field] !== correction.written) continue
-    const text = correctionText(t, lang, correction, { kind: field, given: saved?.given[correction.path], stored: correction.written })
+    if (
+      row === undefined ||
+      field === undefined ||
+      correction.written === undefined ||
+      rules[row]?.[field] !== correction.written
+    )
+      continue
+    const text = correctionText(t, lang, correction, {
+      kind: field,
+      given: saved?.given[correction.path],
+      stored: correction.written,
+    })
     if (text !== null) (notes[row] ??= []).push({ field, text, tone: 'info' })
   }
   return notes

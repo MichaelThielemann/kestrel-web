@@ -69,8 +69,14 @@ mockNuxtImport('useSchema', () => () => ({
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -87,8 +93,13 @@ function stored(body: unknown[] = [welcome]): Document {
   return { id: 'single', title: 'Start', body, createdAt: 0, updatedAt: 0, _translations: { de: true } }
 }
 
-async function openRowMenu(wrapper: { get(selector: string): { trigger(event: string): Promise<void> } }, n: number): Promise<HTMLElement[]> {
-  await wrapper.get(`.block-tree__actions button[aria-label^="${interpolate(en['blocks.more'], { n, name: '' })}"]`).trigger('click')
+async function openRowMenu(
+  wrapper: { get(selector: string): { trigger(event: string): Promise<void> } },
+  n: number,
+): Promise<HTMLElement[]> {
+  await wrapper
+    .get(`.block-tree__actions button[aria-label^="${interpolate(en['blocks.more'], { n, name: '' })}"]`)
+    .trigger('click')
   await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
   return [...document.querySelectorAll<HTMLElement>('.ui-menu__item')]
 }
@@ -106,7 +117,10 @@ async function mountSingle(collection: string, body: unknown[] = [welcome]) {
       },
     }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'single', actions: false }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection, id: 'single', actions: false },
+    attachTo: document.body,
+  })
   await vi.waitFor(() => expect(wrapper.find('[data-block-id="b1"] .block-tree__node-label').exists()).toBe(true))
   await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
   return { wrapper, saved }
@@ -122,8 +136,12 @@ describe('hiding a block in the editor', () => {
 
     expect(wrapper.get(HIDE_TOGGLE).attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('.editor3__fields .block-fields__hidden').text()).toBe(en['blocks.hiddenMarker'])
-    expect(wrapper.get('[data-block-id="b1"] .block-tree__hidden-icon').attributes('aria-label')).toBe(en['blocks.hiddenMarker'])
-    expect(wrapper.get('.editor3__live').text()).toBe(interpolate(en['blocks.hiddenAnnounce'], { name: 'Hero – Willkommen' }))
+    expect(wrapper.get('[data-block-id="b1"] .block-tree__hidden-icon').attributes('aria-label')).toBe(
+      en['blocks.hiddenMarker'],
+    )
+    expect(wrapper.get('.editor3__live').text()).toBe(
+      interpolate(en['blocks.hiddenAnnounce'], { name: 'Hero – Willkommen' }),
+    )
 
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(saved).toHaveLength(1))
@@ -136,7 +154,9 @@ describe('hiding a block in the editor', () => {
     await wrapper.get(HIDE_TOGGLE).trigger('click')
     await wrapper.get(HIDE_TOGGLE).trigger('click')
 
-    expect(wrapper.get('.editor3__live').text()).toBe(interpolate(en['blocks.shownAnnounce'], { name: 'Hero – Willkommen' }))
+    expect(wrapper.get('.editor3__live').text()).toBe(
+      interpolate(en['blocks.shownAnnounce'], { name: 'Hero – Willkommen' }),
+    )
     expect(wrapper.find('[data-block-id="b1"] .block-tree__hidden-icon').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -149,7 +169,9 @@ describe('hiding a block in the editor', () => {
 
   it('shows the visibility as read-only text, without a toggle, to a role that cannot change the content', async () => {
     const readOnlyValues = (w: Awaited<ReturnType<typeof mountSingle>>['wrapper']) =>
-      w.findAll('.editor3__fields input[readonly]').map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
+      w
+        .findAll('.editor3__fields input[readonly]')
+        .map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
     const { wrapper } = await mountSingle('readHome')
     expect(wrapper.find(HIDE_TOGGLE).exists()).toBe(false)
     expect(readOnlyValues(wrapper)).toContain(en['switch.on'])
@@ -174,7 +196,9 @@ describe('a hidden block where the collection cannot hide blocks', () => {
 
     expect(wrapper.find('[data-block-id="b1"] .block-tree__hidden-icon').exists()).toBe(false)
     expect(wrapper.find(HIDE_TOGGLE).exists()).toBe(false)
-    expect(wrapper.get('.editor3__live').text()).toBe(interpolate(en['blocks.shownAnnounce'], { name: 'Hero – Willkommen' }))
+    expect(wrapper.get('.editor3__live').text()).toBe(
+      interpolate(en['blocks.shownAnnounce'], { name: 'Hero – Willkommen' }),
+    )
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]?.body).toEqual([welcome])
@@ -196,7 +220,10 @@ describe('a hidden block where the collection cannot hide blocks', () => {
   })
 
   it('pastes a hidden block as hidden, says it can be shown, and Show works on it', async () => {
-    window.localStorage.setItem(CLIPBOARD_STORAGE_KEY, serializeClipboardPayload([{ id: 'x1', type: 'hero', props: { heading: 'Aktion' }, hidden: true }]))
+    window.localStorage.setItem(
+      CLIPBOARD_STORAGE_KEY,
+      serializeClipboardPayload([{ id: 'x1', type: 'hero', props: { heading: 'Aktion' }, hidden: true }]),
+    )
     const toast = useToast()
     const earlier = new Set(toast.items.map((item) => item.id))
     const { wrapper } = await mountSingle('fixedHome')
@@ -207,13 +234,17 @@ describe('a hidden block where the collection cannot hide blocks', () => {
     const pastedId = wrapper.findAll('.editor3__tree [data-block-id]')[1]!.attributes('data-block-id')
     expect(pastedId).not.toBe('x1')
     expect(wrapper.find(`[data-block-id="${pastedId}"] .block-tree__hidden-icon`).exists()).toBe(true)
-    await vi.waitFor(() => expect(toast.items.filter((item) => !earlier.has(item.id))).toMatchObject([
-      { type: 'info', message: `${interpolate(en['blocks.pasted'], { n: 1 })}. ${en['blocks.hiddenPastedOff']}` },
-    ]))
+    await vi.waitFor(() =>
+      expect(toast.items.filter((item) => !earlier.has(item.id))).toMatchObject([
+        { type: 'info', message: `${interpolate(en['blocks.pasted'], { n: 1 })}. ${en['blocks.hiddenPastedOff']}` },
+      ]),
+    )
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).toBeNull())
 
     ;(await openRowMenu(wrapper, 2)).find((item) => item.textContent === en['blocks.menuShow'])!.click()
-    await vi.waitFor(() => expect(wrapper.find(`[data-block-id="${pastedId}"] .block-tree__hidden-icon`).exists()).toBe(false))
+    await vi.waitFor(() =>
+      expect(wrapper.find(`[data-block-id="${pastedId}"] .block-tree__hidden-icon`).exists()).toBe(false),
+    )
     wrapper.unmount()
   })
 })
@@ -222,19 +253,37 @@ describe('copying a language with hidden blocks', () => {
   it('keeps hidden blocks, nested ones included, when the content of another language is copied and saved', async () => {
     const source = [
       { id: 'h1', type: 'hero', props: { heading: 'Willkommen' }, hidden: true },
-      { id: 'c1', type: 'columns', props: {}, slots: { left: [{ id: 'c1a', type: 'hero', props: { heading: 'Links' }, hidden: true }], right: [] } },
+      {
+        id: 'c1',
+        type: 'columns',
+        props: {},
+        slots: { left: [{ id: 'c1a', type: 'hero', props: { heading: 'Links' }, hidden: true }], right: [] },
+      },
     ]
     let saved: Record<string, unknown> | null = null
     unregisterAll.push(
       registerEndpoint('/api/admin/hidePages/p1', {
         method: 'GET',
-        handler: (event) => getQuery(event).locale === 'de'
-          ? { id: 'p1', title: 'Start', body: source, createdAt: 0, updatedAt: 0, _translations: { de: true, en: false } }
-          : { id: 'p1', createdAt: 0, updatedAt: 0, _translations: { de: true, en: false } },
+        handler: (event) =>
+          getQuery(event).locale === 'de'
+            ? {
+                id: 'p1',
+                title: 'Start',
+                body: source,
+                createdAt: 0,
+                updatedAt: 0,
+                _translations: { de: true, en: false },
+              }
+            : { id: 'p1', createdAt: 0, updatedAt: 0, _translations: { de: true, en: false } },
       }),
       registerEndpoint('/api/admin/state/hidePages/p1', {
         method: 'GET',
-        handler: () => ({ id: 'p1', source: 'de', sourceChangedAt: null, locales: { en: { translated: false, stored: false, changedAt: null, basedOn: null, stale: false } } }),
+        handler: () => ({
+          id: 'p1',
+          source: 'de',
+          sourceChangedAt: null,
+          locales: { en: { translated: false, stored: false, changedAt: null, basedOn: null, stale: false } },
+        }),
       }),
       registerEndpoint('/api/hidePages/p1', {
         method: 'PATCH',
@@ -244,7 +293,10 @@ describe('copying a language with hidden blocks', () => {
         },
       }),
     )
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'hidePages', id: 'p1', localeParam: 'en', actions: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionEditor, {
+      props: { collection: 'hidePages', id: 'p1', localeParam: 'en', actions: false },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(wrapper.find('.translation-copy-banner button').exists()).toBe(true))
 
     await wrapper.get('.translation-copy-banner button').trigger('click')

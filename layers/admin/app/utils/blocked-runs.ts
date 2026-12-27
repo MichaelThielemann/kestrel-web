@@ -17,9 +17,17 @@ export type AbandonTarget = Pick<BlockedRunLine, 'id' | 'event' | 'pipeline'>
 export function blockedRuns(status: EventsQueueStatus): BlockedRunLine[] {
   const lines: BlockedRunLine[] = []
   const main = status.worker.blocked
-  if (main) lines.push({ lane: null, id: main.id, event: main.event, pipeline: main.pipeline, startedAt: main.startedAt })
+  if (main)
+    lines.push({ lane: null, id: main.id, event: main.event, pipeline: main.pipeline, startedAt: main.startedAt })
   for (const [lane, entry] of Object.entries(status.lanes).sort(([a], [b]) => a.localeCompare(b))) {
-    if (entry.blocked) lines.push({ lane, id: entry.blocked.id, event: entry.blocked.event, pipeline: entry.blocked.pipeline, startedAt: entry.blocked.startedAt })
+    if (entry.blocked)
+      lines.push({
+        lane,
+        id: entry.blocked.id,
+        event: entry.blocked.event,
+        pipeline: entry.blocked.pipeline,
+        startedAt: entry.blocked.startedAt,
+      })
   }
   return lines
 }

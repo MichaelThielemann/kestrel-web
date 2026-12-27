@@ -4,21 +4,36 @@ import { safeRedirect } from './safe-redirect'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import type { Identity } from '#kestrel-admin/types/api'
 
-const BOOTSTRAP_PATHS = new Set([`${MOUNT_PATH}${ADMIN_BOOTSTRAP_ROUTES.login.path}`, `${MOUNT_PATH}${ADMIN_BOOTSTRAP_ROUTES.logout.path}`])
+const BOOTSTRAP_PATHS = new Set([
+  `${MOUNT_PATH}${ADMIN_BOOTSTRAP_ROUTES.login.path}`,
+  `${MOUNT_PATH}${ADMIN_BOOTSTRAP_ROUTES.logout.path}`,
+])
 const SCHEMA_PATH = `${MOUNT_PATH}${LAYER_ROUTES.schema.path}`
 
 function apiPath(url: string): string {
-  try { return new URL(url, 'http://localhost').pathname } catch { return url }
+  try {
+    return new URL(url, 'http://localhost').pathname
+  } catch {
+    return url
+  }
 }
 
 /** Asks the server who is signed in without touching the session state of the page. */
 export function useSessionProbe() {
   const api = useApi()
-  return { me: (headers: Record<string, string>) => api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me.path, { method: ADMIN_BOOTSTRAP_ROUTES.me.method, headers }) }
+  return {
+    me: (headers: Record<string, string>) =>
+      api<Identity>(ADMIN_BOOTSTRAP_ROUTES.me.path, { method: ADMIN_BOOTSTRAP_ROUTES.me.method, headers }),
+  }
 }
 
 /** The sign-in page URL after a 401, which sends the person back to `currentPath`; `idleMinutes` adds the note that the idle limit ended the session. */
-export function reauthTarget(input: { status: number; url: string; currentPath: string; idleMinutes?: number }): string | null {
+export function reauthTarget(input: {
+  status: number
+  url: string
+  currentPath: string
+  idleMinutes?: number
+}): string | null {
   if (input.status !== 401) return null
   const path = apiPath(input.url)
   if (!path.startsWith(`${MOUNT_PATH}/`) || BOOTSTRAP_PATHS.has(path)) return null
@@ -63,9 +78,14 @@ export function makeReauthInterceptor(deps: {
     if (schemaStaleAfter({ status, url })) deps.refreshSchema()
 
     const idleMinutes = deps.idleMinutes?.()
-    const target = reauthTarget({ status, url, currentPath: deps.currentPath(), ...(idleMinutes === undefined ? {} : { idleMinutes }) })
+    const target = reauthTarget({
+      status,
+      url,
+      currentPath: deps.currentPath(),
+      ...(idleMinutes === undefined ? {} : { idleMinutes }),
+    })
     if (!target || deps.hasUnsavedChanges?.() === true) return
-    if (await deps.navigate(target) === false) return
+    if ((await deps.navigate(target)) === false) return
     deps.reset()
   }
 }

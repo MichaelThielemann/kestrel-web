@@ -27,11 +27,12 @@ export function useAssignableRoles() {
       return
     }
     try {
-      const answer = await deps.api<{ roles?: unknown, grantableRoles?: unknown }>(deps.capabilities.route('listAssignableRoles'))
+      const answer = await deps.api<{ roles?: unknown; grantableRoles?: unknown }>(
+        deps.capabilities.route('listAssignableRoles'),
+      )
       roles.value = isRoleList(answer.roles) ? answer.roles : null
       grantable.value = isRoleList(answer.grantableRoles) ? answer.grantableRoles : roles.value
-    }
-    catch {
+    } catch {
       roles.value = null
     }
     status.value = roles.value === null ? 'unavailable' : 'ready'

@@ -11,7 +11,8 @@ export interface UseMediaFocusReturnOptions {
 function typing(): boolean {
   const active = document.activeElement
   if (active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement) return true
-  if (active instanceof HTMLInputElement) return !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(active.type)
+  if (active instanceof HTMLInputElement)
+    return !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(active.type)
   return active instanceof HTMLElement && active.isContentEditable
 }
 
@@ -48,11 +49,16 @@ export function useMediaFocusReturn(opts: UseMediaFocusReturnOptions) {
     later,
     refocus,
     /** After a run in the listing: back into it when focus is adrift or still inside the library. */
-    settle: () => later(() => { if (adrift() || opts.root.value?.contains(document.activeElement)) refocus() }),
+    settle: () =>
+      later(() => {
+        if (adrift() || opts.root.value?.contains(document.activeElement)) refocus()
+      }),
     /** After a restore: on the first restored file still listed. `requested` is set when this view offered the undo that ran; focus then moves unless the user is typing, otherwise only when it is adrift. */
-    restored: (fileIds: readonly string[], requested = false) => later(() => {
-      if (requested ? !typing() : adrift()) refocus(fileIds.map((id) => `file:${id}`).find((key) => opts.keys.value.includes(key)))
-    }),
+    restored: (fileIds: readonly string[], requested = false) =>
+      later(() => {
+        if (requested ? !typing() : adrift())
+          refocus(fileIds.map((id) => `file:${id}`).find((key) => opts.keys.value.includes(key)))
+      }),
     toRoot: () => later(() => opts.root.value?.focus()),
   }
 }

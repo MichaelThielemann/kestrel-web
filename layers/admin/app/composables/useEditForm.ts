@@ -1,7 +1,13 @@
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { isAccountChanged } from '../utils/account-state'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
-import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
+import {
+  deliveryFailedText,
+  followWrite,
+  isWithdrawn,
+  ownDeliveryStatus,
+  RETRY_TOAST_MS,
+} from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
 import { flattenBlockTree } from '../utils/block-flatten'
 import { findInTree, type BlockRow } from '../utils/block-tree'
@@ -11,7 +17,20 @@ import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
 import type { EmptyTranslation } from '../utils/field-source'
 import { dropEmpty, isBlank } from '../utils/revision-normalize'
-import { assertFormField, blocksOf, buildBody, derivedSlugFields, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
+import {
+  assertFormField,
+  blocksOf,
+  buildBody,
+  derivedSlugFields,
+  snapshotValues,
+  valuesEqual,
+  withPropDefaults,
+  writeKeys,
+  sentKeys,
+  addressFields,
+  isBlankAddress,
+  startPageAt,
+} from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { followBlockMarks } from '../utils/form-marks'
 import { fieldContentEqual, isTextField, type FormShape } from '../utils/field-content'
@@ -114,13 +133,24 @@ export function useEditForm(opts: UseEditFormOptions) {
   const saving = ref(false)
 
   const blocksField = computed(() => (blocksEnabled.value ? BLOCKS_FIELD : ''))
-  const blockFields = (): FormShape['blockFields'] => Object.fromEntries(useBlocks().blocks.value.map((def) => [def.name, def.fields]))
-  const contentEqual = fieldContentEqual(() => ({ fields: fields.value, blocksField: blocksField.value, blockFields: blockFields() }))
-  const sameStored = (key: string, a: unknown, b: unknown): boolean => sameFieldValue(key, a, b, locale.value, contentEqual)
+  const blockFields = (): FormShape['blockFields'] =>
+    Object.fromEntries(useBlocks().blocks.value.map((def) => [def.name, def.fields]))
+  const contentEqual = fieldContentEqual(() => ({
+    fields: fields.value,
+    blocksField: blocksField.value,
+    blockFields: blockFields(),
+  }))
+  const sameStored = (key: string, a: unknown, b: unknown): boolean =>
+    sameFieldValue(key, a, b, locale.value, contentEqual)
   const slugKeys = computed(() => Object.keys(fields.value).filter((k) => fields.value[k]?.type === 'slug'))
   const storedNulls = useStoredNulls(versions, (name) => !contentChanged(name))
-  const nullCounts = (name: string): boolean => fields.value[name]?.localized === true && locale.value !== primaryLocale.value && name !== statusField.value && !slugKeys.value.includes(name)
-  const nullDiffers = (name: string, a: Record<string, unknown>, b: Record<string, unknown>): boolean => nullCounts(name) && (a[name] === null) !== (b[name] === null)
+  const nullCounts = (name: string): boolean =>
+    fields.value[name]?.localized === true &&
+    locale.value !== primaryLocale.value &&
+    name !== statusField.value &&
+    !slugKeys.value.includes(name)
+  const nullDiffers = (name: string, a: Record<string, unknown>, b: Record<string, unknown>): boolean =>
+    nullCounts(name) && (a[name] === null) !== (b[name] === null)
   const nullChanged = (name: string): boolean => nullCounts(name) && storedNulls.differs(name)
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
@@ -132,7 +162,37 @@ export function useEditForm(opts: UseEditFormOptions) {
     order: formOrder(fields.value, fieldLayout.value, findCollection(schema.value, collection)?.seoFields),
   })
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, leaveField, holdRefused, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const {
+    errors,
+    errorReasons,
+    gaps,
+    blockErrors,
+    rowErrors,
+    validateOne,
+    leaveField,
+    holdRefused,
+    validateAll,
+    refuseEmpty,
+    emptyPlaces,
+    markGaps,
+    refusedGaps,
+    stillEmpty,
+    quiet,
+    openGaps,
+    validateBlocksClientSide,
+    markInvalid,
+    holdsInput,
+    heldPlaces,
+    heldCause,
+    kept,
+    rowMemory,
+    limitPlaces,
+    limitBlocked,
+    limitBlocks,
+    blockReveal,
+    revealLimitBlock,
+    showBlock,
+  } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -153,7 +213,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const namedPlaces = (groups: GapGroup[]) => [groups, values, placeSchema(), deps.lang?.() ?? 'en', deps.t, locale.value] as const
+  const namedPlaces = (groups: GapGroup[]) =>
+    [groups, values, placeSchema(), deps.lang?.() ?? 'en', deps.t, locale.value] as const
   const gapRefusal = useGapRefusal({
     formError,
     t: deps.t,
@@ -166,41 +227,94 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   const {
-    translations, stored: storedLocales, primaryTitle, source, sourceFailure, retrySource, staleByLocale, currentStale, applyState, refreshState,
-    missingTranslation, newInRow, copySourceLocales, copySourceDefault, showCopyTranslation,
-    setTranslations, loadTranslationContext, markCopied,
-  } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales, fields, statusField: computed(() => workflow.value?.field) })
+    translations,
+    stored: storedLocales,
+    primaryTitle,
+    source,
+    sourceFailure,
+    retrySource,
+    staleByLocale,
+    currentStale,
+    applyState,
+    refreshState,
+    missingTranslation,
+    newInRow,
+    copySourceLocales,
+    copySourceDefault,
+    showCopyTranslation,
+    setTranslations,
+    loadTranslationContext,
+    markCopied,
+  } = useEditFormLocale({
+    deps,
+    collection,
+    id,
+    mode,
+    translatable,
+    locale,
+    primaryLocale,
+    contentLocales,
+    fields,
+    statusField: computed(() => workflow.value?.field),
+  })
 
-  const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
+  const {
+    delivery,
+    deliveryLoading,
+    deliveryWait,
+    loadDelivery,
+    snapshotDelivery,
+    followChange,
+    trackDelivery,
+    followRetry,
+    noteDeliveryToast,
+    wasOnline,
+  } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
   const versionHidden = (copy: boolean): boolean =>
-    findCollection(schema.value, collection)?.versionHidden === true && stored.value && (!copy || loadedUpdatedAt.value === null)
+    findCollection(schema.value, collection)?.versionHidden === true &&
+    stored.value &&
+    (!copy || loadedUpdatedAt.value === null)
 
   let edited: (depth: number) => void = () => {}
   let followRestore: () => readonly string[] = () => []
-  const { canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory, depth, restores } = useEditFormHistory({
-    values,
-    versions,
-    rowMemory,
-    onRecord: (count) => edited(count),
-    beforeRestore: () => { followRestore = watchEdits() },
-    onRestore: () => {
-      for (const name of followRestore()) validateOne(name)
-      followNotice()
-    },
-  })
+  const { canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory, depth, restores } =
+    useEditFormHistory({
+      values,
+      versions,
+      rowMemory,
+      onRecord: (count) => edited(count),
+      beforeRestore: () => {
+        followRestore = watchEdits()
+      },
+      onRestore: () => {
+        for (const name of followRestore()) validateOne(name)
+        followNotice()
+      },
+    })
 
   function watchEdits(): (edited?: readonly string[]) => readonly string[] {
     const markRefused = holdRefused()
     const before = { ...toRaw(values) }
     return (edited) => {
-      const names = edited ?? Object.keys({ ...before, ...values }).filter((name) => JSON.stringify(before[name]) !== JSON.stringify(values[name]))
+      const names =
+        edited ??
+        Object.keys({ ...before, ...values }).filter(
+          (name) => JSON.stringify(before[name]) !== JSON.stringify(values[name]),
+        )
       for (const name of names) {
         const marked = rowErrors[name]
         if (marked) followRowErrors(marked, before[name], toRaw(values[name]))
         if (marked && !Object.keys(marked).length) Reflect.deleteProperty(rowErrors, name)
-        if (name === blocksField.value && blockErrors.value.size) blockErrors.value = followBlockMarks(blockErrors.value, blocksOf(before, name), blocksOf(values, name), (message) => isGapMessage(deps.t, message), stillEmpty)
+        if (name === blocksField.value && blockErrors.value.size)
+          blockErrors.value = followBlockMarks(
+            blockErrors.value,
+            blocksOf(before, name),
+            blocksOf(values, name),
+            (message) => isGapMessage(deps.t, message),
+            stillEmpty,
+          )
       }
       markRefused()
       return names
@@ -255,7 +369,12 @@ export function useEditForm(opts: UseEditFormOptions) {
   const discardAndReload = () => reload(() => kept.clear())
 
   const workingCopy = useWorkingCopy({
-    deps, collection, id, locale, mode, workflow,
+    deps,
+    collection,
+    id,
+    locale,
+    mode,
+    workflow,
     dirty: () => dirty.value,
     savedStatus: knownStatus,
     save: () => submit(),
@@ -301,7 +420,9 @@ export function useEditForm(opts: UseEditFormOptions) {
       const live = workflow.value?.live
       if (page === null || live === undefined || page.row[statusField.value] !== live) return false
       const theirs = formValuesOf(sent.snapshot)
-      return fieldKeys().filter((key) => key !== statusField.value && key in sent.snapshot).every((key) => sameStored(key, theirs[key], page.values[key]) && !nullDiffers(key, sent.snapshot, page.row))
+      return fieldKeys()
+        .filter((key) => key !== statusField.value && key in sent.snapshot)
+        .every((key) => sameStored(key, theirs[key], page.values[key]) && !nullDiffers(key, sent.snapshot, page.row))
     },
   })
 
@@ -311,17 +432,66 @@ export function useEditForm(opts: UseEditFormOptions) {
       unjudgeable.value = failed
     }) ?? null
 
-  const { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
-    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields: declaredFields, fieldLayout, mode, translatable,
-    blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
-    blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, refreshState, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(), prepare,
+  const {
+    storedAddresses,
+    fieldKeys,
+    formValuesOf,
+    rebaseline,
+    reload: readAgain,
+    init,
+    readStored,
+    readPage,
+    rebaseOnto: rebaseValuesOnto,
+    takeRow,
+    loadedUpdatedAt,
+    baselineGeneration,
+  } = useEditFormLoad({
+    deps,
+    schema,
+    collection,
+    id,
+    locale,
+    primaryLocale,
+    values,
+    versions,
+    savedVersions,
+    storedNulls,
+    fields: declaredFields,
+    fieldLayout,
+    mode,
+    translatable,
+    blocksEnabled,
+    workflow,
+    editorType,
+    editorOwned,
+    stored,
+    baseline,
+    blocksField,
+    slugKeys,
+    derived,
+    following,
+    blockErrors,
+    rowErrors,
+    resetHistory,
+    setTranslations,
+    refreshState,
+    loadTranslationContext,
+    loadDelivery,
+    overlay: workingCopy.overlay,
+    taken: workingCopy.commit,
+    replaced: () => uploads.valuesReplaced(),
+    prepare,
   })
 
   let readsStarted = 0
   let readsApplied = 0
 
-  async function readBack(keepUnsaved: boolean, beforeApply?: () => void, before = snapshotValues(values), again = true): Promise<void> {
+  async function readBack(
+    keepUnsaved: boolean,
+    beforeApply?: () => void,
+    before = snapshotValues(values),
+    again = true,
+  ): Promise<void> {
     const takenAtStart = newestTaken()
     const turn = ++readsStarted
     let outdated = false
@@ -338,7 +508,9 @@ export function useEditForm(opts: UseEditFormOptions) {
   const newestTaken = (): string => `${baselineGeneration.value}:${loadedUpdatedAt.value}`
 
   function discardedFrom(before: Record<string, unknown>): Record<string, unknown> {
-    const taken = Object.entries(snapshotValues(values)).filter(([key, value]) => sameStored(key, value, baseline.value[key]))
+    const taken = Object.entries(snapshotValues(values)).filter(([key, value]) =>
+      sameStored(key, value, baseline.value[key]),
+    )
     return { ...before, ...Object.fromEntries(taken) }
   }
 
@@ -366,7 +538,15 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const copyLoad = useCopyLoad({
     replacing,
-    locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, blockFields, equal: contentEqual, nullDiffers, values, formValuesOf,
+    locale,
+    fieldKeys,
+    statusField: computed(() => workflow.value?.field ?? ''),
+    blocksField,
+    blockFields,
+    equal: contentEqual,
+    nullDiffers,
+    values,
+    formValuesOf,
     dirty: () => hasUnsavedInput(),
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
@@ -389,11 +569,15 @@ export function useEditForm(opts: UseEditFormOptions) {
   edited = copyLoad.edited
   watch(versions.revision, () => kept.prune(), { flush: 'post' })
 
-  watch(baselineGeneration, () => {
-    heard.value = null
-    unreadView.value = ''
-    copyLoad.forget()
-  }, { flush: 'sync' })
+  watch(
+    baselineGeneration,
+    () => {
+      heard.value = null
+      unreadView.value = ''
+      copyLoad.forget()
+    },
+    { flush: 'sync' },
+  )
 
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
     formError.value = ''
@@ -447,13 +631,22 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   const writtenKeys = computed(() => {
     const whole = mode.value === 'single' || id === 'new' || gone.value
-    const chosen = sentKeys({ whole, copy: !whole && workingCopy.writesCopy(sentDirtyKeys.value), alone: alone.value, status: workflow.value?.field, fieldKeys: fieldKeys(), dirtyKeys: sentDirtyKeys.value })
+    const chosen = sentKeys({
+      whole,
+      copy: !whole && workingCopy.writesCopy(sentDirtyKeys.value),
+      alone: alone.value,
+      status: workflow.value?.field,
+      fieldKeys: fieldKeys(),
+      dirtyKeys: sentDirtyKeys.value,
+    })
     return writeKeys(chosen, fields.value, newInRow.value)
   })
 
   function savesLive(): boolean {
     const current = workflow.value
-    return current === undefined || (!workingCopy.writesCopy(sentDirtyKeys.value) && values[current.field] === current.live)
+    return (
+      current === undefined || (!workingCopy.writesCopy(sentDirtyKeys.value) && values[current.field] === current.live)
+    )
   }
 
   function mayBeEmpty(): boolean {
@@ -463,17 +656,20 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const statusField = computed(() => workflow.value?.field ?? '')
   const savedStatus = computed(() =>
-    statusField.value ? (boundaryCast<string | undefined>(workingCopy.enabled.value ? knownStatus() : readStatus(), 'json') ?? '') : '',
+    statusField.value
+      ? (boundaryCast<string | undefined>(workingCopy.enabled.value ? knownStatus() : readStatus(), 'json') ?? '')
+      : '',
   )
 
   const renderableFields = computed<Record<string, SerializedField>>(() =>
     Object.fromEntries(Object.entries(fields.value).filter(([k]) => !editorOwned.value.includes(k))),
   )
 
-  const partialRead = computed(() =>
-    mode.value === 'single'
-    && findCollection(schema.value, collection)?.editorRead === true
-    && !capabilities.hasVerb(collection, 'getAny'),
+  const partialRead = computed(
+    () =>
+      mode.value === 'single' &&
+      findCollection(schema.value, collection)?.editorRead === true &&
+      !capabilities.hasVerb(collection, 'getAny'),
   )
   const hasWriteRight = computed(() => {
     if (partialRead.value || unjudgeable.value) return false
@@ -541,14 +737,22 @@ export function useEditForm(opts: UseEditFormOptions) {
   function listLabel(address: string): string {
     const [at = '', ...steps] = address.split('/')
     const blocks = boundaryCast<BlockRow[] | undefined>(values[blocksField.value], 'json') ?? []
-    const block = at.startsWith(BLOCK_SCOPE_PREFIX) ? findInTree(blocks, at.slice(BLOCK_SCOPE_PREFIX.length))?.block : undefined
-    let inside: Record<string, SerializedField> = block ? boundaryCast<Record<string, SerializedField>>(useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}, 'host') : fields.value
+    const block = at.startsWith(BLOCK_SCOPE_PREFIX)
+      ? findInTree(blocks, at.slice(BLOCK_SCOPE_PREFIX.length))?.block
+      : undefined
+    let inside: Record<string, SerializedField> = block
+      ? boundaryCast<Record<string, SerializedField>>(
+          useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {},
+          'host',
+        )
+      : fields.value
     let label = ''
     for (const step of steps.slice(0, -1)) {
       const [name = ''] = step.split('#')
       const def = inside[name]
       label = fieldLabel(deps.t, deps.lang?.() ?? 'en', name, def)
-      inside = boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(def?.options, 'json')?.fields ?? {}
+      inside =
+        boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(def?.options, 'json')?.fields ?? {}
     }
     return label
   }
@@ -557,10 +761,17 @@ export function useEditForm(opts: UseEditFormOptions) {
     values,
     blocksField: () => blocksField.value,
     memory: rowMemory,
-    blockLabel: (block) => resolveLocalized(useBlocks().blocks.value.find((def) => def.name === block.type)?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(block.type),
-    publishStep: () => workingCopy.enabled.value || (findCollection(schema.value, collection)?.transitions?.length ?? 0) > 0,
+    blockLabel: (block) =>
+      resolveLocalized(useBlocks().blocks.value.find((def) => def.name === block.type)?.label, deps.lang?.() ?? 'en') ??
+      humanizeFieldName(block.type),
+    publishStep: () =>
+      workingCopy.enabled.value || (findCollection(schema.value, collection)?.transitions?.length ?? 0) > 0,
     listLabel,
-    propsOf: (block) => withPropDefaults(block.props ?? {}, useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}),
+    propsOf: (block) =>
+      withPropDefaults(
+        block.props ?? {},
+        useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {},
+      ),
     write: (name, value, step) => ownStep(() => setField(name, value, step)),
   })
 
@@ -584,7 +795,8 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const emptyTranslation: EmptyTranslation = {
     saved: (name) => {
-      if (newInRow.value || missingTranslation.value || name === statusField.value || slugKeys.value.includes(name)) return undefined
+      if (newInRow.value || missingTranslation.value || name === statusField.value || slugKeys.value.includes(name))
+        return undefined
       return { value: goesAsNull(name, new Set()) ? null : values[name] }
     },
     fallsBack: (name) => {
@@ -595,18 +807,27 @@ export function useEditForm(opts: UseEditFormOptions) {
       if (findCollection(schema.value, collection)?.statusHidden) return undefined
       const flow = workflow.value
       if (flow === undefined) return true
-      const served: unknown = fields.value[flow.field]?.localized === true ? source.value?.[flow.field] : baseline.value[flow.field]
+      const served: unknown =
+        fields.value[flow.field]?.localized === true ? source.value?.[flow.field] : baseline.value[flow.field]
       return served === flow.live
     },
-    unset: (name) => ownStep(() => {
-      setField(name, values[name], `translation:unset ${name}`)
-      storedNulls.mark(name, true)
-    }),
+    unset: (name) =>
+      ownStep(() => {
+        setField(name, values[name], `translation:unset ${name}`)
+        storedNulls.mark(name, true)
+      }),
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
     const keys = writeKeys(dirty, fields.value, newInRow.value)
-    const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, startPageAt(startPageOf(schema.value, collection), values))
+    const body = buildBody(
+      keys,
+      values,
+      slugKeys.value,
+      translatable.value,
+      locale.value,
+      startPageAt(startPageOf(schema.value, collection), values),
+    )
     Object.assign(body, withoutStrays(body, keys, blocksField.value, declared()).values)
     const emptied = new Set(openGaps())
     for (const name of keys) if (goesAsNull(name, emptied)) body[name] = null
@@ -632,18 +853,28 @@ export function useEditForm(opts: UseEditFormOptions) {
       setField(name, value, 'draft:restore')
       if (isNull !== undefined) storedNulls.mark(name, isNull)
     },
-    label: () => recordTitle(fields.value, values) || (resolveLocalized(findCollection(schema.value, collection)?.label?.singular, deps.lang?.() ?? 'en') ?? humanizeFieldName(collection)),
-    describe: async (changed) => readableValues(changed, {
-      t: deps.t,
-      lang: deps.lang?.() ?? 'en',
-      fields: fields.value,
-      blocksField: blocksField.value,
-      blocks: useBlocks().blocks.value,
-      blockTree: values[blocksField.value],
-      locale: locale.value,
-      searched: schemaStore.schema.value?.search === true,
-      titleOf: await knownTitles(changed, fields.value, capabilities.has('listMedia') ? (ids) => lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value) : undefined),
-    }),
+    label: () =>
+      recordTitle(fields.value, values) ||
+      (resolveLocalized(findCollection(schema.value, collection)?.label?.singular, deps.lang?.() ?? 'en') ??
+        humanizeFieldName(collection)),
+    describe: async (changed) =>
+      readableValues(changed, {
+        t: deps.t,
+        lang: deps.lang?.() ?? 'en',
+        fields: fields.value,
+        blocksField: blocksField.value,
+        blocks: useBlocks().blocks.value,
+        blockTree: values[blocksField.value],
+        locale: locale.value,
+        searched: schemaStore.schema.value?.search === true,
+        titleOf: await knownTitles(
+          changed,
+          fields.value,
+          capabilities.has('listMedia')
+            ? (ids) => lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value)
+            : undefined,
+        ),
+      }),
   })
 
   let inFlight: Record<string, unknown> | null = null
@@ -663,7 +894,9 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   let mounted = true
-  onUnmounted(() => { mounted = false })
+  onUnmounted(() => {
+    mounted = false
+  })
   const editorOpen = () => mounted && auth.authenticated.value
   const sessionNotice = computed(() => sessionExpired.value && auth.authenticated.value)
 
@@ -686,14 +919,22 @@ export function useEditForm(opts: UseEditFormOptions) {
     ownStep(() => {
       setField(name, value, 'content:withoutField')
       if (name !== blocksField.value) rowsStayed(rowMemory, name, { [name]: before }, { [name]: value })
-      else for (const { id, props } of flattenBlockTree(value) ?? []) rowsStayed(rowMemory, `${BLOCK_SCOPE_PREFIX}${id}`, findInTree(boundaryCast<BlockRow[]>(before, 'json'), id)?.block.props ?? {}, props)
+      else
+        for (const { id, props } of flattenBlockTree(value) ?? [])
+          rowsStayed(
+            rowMemory,
+            `${BLOCK_SCOPE_PREFIX}${id}`,
+            findInTree(boundaryCast<BlockRow[]>(before, 'json'), id)?.block.props ?? {},
+            props,
+          )
     })
   }
 
   const blockOrigins = new Map<string, string | null>()
   function blockAdded(id: string, copiedFrom: string | null) {
     blockOrigins.set(id, copiedFrom)
-    if (copiedFrom !== null) copyRowMemory(rowMemory, `${BLOCK_SCOPE_PREFIX}${copiedFrom}`, `${BLOCK_SCOPE_PREFIX}${id}`)
+    if (copiedFrom !== null)
+      copyRowMemory(rowMemory, `${BLOCK_SCOPE_PREFIX}${copiedFrom}`, `${BLOCK_SCOPE_PREFIX}${id}`)
   }
   const replaced = () => (workingCopy.pageVersion.value === null ? baseline.value : formValuesOf(workingCopy.page()))
   const removedContent = useRemovedContent({
@@ -715,25 +956,33 @@ export function useEditForm(opts: UseEditFormOptions) {
     blockOrigins,
     open: () => mounted,
     writtenKeys: () => writtenKeys.value,
-    canRestore: (keys, publishing) => canRestoreStored(deps, {
-      collection,
-      id,
-      locale: locale.value,
-      kept: schema.value?.revisionsKept,
-      adds: publishing ? 2 : 1,
-      isStored: (snapshot) => {
-        const kept = formValuesOf(snapshot)
-        return keys.every((key) => key in snapshot && sameStored(key, kept[key], baseline.value[key]))
-      },
-    }),
+    canRestore: (keys, publishing) =>
+      canRestoreStored(deps, {
+        collection,
+        id,
+        locale: locale.value,
+        kept: schema.value?.revisionsKept,
+        adds: publishing ? 2 : 1,
+        isStored: (snapshot) => {
+          const kept = formValuesOf(snapshot)
+          return keys.every((key) => key in snapshot && sameStored(key, kept[key], baseline.value[key]))
+        },
+      }),
   })
-  watch(baselineGeneration, () => {
-    rowsAreStored(rowMemory, storedHolder, savedRows)
-    savedRows = undefined
-  }, { flush: 'post' })
+  watch(
+    baselineGeneration,
+    () => {
+      rowsAreStored(rowMemory, storedHolder, savedRows)
+      savedRows = undefined
+    },
+    { flush: 'post' },
+  )
   const actions = useEditFormActions({
     beforeWrite: () => patternRulesReady(fields.value, useBlocks().blocks.value),
-    noticedFields: () => unshownFields(fields.value, renderableFields.value, blocksField.value).filter((name) => namesRefusal(fields.value[name])),
+    noticedFields: () =>
+      unshownFields(fields.value, renderableFields.value, blocksField.value).filter((name) =>
+        namesRefusal(fields.value[name]),
+      ),
     heldPlaces,
     heldCause,
     uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),
@@ -889,10 +1138,14 @@ export function useEditForm(opts: UseEditFormOptions) {
     steps += 1
     const beside = !workingCopy.live.value && workingCopy.view.value.pending
     const running = work().then((result) => {
-      if (beside && workingCopy.live.value && workingCopy.view.value.pending) deps.toast.info(deps.t('workingCopy.notPublished'))
+      if (beside && workingCopy.live.value && workingCopy.view.value.pending)
+        deps.toast.info(deps.t('workingCopy.notPublished'))
       return result
     })
-    const settled = running.then(() => {}, () => {})
+    const settled = running.then(
+      () => {},
+      () => {},
+    )
     held = settled
     try {
       return await running
@@ -922,14 +1175,23 @@ export function useEditForm(opts: UseEditFormOptions) {
     workflowSync.value += 1
   }
 
-  const mergeCopyOntoPage = (copy: WorkingCopyView, sentBase: Record<string, unknown> | null | undefined): Promise<void> => replacing(() => mergeOntoPage(copy, sentBase))
+  const mergeCopyOntoPage = (
+    copy: WorkingCopyView,
+    sentBase: Record<string, unknown> | null | undefined,
+  ): Promise<void> => replacing(() => mergeOntoPage(copy, sentBase))
 
-  async function mergeOntoPage(copy: WorkingCopyView, sentBase: Record<string, unknown> | null | undefined): Promise<void> {
+  async function mergeOntoPage(
+    copy: WorkingCopyView,
+    sentBase: Record<string, unknown> | null | undefined,
+  ): Promise<void> {
     const page = await readPage()
     if (page === null) {
       await reload()
       formErrorTone.value = 'warning'
-      formError.value = { message: deps.t('workingCopy.applyPageChanged'), fix: deps.t('workingCopy.applyPageChanged.fix') }
+      formError.value = {
+        message: deps.t('workingCopy.applyPageChanged'),
+        fix: deps.t('workingCopy.applyPageChanged.fix'),
+      }
       return
     }
     const base = sentBase ?? (await workingCopy.baseSnapshot(copy))
@@ -958,7 +1220,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       rebaseOnto(page, withoutStatus(snapshotValues(values)))
       copyLoad.holds(copy.updatedAt)
     }
-    conflict.value = plan.kind === 'merge' ? { kind: 'overlap', stored: page, keep: plan.keep, fields: [], blocks: false } : { ...plan, kind: 'overlap', stored: page }
+    conflict.value =
+      plan.kind === 'merge'
+        ? { kind: 'overlap', stored: page, keep: plan.keep, fields: [], blocks: false }
+        : { ...plan, kind: 'overlap', stored: page }
   }
 
   async function currentVersion(): Promise<number | null> {
@@ -976,7 +1241,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     const nulls = fieldKeys().filter(storedNulls.holds)
     const dropped = actions.takeStored()
     copyLoad.forget()
-    if (dropped) draft.keep(dropped, before, nulls.filter((name) => name in dropped))
+    if (dropped)
+      draft.keep(
+        dropped,
+        before,
+        nulls.filter((name) => name in dropped),
+      )
   }
   const submit = (publishing = false): Promise<SubmitResult> => {
     if (!canWrite.value) return refused()
@@ -992,14 +1262,18 @@ export function useEditForm(opts: UseEditFormOptions) {
   const leavesLive = (next: string): boolean => workingCopy.live.value && next !== workflow.value?.live
 
   type StepAnswer = 'run' | 'without' | 'cancel'
-  const question = shallowRef<{ request: WorkflowDialogRequest, answer: (answer: StepAnswer) => void } | null>(null)
+  const question = shallowRef<{ request: WorkflowDialogRequest; answer: (answer: StepAnswer) => void } | null>(null)
   function ask(refused?: SaveRefusal): Promise<StepAnswer> {
     question.value?.answer('cancel')
     const request: WorkflowDialogRequest = {
-      kind: 'run', action: deps.t('common.unpublish'), verb: 'unpublish', comment: 'none',
+      kind: 'run',
+      action: deps.t('common.unpublish'),
+      verb: 'unpublish',
+      comment: 'none',
       ...(workingCopy.live.value ? { takesOffline: true } : {}),
       ...(workingCopy.view.value.pending ? { keepsCopy: true } : {}),
-      ...(dirty.value ? { savesToCopy: true } : {}), ...(refused === undefined ? {} : { refused }),
+      ...(dirty.value ? { savesToCopy: true } : {}),
+      ...(refused === undefined ? {} : { refused }),
     }
     return new Promise((resolve) => {
       question.value = {
@@ -1015,9 +1289,10 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   function takeRefusal(): SaveRefusal {
     const said = formError.value
-    const refusal: SaveRefusal = said === ''
-      ? { text: deps.t(conflict.value === null ? 'workflow.saveRefused' : 'editor.conflictOverlap'), tone: 'warning' }
-      : { text: withoutLinks(said), tone: formErrorTone.value }
+    const refusal: SaveRefusal =
+      said === ''
+        ? { text: deps.t(conflict.value === null ? 'workflow.saveRefused' : 'editor.conflictOverlap'), tone: 'warning' }
+        : { text: withoutLinks(said), tone: formErrorTone.value }
     actions.dismissConflict()
     actions.dismissFailureToasts()
     formError.value = ''
@@ -1068,7 +1343,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       const paths = emptyPlaces()
       const named = [[{ paths, total: paths.length }], values, placeSchema(), deps.lang?.() ?? 'en', deps.t] as const
       formErrorTone.value = 'warning'
-      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapList(...named), { paths, blocksField: blocksField.value })
+      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapList(...named), {
+        paths,
+        blocksField: blocksField.value,
+      })
       gapRefusal.hold({ lead: 'editor.notApplied', online: true }, true)
       revealError()
       return false
@@ -1086,7 +1364,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     const copy = workingCopy.copy.value
     if (copy === null || workingCopy.live.value || copy === workingCopy.superseded.value) return false
     const theirs = formValuesOf(copy.snapshot)
-    return fieldKeys().filter((key) => key !== statusField.value && key in copy.snapshot).every((key) => sameStored(key, theirs[key], baseline.value[key]) && !(nullCounts(key) && (copy.snapshot[key] === null) !== storedNulls.stored(key)))
+    return fieldKeys()
+      .filter((key) => key !== statusField.value && key in copy.snapshot)
+      .every(
+        (key) =>
+          sameStored(key, theirs[key], baseline.value[key]) &&
+          !(nullCounts(key) && (copy.snapshot[key] === null) !== storedNulls.stored(key)),
+      )
   })
 
   const publishedElsewhere = computed(() => {
@@ -1098,20 +1382,42 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const ready = init().then(() => draft.begin())
 
-  const liveStatusOf = (status: unknown): boolean => workflow.value === undefined || typeof status !== 'string' || status === workflow.value.live
+  const liveStatusOf = (status: unknown): boolean =>
+    workflow.value === undefined || typeof status !== 'string' || status === workflow.value.live
 
   async function followReload(): Promise<void> {
     if (!hasDelivery.value) return reload()
     await followChange(async () => {
       await reload()
-      return { savedAt: workingCopy.pageVersion.value ?? loadedUpdatedAt.value, withdrawing: !liveStatusOf(readStatus()) }
+      return {
+        savedAt: workingCopy.pageVersion.value ?? loadedUpdatedAt.value,
+        withdrawing: !liveStatusOf(readStatus()),
+      }
     })
   }
 
   async function followDelivery(record: (Document & { _events?: EventRelayStatus }) | null): Promise<void> {
     const events = record?._events
-    await followWrite({ deliveryEnabled: deliveryEnabled.value, hasDelivery: hasDelivery.value, workflow: () => workflow.value, loadDelivery, trackDelivery }, record, events)
-    if (hasDelivery.value && ownDeliveryStatus(events) === 'error') deps.toast.error(deliveryFailedText(deps.t, isWithdrawn(workflow.value, record) && wasOnline(), deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
+    await followWrite(
+      {
+        deliveryEnabled: deliveryEnabled.value,
+        hasDelivery: hasDelivery.value,
+        workflow: () => workflow.value,
+        loadDelivery,
+        trackDelivery,
+      },
+      record,
+      events,
+    )
+    if (hasDelivery.value && ownDeliveryStatus(events) === 'error')
+      deps.toast.error(
+        deliveryFailedText(
+          deps.t,
+          isWithdrawn(workflow.value, record) && wasOnline(),
+          deps.capabilities.has('publishAllPages'),
+        ),
+        RETRY_TOAST_MS,
+      )
   }
 
   let followedOutside = ''
@@ -1125,7 +1431,8 @@ export function useEditForm(opts: UseEditFormOptions) {
       const shown = apiErrorDisplay(deps.t, error, deps.t('editor.storedChangeFailed'))
       return withOwnFix(shown, toApiError(error), deps.t('editor.storedChangeFailed.fix'))
     },
-    enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
+    enabled: () =>
+      id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => hasUnsavedInput(),
     hasSteps: () => canUndo.value || canRedo.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
@@ -1164,7 +1471,9 @@ export function useEditForm(opts: UseEditFormOptions) {
       formError.value = ''
       await discardAndReload()
     },
-    confirmDiscard: async () => !hasUnsavedInput() || await askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined, leaveText())),
+    confirmDiscard: async () =>
+      !hasUnsavedInput() ||
+      (await askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined, leaveText()))),
     author: () => headAuthor(deps, collection, id, locale.value),
   })
   watch(conflict, (open) => {
@@ -1173,7 +1482,8 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const newerStoredAt = ref<number | null>(null)
   watch(freshness.change, (change) => {
-    if (change && !change.reloaded && !change.merged) newerStoredAt.value = Math.max(newerStoredAt.value ?? 0, change.at)
+    if (change && !change.reloaded && !change.merged)
+      newerStoredAt.value = Math.max(newerStoredAt.value ?? 0, change.at)
   })
   const behind = computed(() => newerStoredAt.value !== null && (loadedUpdatedAt.value ?? 0) < newerStoredAt.value)
 
@@ -1215,13 +1525,14 @@ export function useEditForm(opts: UseEditFormOptions) {
     copySourceLocales,
     copySourceDefault,
     showCopyTranslation,
-    copyTranslation: (source: string, confirmed: boolean | (() => Promise<boolean>)) => replacing(async () => {
-      const yes = typeof confirmed === 'function' ? await confirmed() : confirmed
-      if (!yes) return false
-      const done = await copyTranslation(source, yes)
-      uploads.valuesReplaced()
-      return done
-    }),
+    copyTranslation: (source: string, confirmed: boolean | (() => Promise<boolean>)) =>
+      replacing(async () => {
+        const yes = typeof confirmed === 'function' ? await confirmed() : confirmed
+        if (!yes) return false
+        const done = await copyTranslation(source, yes)
+        uploads.valuesReplaced()
+        return done
+      }),
     blocksEnabled,
     blocksField,
     editorType,
@@ -1305,15 +1616,21 @@ export function useEditForm(opts: UseEditFormOptions) {
     strayCopyName: removedContent.copyNameOf,
     removeStray,
     cleaned: removedContent.cleaned,
-    workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),
+    workingCopy: computed(() => ({
+      ...workingCopy.view.value,
+      loaded: copyLoad.version.value !== null,
+      equal: copyEqual.value,
+    })),
     copyLoad,
     question,
     workflowSync,
     mergingCopy: computed(() => {
-      if (workingCopy.rebasing.value !== null) return workingCopy.live.value ? 'live' as const : 'offline' as const
-      return publishedElsewhere.value === null ? null : 'published' as const
+      if (workingCopy.rebasing.value !== null) return workingCopy.live.value ? ('live' as const) : ('offline' as const)
+      return publishedElsewhere.value === null ? null : ('published' as const)
     }),
-    storedIsCopy: computed(() => publishedElsewhere.value !== null && workingCopy.holdsCopy(publishedElsewhere.value.row)),
+    storedIsCopy: computed(
+      () => publishedElsewhere.value !== null && workingCopy.holdsCopy(publishedElsewhere.value.row),
+    ),
     applyWorkingCopy,
     discardWorkingCopy: workingCopy.discard,
     discardOpen: workingCopy.discardOpen,
@@ -1326,12 +1643,16 @@ export function useEditForm(opts: UseEditFormOptions) {
     takeRefusal,
     currentVersion,
     stepping,
-    pageUpdatedAt: computed(() => (versionHidden(false) ? null : workingCopy.pageVersion.value ?? loadedUpdatedAt.value ?? undefined)),
+    pageUpdatedAt: computed(() =>
+      versionHidden(false) ? null : (workingCopy.pageVersion.value ?? loadedUpdatedAt.value ?? undefined),
+    ),
     statusNow: computed(() => {
       const open = conflict.value
       return open?.kind === 'overlap' && !open.status ? changedStatus(open.stored) : undefined
     }),
-    writesWorkingCopy: computed(() => (stepping.value === null ? workingCopy.writesCopy(dirtyKeys.value) : workingCopy.live.value)),
+    writesWorkingCopy: computed(() =>
+      stepping.value === null ? workingCopy.writesCopy(dirtyKeys.value) : workingCopy.live.value,
+    ),
     dismissConflict,
     behind,
     storedChange: freshness.change,

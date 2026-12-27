@@ -1,56 +1,59 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { ref } from "vue";
-import TimeInput from "#kestrel-admin/components/ui/TimeInput.vue";
-import Field from "#kestrel-admin/components/ui/Field.vue";
-import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import TimeInput from '#kestrel-admin/components/ui/TimeInput.vue'
+import Field from '#kestrel-admin/components/ui/Field.vue'
+import { forced, forcedOn, labelStyle, matrixStyle } from '../../support/states'
 
 const meta = {
-  title: "Admin/UI/TimeInput",
+  title: 'Admin/UI/TimeInput',
   component: TimeInput,
   args: { disabled: false },
   render: (args) => ({
     components: { TimeInput },
-    setup: () => ({ args, value: ref<string | null>("09:30") }),
-    template: '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" aria-label="Veröffentlichungszeit" /></div>',
+    setup: () => ({ args, value: ref<string | null>('09:30') }),
+    template:
+      '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" aria-label="Veröffentlichungszeit" /></div>',
   }),
-} satisfies Meta<typeof TimeInput>;
+} satisfies Meta<typeof TimeInput>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
+export const Normal: Story = {}
 export const Empty: Story = {
   render: (args) => ({
     components: { TimeInput },
     setup: () => ({ args, value: ref<string | null>(null) }),
-    template: '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" aria-label="Veröffentlichungszeit" /></div>',
+    template:
+      '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" aria-label="Veröffentlichungszeit" /></div>',
   }),
-};
+}
 export const Open: Story = {
   play: ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>(".ui-time__toggle")?.click();
+    canvasElement.querySelector<HTMLElement>('.ui-time__toggle')?.click()
   },
-};
+}
 export const TypedInvalid: Story = {
   play: ({ canvasElement }) => {
-    const input = canvasElement.querySelector<HTMLInputElement>(".ui-time__input");
-    if (!input) return;
-    input.value = "25:00";
-    input.dispatchEvent(new Event("input"));
-    input.dispatchEvent(new Event("blur"));
+    const input = canvasElement.querySelector<HTMLInputElement>('.ui-time__input')
+    if (!input) return
+    input.value = '25:00'
+    input.dispatchEvent(new Event('input'))
+    input.dispatchEvent(new Event('blur'))
   },
-};
-export const Hover: Story = { parameters: forced("hover") };
-export const Pressed: Story = { parameters: forced("active") };
-export const Focus: Story = { parameters: forced("focusVisible") };
-export const Disabled: Story = { args: { disabled: true } };
+}
+export const Hover: Story = { parameters: forced('hover') }
+export const Pressed: Story = { parameters: forced('active') }
+export const Focus: Story = { parameters: forced('focusVisible') }
+export const Disabled: Story = { args: { disabled: true } }
 export const ReadOnly: Story = {
   render: (args) => ({
     components: { TimeInput },
-    setup: () => ({ args, value: ref<string | null>("14:00") }),
-    template: '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" readonly aria-label="Veröffentlichungszeit" /></div>',
+    setup: () => ({ args, value: ref<string | null>('14:00') }),
+    template:
+      '<div style="max-width: 10rem"><TimeInput v-bind="args" v-model="value" readonly aria-label="Veröffentlichungszeit" /></div>',
   }),
-};
+}
 export const WithError: Story = {
   render: (args) => ({
     components: { TimeInput, Field },
@@ -62,15 +65,15 @@ export const WithError: Story = {
         </Field>
       </div>`,
   }),
-};
+}
 
-const STATES = ["normal", "hover", "pressed", "focus", "readonly", "error", "warning", "disabled"] as const;
+const STATES = ['normal', 'hover', 'pressed', 'focus', 'readonly', 'error', 'warning', 'disabled'] as const
 
 export const Matrix: Story = {
   parameters: forcedOn({
-    hover: ["#time-hover"],
-    active: ["#time-pressed"],
-    focusVisible: ["#time-focus"],
+    hover: ['#time-hover'],
+    active: ['#time-pressed'],
+    focusVisible: ['#time-focus'],
   }),
   render: () => ({
     components: { TimeInput },
@@ -93,4 +96,4 @@ export const Matrix: Story = {
         </template>
       </div>`,
   }),
-};
+}

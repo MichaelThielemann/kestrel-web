@@ -10,9 +10,7 @@ export interface UploadLimitState {
   limitError: DisplayText | null
 }
 
-export type LimitFetchOutcome =
-  | { ok: true, maxUploadBytes: number | null }
-  | { ok: false, message: DisplayText }
+export type LimitFetchOutcome = { ok: true; maxUploadBytes: number | null } | { ok: false; message: DisplayText }
 
 export function nextLimitState(previous: UploadLimitState, outcome: LimitFetchOutcome): UploadLimitState {
   if (outcome.ok) return { maxUploadBytes: outcome.maxUploadBytes, fetched: true, limitError: null }
@@ -31,13 +29,16 @@ export function useUploadLimit() {
     if (fetched.value) return
     let outcome: LimitFetchOutcome
     try {
-      const r = await api<{ maxUploadBytes: number | null, maxUploadPixels?: number | null }>(LAYER_ROUTES.limits)
+      const r = await api<{ maxUploadBytes: number | null; maxUploadPixels?: number | null }>(LAYER_ROUTES.limits)
       maxPixels.value = r.maxUploadPixels ?? null
       outcome = { ok: true, maxUploadBytes: r.maxUploadBytes }
     } catch (e) {
       outcome = { ok: false, message: apiErrorDisplay(t, e, t('media.limitLoadError')) }
     }
-    const next = nextLimitState({ maxUploadBytes: maxUploadBytes.value, fetched: fetched.value, limitError: limitError.value }, outcome)
+    const next = nextLimitState(
+      { maxUploadBytes: maxUploadBytes.value, fetched: fetched.value, limitError: limitError.value },
+      outcome,
+    )
     maxUploadBytes.value = next.maxUploadBytes
     fetched.value = next.fetched
     limitError.value = next.limitError

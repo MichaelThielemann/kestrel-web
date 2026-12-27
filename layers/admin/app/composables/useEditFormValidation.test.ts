@@ -9,7 +9,9 @@ vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
 vi.mock('#kestrel/field-types', () => ({ default: {} }))
 const blocks = vi.hoisted(() => ({ definitions: [] as unknown[] }))
 vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [] }))
-vi.mock('#kestrel-admin/composables/useBlocks', () => ({ useBlocks: () => ({ blocks: { value: blocks.definitions } }) }))
+vi.mock('#kestrel-admin/composables/useBlocks', () => ({
+  useBlocks: () => ({ blocks: { value: blocks.definitions } }),
+}))
 vi.mock('#kestrel/block-images', () => ({ blockImages: {} }))
 
 const fieldsDef: Record<string, SerializedField> = {
@@ -17,14 +19,26 @@ const fieldsDef: Record<string, SerializedField> = {
   subtitle: { type: 'text', required: false, unique: false, condition: { field: 'title' } },
 }
 
-function setup(defs: Record<string, SerializedField> = fieldsDef, lang: 'en' | 'de' = 'en', written: () => readonly string[] = () => []) {
+function setup(
+  defs: Record<string, SerializedField> = fieldsDef,
+  lang: 'en' | 'de' = 'en',
+  written: () => readonly string[] = () => [],
+) {
   const fields = ref(defs)
   const values = reactive<Record<string, unknown>>({ title: '', subtitle: '' })
-  const validation = useEditFormValidation({ fields, values, blocksField: computed(() => ''), t: catalogTranslate(lang), lang: () => lang, written })
+  const validation = useEditFormValidation({
+    fields,
+    values,
+    blocksField: computed(() => ''),
+    t: catalogTranslate(lang),
+    lang: () => lang,
+    written,
+  })
   return { values, validation }
 }
 
-const field = (type: string, extra: Record<string, unknown> = {}) => boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
+const field = (type: string, extra: Record<string, unknown> = {}) =>
+  boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
 
 const formFields: Record<string, SerializedField> = {
   title: field('text', { required: true, options: { minLength: 3 } }),
@@ -92,8 +106,14 @@ describe('useEditFormValidation', () => {
       const live = ref(false)
       const values = reactive<Record<string, unknown>>({ title: '', tags: [] })
       const validation = useEditFormValidation({
-        fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [],
-        mayBeEmpty: (name) => name !== 'note', savesLive: () => live.value,
+        fields: ref(defs),
+        values,
+        blocksField: computed(() => ''),
+        t: catalogTranslate('en'),
+        lang: () => 'en',
+        written: () => [],
+        mayBeEmpty: (name) => name !== 'note',
+        savesLive: () => live.value,
       })
       return { live, values, validation }
     }
@@ -119,7 +139,11 @@ describe('useEditFormValidation', () => {
       live.value = false
       expect(validation.validateAll()).toBe(true)
       expect(validation.refuseEmpty()).toBe(false)
-      expect(validation.errors).toMatchObject({ title: 'This field is required.', tags: 'Select at least one option.', note: 'This field is required.' })
+      expect(validation.errors).toMatchObject({
+        title: 'This field is required.',
+        tags: 'Select at least one option.',
+        note: 'This field is required.',
+      })
       expect(validation.gaps.value).toEqual({})
     })
 
@@ -157,14 +181,28 @@ describe('useEditFormValidation', () => {
   })
 
   it.each<['en' | 'de', Record<'title' | 'short' | 'count' | 'kind' | 'target', string>]>([
-    ['en', {
-      title: 'This field is required.', short: 'Must be at least 3 characters.', count: 'Must be at most 5.',
-      kind: 'The chosen value is not one of the options.\nFix: Choose one of the options.', target: 'This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.',
-    }],
-    ['de', {
-      title: 'Dieses Feld ist erforderlich.', short: 'Muss mindestens 3 Zeichen lang sein.', count: 'Darf höchstens 5 sein.',
-      kind: 'Der gewählte Wert gehört nicht zur Auswahl.\nLösung: Eine der Optionen wählen.', target: 'Diese Adresse ist nicht erlaubt.\nLösung: Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
-    }],
+    [
+      'en',
+      {
+        title: 'This field is required.',
+        short: 'Must be at least 3 characters.',
+        count: 'Must be at most 5.',
+        kind: 'The chosen value is not one of the options.\nFix: Choose one of the options.',
+        target:
+          'This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.',
+      },
+    ],
+    [
+      'de',
+      {
+        title: 'Dieses Feld ist erforderlich.',
+        short: 'Muss mindestens 3 Zeichen lang sein.',
+        count: 'Darf höchstens 5 sein.',
+        kind: 'Der gewählte Wert gehört nicht zur Auswahl.\nLösung: Eine der Optionen wählen.',
+        target:
+          'Diese Adresse ist nicht erlaubt.\nLösung: Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
+      },
+    ],
   ])('words the problems of a form in the admin language %s', (lang, text) => {
     const { values, validation } = setup(formFields, lang, () => Object.keys(formFields))
 
@@ -183,7 +221,10 @@ describe('useEditFormValidation', () => {
   })
 
   it('writes the limit of a problem in the number format of the admin language', () => {
-    const defs = { title: field('text', { options: { minLength: 10000 } }), count: field('number', { options: { min: 1.5 } }) }
+    const defs = {
+      title: field('text', { options: { minLength: 10000 } }),
+      count: field('number', { options: { min: 1.5 } }),
+    }
     const { values, validation } = setup(defs, 'de', () => Object.keys(defs))
     values.title = 'kurz'
     values.count = 1
@@ -198,39 +239,74 @@ describe('useEditFormValidation for blocks', () => {
   const hours = field('dateRange', { options: { mode: 'time' } })
   const heading = field('text', { required: true })
   blocks.definitions.push({ name: 'event', label: 'Event', fields: { heading, hours } })
-  blocks.definitions.push({ name: 'gallery', label: 'Gallery', fields: { images: field('media', { label: 'Images', options: { multiple: true, max: 2 } }) } })
+  blocks.definitions.push({
+    name: 'gallery',
+    label: 'Gallery',
+    fields: { images: field('media', { label: 'Images', options: { multiple: true, max: 2 } }) },
+  })
 
   function blockSetup(props: Record<string, unknown>) {
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'b1', type: 'event', props }] })
-    return useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
+    return useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => ['body'],
+    })
   }
 
   it('flags a block that holds more files than its field allows, before any save, and names it with the field', () => {
-    const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }, { id: 'g2', type: 'gallery', props: { images: ['a'] } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
+    const values = reactive<Record<string, unknown>>({
+      body: [
+        { id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } },
+        { id: 'g2', type: 'gallery', props: { images: ['a'] } },
+      ],
+    })
+    const validation = useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => ['body'],
+    })
 
     expect([...validation.limitBlocks.value.keys()]).toEqual(['g1'])
-    expect(validation.limitBlocks.value.get('g1')).toEqual(['This field holds 3 files, more than the 2 allowed.\nFix: Remove files.'])
+    expect(validation.limitBlocks.value.get('g1')).toEqual([
+      'This field holds 3 files, more than the 2 allowed.\nFix: Remove files.',
+    ])
     expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Gallery (position 1) › Images'])
   })
 
   it('refuses a block list above its maximum at its field, and only in a write that carries it', () => {
     const written = ref<string[]>([])
-    const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => written.value })
+    const values = reactive<Record<string, unknown>>({
+      body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }],
+    })
+    const validation = useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => written.value,
+    })
 
     expect(validation.validateBlocksClientSide()).toBe(true)
     written.value = ['body']
     expect(validation.limitBlocked.value).toBe(true)
     expect(validation.validateBlocksClientSide()).toBe(false)
-    expect(validation.blockErrors.value.get('g1')).toEqual([{ field: 'images', message: 'This field holds 3 files, more than the 2 allowed.\nFix: Remove files.' }])
+    expect(validation.blockErrors.value.get('g1')).toEqual([
+      { field: 'images', message: 'This field holds 3 files, more than the 2 allowed.\nFix: Remove files.' },
+    ])
   })
 
   it('refuses a block whose time range ends before it starts', () => {
     const validation = blockSetup({ heading: 'Open day', hours: { from: '17:30', to: '09:00' } })
 
     expect(validation.validateBlocksClientSide()).toBe(false)
-    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'hours', message: 'The end must not be before the start.' }])
+    expect(validation.blockErrors.value.get('b1')).toEqual([
+      { field: 'hours', message: 'The end must not be before the start.' },
+    ])
   })
 
   it('lets the block go again once the range is in order', () => {
@@ -252,7 +328,9 @@ describe('useEditFormValidation stored limits', () => {
   it('names a field that holds more entries than allowed, live, until it is back within the limit', () => {
     const { values, validation } = setup(limited)
     values.gallery = ['a', 'b', 'c']
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ field: 'gallery', where: 'Images', blocking: false })])
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({ field: 'gallery', where: 'Images', blocking: false }),
+    ])
     values.gallery = ['a', 'b']
     expect(validation.limitPlaces.value).toEqual([])
   })
@@ -268,7 +346,10 @@ describe('useEditFormValidation stored limits', () => {
 
   it('lets a stored value beyond a bound the server enforces pass validateAll unless the write carries it', () => {
     const written = ref<string[]>(['status'])
-    const defs = { title: field('text', { options: { maxLength: 5 } }), score: field('number', { options: { min: 3, max: 5 } }) }
+    const defs = {
+      title: field('text', { options: { maxLength: 5 } }),
+      score: field('number', { options: { min: 3, max: 5 } }),
+    }
     const { values, validation } = setup(defs, 'en', () => written.value)
     values.title = 'far too long'
     values.score = 9
@@ -282,7 +363,14 @@ describe('useEditFormValidation stored limits', () => {
 
   it('refuses a stored value below a minimum, with a fraction or with too many decimal places only in a write that carries it', () => {
     const written = ref<string[]>([])
-    const several = { choices: [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }], multiple: true, min: 2 }
+    const several = {
+      choices: [
+        { label: 'A', value: 'a' },
+        { label: 'B', value: 'b' },
+      ],
+      multiple: true,
+      min: 2,
+    }
     const defs = {
       title: field('text', { options: { minLength: 3 } }),
       amount: field('number'),
@@ -293,7 +381,15 @@ describe('useEditFormValidation stored limits', () => {
       pages: field('relation', { relation: { collection: 'pages', many: true }, options: { min: 2 } }),
     }
     const { values, validation } = setup(defs, 'en', () => written.value)
-    Object.assign(values, { title: 'ab', amount: 1.5, price: 1.239, rows: [{}], files: ['f'], tags: ['a'], pages: ['p'] })
+    Object.assign(values, {
+      title: 'ab',
+      amount: 1.5,
+      price: 1.239,
+      rows: [{}],
+      files: ['f'],
+      tags: ['a'],
+      pages: ['p'],
+    })
     expect(validation.validateAll()).toBe(true)
     written.value = Object.keys(defs)
     expect(validation.validateAll()).toBe(false)
@@ -310,10 +406,21 @@ describe('useEditFormValidation stored limits', () => {
 
   it('lists a text above its longest length like a list above its maximum, and blocks only a write that carries it', () => {
     const written = ref<string[]>(['other'])
-    const { values, validation } = setup({ title: field('text', { label: 'Title', options: { maxLength: 5 } }) }, 'en', () => written.value)
+    const { values, validation } = setup(
+      { title: field('text', { label: 'Title', options: { maxLength: 5 } }) },
+      'en',
+      () => written.value,
+    )
     values.title = 'far too long'
     const cause = 'This text has 12 characters, more than the 5 allowed.'
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ where: 'Title', kind: 'length', message: `${cause}\nFix: Shorten the text.`, blocking: false })])
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({
+        where: 'Title',
+        kind: 'length',
+        message: `${cause}\nFix: Shorten the text.`,
+        blocking: false,
+      }),
+    ])
     expect(validation.validateAll()).toBe(true)
     expect(validation.errors.title).toBe('')
     written.value = ['title']
@@ -326,11 +433,27 @@ describe('useEditFormValidation stored limits', () => {
 
   it('names a text of a block above its longest length at the block', () => {
     blocks.definitions.length = 0
-    blocks.definitions.push({ name: 'teaser', label: 'Teaser', fields: { lead: field('text', { label: 'Lead', options: { maxLength: 5 } }) } })
-    const values = reactive<Record<string, unknown>>({ body: [{ id: 't1', type: 'teaser', props: { lead: 'far too long' } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ where: 'Teaser (position 1) › Lead', kind: 'length', blockId: 't1', blocking: true })])
-    expect(validation.limitBlocks.value.get('t1')).toEqual(['This text has 12 characters, more than the 5 allowed.\nFix: Shorten the text.'])
+    blocks.definitions.push({
+      name: 'teaser',
+      label: 'Teaser',
+      fields: { lead: field('text', { label: 'Lead', options: { maxLength: 5 } }) },
+    })
+    const values = reactive<Record<string, unknown>>({
+      body: [{ id: 't1', type: 'teaser', props: { lead: 'far too long' } }],
+    })
+    const validation = useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => ['body'],
+    })
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({ where: 'Teaser (position 1) › Lead', kind: 'length', blockId: 't1', blocking: true }),
+    ])
+    expect(validation.limitBlocks.value.get('t1')).toEqual([
+      'This text has 12 characters, more than the 5 allowed.\nFix: Shorten the text.',
+    ])
   })
 
   it('lists a stored file of a type its field does not accept, and blocks only when the write carries the field', async () => {
@@ -339,10 +462,20 @@ describe('useEditFormValidation stored limits', () => {
     const fieldsRef = ref(defs)
     const values = reactive<Record<string, unknown>>({ title: '', cover: 'f1' })
     const mediaTypes = vi.fn(() => Promise.resolve({ f1: 'application/pdf' }))
-    const validation = useEditFormValidation({ fields: fieldsRef, values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => written.value, mediaTypes })
+    const validation = useEditFormValidation({
+      fields: fieldsRef,
+      values,
+      blocksField: computed(() => ''),
+      t: catalogTranslate('en'),
+      lang: () => 'en',
+      written: () => written.value,
+      mediaTypes,
+    })
     await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(1))
     expect(mediaTypes).toHaveBeenCalledWith(['f1'])
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ field: 'cover', where: 'Cover', kind: 'type', blocking: false })])
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({ field: 'cover', where: 'Cover', kind: 'type', blocking: false }),
+    ])
     expect(validation.limitBlocked.value).toBe(false)
     written.value = ['title', 'cover']
     expect(validation.limitBlocked.value).toBe(true)
@@ -368,10 +501,22 @@ describe('useEditFormValidation stored limits', () => {
 
   it('blocks the block field as a whole, and only when the write carries it', () => {
     blocks.definitions.length = 0
-    blocks.definitions.push({ name: 'gallery', label: 'Gallery', fields: { images: field('media', { label: 'Images', options: { multiple: true, max: 2 } }) } })
+    blocks.definitions.push({
+      name: 'gallery',
+      label: 'Gallery',
+      fields: { images: field('media', { label: 'Images', options: { multiple: true, max: 2 } }) },
+    })
     const written = ref<string[]>(['title'])
-    const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => written.value })
+    const values = reactive<Record<string, unknown>>({
+      body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }],
+    })
+    const validation = useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => written.value,
+    })
     expect(validation.limitBlocked.value).toBe(false)
     written.value = ['body']
     expect(validation.limitBlocked.value).toBe(true)
@@ -382,25 +527,68 @@ describe('useEditFormValidation stored limits', () => {
     const icon = field('media', { label: 'Icon', options: { accept: 'image' } })
     const rows = field('repeater', { label: 'Rows', options: { fields: { icon } } })
     blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { rows } })
-    const values = reactive<Record<string, unknown>>({ panels: [{ icon: 'f2' }, { icon: 'f1' }], body: [{ id: 'h1', type: 'hero', props: { rows: [{ icon: 'f1' }] } }] })
+    const values = reactive<Record<string, unknown>>({
+      panels: [{ icon: 'f2' }, { icon: 'f1' }],
+      body: [{ id: 'h1', type: 'hero', props: { rows: [{ icon: 'f1' }] } }],
+    })
     const mediaTypes = () => Promise.resolve({ f1: 'application/pdf', f2: 'image/png' })
-    const validation = useEditFormValidation({ fields: ref({ panels: { ...rows, label: 'Panels' } }), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['panels'], mediaTypes })
+    const validation = useEditFormValidation({
+      fields: ref({ panels: { ...rows, label: 'Panels' } }),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => ['panels'],
+      mediaTypes,
+    })
     await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(2))
     expect(validation.limitPlaces.value).toEqual([
-      expect.objectContaining({ field: 'panels', where: 'Panels › Row 2 › Icon', pointer: '/panels/1/icon', kind: 'type', blocking: true }),
-      expect.objectContaining({ blockId: 'h1', where: 'Hero (position 1) › Rows › Row 1 › Icon', pointer: '/body/0/props/rows/0/icon', kind: 'type', blocking: false }),
+      expect.objectContaining({
+        field: 'panels',
+        where: 'Panels › Row 2 › Icon',
+        pointer: '/panels/1/icon',
+        kind: 'type',
+        blocking: true,
+      }),
+      expect.objectContaining({
+        blockId: 'h1',
+        where: 'Hero (position 1) › Rows › Row 1 › Icon',
+        pointer: '/body/0/props/rows/0/icon',
+        kind: 'type',
+        blocking: false,
+      }),
     ])
   })
 
   it('counts every field with a file of a type it does not accept, and leads to the first such file of a list', async () => {
     const icon = field('media', { label: 'Icon', options: { accept: 'image' } })
     const files = field('media', { label: 'Files', options: { accept: 'image', multiple: true } })
-    const defs = { panels: field('repeater', { label: 'Panels', options: { fields: { icon, files } } }), gallery: { ...files, label: 'Gallery' } }
-    const values = reactive<Record<string, unknown>>({ panels: [{ icon: 'pdf' }, { files: ['png', 'pdf', 'pdf2'] }, { icon: 'pdf' }], gallery: ['png', 'pdf'] })
+    const defs = {
+      panels: field('repeater', { label: 'Panels', options: { fields: { icon, files } } }),
+      gallery: { ...files, label: 'Gallery' },
+    }
+    const values = reactive<Record<string, unknown>>({
+      panels: [{ icon: 'pdf' }, { files: ['png', 'pdf', 'pdf2'] }, { icon: 'pdf' }],
+      gallery: ['png', 'pdf'],
+    })
     const mediaTypes = () => Promise.resolve({ pdf: 'application/pdf', pdf2: 'application/pdf', png: 'image/png' })
-    const validation = useEditFormValidation({ fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [], mediaTypes })
+    const validation = useEditFormValidation({
+      fields: ref(defs),
+      values,
+      blocksField: computed(() => ''),
+      t: catalogTranslate('en'),
+      lang: () => 'en',
+      written: () => [],
+      mediaTypes,
+    })
     await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(4))
-    expect(validation.limitPlaces.value.map(({ where, pointer, field: carrier, fieldLabel }) => [where, pointer, carrier, fieldLabel])).toEqual([
+    expect(
+      validation.limitPlaces.value.map(({ where, pointer, field: carrier, fieldLabel }) => [
+        where,
+        pointer,
+        carrier,
+        fieldLabel,
+      ]),
+    ).toEqual([
       ['Panels › Row 1 › Icon', '/panels/0/icon', 'panels', 'Panels'],
       ['Panels › Row 2 › Files', '/panels/1/files/1', 'panels', 'Panels'],
       ['Panels › Row 3 › Icon', '/panels/2/icon', 'panels', 'Panels'],
@@ -410,19 +598,51 @@ describe('useEditFormValidation stored limits', () => {
   })
 
   it('names a stored file of a type its field does not accept also where a condition hides the field', async () => {
-    const defs = { kind: field('text', { label: 'Kind' }), cover: field('media', { label: 'Cover', options: { accept: 'image' }, condition: { field: 'kind', is: 'image' } }) }
+    const defs = {
+      kind: field('text', { label: 'Kind' }),
+      cover: field('media', {
+        label: 'Cover',
+        options: { accept: 'image' },
+        condition: { field: 'kind', is: 'image' },
+      }),
+    }
     const values = reactive<Record<string, unknown>>({ kind: '', cover: 'f1' })
-    const validation = useEditFormValidation({ fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => ['cover'], mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }) })
+    const validation = useEditFormValidation({
+      fields: ref(defs),
+      values,
+      blocksField: computed(() => ''),
+      t: catalogTranslate('en'),
+      lang: () => 'en',
+      written: () => ['cover'],
+      mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }),
+    })
     await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(1))
-    expect(validation.limitPlaces.value).toMatchObject([{ where: 'Cover (hidden, depends on Kind)', pointer: '/kind', hiddenBy: ['Kind'], blocking: true }])
+    expect(validation.limitPlaces.value).toMatchObject([
+      { where: 'Cover (hidden, depends on Kind)', pointer: '/kind', hiddenBy: ['Kind'], blocking: true },
+    ])
   })
 
   it('lists the places in the order of the form, also those a condition hides', async () => {
-    const image = (label: string, extra: Partial<SerializedField> = {}) => field('media', { label, options: { accept: 'image' }, ...extra })
-    const defs = { cover: image('Cover'), hidden: image('Hidden', { condition: { field: 'kind', is: 'image' } }), gallery: field('media', { label: 'Gallery', options: { multiple: true, max: 1 } }), kind: field('text', { label: 'Kind' }) }
+    const image = (label: string, extra: Partial<SerializedField> = {}) =>
+      field('media', { label, options: { accept: 'image' }, ...extra })
+    const defs = {
+      cover: image('Cover'),
+      hidden: image('Hidden', { condition: { field: 'kind', is: 'image' } }),
+      gallery: field('media', { label: 'Gallery', options: { multiple: true, max: 1 } }),
+      kind: field('text', { label: 'Kind' }),
+    }
     const values = reactive<Record<string, unknown>>({ cover: 'f1', hidden: 'f1', gallery: ['a', 'b'], kind: '' })
     const placeSchema = () => ({ fields: defs, blocks: [], order: ['hidden', 'gallery', 'kind', 'cover'] })
-    const validation = useEditFormValidation({ fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [], placeSchema, mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }) })
+    const validation = useEditFormValidation({
+      fields: ref(defs),
+      values,
+      blocksField: computed(() => ''),
+      t: catalogTranslate('en'),
+      lang: () => 'en',
+      written: () => [],
+      placeSchema,
+      mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }),
+    })
     await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(3))
     expect(validation.limitPlaces.value.map(({ fieldLabel }) => fieldLabel)).toEqual(['Hidden', 'Gallery', 'Cover'])
   })
@@ -430,9 +650,22 @@ describe('useEditFormValidation stored limits', () => {
   it('gives each text of a block once, however many of its fields break the same rule', async () => {
     blocks.definitions.length = 0
     const icon = field('media', { label: 'Icon', options: { accept: 'image' } })
-    blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { rows: field('repeater', { label: 'Rows', options: { fields: { icon } } }) } })
-    const values = reactive<Record<string, unknown>>({ body: [{ id: 'h1', type: 'hero', props: { rows: [{ icon: 'f1' }, { icon: 'f1' }] } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => [], mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }) })
+    blocks.definitions.push({
+      name: 'hero',
+      label: 'Hero',
+      fields: { rows: field('repeater', { label: 'Rows', options: { fields: { icon } } }) },
+    })
+    const values = reactive<Record<string, unknown>>({
+      body: [{ id: 'h1', type: 'hero', props: { rows: [{ icon: 'f1' }, { icon: 'f1' }] } }],
+    })
+    const validation = useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => [],
+      mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }),
+    })
     await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(2))
     expect(validation.limitPlaces.value.map(({ fieldLabel }) => fieldLabel)).toEqual(['Blocks', 'Blocks'])
     expect(validation.limitBlocks.value.get('h1')).toHaveLength(1)
@@ -440,12 +673,29 @@ describe('useEditFormValidation stored limits', () => {
 
   it('lists the stored file of a block field that its field no longer accepts, whether or not the block is shown', async () => {
     blocks.definitions.length = 0
-    blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { image: field('media', { label: 'Image', options: { accept: 'image' } }) } })
+    blocks.definitions.push({
+      name: 'hero',
+      label: 'Hero',
+      fields: { image: field('media', { label: 'Image', options: { accept: 'image' } }) },
+    })
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'h1', type: 'hero', props: { image: 'f1' } }] })
     const mediaTypes = () => Promise.resolve({ f1: 'application/pdf' })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'], mediaTypes })
-    await vi.waitFor(() => expect(validation.limitBlocks.value.get('h1')).toEqual(['This field takes only images, but the file is PDF.\nFix: Choose another file.']))
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ blockId: 'h1', where: 'Hero (position 1) › Image', kind: 'type', blocking: true })])
+    const validation = useEditFormValidation({
+      fields: ref({}),
+      values,
+      blocksField: computed(() => 'body'),
+      t: catalogTranslate('en'),
+      written: () => ['body'],
+      mediaTypes,
+    })
+    await vi.waitFor(() =>
+      expect(validation.limitBlocks.value.get('h1')).toEqual([
+        'This field takes only images, but the file is PDF.\nFix: Choose another file.',
+      ]),
+    )
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({ blockId: 'h1', where: 'Hero (position 1) › Image', kind: 'type', blocking: true }),
+    ])
   })
 
   describe('empty required places inside blocks and rows', () => {
@@ -456,8 +706,13 @@ describe('useEditFormValidation stored limits', () => {
       blocks.definitions.splice(0, blocks.definitions.length, teaser)
       const state = reactive<Record<string, unknown>>(values)
       const validation = useEditFormValidation({
-        fields: ref({ links: rows, body: field('blocks') }), values: state, blocksField: computed(() => 'body'), t: catalogTranslate('en'),
-        lang: () => 'en', written: () => ['links', 'body'], savesLive: () => live,
+        fields: ref({ links: rows, body: field('blocks') }),
+        values: state,
+        blocksField: computed(() => 'body'),
+        t: catalogTranslate('en'),
+        lang: () => 'en',
+        written: () => ['links', 'body'],
+        savesLive: () => live,
       })
       return { state, validation }
     }
@@ -474,7 +729,9 @@ describe('useEditFormValidation stored limits', () => {
 
       state.body = [{ id: 'a', type: 'teaser', props: { heading: 'News', items: [{ label: 'x' }, { label: '' }] } }]
 
-      expect(validation.stillEmpty('a', marks)).toEqual([{ field: 'items', message: 'This field is required.', path: ['1', 'label'] }])
+      expect(validation.stillEmpty('a', marks)).toEqual([
+        { field: 'items', message: 'This field is required.', path: ['1', 'label'] },
+      ])
     })
 
     it('refuses a save that goes live and marks the block, the prop and the row', () => {
@@ -484,10 +741,15 @@ describe('useEditFormValidation stored limits', () => {
       expect(validation.errors.links).toBe('')
       expect(validation.rowErrors.links).toEqual({ 0: { fields: { label: 'This field is required.' } } })
       expect(validation.validateBlocksClientSide()).toBe(false)
-      expect([...validation.blockErrors.value]).toEqual([['a', [
-        { field: 'heading', message: 'This field is required.' },
-        { field: 'items', message: 'This field is required.', path: ['1', 'label'] },
-      ]]])
+      expect([...validation.blockErrors.value]).toEqual([
+        [
+          'a',
+          [
+            { field: 'heading', message: 'This field is required.' },
+            { field: 'items', message: 'This field is required.', path: ['1', 'label'] },
+          ],
+        ],
+      ])
     })
 
     it('lets a draft save keep them empty', () => {

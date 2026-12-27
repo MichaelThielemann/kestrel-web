@@ -57,7 +57,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const restoreRefused = ref(false)
   const restoreWarning = ref(false)
   const restoreRules = ref(false)
-  const restoreBlock = ref<{ id: string, text: DisplayText } | null>(null)
+  const restoreBlock = ref<{ id: string; text: DisplayText } | null>(null)
   const selectedId = ref<string | null>(null)
   const detail = ref<RevisionDetail | null>(null)
   const detailLoading = ref(false)
@@ -72,9 +72,13 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   }
 
   const ops: BusyPort = {
-    setBusy: (on) => { busy.value = on },
+    setBusy: (on) => {
+      busy.value = on
+    },
     busy: () => busy.value,
-    setError: (message) => { showError(message, false) },
+    setError: (message) => {
+      showError(message, false)
+    },
   }
 
   const restoreOps: RestorePort = {
@@ -98,7 +102,9 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   const layout = computed(() => layoutRevisions(items.value, head.value))
   const hasMore = computed(() => items.value.length < total.value)
   const selected = computed(() => items.value.find((item) => item.id === selectedId.value) ?? null)
-  const restoreBlocked = computed(() => (restoreBlock.value?.id === selectedId.value ? restoreBlock.value?.text ?? null : null))
+  const restoreBlocked = computed(() =>
+    restoreBlock.value?.id === selectedId.value ? (restoreBlock.value?.text ?? null) : null,
+  )
 
   function scope() {
     return { deps, collection: opts.collection, id: opts.id, locale: opts.locale.value }
@@ -106,9 +112,15 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function read(revisionId: string) {
     let said: DisplayText | undefined
-    const result = await runAction(readRevision, { ...scope(), revisionId, failed: (text) => { said = text } })
+    const result = await runAction(readRevision, {
+      ...scope(),
+      revisionId,
+      failed: (text) => {
+        said = text
+      },
+    })
     toastUnexpected(deps, result)
-    return { result, failure: result.ok ? null : said ?? deps.t('revisions.loadFailed') }
+    return { result, failure: result.ok ? null : (said ?? deps.t('revisions.loadFailed')) }
   }
 
   async function fetchDetail(revisionId: string): Promise<void> {
@@ -154,7 +166,14 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function fetchPage(offset: number): Promise<boolean> {
     let said: DisplayText | undefined
-    const result = await runAction(loadRevisions, { ...scope(), limit: HISTORY_PAGE_SIZE, offset, failed: (text) => { said = text } })
+    const result = await runAction(loadRevisions, {
+      ...scope(),
+      limit: HISTORY_PAGE_SIZE,
+      offset,
+      failed: (text) => {
+        said = text
+      },
+    })
     toastUnexpected(deps, result)
     if (!result.ok || !result.result) {
       showError(said ?? deps.t('revisions.loadFailed'), true)
@@ -171,7 +190,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     if (!loadFailed.value) showError(null, false)
     void compareWith(null)
     const loaded = await fetchPage(0)
-    const next = loaded ? items.value.find((item) => item.id === selectedId.value) ?? items.value[0] : undefined
+    const next = loaded ? (items.value.find((item) => item.id === selectedId.value) ?? items.value[0]) : undefined
     if (!next) {
       loading.value = false
       if (!loaded) return
@@ -194,9 +213,12 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function restore(revisionId: string): Promise<boolean> {
     clearRestoreFailure()
-    const snapshot = detail.value?.id === revisionId ? detail.value.snapshot ?? null : null
+    const snapshot = detail.value?.id === revisionId ? (detail.value.snapshot ?? null) : null
     const blocks = snapshot?.[opts.blocksField()]
-    const named = { fields: findCollection(schema.value, opts.collection)?.fields ?? {}, blocks: blockDefinitions.value }
+    const named = {
+      fields: findCollection(schema.value, opts.collection)?.fields ?? {},
+      blocks: blockDefinitions.value,
+    }
     const lang = deps.lang?.() ?? 'en'
     const preparing = preparePatterns(named.fields, named.blocks)
     if (preparing) {
@@ -211,16 +233,27 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       confirmed: true,
       online: opts.online(),
       fieldLabels: opts.fieldLabels.value,
-      gapPlaces: (gaps) => answeredPlaces(gaps, Object.keys(named.fields), snapshot, named, lang, deps.t, opts.locale.value),
+      gapPlaces: (gaps) =>
+        answeredPlaces(gaps, Object.keys(named.fields), snapshot, named, lang, deps.t, opts.locale.value),
       placeName: (pointer) => placeName(pointer, snapshot, named, lang, deps.t),
       blockName: blockNamer(blocks, named.blocks, lang, (n) => deps.t('revisions.restoreBlockUnnamed', { n })),
       ops: restoreOps,
       confirm: ask,
       lost: async (parts) => {
         const saved = opts.saved()
-        const kept = await canRestoreStored(deps, { collection: opts.collection, id: opts.id, locale: opts.locale.value, kept: schema.value?.revisionsKept, adds: 1, isStored: (version) => holdsSaved(version, saved, opts.locale.value) })
-        const held = (values: Readonly<Record<string, unknown>>) => straysIn(values, Object.keys(snapshot ?? {}), opts.blocksField(), { ...named, fieldTypes })
-        const loss = namedLoss(parts, straysBeyond(held(saved.savedValues), held(snapshot ?? {})), (place) => strayNamed(saved.savedValues, place, opts.blocksField(), { ...named, fieldTypes }))
+        const kept = await canRestoreStored(deps, {
+          collection: opts.collection,
+          id: opts.id,
+          locale: opts.locale.value,
+          kept: schema.value?.revisionsKept,
+          adds: 1,
+          isStored: (version) => holdsSaved(version, saved, opts.locale.value),
+        })
+        const held = (values: Readonly<Record<string, unknown>>) =>
+          straysIn(values, Object.keys(snapshot ?? {}), opts.blocksField(), { ...named, fieldTypes })
+        const loss = namedLoss(parts, straysBeyond(held(saved.savedValues), held(snapshot ?? {})), (place) =>
+          strayNamed(saved.savedValues, place, opts.blocksField(), { ...named, fieldTypes }),
+        )
         return {
           total: loss.named.length + loss.more,
           rows: lostRows(deps.t, lang, [{ parts: loss.named, document: saved.savedValues }], named),
@@ -241,7 +274,8 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       },
     })
     toastUnexpected(deps, result)
-    if (!result.ok && restoreRules.value && restoreError.value !== null) restoreBlock.value = { id: revisionId, text: restoreError.value }
+    if (!result.ok && restoreRules.value && restoreError.value !== null)
+      restoreBlock.value = { id: revisionId, text: restoreError.value }
     else if (result.ok) restoreBlock.value = null
     return result.ok
   }
@@ -256,5 +290,35 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return true
   }
 
-  return { items, head, total, loading, loadingMore, busy, error, loadFailed, restoreError, restoreRefused, restoreWarning, restoreBlocked, clearRestoreFailure, selectedId, selected, detail, detailLoading, compareId, compareDetail, compareLoading, compareError, compareWith, layout, hasMore, reload, loadMore, select, restore, saveLabel }
+  return {
+    items,
+    head,
+    total,
+    loading,
+    loadingMore,
+    busy,
+    error,
+    loadFailed,
+    restoreError,
+    restoreRefused,
+    restoreWarning,
+    restoreBlocked,
+    clearRestoreFailure,
+    selectedId,
+    selected,
+    detail,
+    detailLoading,
+    compareId,
+    compareDetail,
+    compareLoading,
+    compareError,
+    compareWith,
+    layout,
+    hasMore,
+    reload,
+    loadMore,
+    select,
+    restore,
+    saveLabel,
+  }
 }

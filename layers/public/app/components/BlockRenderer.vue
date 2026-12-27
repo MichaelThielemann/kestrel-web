@@ -37,9 +37,14 @@ const namesOf = computed(() => previewNames?.value.names)
 const buttonAttrs = (node: BlockNode) => {
   const given: unknown = node.id === undefined ? undefined : namesOf.value?.markers?.[node.id]
   const sent = typeof given === 'string' ? given : undefined
-  return blockSelectAttrs(isSelected(node), sent ?? humanizeName(node.type), sent === undefined ? undefined : namesOf.value?.lang)
+  return blockSelectAttrs(
+    isSelected(node),
+    sent ?? humanizeName(node.type),
+    sent === undefined ? undefined : namesOf.value?.lang,
+  )
 }
-const componentOf = (type: unknown) => (typeof type === 'string' && Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
+const componentOf = (type: unknown) =>
+  typeof type === 'string' && Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined
 const givenTo = (node: BlockNode) => {
   const component = componentOf(node.type)
   return component ? declaredValues(component, node.props) : {}
@@ -73,10 +78,23 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
   >
     <template v-if="editable">
       <button class="block-marker__select" v-bind="buttonAttrs(node)" />
-      <span v-if="isSelected(node) && selectedLabel" :ref="nameTab" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
-      <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang"><span class="block-marker__hidden-chip">{{ hiddenLabel }}</span></p>
+      <span v-if="isSelected(node) && selectedLabel" :ref="nameTab" class="block-marker__name" aria-hidden="true">{{
+        selectedLabel
+      }}</span>
+      <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">
+        <span class="block-marker__hidden-chip">{{ hiddenLabel }}</span>
+      </p>
     </template>
-    <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
+    <BlockBoundary
+      v-if="componentOf(node.type)"
+      :node-props="node.props"
+      :type="node.type"
+      :node-id="node.id"
+      :position="blockPosition(i, within)"
+      :editable="editable"
+      :label="errorLabel ?? ''"
+      :label-lang="errorLang"
+    >
       <component :is="componentOf(node.type)" v-bind="givenTo(node)">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
           <BlockRenderer
@@ -96,7 +114,12 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
         </template>
       </component>
     </BlockBoundary>
-    <p v-else-if="unknownLabel" class="block-marker__error block-marker__unknown"><strong v-if="namesOf" :lang="namesOf.lang">{{ markedBlockName(namesOf, node.type, node.id) }}</strong><span :lang="unknownLang">{{ unknownLabel(node.type) }}</span></p>
+    <p v-else-if="unknownLabel" class="block-marker__error block-marker__unknown">
+      <strong v-if="namesOf" :lang="namesOf.lang">{{ markedBlockName(namesOf, node.type, node.id) }}</strong><span
+        :lang="unknownLang"
+        >{{ unknownLabel(node.type) }}</span
+      >
+    </p>
   </div>
 </template>
 
@@ -201,7 +224,9 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
     border-end-end-radius: calc(6px / var(--kestrel-preview-zoom, 1));
     background: var(--kestrel-selection);
     color: #fff;
-    font: 600 calc(12px / var(--kestrel-preview-zoom, 1)) / calc(16px / var(--kestrel-preview-zoom, 1)) system-ui, sans-serif;
+    font:
+      600 calc(12px / var(--kestrel-preview-zoom, 1)) / calc(16px / var(--kestrel-preview-zoom, 1)) system-ui,
+      sans-serif;
     letter-spacing: 0;
     text-overflow: ellipsis;
     text-transform: none;
@@ -236,7 +261,9 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
     border-radius: calc(4px / var(--kestrel-preview-zoom, 1));
     background: var(--color-surface-2, transparent);
     color: inherit;
-    font: 600 calc(12px / var(--kestrel-preview-zoom, 1)) / calc(16px / var(--kestrel-preview-zoom, 1)) system-ui, sans-serif;
+    font:
+      600 calc(12px / var(--kestrel-preview-zoom, 1)) / calc(16px / var(--kestrel-preview-zoom, 1)) system-ui,
+      sans-serif;
   }
   &__error {
     --_danger: var(--color-danger, #b91c1c);

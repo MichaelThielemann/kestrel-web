@@ -10,7 +10,9 @@ const { t } = useT()
 <template>
   <div class="insights-row-name">
     <KestrelInsightsName :name="name" />
-    <KestrelUiPlaceLink v-if="marked" class="insights-row-name__back" @go="emit('back')">{{ t('insights.load.back') }}</KestrelUiPlaceLink>
+    <KestrelUiPlaceLink v-if="marked" class="insights-row-name__back" @go="emit('back')">{{
+      t('insights.load.back')
+    }}</KestrelUiPlaceLink>
   </div>
 </template>
 

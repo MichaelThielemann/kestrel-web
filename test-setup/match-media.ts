@@ -1,4 +1,4 @@
-if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string): MediaQueryList => ({
     matches: false,
     media: query,
@@ -8,5 +8,5 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
     addListener: () => {},
     removeListener: () => {},
     dispatchEvent: () => false,
-  });
+  })
 }

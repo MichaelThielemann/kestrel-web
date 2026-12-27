@@ -18,12 +18,16 @@ const props = defineProps<{
   corrected?: DisplayText
   marked?: readonly string[]
 }>()
-const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], reveal: [], dismissCorrected: [] }>()
+const emit = defineEmits<{ jump: [place: LimitPlace]; lead: [pointer: string]; reveal: []; dismissCorrected: [] }>()
 
 const { t } = useT()
 
 const said = computed(() => placesOf(props.error ?? '').places ?? [])
-const named = computed(() => (said.value.length ? [...said.value.flatMap(({ place, pointer }) => place ?? pointer ?? []), ...(props.marked ?? [])] : []))
+const named = computed(() =>
+  said.value.length
+    ? [...said.value.flatMap(({ place, pointer }) => place ?? pointer ?? []), ...(props.marked ?? [])]
+    : [],
+)
 const pointers = computed(() => pointersOf(props.error ?? ''))
 const offersJump = computed(() => props.jumps && pointers.value.length === 0)
 
@@ -33,32 +37,83 @@ const height = useHeldHeight(box, () => props.error)
 const reloadPage = () => reloadNuxtApp({ force: true })
 
 const form = inject(editorFormContextKey, null)
-const unshown = computed(() => (form ? unshownFields(form.fields.value, form.renderable.value, form.blocksField.value) : []))
+const unshown = computed(() =>
+  form ? unshownFields(form.fields.value, form.renderable.value, form.blocksField.value) : [],
+)
 const shownPlaces = computed(() => props.places.filter(({ field }) => !unshown.value.includes(field)))
 const alert = useTemplateRef<ComponentPublicInstance>('alert')
 function lead(pointer: string) {
   const root = alert.value?.$el instanceof Element ? alert.value.$el.closest('form') : null
-  if (root && form) void goToReachable(root, pointers.value, { blocksField: form.blocksField.value, values: form.values, showBlock: (id) => form.revealBlock?.(id) }, { from: pointer })
+  if (root && form)
+    void goToReachable(
+      root,
+      pointers.value,
+      { blocksField: form.blocksField.value, values: form.values, showBlock: (id) => form.revealBlock?.(id) },
+      { from: pointer },
+    )
 }
 </script>
 
 <template>
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
-      <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />
-      <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
+      <KestrelUiMessageLines
+        class="editor__error-text"
+        :text="error"
+        link-places
+        :locale-href="form?.localeHref"
+        @place="lead"
+      />
+      <template v-if="offersJump" #actions
+        ><KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          class="editor__error-action"
+          @click="emit('reveal')"
+          >{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton
+        ></template
+      >
     </KestrelUiAlert>
   </div>
-  <KestrelUiAlert v-if="corrected" variant="info" dismissible class="editor__error" data-test="editor-corrected" @dismiss="emit('dismissCorrected')">
+  <KestrelUiAlert
+    v-if="corrected"
+    variant="info"
+    dismissible
+    class="editor__error"
+    data-test="editor-corrected"
+    @dismiss="emit('dismissCorrected')"
+  >
     <KestrelUiMessageLines class="editor__error-text" :text="corrected" link-places @place="emit('lead', $event)" />
   </KestrelUiAlert>
   <KestrelUiAlert v-if="unread" variant="warning" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="unread" />
-    <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton></template>
+    <template #actions
+      ><KestrelUiButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        class="editor__error-action"
+        data-test="editor-reload-page"
+        @click="reloadPage"
+        >{{ t('editor.reloadPage') }}</KestrelUiButton
+      ></template
+    >
   </KestrelUiAlert>
   <KestrelEditorStrayNotice v-if="form?.canWrite.value" kind="types" @jump="emit('lead', $event)" />
-  <KestrelEditorLimitNotice :places="shownPlaces" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
-  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" :unshown="unshown" :limits="places" @jump="emit('lead', $event.pointer)" />
+  <KestrelEditorLimitNotice
+    :places="shownPlaces"
+    :blocked="blocked"
+    :named-in-refusal="named"
+    @jump="emit('jump', $event)"
+  />
+  <KestrelEditorMissingNotice
+    v-if="form?.canWrite.value"
+    :named-in-refusal="named"
+    :unshown="unshown"
+    :limits="places"
+    @jump="emit('lead', $event.pointer)"
+  />
   <KestrelEditorStrayNotice v-if="form?.canWrite.value" kind="values" @jump="emit('lead', $event)" />
   <KestrelEditorCleanedNotice v-if="form?.canWrite.value" @jump="emit('lead', $event)" />
 </template>

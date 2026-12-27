@@ -44,7 +44,8 @@ describe('sanitizeIconSvg', () => {
   })
 
   it('keeps allowlisted tags and attributes', () => {
-    const svg = '<g><path d="M0 0h10v10" fill="red" stroke="black"/><circle cx="5" cy="5" r="2"/><rect x="0" y="0" width="10" height="10"/></g>'
+    const svg =
+      '<g><path d="M0 0h10v10" fill="red" stroke="black"/><circle cx="5" cy="5" r="2"/><rect x="0" y="0" width="10" height="10"/></g>'
     expect(sanitizeIconSvg(svg)).toBe(svg)
   })
 
@@ -60,12 +61,15 @@ describe('sanitizeIconSvg', () => {
 })
 
 describe('status icons', () => {
-  it.each(['circle-check', 'circle-x', 'rotate-ccw', 'ban'])('ships %s with a body that survives sanitizing', (name) => {
-    expect(isIconName(name)).toBe(true)
-    const body = resolveIconBody(name)
-    expect(body).toContain('<path')
-    expect(sanitizeIconSvg(body)).toBe(body)
-  })
+  it.each(['circle-check', 'circle-x', 'rotate-ccw', 'ban'])(
+    'ships %s with a body that survives sanitizing',
+    (name) => {
+      expect(isIconName(name)).toBe(true)
+      const body = resolveIconBody(name)
+      expect(body).toContain('<path')
+      expect(sanitizeIconSvg(body)).toBe(body)
+    },
+  )
 })
 
 describe('licence notice', () => {

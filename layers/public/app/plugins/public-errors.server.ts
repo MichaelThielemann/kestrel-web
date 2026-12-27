@@ -10,8 +10,11 @@ export default defineNuxtPlugin({
     markPageRender(event.context)
     if (ssrContext.error && payload.error) payload.error = createError(publicError(payload.error))
     payload._errors = reducedErrors(payload._errors, createError, (error) => {
-      if (publicError(error).statusCode >= 500) console.error(`kestrel: ${event.path.split('?', 1)[0] ?? ''} could not read data:`, error)
+      if (publicError(error).statusCode >= 500)
+        console.error(`kestrel: ${event.path.split('?', 1)[0] ?? ''} could not read data:`, error)
     })
-    hooks.hook('app:rendered', () => { Object.assign(payload._errors, payload._errors) })
+    hooks.hook('app:rendered', () => {
+      Object.assign(payload._errors, payload._errors)
+    })
   },
 })

@@ -5,7 +5,7 @@ import MissingImage from './MissingImage.vue'
 import { MISSING_IMAGE_LANG } from '../utils/missing-image'
 import { BUILT_IN_SITE_TEXTS } from '../utils/site-texts'
 
-it('speaks the language of the editor inside a preview and the page\'s elsewhere, and names it where it differs', async () => {
+it("speaks the language of the editor inside a preview and the page's elsewhere, and names it where it differs", async () => {
   const text = async (provide: Record<symbol, unknown>) => {
     const wrapper = await mountSuspended(MissingImage, { global: { provide } })
     onTestFinished(() => wrapper.unmount())

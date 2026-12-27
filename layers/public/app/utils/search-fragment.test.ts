@@ -9,7 +9,8 @@ describe('readFragmentTerm', () => {
   })
 
   it('finds nothing in an anchor or an empty fragment', () => {
-    for (const hash of ['', '#', '#suche', '#abschnitt', '#suchen=x']) expect(readFragmentTerm(hash, 'suche'), hash).toBeNull()
+    for (const hash of ['', '#', '#suche', '#abschnitt', '#suchen=x'])
+      expect(readFragmentTerm(hash, 'suche'), hash).toBeNull()
   })
 
   it('never throws on a malformed encoding', () => {

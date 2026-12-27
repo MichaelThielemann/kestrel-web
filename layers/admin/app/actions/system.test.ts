@@ -30,16 +30,37 @@ import {
 } from './system'
 import type { BusyPort } from './types'
 import { capabilityResolver } from '../utils/capabilities'
-import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError, askFailure, serverFailure, askFix } from './__fixtures__/fake-deps'
+import {
+  fakeDeps as sharedFakeDeps,
+  fullAccessSchema,
+  ledFailure,
+  noAnswerFailure,
+  referencedFailure,
+  unansweredFetchError,
+  askFailure,
+  serverFailure,
+  askFix,
+} from './__fixtures__/fake-deps'
 import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
-  400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
-  413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED', 429: 'RATE_LIMITED', 500: 'INTERNAL', 503: 'TRANSIENT',
+  400: 'VALIDATION',
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  409: 'CONFLICT',
+  413: 'PAYLOAD_TOO_LARGE',
+  415: 'UNSUPPORTED',
+  429: 'RATE_LIMITED',
+  500: 'INTERNAL',
+  503: 'TRANSIENT',
 }
 
 const unreachedError = (status: number, requestId: string) =>
-  new ApiError(status, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId, reached: false })
+  new ApiError(status, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, {
+    requestId,
+    reached: false,
+  })
 
 const unreachedFailure = (message: string, id: string) => ({
   message: `error.detail:${JSON.stringify({ lead: message, detail: 'error.unavailable' })}`,
@@ -47,11 +68,18 @@ const unreachedFailure = (message: string, id: string) => ({
   technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }],
 })
 
-const apiError = (status: number, message: string, details?: ApiErrorDetails, step?: string) => Object.assign(new Error(message), {
-  status,
-  name: 'ApiError',
-  data: { error: message, code: CODE_OF[status] ?? 'INTERNAL', retryable: status === 429 || status === 503, ...(details ? { details } : {}), ...(step ? { step } : {}) },
-})
+const apiError = (status: number, message: string, details?: ApiErrorDetails, step?: string) =>
+  Object.assign(new Error(message), {
+    status,
+    name: 'ApiError',
+    data: {
+      error: message,
+      code: CODE_OF[status] ?? 'INTERNAL',
+      retryable: status === 429 || status === 503,
+      ...(details ? { details } : {}),
+      ...(step ? { step } : {}),
+    },
+  })
 
 const migrationsAndEventsSchema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -79,16 +107,23 @@ function fakeOps() {
   const errors: (DisplayText | null)[] = []
   let busy = false
   const ops: BusyPort = {
-    setBusy: (on) => { busy = on; busyLog.push(on) },
+    setBusy: (on) => {
+      busy = on
+      busyLog.push(on)
+    },
     busy: () => busy,
-    setError: (message) => { errors.push(message) },
+    setError: (message) => {
+      errors.push(message)
+    },
   }
   return { ops, busyLog, errors }
 }
 
 function fakeRefresh() {
   const calls: number[] = []
-  const refresh = vi.fn(() => { calls.push(Date.now()) })
+  const refresh = vi.fn(() => {
+    calls.push(Date.now())
+  })
   return { refresh, calls }
 }
 
@@ -100,14 +135,26 @@ describe('publishAll', () => {
     const result = await runAction(publishAll, { deps, ops })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/publish-all/pages' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/publish-all/pages' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('delivery.queued:{"marked":12}')
     expect(busyLog).toEqual([true, false])
     expect(result.ok && result.result?.marked).toBe(12)
   })
 
   it('re-renders every mounted collection through its own publish-all and reports the combined count', async () => {
-    const withBlog = capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: { ...c.capabilities, publishAll: { method: 'POST', path: '/admin/publish-all/blog' } } } : c)) })
+    const withBlog = capabilityResolver({
+      ...fullAccessSchema,
+      collections: fullAccessSchema.collections.map((c) =>
+        c.name === 'blog'
+          ? {
+              ...c,
+              capabilities: { ...c.capabilities, publishAll: { method: 'POST', path: '/admin/publish-all/blog' } },
+            }
+          : c,
+      ),
+    })
     const { deps, calls, toast } = sharedFakeDeps([{ marked: 12 }, { marked: 5 }], withBlog)
     const { ops } = fakeOps()
 
@@ -166,7 +213,9 @@ describe('rerenderRecord', () => {
     const result = await runAction(rerenderRecord, { deps, ops, collection: 'pages', id: 'p1' })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/rerender/pages/p1' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/rerender/pages/p1' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).not.toHaveBeenCalled()
     expect(busyLog).toEqual([true, false])
   })
@@ -190,7 +239,9 @@ describe('retryStale', () => {
     const result = await runAction(retryStale, { deps, ops })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/publish-stale/pages/retry' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/publish-stale/pages/retry' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('delivery.retried:{"retried":3}')
     expect(busyLog).toEqual([true, false])
     expect(result.ok && result.result?.retried).toBe(3)
@@ -219,24 +270,34 @@ describe('retryStale', () => {
 
 describe('exportMedia', () => {
   it('exports and toasts the media and variant counts', async () => {
-    const { deps, calls, toast } = fakeDeps([{ written: 4, skipped: 1, missing: 0, conflicts: 2, variants: { written: 6, skipped: 3 } }])
+    const { deps, calls, toast } = fakeDeps([
+      { written: 4, skipped: 1, missing: 0, conflicts: 2, variants: { written: 6, skipped: 3 } },
+    ])
     const { ops } = fakeOps()
 
     const result = await runAction(exportMedia, { deps, ops })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/media/export' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('delivery.exportDone_other:{"written":4,"skipped":1,"missing":0,"conflicts":2,"variantsWritten":6,"variantsSkipped":3}')
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/media/export' }, body: undefined, query: undefined },
+    ])
+    expect(toast.success).toHaveBeenCalledWith(
+      'delivery.exportDone_other:{"written":4,"skipped":1,"missing":0,"conflicts":2,"variantsWritten":6,"variantsSkipped":3}',
+    )
   })
 
   it('names a single written variant file in the singular', async () => {
-    const { deps, toast } = fakeDeps([{ written: 1, skipped: 0, missing: 0, conflicts: 0, variants: { written: 1, skipped: 0 } }])
+    const { deps, toast } = fakeDeps([
+      { written: 1, skipped: 0, missing: 0, conflicts: 0, variants: { written: 1, skipped: 0 } },
+    ])
     const { ops } = fakeOps()
 
     const result = await runAction(exportMedia, { deps: { ...deps, lang: () => 'en' }, ops })
 
     expect(result.ok).toBe(true)
-    expect(toast.success).toHaveBeenCalledWith('delivery.exportDone_one:{"written":1,"skipped":0,"missing":0,"conflicts":0,"variantsWritten":1,"variantsSkipped":0}')
+    expect(toast.success).toHaveBeenCalledWith(
+      'delivery.exportDone_one:{"written":1,"skipped":0,"missing":0,"conflicts":0,"variantsWritten":1,"variantsSkipped":0}',
+    )
   })
 
   it('toasts what failed with the error message and fails the action', async () => {
@@ -280,7 +341,9 @@ describe('replicationSnapshot', () => {
     const result = await runAction(replicationSnapshot, { deps, ops, onNotFound, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/replication/snapshot' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/replication/snapshot' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith(`replication.snapshotDone:{"bytes":"${humanizeSize(123456)}"}`)
     expect(refreshCalls.length).toBe(1)
   })
@@ -296,19 +359,27 @@ describe('replicationSnapshot', () => {
   })
 
   it('sends the generation the caller saw, null included', async () => {
-    const { deps, calls } = fakeDeps([{ generation: 5, bytes: 1 }, { generation: 6, bytes: 1 }])
+    const { deps, calls } = fakeDeps([
+      { generation: 5, bytes: 1 },
+      { generation: 6, bytes: 1 },
+    ])
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
 
     await runAction(replicationSnapshot, { deps, ops, onNotFound: vi.fn(), refresh, expected: 'g9' })
     await runAction(replicationSnapshot, { deps, ops, onNotFound: vi.fn(), refresh, expected: null })
 
-    expect(calls.map((call) => call.body)).toEqual([{ expectedNewerGeneration: 'g9' }, { expectedNewerGeneration: null }])
+    expect(calls.map((call) => call.body)).toEqual([
+      { expectedNewerGeneration: 'g9' },
+      { expectedNewerGeneration: null },
+    ])
   })
 
   it('hands a refused newer generation to the caller without a toast or a reload', async () => {
     const details = { generation: 'g11', at: 1000, origin: 'other-process' }
-    const { deps, toast } = fakeDeps([new ApiError(409, 'newer', 'NEWER_GENERATION', false, undefined, undefined, details)])
+    const { deps, toast } = fakeDeps([
+      new ApiError(409, 'newer', 'NEWER_GENERATION', false, undefined, undefined, details),
+    ])
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
     const onNewer = vi.fn()
@@ -381,7 +452,13 @@ describe('replicationRestore', () => {
 
     await runAction(replicationRestore, { deps, confirmed: true, point: { generation: 'g7', at: 1000 }, ops, refresh })
 
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/replication/restore' }, body: { generation: 'g7', at: 1000 }, query: undefined }])
+    expect(calls).toEqual([
+      {
+        route: { method: 'POST', path: '/admin/replication/restore' },
+        body: { generation: 'g7', at: 1000 },
+        query: undefined,
+      },
+    ])
   })
 
   it('restores by time and carries restartRequired, then reloads', async () => {
@@ -391,7 +468,9 @@ describe('replicationRestore', () => {
 
     const result = await runAction(replicationRestore, { deps, confirmed: true, point: { at: 1000 }, ops, refresh })
 
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/replication/restore' }, body: { at: 1000 }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/replication/restore' }, body: { at: 1000 }, query: undefined },
+    ])
     expect(result.ok && result.result?.restartRequired).toBe(true)
     expect(refreshCalls.length).toBe(1)
   })
@@ -420,12 +499,16 @@ describe('replicationRestore', () => {
 
 describe('migrationsDryRun', () => {
   it('posts dry: true and carries the result, without a reload', async () => {
-    const { deps, calls } = fakeMigrationsOrEventsDeps([{ dry: true, changes: [{ id: '2026-09-02-example', documents: 3 }] }])
+    const { deps, calls } = fakeMigrationsOrEventsDeps([
+      { dry: true, changes: [{ id: '2026-09-02-example', documents: 3 }] },
+    ])
     const { ops } = fakeOps()
 
     const result = await runAction(migrationsDryRun, { deps, ops })
 
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/migrations/apply' }, body: { dry: true }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/migrations/apply' }, body: { dry: true }, query: undefined },
+    ])
     expect(result.ok && result.result?.changes).toEqual([{ id: '2026-09-02-example', documents: 3 }])
   })
 
@@ -454,13 +537,17 @@ describe('migrationsApply', () => {
   })
 
   it('applies, toasts the count, and reloads', async () => {
-    const { deps, calls, toast } = fakeMigrationsOrEventsDeps([{ applied: [{ id: '2026-09-02-example', appliedAt: 1000, documents: 3, durationMs: 12 }] }])
+    const { deps, calls, toast } = fakeMigrationsOrEventsDeps([
+      { applied: [{ id: '2026-09-02-example', appliedAt: 1000, documents: 3, durationMs: 12 }] },
+    ])
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
     const result = await runAction(migrationsApply, { deps, confirmed: true, ops, refresh })
 
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/migrations/apply' }, body: { dry: false }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/migrations/apply' }, body: { dry: false }, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('migrations.applyDone_one:{"count":1}')
     expect(result.ok && result.result?.applied.length).toBe(1)
     expect(refreshCalls.length).toBe(1)
@@ -484,7 +571,15 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userCreate, { deps, username: '  ', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+    const result = await runAction(userCreate, {
+      deps,
+      username: '  ',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(0)
@@ -497,12 +592,38 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
     const fieldErrors: string[][] = []
-    const fieldError = (...error: string[]) => { fieldErrors.push(error) }
+    const fieldError = (...error: string[]) => {
+      fieldErrors.push(error)
+    }
 
-    await runAction(userCreate, { deps, username: '  ', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], fieldError, ops, refresh })
-    await runAction(userUpdate, { deps, userId: 'u1', username: '  ', roles: [], active: true, password: '', passwordConfirm: '', initial: { username: 'bob', roles: [], active: true }, fieldError, ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: '  ',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      fieldError,
+      ops,
+      refresh,
+    })
+    await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: '  ',
+      roles: [],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial: { username: 'bob', roles: [], active: true },
+      fieldError,
+      ops,
+      refresh,
+    })
 
-    expect(fieldErrors).toEqual([['username', 'users.usernameRequired'], ['username', 'users.usernameRequired']])
+    expect(fieldErrors).toEqual([
+      ['username', 'users.usernameRequired'],
+      ['username', 'users.usernameRequired'],
+    ])
     expect(errors).toEqual([])
     expect(calls.length).toBe(0)
   })
@@ -512,7 +633,15 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userCreate, { deps, username: 'bob', password: 'elevenchars', passwordConfirm: 'elevenchars', roles: [], ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'elevenchars',
+      passwordConfirm: 'elevenchars',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(calls.length).toBe(0)
     expect(errors).toEqual(['users.passwordTooShort:{"n":12}'])
@@ -523,7 +652,16 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userCreate, { deps, username: 'bob', password: 'fifteen-chars-x', passwordConfirm: 'fifteen-chars-x', roles: [], minPasswordLength: 16, ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'fifteen-chars-x',
+      passwordConfirm: 'fifteen-chars-x',
+      roles: [],
+      minPasswordLength: 16,
+      ops,
+      refresh,
+    })
 
     expect(calls.length).toBe(0)
     expect(errors).toEqual(['users.passwordTooShort:{"n":16}'])
@@ -534,7 +672,16 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    const result = await runAction(userCreate, { deps, username: 'bob', password: 'sixteen-chars-xx', passwordConfirm: 'sixteen-chars-xx', roles: [], minPasswordLength: 16, ops, refresh })
+    const result = await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'sixteen-chars-xx',
+      passwordConfirm: 'sixteen-chars-xx',
+      roles: [],
+      minPasswordLength: 16,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(true)
     expect(calls.length).toBe(1)
@@ -546,7 +693,15 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'different', roles: [], ops, refresh })
+    const result = await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'different',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(0)
@@ -559,25 +714,54 @@ describe('userCreate', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userCreate, { deps, username: '  bob  ', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: ['editor'], ops, refresh })
+    const result = await runAction(userCreate, {
+      deps,
+      username: '  bob  ',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: ['editor'],
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/users' }, body: { username: 'bob', password: 'long-enough-phrase', roles: ['editor'] }, query: undefined }])
+    expect(calls).toEqual([
+      {
+        route: { method: 'POST', path: '/users' },
+        body: { username: 'bob', password: 'long-enough-phrase', roles: ['editor'] },
+        query: undefined,
+      },
+    ])
     expect(toast.success).toHaveBeenCalledWith('users.createdNamed:{"name":"bob"}. corrections.edgeWhiteSpace', 0)
     expect(refreshCalls.length).toBe(1)
   })
 
   it('says what the field corrected in the success message and what the server corrected apart from it', async () => {
-    const answer = { id: 'u1', _corrected: { corrections: [{ path: '/roles/0', written: 'editor', changes: ['unicode-form'] }], total: 1 } }
+    const answer = {
+      id: 'u1',
+      _corrected: { corrections: [{ path: '/roles/0', written: 'editor', changes: ['unicode-form'] }], total: 1 },
+    }
     const { deps, calls, toast } = fakeDeps([answer])
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userCreate, { deps, username: 'bob', corrected: 'Spaces removed.', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: ['editor'], ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      corrected: 'Spaces removed.',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: ['editor'],
+      ops,
+      refresh,
+    })
 
     expect(calls[0]?.body).toMatchObject({ username: 'bob' })
     expect(toast.success).toHaveBeenCalledWith('users.createdNamed:{"name":"bob"}. Spaces removed.', 0)
-    expect(toast.info).toHaveBeenCalledWith({ message: 'corrections.lead', lines: ['users.colRoles: corrections.unicodeForm'] }, 0)
+    expect(toast.info).toHaveBeenCalledWith(
+      { message: 'corrections.lead', lines: ['users.colRoles: corrections.unicodeForm'] },
+      0,
+    )
   })
 
   it('names nobody without a correction, and cuts a long username in its middle with one', async () => {
@@ -586,9 +770,21 @@ describe('userCreate', () => {
     const { refresh } = fakeRefresh()
     const long = `${'a'.repeat(100)}${'z'.repeat(100)}`
 
-    for (const username of [long, ` ${long}`]) await runAction(userCreate, { deps, username, password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+    for (const username of [long, ` ${long}`])
+      await runAction(userCreate, {
+        deps,
+        username,
+        password: 'long-enough-phrase',
+        passwordConfirm: 'long-enough-phrase',
+        roles: [],
+        ops,
+        refresh,
+      })
 
-    expect(toast.success.mock.calls).toEqual([['users.created'], [`users.createdNamed:{"name":"${'a'.repeat(40)}…${'z'.repeat(39)}"}. corrections.edgeWhiteSpace`, 0]])
+    expect(toast.success.mock.calls).toEqual([
+      ['users.created'],
+      [`users.createdNamed:{"name":"${'a'.repeat(40)}…${'z'.repeat(39)}"}. corrections.edgeWhiteSpace`, 0],
+    ])
   })
 
   it('removes a control character from the username before it sends it', async () => {
@@ -596,10 +792,21 @@ describe('userCreate', () => {
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userCreate, { deps, username: 'bo\u0007b', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: 'bo\u0007b',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(calls[0]?.body).toMatchObject({ username: 'bob' })
-    expect(toast.success).toHaveBeenCalledWith('users.createdNamed:{"name":"bob"}. corrections.controlCharacters_one:{"names":"U+0007"}', 0)
+    expect(toast.success).toHaveBeenCalledWith(
+      'users.createdNamed:{"name":"bob"}. corrections.controlCharacters_one:{"names":"U+0007"}',
+      0,
+    )
   })
 
   it('sets the inline error without a toast on failure and skips the reload', async () => {
@@ -607,7 +814,15 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+    const result = await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(errors).toContainEqual(serverFailure('users.createFailed'))
@@ -623,8 +838,16 @@ describe('userCreate', () => {
     const fieldErrors: [string, string][] = []
 
     const result = await runAction(userCreate, {
-      deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh,
-      fieldError: (field, message) => { fieldErrors.push([field, message]) },
+      deps,
+      username: 'bob',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      ops,
+      refresh,
+      fieldError: (field, message) => {
+        fieldErrors.push([field, message])
+      },
     })
 
     expect(result.ok).toBe(false)
@@ -638,17 +861,40 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(errors).toContain('users.nameTaken')
   })
 
   it('names an unknown role a create carried instead of the backend step text', async () => {
-    const { deps } = fakeDeps([apiError(400, 'authz.validateRoles:roles: unknown role name(s)', { unknown: ['typo'] }, 'authz.validateRoles:roles')])
+    const { deps } = fakeDeps([
+      apiError(
+        400,
+        'authz.validateRoles:roles: unknown role name(s)',
+        { unknown: ['typo'] },
+        'authz.validateRoles:roles',
+      ),
+    ])
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: ['typo'], ops, refresh })
+    const result = await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: ['typo'],
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(errors.at(-1)).toBe(referencedFailure('users.unknownRoles_one:{"names":"typo"}', 400))
@@ -659,7 +905,15 @@ describe('userCreate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+    await runAction(userCreate, {
+      deps,
+      username: 'bob',
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      roles: [],
+      ops,
+      refresh,
+    })
 
     expect(errors).toContainEqual(noAnswerFailure('users.createFailed', '0a0b0c0d0e0f'))
   })
@@ -674,7 +928,9 @@ describe('referencesRebuild', () => {
     const result = await runAction(referencesRebuild, { deps, ops, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/references/rebuild' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/references/rebuild' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('refs.rebuildDone:{"documents":5,"entries":12}')
     expect(busyLog).toEqual([true, false])
     expect(refreshCalls.length).toBe(1)
@@ -703,7 +959,9 @@ describe('linksRebuild', () => {
     const result = await runAction(linksRebuild, { deps, ops, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/links/rebuild' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/links/rebuild' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('references.links.rebuildDone:{"documents":2,"entries":9}')
     expect(busyLog).toEqual([true, false])
     expect(refreshCalls.length).toBe(1)
@@ -728,9 +986,14 @@ describe('userToggle', () => {
     const { deps, calls } = fakeDeps([undefined])
     const { ops, busyLog } = fakeOps()
     const order: string[] = []
-    const refresh = vi.fn(() => { order.push('refresh') })
+    const refresh = vi.fn(() => {
+      order.push('refresh')
+    })
     const trackedOps: BusyPort = {
-      setBusy: (on) => { ops.setBusy(on); if (!on) order.push('busy:off') },
+      setBusy: (on) => {
+        ops.setBusy(on)
+        if (!on) order.push('busy:off')
+      },
       busy: ops.busy,
       setError: ops.setError,
     }
@@ -738,7 +1001,9 @@ describe('userToggle', () => {
     const result = await runAction(userToggle, { deps, userId: 'u1', active: true, ops: trackedOps, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/users/u1/deactivate' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/users/u1/deactivate' }, body: undefined, query: undefined },
+    ])
     expect(busyLog).toEqual([true, false])
     expect(order).toEqual(['refresh', 'busy:off'])
   })
@@ -750,7 +1015,9 @@ describe('userToggle', () => {
 
     await runAction(userToggle, { deps, userId: 'u1', active: false, ops, refresh })
 
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/users/u1/activate' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/users/u1/activate' }, body: undefined, query: undefined },
+    ])
   })
 
   it('toasts the error, skips the reload, and still clears busy', async () => {
@@ -775,7 +1042,18 @@ describe('userUpdate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    const result = await runAction(userUpdate, { deps, userId: 'u1', username: '  ', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh })
+    const result = await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: '  ',
+      roles: ['editor'],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(0)
@@ -787,7 +1065,18 @@ describe('userUpdate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userUpdate, { deps, userId: 'u1', username: 'bob', roles: ['editor'], active: true, password: 'elevenchars', passwordConfirm: 'elevenchars', initial, ops, refresh })
+    await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'bob',
+      roles: ['editor'],
+      active: true,
+      password: 'elevenchars',
+      passwordConfirm: 'elevenchars',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(calls.length).toBe(0)
     expect(errors).toEqual(['users.passwordTooShort:{"n":12}'])
@@ -798,7 +1087,19 @@ describe('userUpdate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userUpdate, { deps, username: 'bob', password: 'fifteen-chars-x', passwordConfirm: 'fifteen-chars-x', userId: 'u1', roles: ['editor'], active: true, initial, minPasswordLength: 16, ops, refresh })
+    await runAction(userUpdate, {
+      deps,
+      username: 'bob',
+      password: 'fifteen-chars-x',
+      passwordConfirm: 'fifteen-chars-x',
+      userId: 'u1',
+      roles: ['editor'],
+      active: true,
+      initial,
+      minPasswordLength: 16,
+      ops,
+      refresh,
+    })
 
     expect(calls.length).toBe(0)
     expect(errors).toEqual(['users.passwordTooShort:{"n":16}'])
@@ -809,7 +1110,19 @@ describe('userUpdate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    const result = await runAction(userUpdate, { deps, username: 'bob', password: 'sixteen-chars-xx', passwordConfirm: 'sixteen-chars-xx', userId: 'u1', roles: ['editor'], active: true, initial, minPasswordLength: 16, ops, refresh })
+    const result = await runAction(userUpdate, {
+      deps,
+      username: 'bob',
+      password: 'sixteen-chars-xx',
+      passwordConfirm: 'sixteen-chars-xx',
+      userId: 'u1',
+      roles: ['editor'],
+      active: true,
+      initial,
+      minPasswordLength: 16,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(true)
     expect(calls.length).toBe(1)
@@ -821,35 +1134,77 @@ describe('userUpdate', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userUpdate, { deps, userId: 'u1', username: '  ada  ', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh })
+    const result = await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: '  ada  ',
+      roles: ['editor'],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/users/u1' }, body: { username: 'ada' }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'PATCH', path: '/users/u1' }, body: { username: 'ada' }, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('users.savedNamed:{"name":"ada"}. corrections.edgeWhiteSpace', 0)
     expect(refreshCalls.length).toBe(1)
   })
 
-  it.each([' bob ', 'bo\u0007b', 'Jo\u0308rg'])('does not rename an old account called %j that is only opened and saved', async (stored) => {
-    const { deps, calls } = fakeDeps([{ id: 'u1' }])
-    const { ops } = fakeOps()
-    const { refresh } = fakeRefresh()
+  it.each([' bob ', 'bo\u0007b', 'Jo\u0308rg'])(
+    'does not rename an old account called %j that is only opened and saved',
+    async (stored) => {
+      const { deps, calls } = fakeDeps([{ id: 'u1' }])
+      const { ops } = fakeOps()
+      const { refresh } = fakeRefresh()
 
-    await runAction(userUpdate, { deps, userId: 'u1', username: stored, roles: ['admin'], active: true, password: '', passwordConfirm: '', initial: { username: stored, roles: ['editor'], active: true }, ops, refresh })
+      await runAction(userUpdate, {
+        deps,
+        userId: 'u1',
+        username: stored,
+        roles: ['admin'],
+        active: true,
+        password: '',
+        passwordConfirm: '',
+        initial: { username: stored, roles: ['editor'], active: true },
+        ops,
+        refresh,
+      })
 
-    expect(calls.map(({ body }) => body)).toEqual([{ roles: ['admin'] }])
-  })
+      expect(calls.map(({ body }) => body)).toEqual([{ roles: ['admin'] }])
+    },
+  )
 
   it('sends roles, the deactivation and the new password in that order', async () => {
     const { deps, calls } = fakeDeps([{ id: 'u1' }, undefined, undefined])
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userUpdate, { deps, userId: 'u1', username: 'bob', roles: ['admin', 'editor'], active: false, password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', initial, ops, refresh })
+    await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'bob',
+      roles: ['admin', 'editor'],
+      active: false,
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(calls).toEqual([
       { route: { method: 'PATCH', path: '/users/u1' }, body: { roles: ['admin', 'editor'] }, query: undefined },
       { route: { method: 'POST', path: '/users/u1/deactivate' }, body: undefined, query: undefined },
-      { route: { method: 'PUT', path: '/users/u1/password' }, body: { password: 'long-enough-phrase' }, query: undefined },
+      {
+        route: { method: 'PUT', path: '/users/u1/password' },
+        body: { password: 'long-enough-phrase' },
+        query: undefined,
+      },
     ])
   })
 
@@ -858,7 +1213,18 @@ describe('userUpdate', () => {
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userUpdate, { deps, userId: 'u1', username: 'bob', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh })
+    const result = await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'bob',
+      roles: ['editor'],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(true)
     expect(calls.length).toBe(0)
@@ -870,7 +1236,18 @@ describe('userUpdate', () => {
     const { ops, errors, busyLog } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(userUpdate, { deps, userId: 'u1', username: 'ada', roles: ['editor'], active: true, password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', initial, ops, refresh })
+    const result = await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'ada',
+      roles: ['editor'],
+      active: true,
+      password: 'long-enough-phrase',
+      passwordConfirm: 'long-enough-phrase',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(calls.length).toBe(1)
@@ -885,7 +1262,21 @@ describe('userUpdate', () => {
     const { refresh } = fakeRefresh()
     const fieldErrors: [string, string][] = []
 
-    await runAction(userUpdate, { deps, userId: 'u1', username: 'ada', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh, fieldError: (field, message) => { fieldErrors.push([field, message]) } })
+    await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'ada',
+      roles: ['editor'],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial,
+      ops,
+      refresh,
+      fieldError: (field, message) => {
+        fieldErrors.push([field, message])
+      },
+    })
 
     expect(fieldErrors).toEqual([['username', 'users.nameTaken']])
     expect(errors.filter((message) => message !== null)).toEqual([])
@@ -896,21 +1287,45 @@ describe('userUpdate', () => {
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userUpdate, { deps, userId: 'u1', username: 'ada', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh })
+    await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'ada',
+      roles: ['editor'],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(errors).toContainEqual(noAnswerFailure('users.saveFailed', '0a0b0c0d0e0f'))
   })
 
   it('shows the last-administrator message when the role change is refused', async () => {
-    const { deps } = fakeDeps([Object.assign(new Error('the last admin must keep users.manage'), {
-      status: 409,
-      name: 'ApiError',
-      data: { error: 'the last admin must keep users.manage', code: 'LAST_ADMIN', retryable: false },
-    })])
+    const { deps } = fakeDeps([
+      Object.assign(new Error('the last admin must keep users.manage'), {
+        status: 409,
+        name: 'ApiError',
+        data: { error: 'the last admin must keep users.manage', code: 'LAST_ADMIN', retryable: false },
+      }),
+    ])
     const { ops, errors } = fakeOps()
     const { refresh } = fakeRefresh()
 
-    await runAction(userUpdate, { deps, userId: 'u1', username: 'bob', roles: [], active: true, password: '', passwordConfirm: '', initial, ops, refresh })
+    await runAction(userUpdate, {
+      deps,
+      userId: 'u1',
+      username: 'bob',
+      roles: [],
+      active: true,
+      password: '',
+      passwordConfirm: '',
+      initial,
+      ops,
+      refresh,
+    })
 
     expect(errors).toContain(referencedFailure('users.lastAdminRoles', 409))
   })
@@ -936,7 +1351,9 @@ describe('userDelete', () => {
     const result = await runAction(userDelete, { deps, userId: 'u1', reassignTo: null, confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/users/u1' }, body: { reassignTo: null }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'DELETE', path: '/users/u1' }, body: { reassignTo: null }, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('users.deletedAnonymized')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
@@ -951,7 +1368,9 @@ describe('userDelete', () => {
 
     expect(result.ok).toBe(true)
     expect(result.ok && result.result).toEqual({ reassignTo: { id: 'u2', name: 'berta' }, events: null })
-    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/users/u1' }, body: { reassignTo: 'u2' }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'DELETE', path: '/users/u1' }, body: { reassignTo: 'u2' }, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('users.deletedReassigned:{"username":"berta"}')
   })
 
@@ -959,8 +1378,22 @@ describe('userDelete', () => {
     const events = {
       status: 'error',
       pipelines: [
-        { event: 'user.deleted', pipeline: 'reassignRevisionAuthor', status: 'error', attempts: 1, dead: true, error: 'user u2 not found' },
-        { event: 'user.deleted', pipeline: 'anonymizeAuditUser', status: 'done', attempts: 1, dead: false, error: null },
+        {
+          event: 'user.deleted',
+          pipeline: 'reassignRevisionAuthor',
+          status: 'error',
+          attempts: 1,
+          dead: true,
+          error: 'user u2 not found',
+        },
+        {
+          event: 'user.deleted',
+          pipeline: 'anonymizeAuditUser',
+          status: 'done',
+          attempts: 1,
+          dead: false,
+          error: null,
+        },
       ],
     }
     const { deps, toast } = fakeDeps([{ ok: true, reassignTo: null, _events: events }])
@@ -971,14 +1404,25 @@ describe('userDelete', () => {
 
     expect(result.ok).toBe(true)
     expect(toast.error).toHaveBeenCalledWith(
-      'users.deletedFollowUpFailed:{"pipelines":"reassignRevisionAuthor"}users.followUpSeeEvents:{"tab":"system.tabs.events"}', 0,
+      'users.deletedFollowUpFailed:{"pipelines":"reassignRevisionAuthor"}users.followUpSeeEvents:{"tab":"system.tabs.events"}',
+      0,
     )
     expect(toast.success).not.toHaveBeenCalled()
   })
 
   it('names the reassignment target and notes the follow-up tasks the events queue still runs', async () => {
-    const queued = (pipeline: string) => ({ event: 'user.deleted', pipeline, status: 'queued', attempts: 0, dead: false, error: null })
-    const events = { status: 'pending', pipelines: [queued('anonymizeAuditUser'), queued('reassignRevisionAuthor'), queued('forgetSecondFactor')] }
+    const queued = (pipeline: string) => ({
+      event: 'user.deleted',
+      pipeline,
+      status: 'queued',
+      attempts: 0,
+      dead: false,
+      error: null,
+    })
+    const events = {
+      status: 'pending',
+      pipelines: [queued('anonymizeAuditUser'), queued('reassignRevisionAuthor'), queued('forgetSecondFactor')],
+    }
     const { deps, toast } = fakeDeps([{ ok: true, reassignTo: { id: 'u2', name: 'berta' }, _events: events }])
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
@@ -991,7 +1435,19 @@ describe('userDelete', () => {
   })
 
   it('names the anonymised outcome while a follow-up task is still pending', async () => {
-    const events = { status: 'pending', pipelines: [{ event: 'user.deleted', pipeline: 'reassignRevisionAuthor', status: 'pending', attempts: 0, dead: false, error: null }] }
+    const events = {
+      status: 'pending',
+      pipelines: [
+        {
+          event: 'user.deleted',
+          pipeline: 'reassignRevisionAuthor',
+          status: 'pending',
+          attempts: 0,
+          dead: false,
+          error: null,
+        },
+      ],
+    }
     const { deps, toast } = fakeDeps([{ ok: true, reassignTo: null, _events: events }])
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
@@ -1003,7 +1459,19 @@ describe('userDelete', () => {
   })
 
   it('confirms a user deletion whose follow-up tasks are done', async () => {
-    const events = { status: 'done', pipelines: [{ event: 'user.deleted', pipeline: 'anonymizeAuditUser', status: 'done', attempts: 1, dead: false, error: null }] }
+    const events = {
+      status: 'done',
+      pipelines: [
+        {
+          event: 'user.deleted',
+          pipeline: 'anonymizeAuditUser',
+          status: 'done',
+          attempts: 1,
+          dead: false,
+          error: null,
+        },
+      ],
+    }
     const { deps, toast } = fakeDeps([{ ok: true, reassignTo: null, _events: events }])
     const { ops } = fakeOps()
     const { refresh } = fakeRefresh()
@@ -1071,7 +1539,9 @@ describe('previewPrune', () => {
 
     expect(result.ok).toBe(true)
     expect(result.ok && result.result).toEqual({ sizes: ['old-size'], variants: 5 })
-    expect(calls).toEqual([{ route: { method: 'GET', path: '/admin/images/status' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'GET', path: '/admin/images/status' }, body: undefined, query: undefined },
+    ])
   })
 
   it('fails at guard.selection on an empty orphan set, so no dialog opens', async () => {
@@ -1087,7 +1557,13 @@ describe('prune', () => {
   it('fails the dialog guard and makes no request when not confirmed', async () => {
     const { deps, calls } = fakeDeps([])
 
-    const result = await runAction(prune, { deps, sizes: ['old-size'], confirmed: false, ops: fakeOps().ops, refresh: fakeRefresh().refresh })
+    const result = await runAction(prune, {
+      deps,
+      sizes: ['old-size'],
+      confirmed: false,
+      ops: fakeOps().ops,
+      refresh: fakeRefresh().refresh,
+    })
 
     expect(result).toEqual({ ok: false, error: 'dialog.confirm' })
     expect(calls.length).toBe(0)
@@ -1101,7 +1577,13 @@ describe('prune', () => {
     const result = await runAction(prune, { deps, sizes: ['old-size', 'stale'], confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/images/prune' }, body: { sizes: ['old-size', 'stale'] }, query: undefined }])
+    expect(calls).toEqual([
+      {
+        route: { method: 'POST', path: '/admin/images/prune' },
+        body: { sizes: ['old-size', 'stale'] },
+        query: undefined,
+      },
+    ])
     expect(toast.success).toHaveBeenCalledWith('images.pruneDone')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
@@ -1137,7 +1619,13 @@ describe('imagesRetryFailed', () => {
   it('fails the dialog guard and makes no request when nothing failed', async () => {
     const { deps, calls } = fakeDeps([])
 
-    const result = await runAction(imagesRetryFailed, { deps, variants: 0, confirmed: true, ops: fakeOps().ops, refresh: fakeRefresh().refresh })
+    const result = await runAction(imagesRetryFailed, {
+      deps,
+      variants: 0,
+      confirmed: true,
+      ops: fakeOps().ops,
+      refresh: fakeRefresh().refresh,
+    })
 
     expect(result).toEqual({ ok: false, error: 'dialog.confirm' })
     expect(calls.length).toBe(0)
@@ -1146,7 +1634,13 @@ describe('imagesRetryFailed', () => {
   it('fails the dialog guard and makes no request when not confirmed', async () => {
     const { deps, calls } = fakeDeps([])
 
-    const result = await runAction(imagesRetryFailed, { deps, variants: 4, confirmed: false, ops: fakeOps().ops, refresh: fakeRefresh().refresh })
+    const result = await runAction(imagesRetryFailed, {
+      deps,
+      variants: 4,
+      confirmed: false,
+      ops: fakeOps().ops,
+      refresh: fakeRefresh().refresh,
+    })
 
     expect(result).toEqual({ ok: false, error: 'dialog.confirm' })
     expect(calls.length).toBe(0)
@@ -1160,8 +1654,12 @@ describe('imagesRetryFailed', () => {
     const result = await runAction(imagesRetryFailed, { deps, variants: 4, confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/images/retry-failed' }, body: undefined, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('images.retryFailedQueued:{"variants":"images.variantCount_other:{\\"n\\":4}","media":"images.mediaCount_other:{\\"n\\":2}"}')
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/images/retry-failed' }, body: undefined, query: undefined },
+    ])
+    expect(toast.success).toHaveBeenCalledWith(
+      'images.retryFailedQueued:{"variants":"images.variantCount_other:{\\"n\\":4}","media":"images.mediaCount_other:{\\"n\\":2}"}',
+    )
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
   })
@@ -1192,7 +1690,9 @@ describe('mediaReconcile', () => {
     const result = await runAction(mediaReconcile, { deps, ops })
 
     expect(result.ok && result.result).toEqual(report)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/media/reconcile' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/media/reconcile' }, body: undefined, query: undefined },
+    ])
     expect(busyLog).toEqual([true, false])
   })
 
@@ -1205,7 +1705,9 @@ describe('mediaReconcile', () => {
 
     expect(result.ok).toBe(false)
     expect(errors).toContain(referencedFailure(ledFailure('media.reconcile.failed', 'error.status.403'), 403))
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('media.reconcile.failed', 'error.status.403'), 403))
+    expect(toast.error).toHaveBeenCalledWith(
+      referencedFailure(ledFailure('media.reconcile.failed', 'error.status.403'), 403),
+    )
     expect(busyLog).toEqual([true, false])
   })
 })
@@ -1244,7 +1746,9 @@ describe('mediaReconcileDelete', () => {
     const result = await runAction(mediaReconcileDelete, { deps, orphans: 1, confirmed: true, ops })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/media/reconcile/delete' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/media/reconcile/delete' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('media.reconcile.deleteDone_one:{"count":1}')
     expect(busyLog).toEqual([true, false])
   })
@@ -1253,7 +1757,18 @@ describe('mediaReconcileDelete', () => {
 const declaredSizes = [{ name: 'content', width: 1200, fit: 'inside' as const, format: 'webp' as const, quality: 82 }]
 
 describe('imagesRegisterAndSync', () => {
-  const job = { id: 'job1', state: 'running' as const, total: 10, done: 0, failed: 0, cursor: '', startedAt: 1, updatedAt: 1, finishedAt: null, error: null }
+  const job = {
+    id: 'job1',
+    state: 'running' as const,
+    total: 10,
+    done: 0,
+    failed: 0,
+    cursor: '',
+    startedAt: 1,
+    updatedAt: 1,
+    finishedAt: null,
+    error: null,
+  }
 
   it('registers before syncing, in that order, toasts, and reloads', async () => {
     const { deps, calls, toast } = fakeDeps([undefined, job])
@@ -1283,7 +1798,11 @@ describe('imagesRegisterAndSync', () => {
 
     expect(result.ok).toBe(true)
     expect(calls.length).toBe(2)
-    expect(calls[1]).toEqual({ route: { method: 'POST', path: '/admin/images/sync' }, body: undefined, query: undefined })
+    expect(calls[1]).toEqual({
+      route: { method: 'POST', path: '/admin/images/sync' },
+      body: undefined,
+      query: undefined,
+    })
     expect(result.ok && result.result).toEqual(job)
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(1)
@@ -1297,7 +1816,9 @@ describe('imagesRegisterAndSync', () => {
     const result = await runAction(imagesRegisterAndSync, { deps, sizes: [], ops, refresh })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/images/sync' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/images/sync' }, body: undefined, query: undefined },
+    ])
     expect(result.ok && result.result).toEqual(job)
   })
 
@@ -1338,7 +1859,9 @@ describe('eventsRetryAll', () => {
     const result = await runAction(eventsRetryAll, { deps, ops, refresh, count: 3 })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/retry' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/events/retry' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('events.retriedAll_other:{"count":3}')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
@@ -1353,7 +1876,10 @@ describe('eventsRetryAll', () => {
 
     expect(result.ok).toBe(true)
     expect(toast.success).not.toHaveBeenCalled()
-    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_other:{"count":2}', fix: 'events.retrySkipped.fix_other' })
+    expect(notice).toHaveBeenCalledWith({
+      message: 'events.retrySkipped_other:{"count":2}',
+      fix: 'events.retrySkipped.fix_other',
+    })
   })
 
   it('toasts the retried count and warns about the skipped ones on a partial retry', async () => {
@@ -1364,7 +1890,10 @@ describe('eventsRetryAll', () => {
     await runAction(eventsRetryAll, { deps, ops, refresh: fakeRefresh().refresh, count: 3, notice })
 
     expect(toast.success).toHaveBeenCalledWith('events.retriedAll_other:{"count":2}')
-    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_one:{"count":1}', fix: 'events.retrySkipped.fix_one' })
+    expect(notice).toHaveBeenCalledWith({
+      message: 'events.retrySkipped_one:{"count":1}',
+      fix: 'events.retrySkipped.fix_one',
+    })
   })
 
   it('fails the dialog guard and makes no request when count is 0', async () => {
@@ -1381,7 +1910,9 @@ describe('eventsRetryAll', () => {
 
   it('toasts what failed with the error message and skips the reload', async () => {
     const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(500, 'boom')])
-    const { ops: { setBusy, busy } } = fakeOps()
+    const {
+      ops: { setBusy, busy },
+    } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
     const result = await runAction(eventsRetryAll, { deps, ops: { setBusy, busy }, refresh, count: 2 })
@@ -1393,9 +1924,17 @@ describe('eventsRetryAll', () => {
 
   it('shows what failed where it was confirmed when the caller offers a place for it, without a toast', async () => {
     const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(403, 'forbidden')])
-    const { ops: { setBusy, busy } } = fakeOps()
+    const {
+      ops: { setBusy, busy },
+    } = fakeOps()
     const shown: Array<[unknown, unknown]> = []
-    const withError = { setBusy, busy, setError: (message: unknown, tone?: unknown) => { shown.push([message, tone]) } }
+    const withError = {
+      setBusy,
+      busy,
+      setError: (message: unknown, tone?: unknown) => {
+        shown.push([message, tone])
+      },
+    }
 
     const result = await runAction(eventsRetryAll, { deps, ops: withError, refresh: fakeRefresh().refresh, count: 2 })
 
@@ -1414,7 +1953,9 @@ describe('eventsAbandon', () => {
     const result = await runAction(eventsAbandon, { deps, ops, refresh, id: 'evt-9' })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/evt-9/abandon' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/events/evt-9/abandon' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('events.abandoned:{"list":"events.dead"}')
     expect(refreshCalls.length).toBe(1)
     expect(busyLog).toEqual([true, false])
@@ -1424,7 +1965,13 @@ describe('eventsAbandon', () => {
   it('answers a 404 with its own warning, marks the failure as gone and skips the reload', async () => {
     const { deps, toast } = fakeMigrationsOrEventsDeps([apiError(404, 'no pending or running event with that id')])
     const shown: Array<[DisplayText, 'warning' | undefined]> = []
-    const ops: BusyPort = { setBusy: () => {}, busy: () => false, setError: (message, tone) => { if (message !== null) shown.push([message, tone]) } }
+    const ops: BusyPort = {
+      setBusy: () => {},
+      busy: () => false,
+      setError: (message, tone) => {
+        if (message !== null) shown.push([message, tone])
+      },
+    }
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
     const result = await runAction(eventsAbandon, { deps, ops, refresh, id: 'evt-9' })
@@ -1439,7 +1986,13 @@ describe('eventsAbandon', () => {
   it('shows any other refusal as a warning that names what failed', async () => {
     const { deps } = fakeMigrationsOrEventsDeps([apiError(403, 'forbidden')])
     const shown: Array<[DisplayText, 'warning' | undefined]> = []
-    const ops: BusyPort = { setBusy: () => {}, busy: () => false, setError: (message, tone) => { if (message !== null) shown.push([message, tone]) } }
+    const ops: BusyPort = {
+      setBusy: () => {},
+      busy: () => false,
+      setError: (message, tone) => {
+        if (message !== null) shown.push([message, tone])
+      },
+    }
 
     const result = await runAction(eventsAbandon, { deps, ops, refresh: fakeRefresh().refresh, id: 'evt-9' })
 
@@ -1449,9 +2002,19 @@ describe('eventsAbandon', () => {
   })
 
   it('shows a server error as an error, with the error id kept apart', async () => {
-    const { deps } = fakeMigrationsOrEventsDeps([Object.assign(apiError(500, 'boom'), { data: { error: 'boom', code: 'INTERNAL', retryable: false, runId: 'run-77' } })])
+    const { deps } = fakeMigrationsOrEventsDeps([
+      Object.assign(apiError(500, 'boom'), {
+        data: { error: 'boom', code: 'INTERNAL', retryable: false, runId: 'run-77' },
+      }),
+    ])
     const shown: Array<[DisplayText, 'warning' | undefined]> = []
-    const ops: BusyPort = { setBusy: () => {}, busy: () => false, setError: (message, tone) => { if (message !== null) shown.push([message, tone]) } }
+    const ops: BusyPort = {
+      setBusy: () => {},
+      busy: () => false,
+      setError: (message, tone) => {
+        if (message !== null) shown.push([message, tone])
+      },
+    }
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
     const result = await runAction(eventsAbandon, { deps, ops, refresh, id: 'evt-9' })
@@ -1484,7 +2047,9 @@ describe('eventsRetryOne', () => {
     const result = await runAction(eventsRetryOne, { deps, ops, refresh, id: 'evt-1', event: 'page.saved' })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/admin/events/dead/evt-1/retry' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/admin/events/dead/evt-1/retry' }, body: undefined, query: undefined },
+    ])
     expect(toast.success).toHaveBeenCalledWith('events.retriedOne')
     expect(refreshCalls.length).toBe(1)
   })
@@ -1502,17 +2067,38 @@ describe('eventsRetryOne', () => {
   })
 
   it('puts the refusal of a 409 RUN_ALIVE into the notice, without a toast or an error id, and skips the reload', async () => {
-    const refusal = Object.assign(apiError(409, 'events/queue: the abandoned run of event "evt-1" is still going', { reason: 'run-alive' }), { data: { error: 'still going', code: 'RUN_ALIVE', retryable: false, runId: 'run-5', details: { reason: 'run-alive' } } })
+    const refusal = Object.assign(
+      apiError(409, 'events/queue: the abandoned run of event "evt-1" is still going', { reason: 'run-alive' }),
+      {
+        data: {
+          error: 'still going',
+          code: 'RUN_ALIVE',
+          retryable: false,
+          runId: 'run-5',
+          details: { reason: 'run-alive' },
+        },
+      },
+    )
     const { deps, toast } = fakeMigrationsOrEventsDeps([refusal])
     const warning = vi.fn()
     const notice = vi.fn()
     const { ops } = fakeOps()
     const { refresh, calls: refreshCalls } = fakeRefresh()
 
-    const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1', event: 'page.saved', notice })
+    const result = await runAction(eventsRetryOne, {
+      deps: { ...deps, toast: { ...toast, warning } },
+      ops,
+      refresh,
+      id: 'evt-1',
+      event: 'page.saved',
+      notice,
+    })
 
     expect(result.ok).toBe(false)
-    expect(notice).toHaveBeenCalledWith({ message: 'events.retryRunAlive:{"event":"page.saved"}', fix: 'events.retryRunAlive.fix' })
+    expect(notice).toHaveBeenCalledWith({
+      message: 'events.retryRunAlive:{"event":"page.saved"}',
+      fix: 'events.retryRunAlive.fix',
+    })
     expect(warning).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
@@ -1534,9 +2120,18 @@ describe('eventsRetryOne', () => {
 describe('mediaReconcileDelete refused by the file storage', () => {
   it('says how many files stay, without their keys', async () => {
     const setError = vi.fn()
-    const { deps } = fakeDeps([new ApiError(503, 'media/default: 2 of 3 files could not be deleted', 'TRANSIENT', true, undefined, undefined, { keys: ['media/a.png', 'media/b.png'] })])
+    const { deps } = fakeDeps([
+      new ApiError(503, 'media/default: 2 of 3 files could not be deleted', 'TRANSIENT', true, undefined, undefined, {
+        keys: ['media/a.png', 'media/b.png'],
+      }),
+    ])
 
-    await runAction(mediaReconcileDelete, { deps, confirmed: true, orphans: 3, ops: { setBusy: vi.fn(), busy: () => false, setError } })
+    await runAction(mediaReconcileDelete, {
+      deps,
+      confirmed: true,
+      orphans: 3,
+      ops: { setBusy: vi.fn(), busy: () => false, setError },
+    })
 
     const said = JSON.stringify(setError.mock.calls.at(-1))
     expect(said).toContain('media.reconcile.keysRefused_other:{\\"count\\":2}')
@@ -1563,10 +2158,20 @@ describe('what a refused reconcile delete says is left', () => {
 
 describe('the fix of a refused reconcile delete', () => {
   it('is the one of the reason where the reason brings one', async () => {
-    const { deps } = fakeDeps([new ApiError(503, 'x', 'TRANSIENT', true, undefined, 'media.reconcileDelete', { reason: 'storage-unreachable', keys: ['a'] })])
+    const { deps } = fakeDeps([
+      new ApiError(503, 'x', 'TRANSIENT', true, undefined, 'media.reconcileDelete', {
+        reason: 'storage-unreachable',
+        keys: ['a'],
+      }),
+    ])
     const setError = vi.fn()
 
-    await runAction(mediaReconcileDelete, { deps, confirmed: true, orphans: 1, ops: { setBusy: vi.fn(), busy: () => false, setError } })
+    await runAction(mediaReconcileDelete, {
+      deps,
+      confirmed: true,
+      orphans: 1,
+      ops: { setBusy: vi.fn(), busy: () => false, setError },
+    })
 
     const said = JSON.stringify(setError.mock.calls.at(-1)?.[0])
     expect(said).not.toContain('media.reconcile.keys.fix')

@@ -36,14 +36,29 @@ export function useEntryRows({ job, verb, origin, result }: JobRowsOptions): Job
   const reasonOf = useEntryReason(() => findCollection(schema.value, job().collection))
 
   const locale = computed(() => jobLocale(job()) ?? origin()?.locale)
-  const refOf = (id: string) => ({ type: job().collection, id, fields: [], ...(locale.value === undefined ? {} : { locale: locale.value }) })
+  const refOf = (id: string) => ({
+    type: job().collection,
+    id,
+    fields: [],
+    ...(locale.value === undefined ? {} : { locale: locale.value }),
+  })
   const nameOf = (id: string) => origin()?.names[id]
-  const isDeleted = (failure: Pick<EntryFailure, 'gone' | 'written'>) => failure.gone === true || (removesEntries(verb()) && failure.written === true)
-  const listed = computed(() => (result.value?.failures ?? []).map((failure) => {
-    const item = failedItem(failure)
-    return { ...entryFailure(item, reasonOf(item, locale.value)), triable: failure.retryable }
-  }))
-  const unnamed = computed(() => [...listed.value.filter((failure) => !isDeleted(failure)).map((failure) => failure.id), ...(result.value?.left ?? [])].filter((id) => nameOf(id) === undefined).map(refOf))
+  const isDeleted = (failure: Pick<EntryFailure, 'gone' | 'written'>) =>
+    failure.gone === true || (removesEntries(verb()) && failure.written === true)
+  const listed = computed(() =>
+    (result.value?.failures ?? []).map((failure) => {
+      const item = failedItem(failure)
+      return { ...entryFailure(item, reasonOf(item, locale.value)), triable: failure.retryable }
+    }),
+  )
+  const unnamed = computed(() =>
+    [
+      ...listed.value.filter((failure) => !isDeleted(failure)).map((failure) => failure.id),
+      ...(result.value?.left ?? []),
+    ]
+      .filter((id) => nameOf(id) === undefined)
+      .map(refOf),
+  )
   const { labelOf, canOpen, isGone } = useReferrerLabels(unnamed, () => true)
   const isMissing = (id: string) => nameOf(id) === undefined && isGone(refOf(id))
 
@@ -51,15 +66,23 @@ export function useEntryRows({ job, verb, origin, result }: JobRowsOptions): Job
     const name = nameOf(id)
     if (deleted || isMissing(id)) return { id, name: name ?? t('bulkJob.deletedEntry') }
     const query = locale.value === undefined ? '' : `?locale=${encodeURIComponent(locale.value)}`
-    return { id, name: name ?? labelOf(refOf(id)), ...(name !== undefined || canOpen(refOf(id)) ? { to: `${referrerPath(refOf(id))}${query}` } : {}) }
+    return {
+      id,
+      name: name ?? labelOf(refOf(id)),
+      ...(name !== undefined || canOpen(refOf(id)) ? { to: `${referrerPath(refOf(id))}${query}` } : {}),
+    }
   }
 
   return {
-    rows: computed(() => listed.value.map((failure) => ({
-      ...failure,
-      ...(isMissing(failure.id) ? { reason: { message: t('list.entryGone'), fix: t('list.entryGone.fix') }, refs: [] } : {}),
-      ...shown(failure.id, isDeleted(failure)),
-    }))),
+    rows: computed(() =>
+      listed.value.map((failure) => ({
+        ...failure,
+        ...(isMissing(failure.id)
+          ? { reason: { message: t('list.entryGone'), fix: t('list.entryGone.fix') }, refs: [] }
+          : {}),
+        ...shown(failure.id, isDeleted(failure)),
+      })),
+    ),
     left: computed(() => (result.value?.left ?? []).map((id) => shown(id, false))),
   }
 }

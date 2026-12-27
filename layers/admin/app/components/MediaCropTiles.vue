@@ -7,16 +7,19 @@ import { CROP_NARROW_QUERY, FOCUS_TILE, displayCrop, tileId, type FramingDraft }
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{
-  idPrefix: string
-  src: string
-  draft: FramingDraft
-  ratios: readonly MediaFramingRatio[]
-  usages?: Readonly<Record<string, readonly string[]>>
-  misses?: Readonly<Record<string, FocusMiss | null>>
-  width: number
-  height: number
-}>(), { usages: () => ({}), misses: () => ({}) })
+const props = withDefaults(
+  defineProps<{
+    idPrefix: string
+    src: string
+    draft: FramingDraft
+    ratios: readonly MediaFramingRatio[]
+    usages?: Readonly<Record<string, readonly string[]>>
+    misses?: Readonly<Record<string, FocusMiss | null>>
+    width: number
+    height: number
+  }>(),
+  { usages: () => ({}), misses: () => ({}) },
+)
 const selected = defineModel<string>('selected', { required: true })
 const { t } = useT()
 const narrow = useMediaQuery(CROP_NARROW_QUERY)
@@ -54,20 +57,23 @@ const focusTile = computed(() => {
   })
 })
 
-const tiles = computed(() => [focusTile.value, ...props.ratios.map((ratio) => {
-  const manual = Object.hasOwn(props.draft.crops, ratio.key)
-  const miss = props.misses[ratio.key]
-  return tile({
-    key: ratio.key,
-    title: ratio.key,
-    detail: (props.usages[ratio.key] ?? ratio.sizes).join(', '),
-    state: manual ? 'manual' : 'auto',
-    stateLabel: manual ? t('mediaCrop.manual') : t('mediaCrop.auto'),
-    crop: displayCrop(props.draft, ratio.key, props.width, props.height),
-    focus: null,
-    warning: miss ? t(`mediaCrop.miss.${miss}`) : '',
-  })
-})])
+const tiles = computed(() => [
+  focusTile.value,
+  ...props.ratios.map((ratio) => {
+    const manual = Object.hasOwn(props.draft.crops, ratio.key)
+    const miss = props.misses[ratio.key]
+    return tile({
+      key: ratio.key,
+      title: ratio.key,
+      detail: (props.usages[ratio.key] ?? ratio.sizes).join(', '),
+      state: manual ? 'manual' : 'auto',
+      stateLabel: manual ? t('mediaCrop.manual') : t('mediaCrop.auto'),
+      crop: displayCrop(props.draft, ratio.key, props.width, props.height),
+      focus: null,
+      warning: miss ? t(`mediaCrop.miss.${miss}`) : '',
+    })
+  }),
+])
 
 function choose(id: string): void {
   const chosen = tiles.value.find((candidate) => candidate.id === id)
@@ -108,7 +114,10 @@ onUnmounted(stopReveal)
             <span class="media-crop-tiles__state" :data-state="tab.state">{{ tab.stateLabel }}</span>
           </span>
           <span v-if="tab.warning" class="media-crop-tiles__warn" data-test="crop-tile-warning">
-            {{ ' ' }}<KestrelUiNoteLine as="span" tone="warning" size="sm"><span class="media-crop-tiles__warn-text">{{ tab.warning }}</span></KestrelUiNoteLine>
+            {{ ' '
+            }}<KestrelUiNoteLine as="span" tone="warning" size="sm"
+              ><span class="media-crop-tiles__warn-text">{{ tab.warning }}</span></KestrelUiNoteLine
+            >
           </span>
         </span>
       </template>
@@ -142,17 +151,43 @@ onUnmounted(stopReveal)
   width: 4.5rem;
   height: 3.5rem;
 
-  :deep(.media-crop-preview) { width: min(100%, calc(3.5rem * var(--media-crop-preview-ratio, 1))); }
+  :deep(.media-crop-preview) {
+    width: min(100%, calc(3.5rem * var(--media-crop-preview-ratio, 1)));
+  }
 }
-.media-crop-tiles__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.media-crop-tiles__key { font-weight: var(--k-weight-medium); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
-.media-crop-tiles__uses { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); overflow-wrap: anywhere; }
-.media-crop-tiles__state { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
-[aria-selected='true'] .media-crop-tiles__key { font-weight: var(--k-weight-semibold); }
+.media-crop-tiles__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.media-crop-tiles__key {
+  font-weight: var(--k-weight-medium);
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+}
+.media-crop-tiles__uses {
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  overflow-wrap: anywhere;
+}
+.media-crop-tiles__state {
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  color: var(--k-text-secondary);
+}
+[aria-selected='true'] .media-crop-tiles__key {
+  font-weight: var(--k-weight-semibold);
+}
 .media-crop-tiles__uses,
-.media-crop-tiles__state { font-weight: var(--k-weight-regular); }
+.media-crop-tiles__state {
+  font-weight: var(--k-weight-regular);
+}
 .media-crop-tiles__state[data-state='manual'],
-.media-crop-tiles__state[data-state='set'] { color: var(--k-accent); font-weight: var(--k-weight-medium); }
+.media-crop-tiles__state[data-state='set'] {
+  color: var(--k-accent);
+  font-weight: var(--k-weight-medium);
+}
 .media-crop-tiles__warn {
   grid-column: 1 / -1;
   font-weight: var(--k-weight-medium);
@@ -165,8 +200,13 @@ onUnmounted(stopReveal)
     padding: var(--k-space-2) var(--k-space-2) var(--k-space-4);
     overflow: visible;
   }
-  .media-crop-tiles__tile { grid-template-columns: minmax(0, 1fr); }
-  .media-crop-tiles__thumb { width: 100%; height: 4rem; }
+  .media-crop-tiles__tile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .media-crop-tiles__thumb {
+    width: 100%;
+    height: 4rem;
+  }
   .media-crop-tiles__warn {
     position: absolute;
     top: calc(var(--k-space-6) + 4rem);
@@ -178,6 +218,8 @@ onUnmounted(stopReveal)
     box-shadow: 0 0 0 1px var(--k-border);
     transform: translateY(-100%);
   }
-  .media-crop-tiles__thumb :deep(.media-crop-preview) { width: min(100%, calc(4rem * var(--media-crop-preview-ratio, 1))); }
+  .media-crop-tiles__thumb :deep(.media-crop-preview) {
+    width: min(100%, calc(4rem * var(--media-crop-preview-ratio, 1)));
+  }
 }
 </style>

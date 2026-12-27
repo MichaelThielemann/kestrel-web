@@ -35,4 +35,5 @@ export const builtinFieldComponents: Partial<Record<FieldType, Component>> = {
   mounts: defineAsyncComponent(() => import('../../components/field/Mounts.vue')),
 }
 
-export const fieldComponentFor = (type: FieldType): Component | undefined => resolveFieldComponent(type) ?? builtinFieldComponents[type]
+export const fieldComponentFor = (type: FieldType): Component | undefined =>
+  resolveFieldComponent(type) ?? builtinFieldComponents[type]

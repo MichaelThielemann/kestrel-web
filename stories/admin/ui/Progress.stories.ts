@@ -1,27 +1,27 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Progress from "#kestrel-admin/components/ui/Progress.vue";
-import { labelStyle, matrixStyle } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Progress from '#kestrel-admin/components/ui/Progress.vue'
+import { labelStyle, matrixStyle } from '../../support/states'
 
 const meta = {
-  title: "Admin/UI/Progress",
+  title: 'Admin/UI/Progress',
   component: Progress,
-  args: { value: 60, label: "Upload", valueText: "60 Prozent", size: "md", tone: "default" },
+  args: { value: 60, label: 'Upload', valueText: '60 Prozent', size: 'md', tone: 'default' },
   argTypes: {
-    size: { control: "inline-radio", options: ["sm", "md"] },
-    tone: { control: "select", options: ["default", "success", "warning", "danger", "muted"] },
-    value: { control: { type: "range", min: 0, max: 100 } },
+    size: { control: 'inline-radio', options: ['sm', 'md'] },
+    tone: { control: 'select', options: ['default', 'success', 'warning', 'danger', 'muted'] },
+    value: { control: { type: 'range', min: 0, max: 100 } },
   },
-  decorators: [() => ({ template: "<div style=\"width: 20rem\"><story /></div>" })],
-} satisfies Meta<typeof Progress>;
+  decorators: [() => ({ template: '<div style="width: 20rem"><story /></div>' })],
+} satisfies Meta<typeof Progress>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
-export const Empty: Story = { args: { value: 0, valueText: "0 Prozent" } };
-export const Complete: Story = { args: { value: 100, valueText: "100 Prozent", tone: "success" } };
-export const Indeterminate: Story = { args: { value: undefined, valueText: undefined, label: "Bild wird verarbeitet" } };
-export const Small: Story = { args: { size: "sm" } };
+export const Normal: Story = {}
+export const Empty: Story = { args: { value: 0, valueText: '0 Prozent' } }
+export const Complete: Story = { args: { value: 100, valueText: '100 Prozent', tone: 'success' } }
+export const Indeterminate: Story = { args: { value: undefined, valueText: undefined, label: 'Bild wird verarbeitet' } }
+export const Small: Story = { args: { size: 'sm' } }
 
 export const Matrix: Story = {
   render: () => ({
@@ -37,4 +37,4 @@ export const Matrix: Story = {
       <span :style="labelStyle">indeterminate</span><Progress label="Unbestimmt" />
     </div>`,
   }),
-};
+}

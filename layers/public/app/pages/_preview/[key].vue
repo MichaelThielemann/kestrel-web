@@ -31,7 +31,10 @@ const showBanner = computed(() => previewBanner && (!isEmbed.value || (import.me
 
 const snapshot = ref<PreviewSnapshot | null>(null)
 const canSelect = computed(() => isEmbed.value && snapshot.value?.readOnly !== true)
-provide(MISSING_IMAGE_PLACEHOLDER, computed(() => snapshot.value?.readOnly === true))
+provide(
+  MISSING_IMAGE_PLACEHOLDER,
+  computed(() => snapshot.value?.readOnly === true),
+)
 const content = ref<HTMLElement | null>(null)
 const selectedId = ref<string | null>(null)
 const selectedLabel = ref<string | undefined>(undefined)
@@ -48,13 +51,19 @@ const layoutLocale = usePreviewSiteLocale()
 watchEffect(() => {
   layoutLocale.value = previewLocale.value
 })
-const causeText = (textKey: 'previewBlockCause' | 'previewBlockSource') => ({ text: texts.text(textKey), lang: texts.lang(textKey) })
-provide(BLOCK_ERROR_MARK, computed(() => ({
-  label: texts.text('previewBlockError'),
-  lang: texts.lang('previewBlockError'),
-  causes: { block: causeText('previewBlockCause'), source: causeText('previewBlockSource') },
-  names: snapshot.value?.blockNames,
-})))
+const causeText = (textKey: 'previewBlockCause' | 'previewBlockSource') => ({
+  text: texts.text(textKey),
+  lang: texts.lang(textKey),
+})
+provide(
+  BLOCK_ERROR_MARK,
+  computed(() => ({
+    label: texts.text('previewBlockError'),
+    lang: texts.lang('previewBlockError'),
+    causes: { block: causeText('previewBlockCause'), source: causeText('previewBlockSource') },
+    names: snapshot.value?.blockNames,
+  })),
+)
 const unknownBlockText = computed(() => texts.text('previewUnknownBlock'))
 const unknownLabel = (type: string): string => fillSiteText(unknownBlockText.value, { type })
 
@@ -70,7 +79,11 @@ const page = computed<PublicPageDocument | null>(() => {
   return { ...doc, body: withoutHiddenBlocks(doc.body) }
 })
 const hiddenNoticeKey = computed(() => (hiddenCount.value === 1 ? 'previewHiddenBlocksOne' : 'previewHiddenBlocks'))
-const hiddenNotice = computed(() => (isEmbed.value || hiddenCount.value === 0 ? '' : fillSiteText(texts.text(hiddenNoticeKey.value), { count: String(hiddenCount.value) })))
+const hiddenNotice = computed(() =>
+  isEmbed.value || hiddenCount.value === 0
+    ? ''
+    : fillSiteText(texts.text(hiddenNoticeKey.value), { count: String(hiddenCount.value) }),
+)
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- resolvePageLayout may return a stale/unregistered name on purpose; NuxtLayout's fallback prop renders "default" when it isn't a real LayoutKey
 const pageLayout = computed(() => resolvePageLayout(page.value?.layout) as LayoutKey)
 
@@ -81,7 +94,9 @@ onErrorCaptured((error, _instance, info) => {
   layoutFailed.value = true
   return false
 })
-watch([pageLayout, snapshot], () => { layoutFailed.value = false })
+watch([pageLayout, snapshot], () => {
+  layoutFailed.value = false
+})
 
 const collection = computed(() => snapshot.value?.collection ?? 'pages')
 const collectionView = useCollectionView(() => collection.value)
@@ -108,8 +123,8 @@ function onWindowMessage(event: MessageEvent): void {
   if (message?.type === 'kestrel-preview:selected') {
     selectedId.value = message.id
     selectedLabel.value = message.label
-  }
-  else if (message?.type === 'kestrel-preview:zoom') document.documentElement.style.setProperty('--kestrel-preview-zoom', String(message.scale))
+  } else if (message?.type === 'kestrel-preview:zoom')
+    document.documentElement.style.setProperty('--kestrel-preview-zoom', String(message.scale))
 }
 
 function onDocumentClick(event: MouseEvent): void {
@@ -154,11 +169,20 @@ useHead(() => {
   const description = metaDescription(seo.description, siteSettings.value?.description)
   return {
     htmlAttrs: { lang: previewLocale.value },
-    titleTemplate: siteTitleTemplate(siteSettings.value?.title, siteSettings.value?.titleSeparator, siteSettings.value?.titlePosition),
+    titleTemplate: siteTitleTemplate(
+      siteSettings.value?.title,
+      siteSettings.value?.titleSeparator,
+      siteSettings.value?.titlePosition,
+    ),
     title: seo.title || titleText(page.value?.title),
     meta: [
       { name: 'robots', content: 'noindex' },
-      ...(description ? [{ name: 'description', content: description }, { property: 'og:description', content: description }] : []),
+      ...(description
+        ? [
+            { name: 'description', content: description },
+            { property: 'og:description', content: description },
+          ]
+        : []),
     ],
   }
 })
@@ -171,12 +195,16 @@ useHead(() => {
   </div>
   <NuxtLayout v-else :name="pageLayout" fallback="default">
     <div v-if="page && collectionView" class="preview-page">
-      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
+      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">
+        {{ texts.text('previewBanner') }}
+      </p>
       <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang(hiddenNoticeKey)">{{ hiddenNotice }}</p>
       <component :is="collectionView" :document="page" :collection="collection" />
     </div>
     <article v-else-if="page" class="site-page preview-page">
-      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
+      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">
+        {{ texts.text('previewBanner') }}
+      </p>
       <p v-if="hiddenNotice" class="preview-page__banner" :lang="texts.lang(hiddenNoticeKey)">{{ hiddenNotice }}</p>
       <div ref="content">
         <KestrelBlockRenderer
@@ -195,7 +223,9 @@ useHead(() => {
       </div>
     </article>
     <div v-else class="preview-page preview-page__empty">
-      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">{{ texts.text('previewBanner') }}</p>
+      <p v-if="showBanner" class="preview-page__banner" role="status" :lang="texts.lang('previewBanner')">
+        {{ texts.text('previewBanner') }}
+      </p>
       <h1 :lang="texts.lang('previewMissingTitle')">{{ texts.text('previewMissingTitle') }}</h1>
       <p :lang="texts.lang('previewMissingBody')">{{ texts.text('previewMissingBody') }}</p>
     </div>

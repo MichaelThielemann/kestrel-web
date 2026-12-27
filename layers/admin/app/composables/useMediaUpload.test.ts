@@ -40,10 +40,14 @@ describe('nextLimitState', () => {
 
   it('marks fetched and stores the limit on success, even when the limit is null (no limit)', () => {
     expect(nextLimitState(unfetched, { ok: true, maxUploadBytes: 5_000_000 })).toEqual({
-      maxUploadBytes: 5_000_000, fetched: true, limitError: null,
+      maxUploadBytes: 5_000_000,
+      fetched: true,
+      limitError: null,
     })
     expect(nextLimitState(unfetched, { ok: true, maxUploadBytes: null })).toEqual({
-      maxUploadBytes: null, fetched: true, limitError: null,
+      maxUploadBytes: null,
+      fetched: true,
+      limitError: null,
     })
   })
 

@@ -7,7 +7,10 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { breakParts } from '#kestrel-admin/utils/break-parts'
 import { useT } from '#kestrel-admin/composables/useT'
 
-interface DocRef { type: string; id: string }
+interface DocRef {
+  type: string
+  id: string
+}
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -34,7 +37,10 @@ async function rebuild() {
     deps.toast.success(t('paths.rebuilt', { n: report.value.indexed }))
   } catch (e) {
     const err = toApiError(e)
-    toastFailure(deps, answeredMessage(t, err, t('paths.rebuildFailed')), { ...err, outcome: outcomeWords(t, 'pathsRebuild') })
+    toastFailure(deps, answeredMessage(t, err, t('paths.rebuildFailed')), {
+      ...err,
+      outcome: outcomeWords(t, 'pathsRebuild'),
+    })
   } finally {
     busy.value = false
     confirmOpen.value = false
@@ -47,7 +53,16 @@ async function rebuild() {
     <KestrelUiPanel :title="t('paths.rebuildTitle')">
       <template #help>{{ t('paths.rebuildDesc') }}</template>
       <template #actions>
-        <KestrelUiButton type="button" size="sm" variant="primary" icon="rotate-cw" :loading="busy" :aria-label="t('paths.rebuildLabel')" @click="confirmOpen = true">{{ t('paths.rebuildShort') }}</KestrelUiButton>
+        <KestrelUiButton
+          type="button"
+          size="sm"
+          variant="primary"
+          icon="rotate-cw"
+          :loading="busy"
+          :aria-label="t('paths.rebuildLabel')"
+          @click="confirmOpen = true"
+          >{{ t('paths.rebuildShort') }}</KestrelUiButton
+        >
       </template>
       <p class="paths__desc">{{ t('paths.rebuildEffect') }} {{ t('paths.rebuildLoss') }}</p>
       <div v-if="report" class="paths__report" role="status">
@@ -65,10 +80,20 @@ async function rebuild() {
               </template>
               <template #body>
                 <tr v-for="conflict in report.conflicts" :key="`${conflict.locale}:${conflict.path}`">
-                  <td class="paths__path"><span><template v-for="(part, n) in breakParts(conflict.path)" :key="n">{{ part }}<wbr></template> <span class="paths__locale">{{ conflict.locale.toUpperCase() }}</span></span></td>
+                  <td class="paths__path">
+                    <span
+                      ><template v-for="(part, n) in breakParts(conflict.path)" :key="n">{{ part }}<wbr /></template
+                      >{{ ' ' }}<span class="paths__locale">{{ conflict.locale.toUpperCase() }}</span></span
+                    >
+                  </td>
                   <td>{{ t(`paths.reason.${conflict.reason}`) }}</td>
                   <td>
-                    <NuxtLink v-for="winner in refs([conflict.winner])" :key="winner.id" :to="`/admin/${winner.type}/${winner.id}`">{{ winner.type }}/{{ winner.id }}</NuxtLink>
+                    <NuxtLink
+                      v-for="winner in refs([conflict.winner])"
+                      :key="winner.id"
+                      :to="`/admin/${winner.type}/${winner.id}`"
+                      >{{ winner.type }}/{{ winner.id }}</NuxtLink
+                    >
                   </td>
                   <td>
                     <ul class="paths__losers">
@@ -85,11 +110,22 @@ async function rebuild() {
       </div>
     </KestrelUiPanel>
 
-    <KestrelUiDialog :open="confirmOpen" :title="t('paths.rebuildConfirmTitle')" :locked="busy" @update:open="(v) => { if (!v && !busy) confirmOpen = false }">
+    <KestrelUiDialog
+      :open="confirmOpen"
+      :title="t('paths.rebuildConfirmTitle')"
+      :locked="busy"
+      @update:open="
+        (v) => {
+          if (!v && !busy) confirmOpen = false
+        }
+      "
+    >
       <p>{{ t('paths.confirmRebuild') }}</p>
       <template #footer>
         <KestrelUiDialogCancel :disabled="busy" @cancel="confirmOpen = false" />
-        <KestrelUiButton variant="danger-primary" :loading="busy" @click="rebuild">{{ t('paths.rebuild') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="busy" @click="rebuild">{{
+          t('paths.rebuild')
+        }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </div>

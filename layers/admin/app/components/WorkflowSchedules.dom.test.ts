@@ -4,12 +4,34 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { ScheduleView } from '../utils/workflow-transitions'
 import WorkflowSchedules from './WorkflowSchedules.vue'
 
-const pending: ScheduleView = { id: 's1', transition: 'publish', at: 2_000_000_000_000, by: { id: 'u1', name: 'Alex' }, createdAt: 1, state: 'pending', blocked: null }
-const missed: ScheduleView = { id: 's2', transition: 'unpublish', at: 1_900_000_000_000, by: { id: 'u1', name: 'Alex' }, createdAt: 1, state: 'missed', blocked: { code: 'state' } }
+const pending: ScheduleView = {
+  id: 's1',
+  transition: 'publish',
+  at: 2_000_000_000_000,
+  by: { id: 'u1', name: 'Alex' },
+  createdAt: 1,
+  state: 'pending',
+  blocked: null,
+}
+const missed: ScheduleView = {
+  id: 's2',
+  transition: 'unpublish',
+  at: 1_900_000_000_000,
+  by: { id: 'u1', name: 'Alex' },
+  createdAt: 1,
+  state: 'missed',
+  blocked: { code: 'state' },
+}
 
 async function mount(schedules: ScheduleView[], extra: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(WorkflowSchedules, {
-    props: { schedules, actionOf: (name: string) => (name === 'publish' ? 'Publish' : 'Unpublish'), canCancel: () => true, busy: false, ...extra },
+    props: {
+      schedules,
+      actionOf: (name: string) => (name === 'publish' ? 'Publish' : 'Unpublish'),
+      canCancel: () => true,
+      busy: false,
+      ...extra,
+    },
   })
   onTestFinished(() => wrapper.unmount())
   return wrapper
@@ -48,7 +70,9 @@ describe('WorkflowSchedules', () => {
   })
 
   it('warns when the status of the workflow could not be read, with what was said about it', async () => {
-    const wrapper = await mount([], { failure: { message: en['workflow.statusFailed'], fix: en['workflow.statusFailed.fix'] } })
+    const wrapper = await mount([], {
+      failure: { message: en['workflow.statusFailed'], fix: en['workflow.statusFailed.fix'] },
+    })
     expect(wrapper.text()).toContain(en['workflow.statusFailed'])
     expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en['workflow.statusFailed.fix']}`)
   })

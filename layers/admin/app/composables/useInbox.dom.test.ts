@@ -33,7 +33,9 @@ beforeEach(async () => {
   asked = 0
   unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregister.push(registerEndpoint('/api/logout', { method: 'POST', handler: () => ({}) }))
-  unregister.push(registerEndpoint('/api/login', { method: 'POST', handler: () => ({ identity: { id: 'b', claims: {} } }) }))
+  unregister.push(
+    registerEndpoint('/api/login', { method: 'POST', handler: () => ({ identity: { id: 'b', claims: {} } }) }),
+  )
   const answer = (body: unknown) => async (event: Parameters<typeof setResponseStatus>[0]) => {
     asked += 1
     const failing = down
@@ -44,7 +46,12 @@ beforeEach(async () => {
     }
     return body
   }
-  unregister.push(registerEndpoint('/api/admin/inbox', { method: 'GET', handler: answer({ items: [message('of-a')], total: 1, unread: 1 }) }))
+  unregister.push(
+    registerEndpoint('/api/admin/inbox', {
+      method: 'GET',
+      handler: answer({ items: [message('of-a')], total: 1, unread: 1 }),
+    }),
+  )
   unregister.push(registerEndpoint('/api/admin/inbox/unread', { method: 'GET', handler: answer({ unread: 1 }) }))
   unregister.push(registerEndpoint('/api/admin/inbox/read', { method: 'POST', handler: answer({ unread: 7 }) }))
   await useSchema().load()
@@ -58,12 +65,14 @@ afterEach(() => {
 async function mountInbox(open = false) {
   let api: ReturnType<typeof useInbox> | undefined
   const shown = ref(open)
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      api = useInbox(shown)
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        api = useInbox(shown)
+        return () => h('div')
+      },
+    }),
+  )
   if (!api) throw new Error('expected the composable to run during setup')
   return { wrapper, api }
 }
@@ -81,7 +90,11 @@ function empty(api: ReturnType<typeof useInbox>) {
   expect(api.total.value).toBe(0)
 }
 
-const hold = () => { held = new Promise<void>((resolve) => { release = resolve }) }
+const hold = () => {
+  held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+}
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 describe('useInbox across accounts', () => {
@@ -113,11 +126,36 @@ describe('useInbox across accounts', () => {
 
   it.each([
     ['list', (api: ReturnType<typeof useInbox>) => api.load()],
-    ['failed list', (api: ReturnType<typeof useInbox>) => { down = true; return api.load() }],
-    ['next page', (api: ReturnType<typeof useInbox>) => { api.total.value = 2; return api.loadMore() }],
-    ['failed next page', (api: ReturnType<typeof useInbox>) => { down = true; api.total.value = 2; return api.loadMore() }],
+    [
+      'failed list',
+      (api: ReturnType<typeof useInbox>) => {
+        down = true
+        return api.load()
+      },
+    ],
+    [
+      'next page',
+      (api: ReturnType<typeof useInbox>) => {
+        api.total.value = 2
+        return api.loadMore()
+      },
+    ],
+    [
+      'failed next page',
+      (api: ReturnType<typeof useInbox>) => {
+        down = true
+        api.total.value = 2
+        return api.loadMore()
+      },
+    ],
     ['change', (api: ReturnType<typeof useInbox>) => api.markAllRead()],
-    ['failed change', (api: ReturnType<typeof useInbox>) => { down = true; return api.markAllRead() }],
+    [
+      'failed change',
+      (api: ReturnType<typeof useInbox>) => {
+        down = true
+        return api.markAllRead()
+      },
+    ],
   ])('drops a late answer of the account before: %s', async (_what, start) => {
     const { wrapper, api } = await loaded()
     hold()

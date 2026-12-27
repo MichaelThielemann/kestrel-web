@@ -27,24 +27,75 @@ const { t, lang } = useT()
 
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
 const { reading, selectAll, limited, notesFor } = useSelectionBar({
-  area: 'mediaSelection', count: () => props.files ?? 0, scope: () => props.scope, onSelectAll: () => emit('selectAll'),
+  area: 'mediaSelection',
+  count: () => props.files ?? 0,
+  scope: () => props.scope,
+  onSelectAll: () => emit('selectAll'),
   selectAll: (n) => selectFilesLabel(t, props.usageFilter ?? 'all', n),
 })
 
 const pageLabel = computed(() => {
   const n = props.foldersLeft ?? 0
-  if (n === 0) return { label: t('media.selection.selectAllOnPage', { n: props.pageCount }), short: { label: t('media.selection.selectAllShort'), name: t('media.selection.selectAllShortName', { n: props.pageCount }) } }
+  if (n === 0)
+    return {
+      label: t('media.selection.selectAllOnPage', { n: props.pageCount }),
+      short: {
+        label: t('media.selection.selectAllShort'),
+        name: t('media.selection.selectAllShortName', { n: props.pageCount }),
+      },
+    }
   const label = t(`media.selection.addFolders_${pluralRule(lang.value, n)}`, { n })
-  return { label, short: { label: t(`media.selection.addFoldersShort_${pluralRule(lang.value, n)}`, { n }), name: label } }
+  return {
+    label,
+    short: { label: t(`media.selection.addFoldersShort_${pluralRule(lang.value, n)}`, { n }), name: label },
+  }
 })
 const onChosen = computed<ChosenAction[]>(() => [
   ...(props.canDetails
-    ? [{ key: 'details', label: t('mediaDetail.open'), icon: 'info' as const, test: 'media-selection-details', run: () => emit('details') }]
+    ? [
+        {
+          key: 'details',
+          label: t('mediaDetail.open'),
+          icon: 'info' as const,
+          test: 'media-selection-details',
+          run: () => emit('details'),
+        },
+      ]
     : []),
-  ...(props.canMove ? [{ key: 'move', action: 'move', label: t('media.selection.move'), icon: 'folder-input' as const, run: () => emit('move') }] : []),
-  ...(props.allSelected ? [] : [{ key: 'select-page', ...pageLabel.value, icon: 'check' as const, shortcut: { keys: 'Control+A Meta+A', label: t('media.selection.keySelectAll') }, run: () => emit('selectPage') }]),
+  ...(props.canMove
+    ? [
+        {
+          key: 'move',
+          action: 'move',
+          label: t('media.selection.move'),
+          icon: 'folder-input' as const,
+          run: () => emit('move'),
+        },
+      ]
+    : []),
+  ...(props.allSelected
+    ? []
+    : [
+        {
+          key: 'select-page',
+          ...pageLabel.value,
+          icon: 'check' as const,
+          shortcut: { keys: 'Control+A Meta+A', label: t('media.selection.keySelectAll') },
+          run: () => emit('selectPage'),
+        },
+      ]),
   ...(props.canDelete
-    ? [{ key: 'delete', ...(props.trash ? {} : { action: 'delete' }), label: t('media.selection.delete'), icon: 'trash' as const, danger: true, shortcut: { keys: 'Delete Backspace', label: t('media.selection.keyDelete') }, run: () => emit('delete') }]
+    ? [
+        {
+          key: 'delete',
+          ...(props.trash ? {} : { action: 'delete' }),
+          label: t('media.selection.delete'),
+          icon: 'trash' as const,
+          danger: true,
+          shortcut: { keys: 'Delete Backspace', label: t('media.selection.keyDelete') },
+          run: () => emit('delete'),
+        },
+      ]
     : []),
 ])
 const actions = computed<BulkAction[]>(() => [...selectAll.value, ...limited(onChosen.value)])
@@ -52,9 +103,19 @@ const notes = computed(() => notesFor(onChosen.value))
 </script>
 
 <template>
-  <KestrelUiBulkBar :label="label" :clear-label="t('media.selection.clear')" :clear-shortcut="clearShortcut" :busy="busy || reading" :actions="actions" data-test="media-selection-bar" @clear="emit('clear')">
+  <KestrelUiBulkBar
+    :label="label"
+    :clear-label="t('media.selection.clear')"
+    :clear-shortcut="clearShortcut"
+    :busy="busy || reading"
+    :actions="actions"
+    data-test="media-selection-bar"
+    @clear="emit('clear')"
+  >
     <template v-if="notes.length" #note>
-      <KestrelUiNoteLine v-for="note in notes" :key="note.message" tone="info" as="div" size="sm"><KestrelUiMessageLines :text="note" /></KestrelUiNoteLine>
+      <KestrelUiNoteLine v-for="note in notes" :key="note.message" tone="info" as="div" size="sm"
+        ><KestrelUiMessageLines :text="note"
+      /></KestrelUiNoteLine>
     </template>
   </KestrelUiBulkBar>
 </template>

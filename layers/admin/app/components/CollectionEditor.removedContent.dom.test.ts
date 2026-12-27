@@ -12,22 +12,52 @@ import CollectionEditor from './CollectionEditor.vue'
 import RichtextToolbar from './ui/RichtextToolbar.vue'
 
 const { schema, card } = vi.hoisted(() => {
-  const field = (type: string, rest: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, localized: false, ...rest })
+  const field = (type: string, rest: Partial<SerializedField> = {}): SerializedField => ({
+    type,
+    required: false,
+    unique: false,
+    localized: false,
+    ...rest,
+  })
   const card: SerializedBlock = { name: 'card', label: 'Card', fields: { text: field('richtext', { label: 'Text' }) } }
   const stored: AdminSchema['collections'][number] = {
-    name: 'kept', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false, nav: true, placement: 'rail',
+    name: 'kept',
+    mode: 'multi',
+    translatable: false,
+    routed: false,
+    published: false,
+    hasSlug: false,
+    seo: false,
+    status: false,
+    layoutField: false,
+    nav: true,
+    placement: 'rail',
     blocks: { enabled: true },
     editor: 'blocks',
     fields: {
       name: field('text', { label: 'Name' }),
       bio: field('richtext', { label: 'Biography' }),
-      status: field('choice', { required: true, options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] } }),
+      status: field('choice', {
+        required: true,
+        options: {
+          choices: [
+            { value: 'draft', label: 'draft' },
+            { value: 'published', label: 'published' },
+          ],
+        },
+      }),
       body: field('json', { label: 'Body' }),
     },
-    fieldLayout: [{ kind: 'row', fields: ['name'], tracks: [1] }, { kind: 'row', fields: ['bio'], tracks: [1] }],
+    fieldLayout: [
+      { kind: 'row', fields: ['name'], tracks: [1] },
+      { kind: 'row', fields: ['bio'], tracks: [1] },
+    ],
     editorOwned: ['body', 'status'],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
-    capabilities: { readAny: { method: 'GET', path: '/admin/kept/:id' }, update: { method: 'PATCH', path: '/kept/:id' } },
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/kept/:id' },
+      update: { method: 'PATCH', path: '/kept/:id' },
+    },
   }
   const copied: typeof stored = {
     ...stored,
@@ -48,8 +78,14 @@ const { schema, card } = vi.hoisted(() => {
   const versioned: typeof stored = {
     ...copied,
     name: 'versioned',
-    fields: { ...copied.fields, rows: field('repeater', { label: 'Rows', options: { fields: { text: field('richtext', { label: 'Row text' }) } } }) },
-    fieldLayout: [...stored.fieldLayout ?? [], { kind: 'row', fields: ['rows'], tracks: [1] }],
+    fields: {
+      ...copied.fields,
+      rows: field('repeater', {
+        label: 'Rows',
+        options: { fields: { text: field('richtext', { label: 'Row text' }) } },
+      }),
+    },
+    fieldLayout: [...(stored.fieldLayout ?? []), { kind: 'row', fields: ['rows'], tracks: [1] }],
     capabilities: {
       readAny: { method: 'GET', path: '/admin/versioned/:id' },
       update: { method: 'PATCH', path: '/versioned/:id' },
@@ -58,7 +94,12 @@ const { schema, card } = vi.hoisted(() => {
       restoreRevision: { method: 'POST', path: '/admin/versioned/:id/revisions/:revisionId/restore' },
     },
   }
-  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [stored, copied, versioned], features: [], capabilities: {} }
+  const schema: AdminSchema = {
+    locales: { all: ['de'], primary: 'de', prefixPrimary: false },
+    collections: [stored, copied, versioned],
+    features: [],
+    capabilities: {},
+  }
   return { schema, card }
 })
 
@@ -81,10 +122,24 @@ let corrected: Record<string, unknown>[]
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
-  record = { id: 'e1', name: 'One', bio: TABLE, status: 'draft', body: [{ id: 'b1', type: 'card', props: { text: '<p><img src="/a.png" alt="Harbour"></p><p>Quay</p>' } }], createdAt: 0, updatedAt: 1 }
+  record = {
+    id: 'e1',
+    name: 'One',
+    bio: TABLE,
+    status: 'draft',
+    body: [{ id: 'b1', type: 'card', props: { text: '<p><img src="/a.png" alt="Harbour"></p><p>Quay</p>' } }],
+    createdAt: 0,
+    updatedAt: 1,
+  }
   sent = []
   refuse = false
   corrected = []
@@ -100,7 +155,9 @@ beforeEach(() => {
           return { error: 'no', code: 'VALIDATION', details: { fields: [{ field: 'name', message: 'no' }] } }
         }
         record = { ...record, ...body, updatedAt: record.updatedAt + 1 }
-        return corrected.length === 0 ? record : { ...record, _corrected: { corrections: corrected, total: corrected.length } }
+        return corrected.length === 0
+          ? record
+          : { ...record, _corrected: { corrections: corrected, total: corrected.length } }
       },
     }),
   )
@@ -116,14 +173,30 @@ async function open(collection = 'kept') {
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'e1' }, attachTo: document.body })
   mounted.push(wrapper)
   await vi.waitFor(() => expect(wrapper.find('[data-field-key="bio"] .ProseMirror').exists()).toBe(true))
-  const editorOf = (key: string) => boundaryCast<Editor>(wrapper.get(`[data-field-key="${key}"]`).findComponent(RichtextToolbar).props('editor'), 'host')
-  return { wrapper, exposed: boundaryCast<EditorExpose>(wrapper.vm, 'host'), editorOf, notice: (key: string) => wrapper.find(`[data-field-key="${key}"] .ui-richtext__loss`) }
+  const editorOf = (key: string) =>
+    boundaryCast<Editor>(
+      wrapper.get(`[data-field-key="${key}"]`).findComponent(RichtextToolbar).props('editor'),
+      'host',
+    )
+  return {
+    wrapper,
+    exposed: boundaryCast<EditorExpose>(wrapper.vm, 'host'),
+    editorOf,
+    notice: (key: string) => wrapper.find(`[data-field-key="${key}"] .ui-richtext__loss`),
+  }
 }
 
 const asked = async (): Promise<string> => {
   await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
   const question = currentQuestion()?.question
-  return [question?.title, question?.text, ...(question?.warning ?? []).flatMap((part) => (typeof part === 'string' ? [part] : part.map(({ name = '', text = '' }) => `${name}${text}`))), question?.confirm].join('\n')
+  return [
+    question?.title,
+    question?.text,
+    ...(question?.warning ?? []).flatMap((part) =>
+      typeof part === 'string' ? [part] : part.map(({ name = '', text = '' }) => `${name}${text}`),
+    ),
+    question?.confirm,
+  ].join('\n')
 }
 
 describe('CollectionEditor and stored content its texts cannot keep', () => {
@@ -214,7 +287,10 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     editorOf('bio').commands.insertContentAt(1, 'x')
     await vi.waitFor(() => expect(exposed.dirty).toBe(true))
     const step = exposed.setStatus('draft')
-    const unpublish = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === 'Unpublish')
+    const unpublish = () =>
+      [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+        (button) => button.textContent?.trim() === 'Unpublish',
+      )
     await vi.waitFor(() => expect(unpublish()).toBeDefined())
     unpublish()?.click()
     expect(await asked()).toContain('The published version only changes when the working copy is published.')
@@ -227,13 +303,27 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
   })
 
   it.each([
-    ['promises the versions when the newest one holds the stored text', TABLE, 'The previous version is under “Versions” and can be restored from there.'],
-    ['says that the stored text is lost when the newest version holds another one', '<p>Older</p>', 'The previous version cannot be restored afterwards.'],
+    [
+      'promises the versions when the newest one holds the stored text',
+      TABLE,
+      'The previous version is under “Versions” and can be restored from there.',
+    ],
+    [
+      'says that the stored text is lost when the newest version holds another one',
+      '<p>Older</p>',
+      'The previous version cannot be restored afterwards.',
+    ],
   ])('%s', async (_name, bio, promise) => {
     unregister.push(
       registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
-      registerEndpoint('/api/admin/versioned/e1/revisions', { method: 'GET', handler: () => ({ items: [{ id: 'r1', skipped: false, live: false, label: null }], total: 1 }) }),
-      registerEndpoint('/api/admin/versioned/e1/revisions/r1', { method: 'GET', handler: () => ({ id: 'r1', snapshot: { ...record, bio } }) }),
+      registerEndpoint('/api/admin/versioned/e1/revisions', {
+        method: 'GET',
+        handler: () => ({ items: [{ id: 'r1', skipped: false, live: false, label: null }], total: 1 }),
+      }),
+      registerEndpoint('/api/admin/versioned/e1/revisions/r1', {
+        method: 'GET',
+        handler: () => ({ id: 'r1', snapshot: { ...record, bio } }),
+      }),
     )
     const { exposed, editorOf } = await open('versioned')
     editorOf('bio').commands.insertContentAt(1, 'x')
@@ -243,11 +333,28 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     expect(await saved).toBe(false)
   })
 
-  const copyOf = (bio: string) => ({ collection: 'copied', documentId: 'e1', locale: 'de', snapshot: { name: 'One', bio }, updatedAt: 5, baseUpdatedAt: 1, baseRevisionId: null, mine: true })
+  const copyOf = (bio: string) => ({
+    collection: 'copied',
+    documentId: 'e1',
+    locale: 'de',
+    snapshot: { name: 'One', bio },
+    updatedAt: 5,
+    baseUpdatedAt: 1,
+    baseRevisionId: null,
+    mine: true,
+  })
 
   it.each([
-    ['a table only the working copy holds is lost', '<p>Published</p>', 'The previous version cannot be restored afterwards.'],
-    ['the published version still holds a table the working copy has as well', TABLE, 'The published version only changes when the working copy is published.'],
+    [
+      'a table only the working copy holds is lost',
+      '<p>Published</p>',
+      'The previous version cannot be restored afterwards.',
+    ],
+    [
+      'the published version still holds a table the working copy has as well',
+      TABLE,
+      'The published version only changes when the working copy is published.',
+    ],
   ])('says that %s', async (_name, published, sentence) => {
     record = { ...record, status: 'published', bio: published }
     unregister.push(
@@ -265,14 +372,22 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
   it('shows the save as running while the versions are read, and asks about a removal made meanwhile as well', async () => {
     record = { ...record, rows: [{ text: TABLE }] }
     let answer = () => {}
-    const waiting = new Promise<void>((resolve) => { answer = resolve })
+    const waiting = new Promise<void>((resolve) => {
+      answer = resolve
+    })
     unregister.push(
       registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
-      registerEndpoint('/api/admin/versioned/e1/revisions', { method: 'GET', handler: () => waiting.then(() => ({ items: [], total: 0 })) }),
-      registerEndpoint('/api/versioned/e1', { method: 'PATCH', handler: async (event) => {
-        sent.push(boundaryCast<Record<string, unknown>>(await readBody(event), 'json'))
-        return record
-      } }),
+      registerEndpoint('/api/admin/versioned/e1/revisions', {
+        method: 'GET',
+        handler: () => waiting.then(() => ({ items: [], total: 0 })),
+      }),
+      registerEndpoint('/api/versioned/e1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          sent.push(boundaryCast<Record<string, unknown>>(await readBody(event), 'json'))
+          return record
+        },
+      }),
     )
     const { exposed, wrapper, editorOf } = await open('versioned')
     await vi.waitFor(() => expect(wrapper.findAll('[data-field-key="rows"] .ProseMirror')).toHaveLength(1))
@@ -296,14 +411,22 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
   it('neither asks nor saves once the editor was left while the versions are read', async () => {
     let answer = () => {}
-    const waiting = new Promise<void>((resolve) => { answer = resolve })
+    const waiting = new Promise<void>((resolve) => {
+      answer = resolve
+    })
     unregister.push(
       registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
-      registerEndpoint('/api/admin/versioned/e1/revisions', { method: 'GET', handler: () => waiting.then(() => ({ items: [], total: 0 })) }),
-      registerEndpoint('/api/versioned/e1', { method: 'PATCH', handler: () => {
-        sent.push({})
-        return record
-      } }),
+      registerEndpoint('/api/admin/versioned/e1/revisions', {
+        method: 'GET',
+        handler: () => waiting.then(() => ({ items: [], total: 0 })),
+      }),
+      registerEndpoint('/api/versioned/e1', {
+        method: 'PATCH',
+        handler: () => {
+          sent.push({})
+          return record
+        },
+      }),
     )
     const { exposed, wrapper, editorOf } = await open('versioned')
     editorOf('bio').commands.insertContentAt(1, 'x')
@@ -320,11 +443,17 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     record = { ...record, rows: [{ text: '<p><img src="/a.png" alt="Harbour"></p>' }, { text: '<p>Gate</p>' }] }
     unregister.push(
       registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
-      registerEndpoint('/api/admin/versioned/e1/revisions', { method: 'GET', handler: () => ({ items: [], total: 0 }) }),
+      registerEndpoint('/api/admin/versioned/e1/revisions', {
+        method: 'GET',
+        handler: () => ({ items: [], total: 0 }),
+      }),
     )
     const { wrapper, exposed } = await open('versioned')
     await vi.waitFor(() => expect(wrapper.findAll('[data-field-key="rows"] .ProseMirror')).toHaveLength(2))
-    const first = boundaryCast<Editor>(wrapper.get('[data-field-key="rows"]').findComponent(RichtextToolbar).props('editor'), 'host')
+    const first = boundaryCast<Editor>(
+      wrapper.get('[data-field-key="rows"]').findComponent(RichtextToolbar).props('editor'),
+      'host',
+    )
     first.commands.insertContentAt(1, 'Gate at night')
     await wrapper.findAll('[data-field-key="rows"] .ui-repeater__remove')[1]!.trigger('click')
     await vi.waitFor(() => expect(wrapper.findAll('[data-field-key="rows"] .ProseMirror')).toHaveLength(1))
@@ -337,19 +466,29 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     record = { ...record, rows: [{ text: TABLE }, { text: '<p>Gate</p>' }] }
     unregister.push(
       registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
-      registerEndpoint('/api/admin/versioned/e1/revisions', { method: 'GET', handler: () => ({ items: [], total: 0 }) }),
+      registerEndpoint('/api/admin/versioned/e1/revisions', {
+        method: 'GET',
+        handler: () => ({ items: [], total: 0 }),
+      }),
     )
     const { wrapper, exposed } = await open('versioned')
     const texts = () => wrapper.findAll('[data-field-key="rows"] .ProseMirror')
     await vi.waitFor(() => expect(texts()).toHaveLength(2))
-    boundaryCast<Editor>(wrapper.get('[data-field-key="rows"]').findComponent(RichtextToolbar).props('editor'), 'host').commands.insertContentAt(1, 'x')
+    boundaryCast<Editor>(
+      wrapper.get('[data-field-key="rows"]').findComponent(RichtextToolbar).props('editor'),
+      'host',
+    ).commands.insertContentAt(1, 'x')
     await vi.waitFor(() => expect(exposed.dirty).toBe(true))
     await wrapper.findAll('[data-field-key="rows"] .ui-repeater__remove')[0]!.trigger('click')
     await vi.waitFor(() => expect(texts()).toHaveLength(1))
     exposed.undo()
     await vi.waitFor(() => expect(texts().map((text) => text.text())).toEqual(['xMon | 9', 'Gate']))
-    await vi.waitFor(() => expect(wrapper.find('[data-field-key="rows"] .ui-richtext__loss').exists()).toBe(true), { timeout: 3000 })
-    expect(wrapper.get('[data-field-key="rows"] .ui-richtext__loss').text()).toContain('Removed when you save: 1\u00a0table.')
+    await vi.waitFor(() => expect(wrapper.find('[data-field-key="rows"] .ui-richtext__loss').exists()).toBe(true), {
+      timeout: 3000,
+    })
+    expect(wrapper.get('[data-field-key="rows"] .ui-richtext__loss').text()).toContain(
+      'Removed when you save: 1\u00a0table.',
+    )
     const saved = exposed.save()
     expect(await asked()).toContain('Row text: 1\u00a0table.')
     answerQuestion(false)
@@ -358,16 +497,29 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
   describe('and what no text may hold', () => {
     const SCRIPTED = '<p>Quay</p><script>open()</script>'
-    const above = (wrapper: Awaited<ReturnType<typeof open>>['wrapper']) => wrapper.findAll('.editor__limits').map((notice) => notice.text()).join('')
+    const above = (wrapper: Awaited<ReturnType<typeof open>>['wrapper']) =>
+      wrapper
+        .findAll('.editor__limits')
+        .map((notice) => notice.text())
+        .join('')
     const withBlocks = () => {
-      record = { ...record, bio: '<p>Old</p>', body: [{ id: 'b1', type: 'card', props: { text: SCRIPTED } }, { id: 'b2', type: 'card', props: { text: '<p>Gate</p>' } }] }
+      record = {
+        ...record,
+        bio: '<p>Old</p>',
+        body: [
+          { id: 'b1', type: 'card', props: { text: SCRIPTED } },
+          { id: 'b2', type: 'card', props: { text: '<p>Gate</p>' } },
+        ],
+      }
     }
 
     it('says above the form and in the question in how many texts something goes', async () => {
       withBlocks()
       record = { ...record, body: ['b1', 'b2'].map((id) => ({ id, type: 'card', props: { text: SCRIPTED } })) }
       const { wrapper, exposed, editorOf } = await open()
-      expect(above(wrapper)).toContain('Content of 2 texts is removed when you change the blocks and save, because it is not allowed there:')
+      expect(above(wrapper)).toContain(
+        'Content of 2 texts is removed when you change the blocks and save, because it is not allowed there:',
+      )
       await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Quay'))
       editorOf('text').commands.insertContentAt(1, 'x')
@@ -381,10 +533,14 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     it('names the place above the form and at the field, before any change', async () => {
       withBlocks()
       const { wrapper, notice } = await open()
-      expect(above(wrapper)).toContain('Removed when you change the blocks and save, because it is not allowed in texts:')
+      expect(above(wrapper)).toContain(
+        'Removed when you change the blocks and save, because it is not allowed in texts:',
+      )
       expect(above(wrapper)).toContain('Card (position 1) › Text: 1\u00a0script')
       await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
-      await vi.waitFor(() => expect(notice('text').text()).toContain('Removed when you change the blocks and save: 1\u00a0script.'))
+      await vi.waitFor(() =>
+        expect(notice('text').text()).toContain('Removed when you change the blocks and save: 1\u00a0script.'),
+      )
     })
 
     it('asks although only another block was changed, sends nothing on a no and asks once', async () => {
@@ -393,10 +549,14 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Gate'))
       editorOf('text').commands.insertContentAt(1, 'x')
-      await vi.waitFor(() => expect(above(wrapper)).toContain('Removed when you save, because it is not allowed in texts:'))
+      await vi.waitFor(() =>
+        expect(above(wrapper)).toContain('Removed when you save, because it is not allowed in texts:'),
+      )
       const saved = exposed.save()
       const question = await asked()
-      expect(question).toContain('This content is not allowed in texts. The previous version cannot be restored afterwards.')
+      expect(question).toContain(
+        'This content is not allowed in texts. The previous version cannot be restored afterwards.',
+      )
       expect(question).toContain('Card (position 1) › Text: 1\u00a0script.')
       expect(question).not.toContain('position 2')
       answerQuestion(false)
@@ -415,11 +575,29 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
     it('uses the same words before the save, in the question and for what the server reports after it', async () => {
       withBlocks()
-      record = { ...record, body: [{ id: 'b1', type: 'card', props: { text: '<p style="text-align: center">Quay</p><script>open()</script>' } }, { id: 'b2', type: 'card', props: { text: '<p>Gate</p>' } }] }
+      record = {
+        ...record,
+        body: [
+          { id: 'b1', type: 'card', props: { text: '<p style="text-align: center">Quay</p><script>open()</script>' } },
+          { id: 'b2', type: 'card', props: { text: '<p>Gate</p>' } },
+        ],
+      }
       const { wrapper, exposed, editorOf } = await open()
       const lost = 'Card (position 1) › Text: alignment, 1\u00a0script'
       expect(above(wrapper)).toContain(lost)
-      corrected = [{ path: '/body/0/props/text', changes: ['disallowed-markup'], markup: { removed: [{ element: 'p', attribute: 'style', count: 1 }, { element: 'script', count: 1 }], total: 2 } }]
+      corrected = [
+        {
+          path: '/body/0/props/text',
+          changes: ['disallowed-markup'],
+          markup: {
+            removed: [
+              { element: 'p', attribute: 'style', count: 1 },
+              { element: 'script', count: 1 },
+            ],
+            total: 2,
+          },
+        },
+      ]
       await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Gate'))
       editorOf('text').commands.insertContentAt(1, 'x')
@@ -427,7 +605,11 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       expect(await asked()).toContain(lost)
       answerQuestion(true)
       expect(await saved).toBe(true)
-      await vi.waitFor(() => expect(wrapper.find('[data-test="editor-corrected"]').text()).toContain('Card (position 1) › Text: Deleted: alignment, 1\u00a0script.'))
+      await vi.waitFor(() =>
+        expect(wrapper.find('[data-test="editor-corrected"]').text()).toContain(
+          'Card (position 1) › Text: Deleted: alignment, 1\u00a0script.',
+        ),
+      )
     })
 
     it('keeps naming the text above the form once that text itself was changed, until it is stored without it', async () => {
@@ -436,7 +618,9 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Quay'))
       editorOf('text').commands.insertContentAt(1, 'x')
-      await vi.waitFor(() => expect(above(wrapper)).toContain('Removed when you save, because it is not allowed in texts:'))
+      await vi.waitFor(() =>
+        expect(above(wrapper)).toContain('Removed when you save, because it is not allowed in texts:'),
+      )
       expect(above(wrapper)).toContain('Card (position 1) › Text: 1\u00a0script')
       expect(above(wrapper)).not.toContain('no longer hold')
       const saved = exposed.save()
@@ -457,16 +641,27 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
     it('lists the texts from top to bottom, whatever takes the content out, and asks about a value without a field after them', async () => {
       withBlocks()
-      record = { ...record, body: [{ id: 'b1', type: 'card', props: { text: SCRIPTED, gone: 'Pier' } }, { id: 'b2', type: 'card', props: { text: TABLE } }] }
+      record = {
+        ...record,
+        body: [
+          { id: 'b1', type: 'card', props: { text: SCRIPTED, gone: 'Pier' } },
+          { id: 'b2', type: 'card', props: { text: TABLE } },
+        ],
+      }
       const { wrapper, exposed, editorOf } = await open()
       await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
       await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).not.toBe(''))
       editorOf('text').commands.insertContentAt(1, 'x')
       const saved = exposed.save()
       const question = await asked()
-      expect(question.match(/Card \(position \d\)(?: › Text)?: [^.]*\./g)).toEqual(['Card (position 1) › Text: 1\u00a0script.', 'Card (position 2) › Text: 1\u00a0table.'])
+      expect(question.match(/Card \(position \d\)(?: › Text)?: [^.]*\./g)).toEqual([
+        'Card (position 1) › Text: 1\u00a0script.',
+        'Card (position 2) › Text: 1\u00a0table.',
+      ])
       answerQuestion(true)
-      await vi.waitFor(() => expect(currentQuestion()?.question.text).toContain('There is no field for 1 value any more.'))
+      await vi.waitFor(() =>
+        expect(currentQuestion()?.question.text).toContain('There is no field for 1 value any more.'),
+      )
       expect(await asked()).toContain('Card (position 1): Gone “Pier”.')
       answerQuestion(false)
       expect(await saved).toBe(false)

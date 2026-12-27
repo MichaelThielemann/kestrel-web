@@ -22,7 +22,9 @@ class FakeXhr {
   onerror: Handler = null
   onabort: Handler = null
   ontimeout: Handler = null
-  upload: { onprogress: ((event: { loaded: number, total: number, lengthComputable: boolean }) => void) | null } = { onprogress: null }
+  upload: { onprogress: ((event: { loaded: number; total: number; lengthComputable: boolean }) => void) | null } = {
+    onprogress: null,
+  }
 
   constructor() {
     FakeXhr.last = this
@@ -67,7 +69,10 @@ function current(): FakeXhr {
 }
 
 async function rejection(promise: Promise<unknown>): Promise<ApiError> {
-  const outcome = await promise.then(() => null, (e: unknown) => e)
+  const outcome = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  )
   if (outcome instanceof ApiError) return outcome
   throw new Error(`expected the upload to reject with an ApiError, got ${String(outcome)}`)
 }
@@ -250,10 +255,14 @@ describe('useUploadTransport', () => {
     const outcomes: [string, (xhr: FakeXhr) => void, boolean][] = [
       ['kestrel error', (xhr) => xhr.respond(415, '{"error":"no","code":"UNSUPPORTED"}'), true],
       ['host server error', (xhr) => xhr.respond(500, '{"error":true,"statusCode":500}', 'Server Error'), true],
-      ['kestrel run without a body', (xhr) => {
-        xhr.responseHeaders['x-kestrel-run-id'] = 'run-9'
-        xhr.respond(500, '', 'Server Error')
-      }, true],
+      [
+        'kestrel run without a body',
+        (xhr) => {
+          xhr.responseHeaders['x-kestrel-run-id'] = 'run-9'
+          xhr.respond(500, '', 'Server Error')
+        },
+        true,
+      ],
       ['proxy page', (xhr) => xhr.respond(413, '<html>413</html>', 'Request Entity Too Large'), false],
       ['network error', (xhr) => xhr.onerror?.(), false],
       ['timeout', (xhr) => xhr.ontimeout?.(), false],
@@ -300,7 +309,13 @@ describe('useUploadTransport when the server has no room for the body', () => {
       opened.push(this)
     }
   }
-  const busyBody = JSON.stringify({ error: 'request body not accepted', code: 'TRANSIENT', runId: 'r1', retryable: true, details: { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 } })
+  const busyBody = JSON.stringify({
+    error: 'request body not accepted',
+    code: 'TRANSIENT',
+    runId: 'r1',
+    retryable: true,
+    details: { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 },
+  })
 
   beforeEach(() => {
     opened.length = 0
@@ -345,7 +360,11 @@ describe('useUploadTransport when the server has no room for the body', () => {
     }
 
     const error = await outcome
-    expect([error.status, error.details?.reason, error.requestId]).toEqual([503, 'body-budget', opened[5]?.headers['x-request-id']])
+    expect([error.status, error.details?.reason, error.requestId]).toEqual([
+      503,
+      'body-budget',
+      opened[5]?.headers['x-request-id'],
+    ])
     await vi.advanceTimersByTimeAsync(60_000)
     expect(opened).toHaveLength(6)
   })
@@ -378,7 +397,12 @@ describe('useUploadTransport when the server has no room for the body', () => {
 
   it('asks before each repeat, after the wait, and repeats only once the answer is there', async () => {
     let goOn: () => void = () => undefined
-    const beforeRepeat = vi.fn(() => new Promise<void>((resolve) => { goOn = resolve }))
+    const beforeRepeat = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          goOn = resolve
+        }),
+    )
     const pending = useUploadTransport()<{ id: string }>(route, new FormData(), { beforeRepeat })
     current().respond(503, busyBody)
     await vi.advanceTimersByTimeAsync(5999)
@@ -395,7 +419,9 @@ describe('useUploadTransport when the server has no room for the body', () => {
 
   it('ends with the reason that speaks against a repeat, and sends nothing more', async () => {
     const changed = new Error('changed')
-    const pending = expect(useUploadTransport()(route, new FormData(), { beforeRepeat: () => Promise.reject(changed) })).rejects.toBe(changed)
+    const pending = expect(
+      useUploadTransport()(route, new FormData(), { beforeRepeat: () => Promise.reject(changed) }),
+    ).rejects.toBe(changed)
     current().respond(503, busyBody)
     await vi.advanceTimersByTimeAsync(60_000)
     await pending
@@ -405,7 +431,15 @@ describe('useUploadTransport when the server has no room for the body', () => {
   it('sends nothing more when the upload is cancelled during the question before a repeat', async () => {
     const control = new AbortController()
     let goOn: () => void = () => undefined
-    const outcome = rejection(useUploadTransport()(route, new FormData(), { signal: control.signal, beforeRepeat: () => new Promise<void>((resolve) => { goOn = resolve }) }))
+    const outcome = rejection(
+      useUploadTransport()(route, new FormData(), {
+        signal: control.signal,
+        beforeRepeat: () =>
+          new Promise<void>((resolve) => {
+            goOn = resolve
+          }),
+      }),
+    )
     current().respond(503, busyBody)
     await vi.advanceTimersByTimeAsync(6000)
     control.abort()
@@ -415,7 +449,20 @@ describe('useUploadTransport when the server has no room for the body', () => {
   })
 
   it.each([
-    ['a failure of the storage', () => current().respond(503, JSON.stringify({ error: 'busy', code: 'TRANSIENT', runId: 'r1', retryable: true, details: { reason: 'storage-busy' } }))],
+    [
+      'a failure of the storage',
+      () =>
+        current().respond(
+          503,
+          JSON.stringify({
+            error: 'busy',
+            code: 'TRANSIENT',
+            runId: 'r1',
+            retryable: true,
+            details: { reason: 'storage-busy' },
+          }),
+        ),
+    ],
     ['a 503 of a proxy', () => current().respond(503, '<html>Service Unavailable</html>')],
     ['a lost connection', () => current().onerror?.()],
     ['a timeout', () => current().ontimeout?.()],

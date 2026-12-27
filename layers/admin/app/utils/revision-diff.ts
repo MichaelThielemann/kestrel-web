@@ -64,13 +64,20 @@ export function diffRevision(
   unsetValues?: Record<string, unknown>,
   locale?: string,
 ): RevisionDiff {
-  const shown = (values: Record<string, unknown>) => (schema ? { ...values, ...withoutStrays(values, fieldKeys, blocksField, schema).values } : values)
+  const shown = (values: Record<string, unknown>) =>
+    schema ? { ...values, ...withoutStrays(values, fieldKeys, blocksField, schema).values } : values
   const snapshot = storedVersion && shown(storedVersion)
   const current = shown(currentValues)
-  const fieldsByType: BlockFieldsByType | undefined = schema && Object.fromEntries(schema.blocks.map((def) => [def.name, def.fields]))
-  const aliases = blocksField && fieldKeys.includes(BLOCK_ALIASES_FIELD)
-    ? diffBlockAliases(snapshot?.[BLOCK_ALIASES_FIELD], current[BLOCK_ALIASES_FIELD], { locale, blocksBefore: snapshot?.[blocksField], blocksAfter: current[blocksField] })
-    : []
+  const fieldsByType: BlockFieldsByType | undefined =
+    schema && Object.fromEntries(schema.blocks.map((def) => [def.name, def.fields]))
+  const aliases =
+    blocksField && fieldKeys.includes(BLOCK_ALIASES_FIELD)
+      ? diffBlockAliases(snapshot?.[BLOCK_ALIASES_FIELD], current[BLOCK_ALIASES_FIELD], {
+          locale,
+          blocksBefore: snapshot?.[blocksField],
+          blocksAfter: current[blocksField],
+        })
+      : []
   const fields: string[] = []
   const notInVersion: string[] = []
   const notInCurrent: string[] = []
@@ -91,7 +98,8 @@ export function diffRevision(
       notInCurrent.push(key)
       continue
     }
-    if (isEmptyValue(before) && unsetValues && key in unsetValues && stable(after) === stable(unsetValues[key])) continue
+    if (isEmptyValue(before) && unsetValues && key in unsetValues && stable(after) === stable(unsetValues[key]))
+      continue
     if (stable(before) !== stable(after)) fields.push(key)
   }
 

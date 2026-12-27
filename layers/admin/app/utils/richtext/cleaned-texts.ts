@@ -25,7 +25,11 @@ export type CleanedPlace = Pick<CleanedText, 'pointer' | 'loss' | 'keepsWords'>
 export function cleanedPlaces(texts: readonly CleanedPlace[]): CleanedPlace[] {
   const byPlace = new Map<string, CleanedPlace[]>()
   for (const text of texts) byPlace.set(text.pointer, [...(byPlace.get(text.pointer) ?? []), text])
-  return Array.from(byPlace, ([pointer, held]) => ({ pointer, loss: together(held.map(({ loss }) => loss)), keepsWords: held.every(({ keepsWords }) => keepsWords) }))
+  return Array.from(byPlace, ([pointer, held]) => ({
+    pointer,
+    loss: together(held.map(({ loss }) => loss)),
+    keepsWords: held.every(({ keepsWords }) => keepsWords),
+  }))
 }
 
 type Read = Pick<CleanedText, 'loss' | 'keepsWords'> | null
@@ -44,7 +48,10 @@ export function cleanedTextsReader(): (form: DocumentForm) => CleanedText[] {
 
   return ({ fields, values, blocksField, blocks }) => {
     const own = Object.fromEntries(Object.entries(fields).filter(([name]) => name !== blocksField))
-    const inBlocks = blocksField === '' ? [] : blockHtml(new Map(blocks.map((block) => [block.name, block])), values[blocksField], fieldTypes, [blocksField])
+    const inBlocks =
+      blocksField === ''
+        ? []
+        : blockHtml(new Map(blocks.map((block) => [block.name, block])), values[blocksField], fieldTypes, [blocksField])
     const texts = [...heldHtml(own, values, fieldTypes), ...inBlocks]
     const reads = new Map<string, Read>()
     for (const { html } of texts) {

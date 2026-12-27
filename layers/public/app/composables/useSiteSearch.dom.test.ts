@@ -6,7 +6,7 @@ import { useSiteSearch, type SiteSearchOptions } from './useSiteSearch'
 
 type Search = ReturnType<typeof useSiteSearch>
 
-const requests: { url: string, signal: AbortSignal | undefined }[] = []
+const requests: { url: string; signal: AbortSignal | undefined }[] = []
 let answer: () => Promise<Response>
 let sequence = 0
 const mounted: { unmount: () => void }[] = []
@@ -17,12 +17,14 @@ const ownLocale = () => `de-x${++sequence}`
 
 async function mount(options: SiteSearchOptions = {}) {
   let search: Search | undefined
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      search = useSiteSearch({ debounceMs: 0, ...options })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        search = useSiteSearch({ debounceMs: 0, ...options })
+        return () => h('div')
+      },
+    }),
+  )
   mounted.push(wrapper)
   return { wrapper, search: search! }
 }
@@ -40,11 +42,17 @@ describe('useSiteSearch', () => {
     clearNuxtState()
     requests.length = 0
     answer = () => file()
-    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
-      const signal = init?.signal ?? undefined
-      requests.push({ url, signal })
-      return Promise.race([answer(), new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))])
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const signal = init?.signal ?? undefined
+        requests.push({ url, signal })
+        return Promise.race([
+          answer(),
+          new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))),
+        ])
+      }),
+    )
   })
 
   afterEach(() => {
@@ -87,7 +95,12 @@ describe('useSiteSearch', () => {
   })
 
   it('shows a page of hits at a time', async () => {
-    const entries = Array.from({ length: 5 }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    const entries = Array.from({ length: 5 }, (_, index) => ({
+      url: `/p${index}`,
+      title: 'Hafen',
+      headings: [],
+      text: '',
+    }))
     answer = () => file({ version: 1, locale: 'de', entries })
     const { search } = await mount({ locale: ownLocale(), limit: 2 })
     await searched(search, 'Hafen')
@@ -99,10 +112,27 @@ describe('useSiteSearch', () => {
   })
 
   describe('with collections', () => {
-    const page = (url: string, collection: string, text = '') => ({ url, title: 'Hafen', headings: [], text, collection })
-    const collections = [{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog' }, { name: 'events', label: 'Termine' }]
-    const entries = [page('/a', 'pages'), page('/b', 'blog', 'Kran'), page('/c', 'pages'), page('/d', 'blog'), page('/e', 'pages')]
-    const names = (search: Search) => search.collections.value.map(({ name, label, count }) => `${name} ${label} ${count}`)
+    const page = (url: string, collection: string, text = '') => ({
+      url,
+      title: 'Hafen',
+      headings: [],
+      text,
+      collection,
+    })
+    const collections = [
+      { name: 'pages', label: 'Seiten' },
+      { name: 'blog', label: 'Blog' },
+      { name: 'events', label: 'Termine' },
+    ]
+    const entries = [
+      page('/a', 'pages'),
+      page('/b', 'blog', 'Kran'),
+      page('/c', 'pages'),
+      page('/d', 'blog'),
+      page('/e', 'pages'),
+    ]
+    const names = (search: Search) =>
+      search.collections.value.map(({ name, label, count }) => `${name} ${label} ${count}`)
 
     beforeEach(() => {
       answer = () => file({ version: 1, locale: 'de', collections, entries })
@@ -115,7 +145,11 @@ describe('useSiteSearch', () => {
       expect(names(search)).toEqual(['pages Seiten 3', 'blog Blog 2', 'events Termine 0'])
       expect([search.total.value, search.totalOfAll.value]).toEqual([5, 5])
       expect(search.hits.value.map((hit) => [hit.key, hit.collection])).toEqual([
-        ['/a', collections[0]], ['/b', collections[1]], ['/c', collections[0]], ['/d', collections[1]], ['/e', collections[0]],
+        ['/a', collections[0]],
+        ['/b', collections[1]],
+        ['/c', collections[0]],
+        ['/d', collections[1]],
+        ['/e', collections[0]],
       ])
     })
 
@@ -167,16 +201,37 @@ describe('useSiteSearch', () => {
   })
 
   describe('with entries that have no page', () => {
-    const team = (locale: string) => ({ name: 'team', label: 'Team', source: { data: `/_data/team/${locale}.json`, title: { path: 'name', kind: 'text' }, text: [{ path: 'role', kind: 'text' }], page: '/team', anchor: 'team-{id}', anchored: ['ada', 'ben', 'cem'] } })
-    const index = (locale: string) => ({ version: 1, locale, collections: [{ name: 'pages', label: 'Seiten' }, team(locale)], entries: [
-      { url: '/team', title: 'Wir', headings: [], text: 'Ada Planung Ben Hochbau', collection: 'pages' },
-      { url: '/bauen', title: 'Planung', headings: [], text: '', collection: 'pages' },
-    ] })
-    const PEOPLE = [{ id: 'ada', name: 'Ada', role: 'Planung' }, { id: 'ben', name: 'Ben', role: 'Hochbau' }, { id: 'cem', name: 'Cem', role: 'Planung' }]
+    const team = (locale: string) => ({
+      name: 'team',
+      label: 'Team',
+      source: {
+        data: `/_data/team/${locale}.json`,
+        title: { path: 'name', kind: 'text' },
+        text: [{ path: 'role', kind: 'text' }],
+        page: '/team',
+        anchor: 'team-{id}',
+        anchored: ['ada', 'ben', 'cem'],
+      },
+    })
+    const index = (locale: string) => ({
+      version: 1,
+      locale,
+      collections: [{ name: 'pages', label: 'Seiten' }, team(locale)],
+      entries: [
+        { url: '/team', title: 'Wir', headings: [], text: 'Ada Planung Ben Hochbau', collection: 'pages' },
+        { url: '/bauen', title: 'Planung', headings: [], text: '', collection: 'pages' },
+      ],
+    })
+    const PEOPLE = [
+      { id: 'ada', name: 'Ada', role: 'Planung' },
+      { id: 'ben', name: 'Ben', role: 'Hochbau' },
+      { id: 'cem', name: 'Cem', role: 'Planung' },
+    ]
     let people: () => Promise<Response>
     let clock = Date.now()
 
-    const part = (items: unknown[], revision = 'r1', files = 1) => file({ version: 1, collection: 'team', locale: 'de', total: items.length, files, revision, items })
+    const part = (items: unknown[], revision = 'r1', files = 1) =>
+      file({ version: 1, collection: 'team', locale: 'de', total: items.length, files, revision, items })
     const paths = (): string[] => requests.map(({ url }) => url)
     const keys = (search: Search): string[] => search.hits.value.map((hit) => hit.key).sort()
 
@@ -184,12 +239,18 @@ describe('useSiteSearch', () => {
       clock += 60 * 60_000
       vi.spyOn(Date, 'now').mockImplementation(() => clock)
       people = () => part(PEOPLE)
-      vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
-        const signal = init?.signal ?? undefined
-        requests.push({ url, signal })
-        const response = url.startsWith('/_data/') ? people() : file(index(/([^/]+)\.json$/.exec(url)?.[1] ?? ''))
-        return Promise.race([response, new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))])
-      }))
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string, init?: RequestInit) => {
+          const signal = init?.signal ?? undefined
+          requests.push({ url, signal })
+          const response = url.startsWith('/_data/') ? people() : file(index(/([^/]+)\.json$/.exec(url)?.[1] ?? ''))
+          return Promise.race([
+            response,
+            new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))),
+          ])
+        }),
+      )
     })
 
     it('loads the data files with the first search and lists the entries beside the pages', async () => {
@@ -199,8 +260,16 @@ describe('useSiteSearch', () => {
       await searched(search, 'Planung')
       expect(paths()).toEqual([`/_search/${locale}.json`, `/_data/team/${locale}.json`])
       expect(keys(search)).toEqual(['/bauen', 'team/ada', 'team/cem'])
-      expect(search.hits.value.find((hit) => hit.key === 'team/ada')).toMatchObject({ url: '/team#team-ada', collection: { name: 'team', label: 'Team' }, title: [{ text: 'Ada', match: false }], excerpt: [{ text: 'Planung', match: true }] })
-      expect(search.collections.value).toEqual([{ name: 'pages', label: 'Seiten', count: 2 }, { name: 'team', label: 'Team', count: 2 }])
+      expect(search.hits.value.find((hit) => hit.key === 'team/ada')).toMatchObject({
+        url: '/team#team-ada',
+        collection: { name: 'team', label: 'Team' },
+        title: [{ text: 'Ada', match: false }],
+        excerpt: [{ text: 'Planung', match: true }],
+      })
+      expect(search.collections.value).toEqual([
+        { name: 'pages', label: 'Seiten', count: 2 },
+        { name: 'team', label: 'Team', count: 2 },
+      ])
       expect([search.total.value, search.totalOfAll.value, search.incomplete.value]).toEqual([3, 3, false])
     })
 
@@ -233,7 +302,15 @@ describe('useSiteSearch', () => {
     it('reads every part of a split collection', async () => {
       people = () => {
         const second = requests.at(-1)?.url.endsWith('.2.json')
-        return file({ version: 1, collection: 'team', locale: 'de', total: 3, files: 2, revision: 'r1', items: second ? PEOPLE.slice(2) : PEOPLE.slice(0, 2) })
+        return file({
+          version: 1,
+          collection: 'team',
+          locale: 'de',
+          total: 3,
+          files: 2,
+          revision: 'r1',
+          items: second ? PEOPLE.slice(2) : PEOPLE.slice(0, 2),
+        })
       }
       const { search } = await mount({ locale: ownLocale() })
       await searched(search, 'Cem')
@@ -245,7 +322,11 @@ describe('useSiteSearch', () => {
         people = respond
         const { search, wrapper } = await mount({ locale: ownLocale() })
         await searched(search, 'Planung')
-        expect([search.status.value, search.incomplete.value, keys(search)]).toEqual(['ready', true, ['/bauen', '/team']])
+        expect([search.status.value, search.incomplete.value, keys(search)]).toEqual([
+          'ready',
+          true,
+          ['/bauen', '/team'],
+        ])
         people = () => part(PEOPLE)
         search.retry()
         expect(search.status.value).toBe('loading')
@@ -266,7 +347,8 @@ describe('useSiteSearch', () => {
     })
 
     it('keeps the entries it holds when a part of a split collection cannot be read later', async () => {
-      const split = (revision: string, second: () => Promise<Response>) => (): Promise<Response> => (requests.at(-1)?.url.endsWith('.2.json') ? second() : part(PEOPLE.slice(0, 2), revision, 2))
+      const split = (revision: string, second: () => Promise<Response>) => (): Promise<Response> =>
+        requests.at(-1)?.url.endsWith('.2.json') ? second() : part(PEOPLE.slice(0, 2), revision, 2)
       people = split('r1', () => part(PEOPLE.slice(2), 'r1', 2))
       const { search } = await mount({ locale: ownLocale() })
       await searched(search, 'Planung')
@@ -393,14 +475,25 @@ describe('useSiteSearch', () => {
 
   it('says when a query is too short or holds no letter or digit', async () => {
     const { search } = await mount({ locale: ownLocale() })
-    for (const [query, tooShort] of [['', false], ['  ', false], ['a', true], ['?!', true], ['ab', false]] as const) {
+    for (const [query, tooShort] of [
+      ['', false],
+      ['  ', false],
+      ['a', true],
+      ['?!', true],
+      ['ab', false],
+    ] as const) {
       search.query.value = query
       expect(search.tooShort.value, query).toBe(tooShort)
     }
   })
 
   it('shows as many hits as before when a new user takes up the same query', async () => {
-    const entries = Array.from({ length: 5 }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    const entries = Array.from({ length: 5 }, (_, index) => ({
+      url: `/p${index}`,
+      title: 'Hafen',
+      headings: [],
+      text: '',
+    }))
     answer = () => file({ version: 1, locale: 'de', entries })
     const locale = ownLocale()
     const first = await mount({ locale, limit: 2 })
@@ -423,7 +516,12 @@ describe('useSiteSearch', () => {
   })
 
   it('stays idle when the query is cleared while the index is being built', async () => {
-    const entries = Array.from({ length: 600 }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    const entries = Array.from({ length: 600 }, (_, index) => ({
+      url: `/p${index}`,
+      title: 'Hafen',
+      headings: [],
+      text: '',
+    }))
     answer = () => file({ version: 1, locale: 'de', entries })
     const { search } = await mount({ locale: ownLocale() })
     search.query.value = 'Hafen'
@@ -448,7 +546,8 @@ describe('useSiteSearch', () => {
 
   it('does not let an index built from a replaced file overwrite the newer one', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
-    const pages = (count: number) => Array.from({ length: count }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
+    const pages = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({ url: `/p${index}`, title: 'Hafen', headings: [], text: '' }))
     answer = () => file({ version: 1, locale: 'de', entries: pages(600) })
     const normalize = (token: string) => token.toLowerCase()
     const locale = ownLocale()
@@ -501,7 +600,16 @@ describe('useSiteSearch', () => {
 
   it('takes as long as a download needs while it makes progress', async () => {
     let body!: ReadableStreamDefaultController<Uint8Array>
-    answer = () => Promise.resolve(new Response(new ReadableStream<Uint8Array>({ start: (controller) => { body = controller } })))
+    answer = () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start: (controller) => {
+              body = controller
+            },
+          }),
+        ),
+      )
     const { search } = await mount({ locale: ownLocale() })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     search.query.value = 'Anfahrt'
@@ -520,13 +628,18 @@ describe('useSiteSearch', () => {
   })
 
   it('ends a download that stops making progress', async () => {
-    answer = () => Promise.resolve(new Response(new ReadableStream<Uint8Array>({
-      start(controller) {
-        const signal = requests.at(-1)!.signal!
-        signal.addEventListener('abort', () => controller.error(signal.reason))
-        controller.enqueue(new TextEncoder().encode('{'))
-      },
-    })))
+    answer = () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              const signal = requests.at(-1)!.signal!
+              signal.addEventListener('abort', () => controller.error(signal.reason))
+              controller.enqueue(new TextEncoder().encode('{'))
+            },
+          }),
+        ),
+      )
     const { search } = await mount({ locale: ownLocale() })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     search.query.value = 'Anfahrt'
@@ -537,7 +650,12 @@ describe('useSiteSearch', () => {
   })
 
   it('takes a normalisation of the consumer', async () => {
-    const { search } = await mount({ locale: ownLocale(), normalize: (token) => token.toLowerCase().replace(/^anfahrt$/, 'weg'), fuzzy: false, infix: false })
+    const { search } = await mount({
+      locale: ownLocale(),
+      normalize: (token) => token.toLowerCase().replace(/^anfahrt$/, 'weg'),
+      fuzzy: false,
+      infix: false,
+    })
     await searched(search, 'Weg')
     expect(search.hits.value.map((hit) => hit.url)).toEqual(['/buergerbuero'])
   })

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { MediaVariant, MediaVariantCounts } from '#kestrel-admin/types/api'
 import { canRetryVariants, pickVariantThumb, storedVariantChip, variantChipState, variantTotal } from './variant-state'
 
-const counts = (over: Partial<MediaVariantCounts> = {}): MediaVariantCounts => ({ done: 0, pending: 0, error: 0, failed: 0, ...over })
+const counts = (over: Partial<MediaVariantCounts> = {}): MediaVariantCounts => ({
+  done: 0,
+  pending: 0,
+  error: 0,
+  failed: 0,
+  ...over,
+})
 
 describe('canRetryVariants', () => {
   it('needs both the image status and the retry capability', () => {
@@ -45,11 +51,23 @@ describe('variantTotal', () => {
 
 describe('pickVariantThumb', () => {
   const variant = (over: Partial<MediaVariant>): MediaVariant => ({
-    size: 'thumb', width: 320, height: 240, format: 'webp', bytes: 100, state: 'done', path: '/media/f1/variants/thumb.webp', crop: null, ...over,
+    size: 'thumb',
+    width: 320,
+    height: 240,
+    format: 'webp',
+    bytes: 100,
+    state: 'done',
+    path: '/media/f1/variants/thumb.webp',
+    crop: null,
+    ...over,
   })
 
   it('picks the smallest done variant at or above 256px', () => {
-    const variants = [variant({ size: 'large', width: 1600 }), variant({ size: 'thumb', width: 320 }), variant({ size: 'medium', width: 1024 })]
+    const variants = [
+      variant({ size: 'large', width: 1600 }),
+      variant({ size: 'thumb', width: 320 }),
+      variant({ size: 'medium', width: 1024 }),
+    ]
     expect(pickVariantThumb(variants)?.size).toBe('thumb')
   })
 
@@ -70,7 +88,12 @@ describe('pickVariantThumb', () => {
 
 describe('storedVariantChip', () => {
   it('is the failed chip when the stored counts have a failed size and nothing pending', () => {
-    expect(storedVariantChip({ variantCounts: counts({ done: 1, failed: 1, error: 1 }) })).toEqual({ state: 'failed', stalled: false, done: 1, total: 3 })
+    expect(storedVariantChip({ variantCounts: counts({ done: 1, failed: 1, error: 1 }) })).toEqual({
+      state: 'failed',
+      stalled: false,
+      done: 1,
+      total: 3,
+    })
   })
 
   it('is null while a size is still pending, since nothing polls the stored counts', () => {

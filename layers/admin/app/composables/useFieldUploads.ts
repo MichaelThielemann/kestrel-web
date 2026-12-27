@@ -106,13 +106,29 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     outcomes.dismiss()
   })
   const running = () => [...sessions.values()].flatMap((s) => s.uploading())
-  const uploadingBlocks = computed(() => new Set([...sessions].flatMap(([address, s]) => {
-    const [at = ''] = address.split('/')
-    return at.startsWith(BLOCK_SCOPE_PREFIX) && s.uploading().length ? [at.slice(BLOCK_SCOPE_PREFIX.length)] : []
-  })))
-  useUnsavedGuard(() => running().length > 0, () => uploadQuestion(t), { updateDrops: leavesContent, beforeWrite: () => uploadWriteQuestion(t) })
+  const uploadingBlocks = computed(
+    () =>
+      new Set(
+        [...sessions].flatMap(([address, s]) => {
+          const [at = ''] = address.split('/')
+          return at.startsWith(BLOCK_SCOPE_PREFIX) && s.uploading().length ? [at.slice(BLOCK_SCOPE_PREFIX.length)] : []
+        }),
+      ),
+  )
+  useUnsavedGuard(
+    () => running().length > 0,
+    () => uploadQuestion(t),
+    { updateDrops: leavesContent, beforeWrite: () => uploadWriteQuestion(t) },
+  )
 
-  const placeOf = (address: string, memory = options.memory) => uploadPlace({ values: options.values, blocksField: options.blocksField(), address, memory, propsOf: options.propsOf })
+  const placeOf = (address: string, memory = options.memory) =>
+    uploadPlace({
+      values: options.values,
+      blocksField: options.blocksField(),
+      address,
+      memory,
+      propsOf: options.propsOf,
+    })
 
   const blockOf = (address: string): BlockRow | null => {
     const [at = ''] = address.split('/')
@@ -147,7 +163,13 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       const missing = entry.items.filter((item) => !present.includes(item.id))
       if (!missing.length) continue
       const unchanged = JSON.stringify(place.value ?? null) === entry.before
-      const result = uploadedEntries(t, lang.value, place.value, missing.map((item) => item.id), { multiple: entry.multiple, max: entry.max, unchanged })
+      const result = uploadedEntries(
+        t,
+        lang.value,
+        place.value,
+        missing.map((item) => item.id),
+        { multiple: entry.multiple, max: entry.max, unchanged },
+      )
       if (result.value === undefined) {
         outcomes.ended(entry.uploads, { kind: 'gone', reason: 'replaced', field: entry.field() })
         continue
@@ -167,7 +189,10 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     const inBlock = blockOf(address)
     const block = inBlock ? options.blockLabel(inBlock) : ''
 
-    const uploadOf = (item: Pick<UploadItem, 'id' | 'filename'>): UploadRef => ({ id: `${session}:${item.id}`, name: item.filename })
+    const uploadOf = (item: Pick<UploadItem, 'id' | 'filename'>): UploadRef => ({
+      id: `${session}:${item.id}`,
+      name: item.filename,
+    })
 
     function snapshot(): string {
       return shown ? field.snapshot() : JSON.stringify(placeOf(address)?.value ?? null)
@@ -189,28 +214,57 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       const said = item.message ?? ''
       const limit = intake.maxUploadBytes.value
       let fix: string | undefined
-      if (item.code === 'UNSUPPORTED') fix = intake.types.value ? t('field.media.uploadRefused.types', { types: intake.types.value }) : t('field.media.uploadRefused.type')
-      else if ((item.code === 'TOO_LARGE' || item.code === 'PAYLOAD_TOO_LARGE') && limit !== null) fix = t('field.media.uploadRefused.size', { limit: humanizeSize(limit, lang.value) })
+      if (item.code === 'UNSUPPORTED')
+        fix = intake.types.value
+          ? t('field.media.uploadRefused.types', { types: intake.types.value })
+          : t('field.media.uploadRefused.type')
+      else if ((item.code === 'TOO_LARGE' || item.code === 'PAYLOAD_TOO_LARGE') && limit !== null)
+        fix = t('field.media.uploadRefused.size', { limit: humanizeSize(limit, lang.value) })
       return fix === undefined || fixOf(said) ? said : withFix(said, fix)
     }
 
     function onStopped(kind: 'failed' | 'refused', item: UploadItem): void {
       const upload = uploadOf(item)
       const reachable = (options.blocksField() || address.includes('#')) && placeOf(address) !== null
-      outcomes.ended([upload], { kind, field: field.name(), said: kind === 'refused' ? refusalFix(item) : item.message ?? '', noAnswer: item.noAnswer, goTo: reachable ? () => goTo([upload]) : undefined }, shown)
+      outcomes.ended(
+        [upload],
+        {
+          kind,
+          field: field.name(),
+          said: kind === 'refused' ? refusalFix(item) : (item.message ?? ''),
+          noAnswer: item.noAnswer,
+          goTo: reachable ? () => goTo([upload]) : undefined,
+        },
+        shown,
+      )
     }
 
     function settle(uploads: readonly UploadRef[], items: readonly MediaItem[]): void {
       const value = placeOf(address)?.value
       const present = Array.isArray(value) ? value : [value]
-      uploads.forEach((upload, i) => outcomes.ended([upload], present.includes(items[i]!.id) ? { kind: 'entered', field: field.name() } : { kind: 'kept' }))
+      uploads.forEach((upload, i) =>
+        outcomes.ended(
+          [upload],
+          present.includes(items[i]!.id) ? { kind: 'entered', field: field.name() } : { kind: 'kept' },
+        ),
+      )
     }
 
     function onUploaded(items: MediaItem[], unchanged: boolean, ids: string[]): void {
       const uploads = items.map((item, i) => ({ id: `${session}:${ids[i]}`, name: item.filename }))
       const place = placeOf(address)
       if (flows > 0) {
-        held.push({ address, uploads, items, before: JSON.stringify(place?.value ?? null), memory: new Map(options.memory), multiple: field.multiple(), max: field.max(), field: field.name, gone: () => outcomes.ended(uploads, goneEnd()) })
+        held.push({
+          address,
+          uploads,
+          items,
+          before: JSON.stringify(place?.value ?? null),
+          memory: new Map(options.memory),
+          multiple: field.multiple(),
+          max: field.max(),
+          field: field.name,
+          gone: () => outcomes.ended(uploads, goneEnd()),
+        })
       }
       if (shown) {
         field.apply(items, unchanged)
@@ -218,7 +272,13 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
         return
       }
       if (!place) return outcomes.ended(uploads, goneEnd())
-      const result = uploadedEntries(t, lang.value, place.value, items.map((item) => item.id), { multiple: field.multiple(), max: field.max(), unchanged })
+      const result = uploadedEntries(
+        t,
+        lang.value,
+        place.value,
+        items.map((item) => item.id),
+        { multiple: field.multiple(), max: field.max(), unchanged },
+      )
       if (result.value !== undefined) {
         options.write(place.root, place.replaced(result.value), place.step)
         place.remember(result.value)

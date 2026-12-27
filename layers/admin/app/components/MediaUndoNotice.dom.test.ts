@@ -25,7 +25,10 @@ describe('MediaUndoNotice', () => {
 
 describe('MediaUndoNotice with the text of the server', () => {
   it('does not announce the whole notice again while the fold is used', async () => {
-    const notice = { type: 'error' as const, message: { message: 'Not moved.', technical: [{ text: 'raw', server: true }], unworded: 'all' as const } }
+    const notice = {
+      type: 'error' as const,
+      message: { message: 'Not moved.', technical: [{ text: 'raw', server: true }], unworded: 'all' as const },
+    }
     const wrapper = await mountSuspended(MediaUndoNotice, { props: { notice }, attachTo: document.body })
 
     await wrapper.get('summary').trigger('focusin')

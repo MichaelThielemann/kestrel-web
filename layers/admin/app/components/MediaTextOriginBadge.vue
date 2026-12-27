@@ -7,5 +7,7 @@ const { t } = useT()
 </script>
 
 <template>
-  <KestrelUiBadge v-if="kind" variant="info" icon="sparkles" :data-origin="kind">{{ t(`mediaSuggest.origin.${kind}`) }}</KestrelUiBadge>
+  <KestrelUiBadge v-if="kind" variant="info" icon="sparkles" :data-origin="kind">{{
+    t(`mediaSuggest.origin.${kind}`)
+  }}</KestrelUiBadge>
 </template>

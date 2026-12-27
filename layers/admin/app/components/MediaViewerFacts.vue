@@ -24,11 +24,29 @@ const updated = computed(() => {
 
 <template>
   <KestrelUiFactList class="media-viewer__info" values="end">
-    <div><dt>{{ t('media.colType') }}</dt><dd>{{ typeLabel(file, t('media.typeFile')) }}</dd></div>
-    <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
-    <div><dt>{{ t('media.colDimensions') }}</dt><dd><KestrelUiEmptyText as="span" :value="dimensionsLabel(file)" /></dd></div>
-    <div><dt>{{ t('mediaViewer.folder') }}</dt><dd>{{ folderOrigin(file.folder, t('media.topLevel')) }}</dd></div>
-    <div v-if="seesMediaField('createdAt')"><dt>{{ t('mediaViewer.uploaded') }}</dt><dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd></div>
-    <div v-if="updated" data-test="viewer-updated"><dt>{{ t('mediaViewer.updated') }}</dt><dd>{{ updated }}</dd></div>
+    <div>
+      <dt>{{ t('media.colType') }}</dt>
+      <dd>{{ typeLabel(file, t('media.typeFile')) }}</dd>
+    </div>
+    <div>
+      <dt>{{ t('media.colSize') }}</dt>
+      <dd>{{ formatSize(file.size) }}</dd>
+    </div>
+    <div>
+      <dt>{{ t('media.colDimensions') }}</dt>
+      <dd><KestrelUiEmptyText as="span" :value="dimensionsLabel(file)" /></dd>
+    </div>
+    <div>
+      <dt>{{ t('mediaViewer.folder') }}</dt>
+      <dd>{{ folderOrigin(file.folder, t('media.topLevel')) }}</dd>
+    </div>
+    <div v-if="seesMediaField('createdAt')">
+      <dt>{{ t('mediaViewer.uploaded') }}</dt>
+      <dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd>
+    </div>
+    <div v-if="updated" data-test="viewer-updated">
+      <dt>{{ t('mediaViewer.updated') }}</dt>
+      <dd>{{ updated }}</dd>
+    </div>
   </KestrelUiFactList>
 </template>

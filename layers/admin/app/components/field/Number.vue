@@ -32,7 +32,12 @@ const range = computed(() => {
 })
 const shown = computed(() => [writeNumberText(model.value, lang.value), unit.value].filter(Boolean).join(' '))
 
-const { error: shownError, note, rejected, onReading } = useNumberField({
+const {
+  error: shownError,
+  note,
+  rejected,
+  onReading,
+} = useNumberField({
   fieldKey: () => props.fieldKey,
   label: () => props.name,
   value: () => model.value,
@@ -41,7 +46,16 @@ const { error: shownError, note, rejected, onReading } = useNumberField({
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :note="viewOnly ? undefined : note" :warning="gap" :required="c.required" :counter="range">
+  <UiField
+    :id="id"
+    :label="name"
+    :hint="hint"
+    :error="shownError"
+    :note="viewOnly ? undefined : note"
+    :warning="gap"
+    :required="c.required"
+    :counter="range"
+  >
     <template #default="f">
       <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
       <UiNumberInput

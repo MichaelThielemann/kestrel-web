@@ -1,4 +1,4 @@
-import { presetModules } from "#kestrel/modules";
-import config from "~~/kestrel.config";
+import { presetModules } from '#kestrel/modules'
+import config from '~~/kestrel.config'
 
-export default presetModules(config.modules);
+export default presetModules(config.modules)

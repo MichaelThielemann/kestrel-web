@@ -21,7 +21,9 @@ const { t } = useT()
     <div class="redirect-note__body">
       <div class="redirect-note__text">
         <KestrelUiMessageLines :text="fieldText(t, text)" />
-        <NuxtLink v-if="link" to="/admin/system?tab=redirects" class="redirect-note__link">{{ t('redirects.note.open') }}</NuxtLink>
+        <NuxtLink v-if="link" to="/admin/system?tab=redirects" class="redirect-note__link">{{
+          t('redirects.note.open')
+        }}</NuxtLink>
       </div>
       <ul v-if="items?.length" class="redirect-note__items">
         <li v-for="item in items" :key="item">{{ item }}</li>
@@ -44,11 +46,29 @@ const { t } = useT()
     color: var(--k-text-secondary);
     overflow-wrap: anywhere;
 
-    &__icon { flex: none; margin-block-start: var(--k-space-2); color: var(--k-warning-icon); }
-    &__body { display: flex; flex-direction: column; gap: var(--k-space-2); min-inline-size: 0; }
-    &__text { margin: 0; }
-    &__items { margin: 0; padding: 0; list-style: none; }
-    &__link { color: var(--k-accent); font-weight: var(--k-weight-semibold); }
+    &__icon {
+      flex: none;
+      margin-block-start: var(--k-space-2);
+      color: var(--k-warning-icon);
+    }
+    &__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-2);
+      min-inline-size: 0;
+    }
+    &__text {
+      margin: 0;
+    }
+    &__items {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    &__link {
+      color: var(--k-accent);
+      font-weight: var(--k-weight-semibold);
+    }
   }
 }
 </style>

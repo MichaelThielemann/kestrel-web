@@ -21,7 +21,7 @@ export function useLeftInputToast(deps: ActionDeps) {
     if (offer) {
       const run = async () => ((await copy(lines.join('\n'))) ? null : listed)
       offer(message, { label: t('mediaConflict.copy'), done: t('mediaConflict.copied'), run }, FAILURE_TOAST_MS)
-    } else (tone === 'warning' ? toast.warning ?? toast.error : toast.error)(listed, FAILURE_TOAST_MS)
+    } else (tone === 'warning' ? (toast.warning ?? toast.error) : toast.error)(listed, FAILURE_TOAST_MS)
   }
 
   return { tell }

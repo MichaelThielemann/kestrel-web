@@ -48,17 +48,40 @@ describe('the question before something is lost', () => {
 
   it('draws what follows as a warning where the question has one', async () => {
     await host()
-    void askQuestion({ title: 'Restore 24 entries?', warning: ['Three are public again.', 'Others come back as drafts.'], confirm: 'Restore', harmless: true })
+    void askQuestion({
+      title: 'Restore 24 entries?',
+      warning: ['Three are public again.', 'Others come back as drafts.'],
+      confirm: 'Restore',
+      harmless: true,
+    })
 
-    await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"] .ui-alert--warning p')].map((line) => line.textContent)).toEqual(['Three are public again.', 'Others come back as drafts.']))
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[role="dialog"] .ui-alert--warning p')].map((line) => line.textContent),
+      ).toEqual(['Three are public again.', 'Others come back as drafts.']),
+    )
     expect(document.querySelector('.ui-dialog__desc')).toBeNull()
   })
 
   it('draws several things that follow as a list', async () => {
     await host()
-    void askQuestion({ title: 'Remove content?', warning: ['This is removed:', [{ name: 'First', text: ': 1 table.' }, { name: 'Second', text: ': 1 image.' }]], confirm: 'Remove' })
+    void askQuestion({
+      title: 'Remove content?',
+      warning: [
+        'This is removed:',
+        [
+          { name: 'First', text: ': 1 table.' },
+          { name: 'Second', text: ': 1 image.' },
+        ],
+      ],
+      confirm: 'Remove',
+    })
 
-    await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"] .ui-alert--warning li')].map((line) => line.textContent)).toEqual(['First: 1 table.', 'Second: 1 image.']))
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[role="dialog"] .ui-alert--warning li')].map((line) => line.textContent),
+      ).toEqual(['First: 1 table.', 'Second: 1 image.']),
+    )
     expect(document.querySelectorAll('[role="dialog"] .ui-alert--warning p')).toHaveLength(1)
   })
 
@@ -74,7 +97,11 @@ describe('the question before something is lost', () => {
     ['the confirm button', () => button('question-confirm')?.click(), true],
     ['the keep button', () => button('question-keep')?.click(), false],
     ['the close button', () => button('dialog-close')?.click(), false],
-    ['Escape', () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), false],
+    [
+      'Escape',
+      () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      false,
+    ],
   ])('answers through %s and gives the focus back', async (_name, press, yes) => {
     await host()
     const input = typing()

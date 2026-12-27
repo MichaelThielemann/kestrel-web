@@ -9,13 +9,30 @@ import { failedRequest, lostVersion, setMediaMeta } from '../actions/media'
 import { MAX_REBASES } from '../actions/steps/rebase'
 import { toastUnexpected, unexpectedText } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
-import { answeredMessage, apiErrorDisplay, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isUnexpectedServerError, outcomeWords, withDetail } from '../utils/api-failure'
+import {
+  answeredMessage,
+  apiErrorDisplay,
+  failureDisplay,
+  isAnsweredRefusal,
+  isOutcomeUnknown,
+  isUnexpectedServerError,
+  outcomeWords,
+  withDetail,
+} from '../utils/api-failure'
 import { withReferral } from '../utils/server-error'
 import { fixOf, withFix } from '../utils/display-text'
-import { MEDIA_TEXTS, metaOf, versionUnknownText, type MediaInput, type MediaMetaBase, type MediaMetaLoaded, type MediaMetaSave } from '../utils/media-meta'
+import {
+  MEDIA_TEXTS,
+  metaOf,
+  versionUnknownText,
+  type MediaInput,
+  type MediaMetaBase,
+  type MediaMetaLoaded,
+  type MediaMetaSave,
+} from '../utils/media-meta'
 import { planRebase, type SaveConflict } from '../utils/save-conflict'
 
-type TextField = typeof MEDIA_TEXTS[number]
+type TextField = (typeof MEDIA_TEXTS)[number]
 type Texts = Partial<Record<TextField, string | null>>
 
 /** Texts of a file that somebody else changed too, or a file that is gone, put to the person editing. */
@@ -44,7 +61,8 @@ export interface MediaTextSave extends MediaMetaSave {
 }
 
 /** `saved`: `item` is the file as stored, `merged` says that changes of other texts were kept without a question. `failed`: the texts are not stored and the ops port says why. `gone`: the same for a file that no longer exists. Once the view is left, a toast that names the file says it instead of the ops port. */
-export type MediaTextOutcome = { kind: 'saved', item: MediaItem | null, merged: boolean } | { kind: 'failed' } | { kind: 'gone' }
+export type MediaTextOutcome =
+  { kind: 'saved'; item: MediaItem | null; merged: boolean } | { kind: 'failed' } | { kind: 'gone' }
 
 export interface UseMediaTextSaveOptions {
   deps: ActionDeps
@@ -53,9 +71,18 @@ export interface UseMediaTextSaveOptions {
 }
 
 const textOf = (texts: Texts, field: TextField): string => texts[field] ?? ''
-const valuesOf = (texts: MediaMetaLoaded): Record<TextField, string> => ({ alt: textOf(texts, 'alt'), title: textOf(texts, 'title'), description: textOf(texts, 'description') })
-const pick = <T>(from: Partial<Record<TextField, T>>, keep: (field: TextField) => boolean): Partial<Record<TextField, T>> =>
-  Object.fromEntries(MEDIA_TEXTS.filter((field) => from[field] !== undefined && keep(field)).map((field) => [field, from[field]]))
+const valuesOf = (texts: MediaMetaLoaded): Record<TextField, string> => ({
+  alt: textOf(texts, 'alt'),
+  title: textOf(texts, 'title'),
+  description: textOf(texts, 'description'),
+})
+const pick = <T>(
+  from: Partial<Record<TextField, T>>,
+  keep: (field: TextField) => boolean,
+): Partial<Record<TextField, T>> =>
+  Object.fromEntries(
+    MEDIA_TEXTS.filter((field) => from[field] !== undefined && keep(field)).map((field) => [field, from[field]]),
+  )
 
 type Refusal = 'open' | 'busy' | 'gone'
 type FileOfTexts = Pick<MediaTextSave, 'name' | 'locale'>
@@ -71,19 +98,27 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
   let left = false
   const leftInput = useLeftInputToast(opts.deps)
   const { question, ask: put, dismissAll } = useMediaQuestions<Omit<MediaTextQuestion, 'id' | 'answer'>>(() => left)
-  const ask = (file: FileOfTexts, conflict: SaveConflict, values: Texts) => put({ name: file.name, locale: file.locale, conflict, values })
+  const ask = (file: FileOfTexts, conflict: SaveConflict, values: Texts) =>
+    put({ name: file.name, locale: file.locale, conflict, values })
   const router = useRouter()
   const view = router.currentRoute.value.matched.at(-1)
   const removeHooks = [
-    router.beforeEach((to) => { left = to.matched.at(-1) !== view }),
-    router.afterEach((_to, _from, failure) => { if (failure) left = false }),
-    router.onError(() => { left = false }),
+    router.beforeEach((to) => {
+      left = to.matched.at(-1) !== view
+    }),
+    router.afterEach((_to, _from, failure) => {
+      if (failure) left = false
+    }),
+    router.onError(() => {
+      left = false
+    }),
   ]
-  if (getCurrentScope()) onScopeDispose(() => {
-    left = true
-    for (const remove of removeHooks) remove()
-    dismissAll()
-  })
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      left = true
+      for (const remove of removeHooks) remove()
+      dismissAll()
+    })
 
   async function reload(): Promise<void> {
     const { t, toast } = opts.deps
@@ -98,9 +133,13 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
     const { t } = opts.deps
     if (left) {
       const { name } = file
-      const text = refusal === 'gone'
-        ? withFix(t('mediaConflict.leftGone', { name }), t('mediaConflict.leftGoneFix'))
-        : withFix(t(onlyTexts(input) ? 'mediaConflict.left' : 'mediaConflict.leftInputChanged', { name }), t('mediaConflict.leftFix'))
+      const text =
+        refusal === 'gone'
+          ? withFix(t('mediaConflict.leftGone', { name }), t('mediaConflict.leftGoneFix'))
+          : withFix(
+              t(onlyTexts(input) ? 'mediaConflict.left' : 'mediaConflict.leftInputChanged', { name }),
+              t('mediaConflict.leftFix'),
+            )
       leftInput.tell(text, 'warning', input, file.locale)
     } else opts.ops.setError?.(withFix(t(`mediaConflict.${refusal}`), t(`mediaConflict.${refusal}Fix`)), 'warning')
     return { kind: refusal === 'gone' ? 'gone' : 'failed' }
@@ -116,12 +155,31 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
     const { t } = opts.deps
     const lead = t(onlyTexts(input) ? 'mediaConflict.leftTexts' : 'mediaConflict.leftInput', { name: file.name })
     const request = failedRequest(result)
-    const serverFailed = request !== undefined && request.reached !== false && request.status >= 500 && !isUnexpectedServerError(request)
-    const text = request === undefined
-      ? unexpectedText(t, result, lead) ?? lead
-      : failureDisplay(t, answeredMessage(t, request, serverFailed ? withDetail(t, lead, t('mediaConflict.serverError')) : lead), { ...request, outcome: outcomeWords(t, 'textsSave', { name: file.name }) })
-    const own = request !== undefined && isUnexpectedServerError(request) ? withReferral(t, t('mediaConflict.leftFix')) : undefined
-    leftInput.tell(withFix(text, own ?? (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ?? t('mediaConflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error', input, file.locale)
+    const serverFailed =
+      request !== undefined && request.reached !== false && request.status >= 500 && !isUnexpectedServerError(request)
+    const text =
+      request === undefined
+        ? (unexpectedText(t, result, lead) ?? lead)
+        : failureDisplay(
+            t,
+            answeredMessage(t, request, serverFailed ? withDetail(t, lead, t('mediaConflict.serverError')) : lead),
+            { ...request, outcome: outcomeWords(t, 'textsSave', { name: file.name }) },
+          )
+    const own =
+      request !== undefined && isUnexpectedServerError(request)
+        ? withReferral(t, t('mediaConflict.leftFix'))
+        : undefined
+    leftInput.tell(
+      withFix(
+        text,
+        own ??
+          (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ??
+          t('mediaConflict.leftFix'),
+      ),
+      request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error',
+      input,
+      file.locale,
+    )
   }
 
   async function settle(file: FileOfTexts, write: MediaWrite, result: ActionResult): Promise<MediaTextOutcome> {
@@ -155,7 +213,18 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
       }
       const result: ActionResult<MediaItem> = first
         ? await first.send(expectedUpdatedAt, reload)
-        : await runAction(setMediaMeta, { deps, id, locale, fields: own, expectedUpdatedAt, ...(input.origins === undefined ? {} : { origins: pick(input.origins, (field) => own[field] !== undefined) }), ops, refresh: reload })
+        : await runAction(setMediaMeta, {
+            deps,
+            id,
+            locale,
+            fields: own,
+            expectedUpdatedAt,
+            ...(input.origins === undefined
+              ? {}
+              : { origins: pick(input.origins, (field) => own[field] !== undefined) }),
+            ops,
+            refresh: reload,
+          })
       if (!first && !left) toastUnexpected(deps, result)
       if (result.ok) {
         item = result.result ?? item
@@ -182,10 +251,25 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
       const read = metaOf(stored)
       const now = valuesOf(read)
       const before = valuesOf(base)
-      const plan = planRebase({ fieldKeys: MEDIA_TEXTS, baseline: before, values: valuesOf({ ...base, ...own }), stored: now, blocksField: '', blockFields: {}, locale })
+      const plan = planRebase({
+        fieldKeys: MEDIA_TEXTS,
+        baseline: before,
+        values: valuesOf({ ...base, ...own }),
+        stored: now,
+        blocksField: '',
+        blockFields: {},
+        locale,
+      })
       let mine: readonly string[] = []
       if (plan.kind === 'overlap') {
-        const answer = await ask(input, { ...plan, stored: { row: boundaryCast<Document>(stored, 'json'), values: now, updatedAt: stored.updatedAt } }, own)
+        const answer = await ask(
+          input,
+          {
+            ...plan,
+            stored: { row: boundaryCast<Document>(stored, 'json'), values: now, updatedAt: stored.updatedAt },
+          },
+          own,
+        )
         if (answer === null) {
           await reload()
           return refuse('open', input, unsaved())

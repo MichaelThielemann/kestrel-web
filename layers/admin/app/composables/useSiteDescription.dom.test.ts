@@ -7,11 +7,25 @@ import { siteDescriptionOf, useSiteDescription } from './useSiteDescription'
 const { schema, apiCalls, apiHandler } = vi.hoisted(() => {
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-    collections: [{
-      name: 'settings', mode: 'single', translatable: true, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
-      blocks: { enabled: false }, editor: 'fields', nav: false, placement: 'rail', fields: {},
-      capabilities: { get: { method: 'GET', path: '/settings' } },
-    }],
+    collections: [
+      {
+        name: 'settings',
+        mode: 'single',
+        translatable: true,
+        routed: false,
+        published: false,
+        hasSlug: false,
+        seo: false,
+        status: false,
+        layoutField: false,
+        blocks: { enabled: false },
+        editor: 'fields',
+        nav: false,
+        placement: 'rail',
+        fields: {},
+        capabilities: { get: { method: 'GET', path: '/settings' } },
+      },
+    ],
     features: [],
     capabilities: {},
   }
@@ -105,7 +119,10 @@ describe('useSiteDescription', () => {
 
   it('reports loading while the request is open, then ready, and failed after an error', async () => {
     let answer: (value: unknown) => void = () => {}
-    apiHandler.fn = () => new Promise((resolve) => { answer = resolve })
+    apiHandler.fn = () =>
+      new Promise((resolve) => {
+        answer = resolve
+      })
     const first = await mountProbe()
     expect(first.status.value).toBe('loading')
     answer({ description: 'Text' })

@@ -9,7 +9,10 @@ const APOSTROPHES = "['’]"
 
 function decimalSign(lang: string): string {
   try {
-    return new Intl.NumberFormat(`${lang}-u-nu-latn`).formatToParts(1.5).find((part) => part.type === 'decimal')?.value ?? '.'
+    return (
+      new Intl.NumberFormat(`${lang}-u-nu-latn`).formatToParts(1.5).find((part) => part.type === 'decimal')?.value ??
+      '.'
+    )
   } catch {
     return '.'
   }
@@ -47,7 +50,8 @@ function significant(written: string): string {
   return `${leading.replace(/(?<!0)0+$/, '')}@${whole.length - (all.length - leading.length) + Number(exponent)}`
 }
 
-const keepsDigits = (written: string, value: number): boolean => Number.isFinite(value) && significant(written) === significant(String(value))
+const keepsDigits = (written: string, value: number): boolean =>
+  Number.isFinite(value) && significant(written) === significant(String(value))
 
 /**
  * Reads a number in the notation of the language `lang`. The language's decimal sign is always the decimal sign; the
@@ -72,7 +76,10 @@ export function writeNumberText(value: number | null | undefined, lang: string):
   const decimal = decimalSign(lang)
   const plain = String(value).replace('.', decimal)
   try {
-    const written = new Intl.NumberFormat(`${lang}-u-nu-latn`, { useGrouping: false, maximumFractionDigits: 20 }).format(value)
+    const written = new Intl.NumberFormat(`${lang}-u-nu-latn`, {
+      useGrouping: false,
+      maximumFractionDigits: 20,
+    }).format(value)
     const read = readNumberText(written, lang)
     return 'value' in read && read.value === value ? written : plain
   } catch {

@@ -7,7 +7,14 @@ import BlockRenderer from './BlockRenderer.vue'
 
 vi.mock('../utils/block-guard', async () => {
   const { defineComponent } = await import('vue')
-  return { default: defineComponent((_, { slots }) => () => slots.default?.()), isLeftOut: () => false }
+  return {
+    default: defineComponent(
+      (_, { slots }) =>
+        () =>
+          slots.default?.(),
+    ),
+    isLeftOut: () => false,
+  }
 })
 
 vi.mock('#kestrel/blocks', async () => {
@@ -17,8 +24,20 @@ vi.mock('#kestrel/blocks', async () => {
       card: defineComponent({
         mixins: [{ props: { lead: { type: String } } }],
         extends: { props: ['kicker'] },
-        props: { heading: { type: String }, bodyText: { type: String }, 'aside-note': { type: String }, media: { type: Object } },
-        setup: (props: Record<string, unknown>) => () => h('section', { class: 'card' }, [props.kicker, props.lead, props.heading, props.bodyText, props.asideNote, props.media ? 'media' : ''].map((value) => h('p', String(value ?? '')))),
+        props: {
+          heading: { type: String },
+          bodyText: { type: String },
+          'aside-note': { type: String },
+          media: { type: Object },
+        },
+        setup: (props: Record<string, unknown>) => () =>
+          h(
+            'section',
+            { class: 'card' },
+            [props.kicker, props.lead, props.heading, props.bodyText, props.asideNote, props.media ? 'media' : ''].map(
+              (value) => h('p', String(value ?? '')),
+            ),
+          ),
       }),
       bare: defineComponent({ setup: () => () => h('section', { class: 'bare' }, 'bare') }),
     },
@@ -45,7 +64,14 @@ const undeclared = `{
   "__proto__": "taken",
   "toString": "taken"
 }`
-const declared = { kicker: 'from extends', lead: 'from a mixin', heading: 'a heading', bodyText: 'the text', 'aside-note': 'a note', media: { id: 'm' } }
+const declared = {
+  kicker: 'from extends',
+  lead: 'from a mixin',
+  heading: 'a heading',
+  bodyText: 'the text',
+  'aside-note': 'a note',
+  media: { id: 'm' },
+}
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 function stored(): Record<string, unknown> {
   const parsed: unknown = JSON.parse(undeclared.replace(/\}\s*$/, `,${JSON.stringify(declared).slice(1)}`))
@@ -60,7 +86,14 @@ const nodes = () => [
 function expectOnlyDeclared(root: ParentNode): void {
   const card = root.querySelector('.card')
   const bare = root.querySelector('.bare')
-  expect([...card?.querySelectorAll('p') ?? []].map((part) => part.textContent)).toEqual(['from extends', 'from a mixin', 'a heading', 'the text', 'a note', 'media'])
+  expect([...(card?.querySelectorAll('p') ?? [])].map((part) => part.textContent)).toEqual([
+    'from extends',
+    'from a mixin',
+    'a heading',
+    'the text',
+    'a note',
+    'media',
+  ])
   expect(card?.getAttributeNames()).toEqual(['class'])
   expect(card?.getAttribute('class')).toBe('card')
   expect(bare?.getAttributeNames()).toEqual(['class'])
@@ -78,21 +111,27 @@ const serverHtml = (tree: BlockNode[]) => renderToString(createSSRApp(BlockRende
 
 const places: [string, (tree: BlockNode[], check: (root: ParentNode) => void) => Promise<void>][] = [
   ['the server HTML', async (tree, check) => check(inElement(await serverHtml(tree)))],
-  ['the hydrated page', async (tree, check) => {
-    const host = inElement(await serverHtml(tree))
-    document.body.append(host)
-    const app = createSSRApp(BlockRenderer, { nodes: tree })
-    app.mount(host)
-    await nextTick()
-    check(host)
-    app.unmount()
-    host.remove()
-  }],
-  ['the editable preview', async (tree, check) => {
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true } })
-    check(inElement(wrapper.html()))
-    wrapper.unmount()
-  }],
+  [
+    'the hydrated page',
+    async (tree, check) => {
+      const host = inElement(await serverHtml(tree))
+      document.body.append(host)
+      const app = createSSRApp(BlockRenderer, { nodes: tree })
+      app.mount(host)
+      await nextTick()
+      check(host)
+      app.unmount()
+      host.remove()
+    },
+  ],
+  [
+    'the editable preview',
+    async (tree, check) => {
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true } })
+      check(inElement(wrapper.html()))
+      wrapper.unmount()
+    },
+  ],
 ]
 
 describe.each(places)('stored values a block does not declare, in %s', (_place, show) => {
@@ -106,7 +145,14 @@ describe.each(places)('stored values a block does not declare, in %s', (_place, 
     await show([{ id: 'a', type: 'card', props: { heading: 'a heading', ...extra } }], (root) => {
       const card = root.querySelector('.card')
       expect(card?.getAttributeNames()).toEqual(['class'])
-      expect([...card?.querySelectorAll('p') ?? []].map((part) => part.textContent)).toEqual(['', '', 'a heading', '', '', ''])
+      expect([...(card?.querySelectorAll('p') ?? [])].map((part) => part.textContent)).toEqual([
+        '',
+        '',
+        'a heading',
+        '',
+        '',
+        '',
+      ])
       expect(root.querySelector('img')).toBeNull()
     })
   })

@@ -4,12 +4,29 @@ import { buildDeleteReport } from './collection-ops'
 import type { DeleteCounts } from './delete-consent'
 
 const ref = (id: string, fields = ['body'], type = 'pages'): ReferenceTo => ({ type, id, fields })
-const link = (id: string, type = 'pages'): DeleteRefusal => ({ reason: 'reference', step: 'references.guard:pages', type, id })
+const link = (id: string, type = 'pages'): DeleteRefusal => ({
+  reason: 'reference',
+  step: 'references.guard:pages',
+  type,
+  id,
+})
 const child = (id: string): DeleteRefusal => ({ reason: 'child', step: 'site.indexPath:pages', type: 'pages', id })
 const mount: DeleteRefusal = { reason: 'mount', step: 'site.indexPath:pages', type: 'settings', collection: 'blog' }
 
-function report(ids: string[], referrers: Record<string, ReferenceTo[]>, refusals?: Record<string, DeleteRefusal[]>, collection = 'pages') {
-  return buildDeleteReport(ids, new Map(Object.entries(referrers)), true, collection, true, new Map(Object.entries(refusals ?? {})))
+function report(
+  ids: string[],
+  referrers: Record<string, ReferenceTo[]>,
+  refusals?: Record<string, DeleteRefusal[]>,
+  collection = 'pages',
+) {
+  return buildDeleteReport(
+    ids,
+    new Map(Object.entries(referrers)),
+    true,
+    collection,
+    true,
+    new Map(Object.entries(refusals ?? {})),
+  )
 }
 
 describe('buildDeleteReport with refusals', () => {
@@ -30,7 +47,10 @@ describe('buildDeleteReport with refusals', () => {
 
   it('keeps the reasons of each blocked entry apart', () => {
     const built = report(['a', 'b'], { a: [ref('x')], b: [] }, { a: [link('x')], b: [child('c')] })
-    expect(built.blocked).toEqual([{ ...none, id: 'a', links: [ref('x')] }, { ...none, id: 'b', children: [ref('c', [])] }])
+    expect(built.blocked).toEqual([
+      { ...none, id: 'a', links: [ref('x')] },
+      { ...none, id: 'b', children: [ref('c', [])] },
+    ])
   })
 
   it('names a child page once, as a child, unless it also links the page', () => {
@@ -91,8 +111,15 @@ describe('buildDeleteReport with refusals', () => {
   })
 
   it('keeps a parent whose selected child stays, and names the child', () => {
-    const built = report(['parent', 'child', 'free'], { child: [ref('outside')] }, { parent: [child('child')], child: [link('outside')], free: [] })
-    expect(built.blocked).toEqual([{ ...none, id: 'parent', children: [ref('child', [])] }, { ...none, id: 'child', links: [ref('outside')] }])
+    const built = report(
+      ['parent', 'child', 'free'],
+      { child: [ref('outside')] },
+      { parent: [child('child')], child: [link('outside')], free: [] },
+    )
+    expect(built.blocked).toEqual([
+      { ...none, id: 'parent', children: [ref('child', [])] },
+      { ...none, id: 'child', links: [ref('outside')] },
+    ])
     expect(built.order).toEqual(['free', 'parent', 'child'])
   })
 
@@ -128,18 +155,39 @@ describe('buildDeleteReport with refusals', () => {
   })
 
   it('skips the reference check for a collection without a referrers route', () => {
-    expect(buildDeleteReport(['a'], new Map(), false, 'news', false)).toMatchObject({ checked: false, verifiable: false, blocked: [] })
+    expect(buildDeleteReport(['a'], new Map(), false, 'news', false)).toMatchObject({
+      checked: false,
+      verifiable: false,
+      blocked: [],
+    })
   })
 
   it('reports unverified references when the referrers route fails', () => {
-    expect(buildDeleteReport(['a'], new Map(), false, 'pages', true)).toMatchObject({ checked: false, verifiable: true, blocked: [] })
+    expect(buildDeleteReport(['a'], new Map(), false, 'pages', true)).toMatchObject({
+      checked: false,
+      verifiable: true,
+      blocked: [],
+    })
   })
 })
 
 describe('buildDeleteReport with refusals that take consent', () => {
   const asks = (refusal: DeleteRefusal, consent = 'breakReferences'): DeleteRefusal => ({ ...refusal, consent })
-  const built = (ids: string[], referrers: Record<string, ReferenceTo[]>, refusals: Record<string, DeleteRefusal[]>, counts: Record<string, DeleteCounts>) =>
-    buildDeleteReport(ids, new Map(Object.entries(referrers)), true, 'pages', true, new Map(Object.entries(refusals)), new Map(Object.entries(counts)))
+  const built = (
+    ids: string[],
+    referrers: Record<string, ReferenceTo[]>,
+    refusals: Record<string, DeleteRefusal[]>,
+    counts: Record<string, DeleteCounts>,
+  ) =>
+    buildDeleteReport(
+      ids,
+      new Map(Object.entries(referrers)),
+      true,
+      'pages',
+      true,
+      new Map(Object.entries(refusals)),
+      new Map(Object.entries(counts)),
+    )
 
   it('lets the entry go and agrees to all that refer to it, those nobody may read included', () => {
     const report = built(['a'], { a: [ref('b')] }, { a: [asks(link('b'))] }, { a: { total: 3, hidden: 2 } })
@@ -149,24 +197,49 @@ describe('buildDeleteReport with refusals that take consent', () => {
   })
 
   it('agrees to nothing for what goes before the entry in the same run, and counts only what stays', () => {
-    const page = (id: string): DeleteRefusal => ({ reason: 'reference', step: 'references.guard:pages', type: 'pages', id })
-    const own = built(['a', 'b'], {}, { a: [asks(child('b'), 'breakAddresses')], b: [] }, { a: { total: 0, losing: 1 } })
+    const page = (id: string): DeleteRefusal => ({
+      reason: 'reference',
+      step: 'references.guard:pages',
+      type: 'pages',
+      id,
+    })
+    const own = built(
+      ['a', 'b'],
+      {},
+      { a: [asks(child('b'), 'breakAddresses')], b: [] },
+      { a: { total: 0, losing: 1 } },
+    )
     expect(own.order).toEqual(['b', 'a'])
     expect(own.consent).toBeUndefined()
-    const both = built(['a', 'b'], {}, { a: [asks(page('b'), 'breakReferences'), asks(page('c'), 'breakReferences')], b: [] }, { a: { total: 3 } })
+    const both = built(
+      ['a', 'b'],
+      {},
+      { a: [asks(page('b'), 'breakReferences'), asks(page('c'), 'breakReferences')], b: [] },
+      { a: { total: 3 } },
+    )
     expect(both.consent?.get('a')).toEqual({ breakReferences: 2 })
   })
 
   it('says how many of what the server counts for one entry use it through their place and are not listed as links', () => {
     const settings = ref('s', ['mounts.blog'], 'settings')
-    const report = built(['a'], { a: [ref('x'), ref('b', ['parent']), settings] }, { a: [asks(link('x')), asks(child('b'), 'breakAddresses'), asks(mount, 'breakAddresses')] }, { a: { total: 4, hidden: 1, losing: 1 } })
+    const report = built(
+      ['a'],
+      { a: [ref('x'), ref('b', ['parent']), settings] },
+      { a: [asks(link('x')), asks(child('b'), 'breakAddresses'), asks(mount, 'breakAddresses')] },
+      { a: { total: 4, hidden: 1, losing: 1 } },
+    )
 
     expect(report).toMatchObject({ broken: [ref('x')], brokenHidden: 1, brokenByPlace: 2 })
     expect(report.used).toBeUndefined()
   })
 
   it('names which of several entries are in use, and by what', () => {
-    const report = built(['a', 'b', 'c'], { a: [ref('x')], b: [ref('c')] }, { a: [asks(link('x'))], b: [asks(link('c'))], c: [] }, { a: { total: 2, hidden: 1 }, b: { total: 1 } })
+    const report = built(
+      ['a', 'b', 'c'],
+      { a: [ref('x')], b: [ref('c')] },
+      { a: [asks(link('x'))], b: [asks(link('c'))], c: [] },
+      { a: { total: 2, hidden: 1 }, b: { total: 1 } },
+    )
 
     expect(report.used).toEqual([{ id: 'a', refs: [ref('x')], hidden: 1 }])
   })
@@ -194,13 +267,30 @@ describe('buildDeleteReport with refusals that take consent', () => {
   })
 
   it('names the limit of addresses alone where a delete passes it, not what the delete could agree to', () => {
-    const report = built(['a'], {}, { a: [asks(child('b'), 'breakAddresses'), { reason: 'cascadeTooLarge', step: 'site.indexPath:pages', type: 'pages', cost: 1200, maxCascade: 1000 }] }, { a: { losing: 1200 } })
+    const report = built(
+      ['a'],
+      {},
+      {
+        a: [
+          asks(child('b'), 'breakAddresses'),
+          { reason: 'cascadeTooLarge', step: 'site.indexPath:pages', type: 'pages', cost: 1200, maxCascade: 1000 },
+        ],
+      },
+      { a: { losing: 1200 } },
+    )
 
-    expect(report.blocked).toEqual([{ id: 'a', links: [], children: [], mounts: [], other: false, others: [], cascade: { cost: 1200, limit: 1000 } }])
+    expect(report.blocked).toEqual([
+      { id: 'a', links: [], children: [], mounts: [], other: false, others: [], cascade: { cost: 1200, limit: 1000 } },
+    ])
   })
 
   it('deletes two entries that refer to each other and names neither as broken', () => {
-    const report = built(['a', 'b'], { a: [ref('b')], b: [ref('a')] }, { a: [asks(link('b'))], b: [asks(link('a'))] }, { a: { total: 1 }, b: { total: 1 } })
+    const report = built(
+      ['a', 'b'],
+      { a: [ref('b')], b: [ref('a')] },
+      { a: [asks(link('b'))], b: [asks(link('a'))] },
+      { a: { total: 1 }, b: { total: 1 } },
+    )
 
     expect(report).toMatchObject({ blocked: [], broken: [] })
     expect([...report.order].sort()).toEqual(['a', 'b'])

@@ -6,8 +6,19 @@ import SingletonActions from './SingletonActions.vue'
 
 function editor(overrides: Partial<SingletonActionsEditor>): SingletonActionsEditor {
   return {
-    dirty: false, canSave: false, canWrite: true, saving: false, canUndo: false, canRedo: false,
-    undo: () => {}, redo: () => {}, workflow: undefined, savedStatus: '', gone: false, canRecreate: false, formId: 'settings-form',
+    dirty: false,
+    canSave: false,
+    canWrite: true,
+    saving: false,
+    canUndo: false,
+    canRedo: false,
+    undo: () => {},
+    redo: () => {},
+    workflow: undefined,
+    savedStatus: '',
+    gone: false,
+    canRecreate: false,
+    formId: 'settings-form',
     ...overrides,
   }
 }
@@ -55,12 +66,16 @@ describe('SingletonActions', () => {
 
   it('enables the more-actions menu of a phone once there is something to undo', async () => {
     phone.on = true
-    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true, canUndo: true }) } })
+    const wrapper = await mountSuspended(SingletonActions, {
+      props: { editor: editor({ canSave: true, canUndo: true }) },
+    })
     expect(wrapper.get(`button[aria-label="${en['editor.moreActions']}"]`).attributes('disabled')).toBeUndefined()
   })
 
   it('comes with save first in the document where the page head puts the primary button first', async () => {
-    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true, canUndo: true }), primaryFirst: true } })
+    const wrapper = await mountSuspended(SingletonActions, {
+      props: { editor: editor({ canSave: true, canUndo: true }), primaryFirst: true },
+    })
     const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label') ?? button.text())
     expect(labels[0]).toBe(en['common.save'])
   })
@@ -68,7 +83,9 @@ describe('SingletonActions', () => {
 
 describe('SingletonActions save button', () => {
   it('says saved without changes, and no word stands beside it', async () => {
-    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ expectedUpdatedAt: Date.now() - 60_000 }) } })
+    const wrapper = await mountSuspended(SingletonActions, {
+      props: { editor: editor({ expectedUpdatedAt: Date.now() - 60_000 }) },
+    })
     const button = wrapper.get('button[type="submit"]')
 
     expect(button.text()).toBe(en['editorStatus.word.saved'])
@@ -78,7 +95,9 @@ describe('SingletonActions save button', () => {
   })
 
   it('offers to save changes', async () => {
-    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ dirty: true, canSave: true }) } })
+    const wrapper = await mountSuspended(SingletonActions, {
+      props: { editor: editor({ dirty: true, canSave: true }) },
+    })
 
     expect(wrapper.get('button[type="submit"]').text()).toBe(en['common.save'])
     expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBeUndefined()

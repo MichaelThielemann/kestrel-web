@@ -11,7 +11,13 @@ const { t } = useT()
 const held = useLayoutHeld()
 const root = ref<HTMLElement | null>(null)
 const inLayout = ref(false)
-watch([() => props.wanted, held], () => { if (!held.value) inLayout.value = props.wanted }, { immediate: true })
+watch(
+  [() => props.wanted, held],
+  () => {
+    if (!held.value) inLayout.value = props.wanted
+  },
+  { immediate: true },
+)
 
 function focus(): void {
   const button = props.wanted ? root.value?.querySelector<HTMLElement>('button:not([disabled]), a[href]') : null
@@ -20,7 +26,9 @@ function focus(): void {
 defineExpose({ focus })
 
 let hadFocus = false
-onBeforeUpdate(() => { hadFocus = root.value?.contains(document.activeElement) === true })
+onBeforeUpdate(() => {
+  hadFocus = root.value?.contains(document.activeElement) === true
+})
 onUpdated(() => {
   if (!hadFocus) return
   hadFocus = false
@@ -35,7 +43,14 @@ function dismiss(): void {
 </script>
 
 <template>
-  <div v-if="inLayout" ref="root" class="admin-notice" :class="{ 'admin-notice--blank': !wanted }" :inert="!wanted" data-toast-clear>
+  <div
+    v-if="inLayout"
+    ref="root"
+    class="admin-notice"
+    :class="{ 'admin-notice--blank': !wanted }"
+    :inert="!wanted"
+    data-toast-clear
+  >
     <KestrelUiIcon :name="noticeIcon[tone]" class="admin-notice__icon" :class="`admin-notice__icon--${tone}`" />
     <div class="admin-notice__content">
       <div class="admin-notice__text"><slot /></div>
@@ -57,11 +72,14 @@ function dismiss(): void {
     gap: var(--k-space-8);
     min-height: var(--k-h-panel-head);
     margin: var(--k-space-6) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6));
-    padding: var(--k-space-6) var(--k-space-12) calc(var(--k-h-panel-head) - var(--k-line) - var(--k-h-control-sm) - var(--k-space-6));
+    padding: var(--k-space-6) var(--k-space-12)
+      calc(var(--k-h-panel-head) - var(--k-line) - var(--k-h-control-sm) - var(--k-space-6));
     border-block-start: var(--k-line) solid var(--k-border);
     background: var(--k-bg-surface);
 
-    &:has(~ .admin-notice) { margin-block-end: 0; }
+    &:has(~ .admin-notice) {
+      margin-block-end: 0;
+    }
   }
 
   .admin__main > .admin-notice ~ .admin-notice {

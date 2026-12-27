@@ -2,10 +2,10 @@ import { readonly, shallowRef } from 'vue'
 
 /** Something on the page that a reload for another account touches. */
 export type LeaveItem =
-  | { kind: 'kept', what: string }
-  | { kind: 'lost', what: string, text?: string }
-  | { kind: 'upload', what: string, done?: () => boolean }
-  | { kind: 'older-draft', what: string, text: string, savedAt: number, replace: () => Promise<void> }
+  | { kind: 'kept'; what: string }
+  | { kind: 'lost'; what: string; text?: string }
+  | { kind: 'upload'; what: string; done?: () => boolean }
+  | { kind: 'older-draft'; what: string; text: string; savedAt: number; replace: () => Promise<void> }
 
 export type LeaveReport = () => Promise<LeaveItem[]>
 
@@ -66,7 +66,9 @@ export function startAccountLeave(): void {
 /** Registers what a part of the page would keep or lose on a reload for another account; asking also keeps what can be kept. */
 export function beforeAccountLeave(report: LeaveReport): () => void {
   reports.add(report)
-  return () => { reports.delete(report) }
+  return () => {
+    reports.delete(report)
+  }
 }
 
 export async function collectLeaveItems(): Promise<LeaveItem[]> {

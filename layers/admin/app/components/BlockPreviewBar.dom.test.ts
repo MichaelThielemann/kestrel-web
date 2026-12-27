@@ -5,7 +5,15 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { ViewportMode } from '../utils/preview-viewport'
 import BlockPreviewBar from './BlockPreviewBar.vue'
 
-const base = { mode: 'desktop' as ViewportMode, fit: false, width: 1440 as number | 'auto', height: 'auto' as number | 'auto', shownWidth: 1440 as number | 'auto', scalePct: 54, canOpenTab: true }
+const base = {
+  mode: 'desktop' as ViewportMode,
+  fit: false,
+  width: 1440 as number | 'auto',
+  height: 'auto' as number | 'auto',
+  shownWidth: 1440 as number | 'auto',
+  scalePct: 54,
+  canOpenTab: true,
+}
 
 const mountBar = (props: Partial<typeof base> = {}) => mountSuspended(BlockPreviewBar, { props: { ...base, ...props } })
 
@@ -13,7 +21,12 @@ describe('BlockPreviewBar', () => {
   it('names the four sizes in text, marks the chosen one and reports a choice', async () => {
     const wrapper = await mountBar({ mode: 'tablet' })
     const items = wrapper.findAll('.ui-btngroup__item')
-    expect(items.map((item) => item.text())).toEqual([en['preview.device.desktop'], en['preview.device.tablet'], en['preview.device.mobile'], en['preview.device.free']])
+    expect(items.map((item) => item.text())).toEqual([
+      en['preview.device.desktop'],
+      en['preview.device.tablet'],
+      en['preview.device.mobile'],
+      en['preview.device.free'],
+    ])
     expect(items.map((item) => item.attributes('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
 
     await items[3]!.trigger('click')
@@ -22,7 +35,12 @@ describe('BlockPreviewBar', () => {
 
   it('draws an icon beside every size', async () => {
     const wrapper = await mountBar()
-    expect(wrapper.findAll('.ui-btngroup__item').map((item) => item.find('svg').exists())).toEqual([true, true, true, true])
+    expect(wrapper.findAll('.ui-btngroup__item').map((item) => item.find('svg').exists())).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ])
   })
 
   it('does not report a click on the size that is already chosen', async () => {
@@ -54,7 +72,9 @@ describe('BlockPreviewBar', () => {
 
   it('puts the size fields before the scale, where the width stood', async () => {
     const wrapper = await mountBar({ mode: 'free' })
-    const parts = [...wrapper.get('.block-preview-bar__row').element.children].map((part) => part.className.split(' ').pop())
+    const parts = [...wrapper.get('.block-preview-bar__row').element.children].map((part) =>
+      part.className.split(' ').pop(),
+    )
     expect(parts.slice(1)).toEqual(['block-preview-bar__dims', 'block-preview-bar__size', 'block-preview-bar__tools'])
   })
 
@@ -66,7 +86,7 @@ describe('BlockPreviewBar', () => {
         ...base,
         mode: null,
         fit: true,
-        'onSelectMode': (mode: ViewportMode) => {
+        onSelectMode: (mode: ViewportMode) => {
           chosen.push(mode)
           void wrapper.setProps({ mode, fit: false, width: 1280 })
         },
@@ -89,7 +109,7 @@ describe('BlockPreviewBar', () => {
   it('leaves the focus where it is when the free size is chosen in the switch', async () => {
     const wrapper = await mountSuspended(BlockPreviewBar, {
       attachTo: document.body,
-      props: { ...base, 'onSelectMode': (mode: ViewportMode) => void wrapper.setProps({ mode, width: 1000 }) },
+      props: { ...base, onSelectMode: (mode: ViewportMode) => void wrapper.setProps({ mode, width: 1000 }) },
     })
     const free = wrapper.findAll('.ui-btngroup__item')[3]!
     if (!(free.element instanceof HTMLElement)) throw new Error('expected an element')
@@ -167,7 +187,10 @@ describe('BlockPreviewBar and a typed size it cannot take as it is', () => {
     const [width, height] = wrapper.findAll<HTMLInputElement>('.block-preview-bar__dim')
     await type(width!.element, 'abc')
     await type(height!.element, 'def')
-    const said = wrapper.findAll('.block-preview-bar__message').map((line) => line.text()).join(' ')
+    const said = wrapper
+      .findAll('.block-preview-bar__message')
+      .map((line) => line.text())
+      .join(' ')
     expect(said).toContain(`${en['preview.width']}: `)
     expect(said).toContain(`${en['preview.height']}: `)
     expect(height!.element.getAttribute('aria-describedby')).toBeTruthy()

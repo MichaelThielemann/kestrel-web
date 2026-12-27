@@ -2,8 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createToastStore } from './useToast'
 
 describe('toast store', () => {
-  beforeEach(() => { vi.useFakeTimers() })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('keeps the positional timeout of push and the shorthands', () => {
     const toasts = createToastStore()
@@ -31,7 +35,10 @@ describe('toast store', () => {
     toasts.warning('Not allowed')
     toasts.push('warning', 'Also not allowed')
 
-    expect(toasts.items.map((t) => [t.type, t.message])).toEqual([['warning', 'Not allowed'], ['warning', 'Also not allowed']])
+    expect(toasts.items.map((t) => [t.type, t.message])).toEqual([
+      ['warning', 'Not allowed'],
+      ['warning', 'Also not allowed'],
+    ])
   })
 
   it('carries an action and runs it once, dismissing the toast', () => {
@@ -70,7 +77,11 @@ describe('toast store', () => {
 
   it('shows what such an action answers in place of the message', async () => {
     const toasts = createToastStore()
-    const id = toasts.warningWithAction('Not saved', { label: 'Copy', done: 'Copied', run: () => Promise.resolve({ message: 'Not saved', lines: ['typed'] }) }, 0)
+    const id = toasts.warningWithAction(
+      'Not saved',
+      { label: 'Copy', done: 'Copied', run: () => Promise.resolve({ message: 'Not saved', lines: ['typed'] }) },
+      0,
+    )
 
     toasts.runAction(id)
     await vi.advanceTimersByTimeAsync(0)
@@ -176,16 +187,19 @@ describe('toast onClose', () => {
     expect(closed).toEqual(['a', 'b', 'c'])
   })
 
-  it.each(['error', 'warning', 'info', 'success'] as const)('keeps a toast of the type %s that says what to do until it is closed, whatever time it was given', (type) => {
-    vi.useFakeTimers()
-    const toasts = createToastStore()
-    toasts[type]({ message: 'The restore did not start.', fix: 'Close another result and try again.' })
-    toasts[type]({ message: 'The move did not start.', fix: 'Try again in a minute.' }, 2000)
-    vi.advanceTimersByTime(600_000)
+  it.each(['error', 'warning', 'info', 'success'] as const)(
+    'keeps a toast of the type %s that says what to do until it is closed, whatever time it was given',
+    (type) => {
+      vi.useFakeTimers()
+      const toasts = createToastStore()
+      toasts[type]({ message: 'The restore did not start.', fix: 'Close another result and try again.' })
+      toasts[type]({ message: 'The move did not start.', fix: 'Try again in a minute.' }, 2000)
+      vi.advanceTimersByTime(600_000)
 
-    expect(toasts.items).toHaveLength(2)
-    vi.useRealTimers()
-  })
+      expect(toasts.items).toHaveLength(2)
+      vi.useRealTimers()
+    },
+  )
 
   it('puts a toast that stays in the place of one that says the same', () => {
     const toasts = createToastStore()
@@ -194,7 +208,10 @@ describe('toast onClose', () => {
     toasts.warning({ ...refused, message: 'The move did not start.' })
     const last = toasts.warning(refused)
 
-    expect(toasts.items.map((toast) => toast.message)).toEqual([{ ...refused, message: 'The move did not start.' }, refused])
+    expect(toasts.items.map((toast) => toast.message)).toEqual([
+      { ...refused, message: 'The move did not start.' },
+      refused,
+    ])
     expect(toasts.items.at(-1)?.id).toBe(last)
 
     toasts.clear()

@@ -6,10 +6,16 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
 </script>
 
 <template>
-  <span v-if="selection === 'multiple'" class="ui-menu__box" aria-hidden="true"><UiIcon v-if="item.checked" name="check" :size="12" /></span>
+  <span v-if="selection === 'multiple'" class="ui-menu__box" aria-hidden="true"
+    ><UiIcon v-if="item.checked" name="check" :size="12"
+  /></span>
   <UiIcon v-if="item.icon" :name="item.icon" :size="16" />
-  <span class="ui-menu__label">{{ item.label }}<span v-if="item.hint" class="ui-menu__hint">{{ item.hint }}</span></span>
-  <span v-if="selection === 'single' || selection === 'toggle'" class="ui-menu__tick" aria-hidden="true"><UiIcon v-if="item.checked" name="check" :size="16" /></span>
+  <span class="ui-menu__label"
+    >{{ item.label }}<span v-if="item.hint" class="ui-menu__hint">{{ item.hint }}</span></span
+  >
+  <span v-if="selection === 'single' || selection === 'toggle'" class="ui-menu__tick" aria-hidden="true"
+    ><UiIcon v-if="item.checked" name="check" :size="16"
+  /></span>
 </template>
 
 <style lang="scss">
@@ -23,7 +29,12 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
     --ui-bar-gap: var(--k-line);
     gap: var(--ui-bar-gap);
     min-width: 11rem;
-    max-inline-size: min(24rem, calc(100vw - 2 * var(--k-space-8)), var(--reka-context-menu-content-available-width, 100vw), var(--reka-dropdown-menu-content-available-width, 100vw));
+    max-inline-size: min(
+      24rem,
+      calc(100vw - 2 * var(--k-space-8)),
+      var(--reka-context-menu-content-available-width, 100vw),
+      var(--reka-dropdown-menu-content-available-width, 100vw)
+    );
     overflow-wrap: anywhere;
     background: var(--k-bg-surface);
     border: var(--k-line) solid var(--k-border-strong);
@@ -32,7 +43,7 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
     padding: var(--k-space-4);
     z-index: var(--k-z-popover);
   }
-  .ui-menu [role="group"] {
+  .ui-menu [role='group'] {
     display: flex;
     flex-direction: column;
     gap: var(--ui-bar-gap);
@@ -48,7 +59,10 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
     margin-inline-start: auto;
     color: var(--k-accent);
   }
-  .ui-menu__label { flex: 1; min-inline-size: 0; }
+  .ui-menu__label {
+    flex: 1;
+    min-inline-size: 0;
+  }
   .ui-menu__hint {
     display: block;
     color: var(--k-text-secondary);
@@ -88,17 +102,30 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
     font-weight: var(--k-weight-regular);
     cursor: pointer;
     user-select: none;
-    &[data-highlighted] { background: var(--k-bg-subtle); }
-    &:active:not([data-disabled]) { background: var(--k-bg-active); }
-    &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+    &[data-highlighted] {
+      background: var(--k-bg-subtle);
+    }
+    &:active:not([data-disabled]) {
+      background: var(--k-bg-active);
+    }
+    &[data-disabled] {
+      color: var(--k-disabled-text);
+      cursor: default;
+    }
     &--choice[data-state='checked'] {
       font-weight: var(--k-weight-semibold);
     }
     &--danger {
       color: var(--k-danger-text);
-      &[data-highlighted] { background: var(--k-danger-tint); }
-      &:active:not([data-disabled]) { background: var(--k-danger-tint-active); }
-      &[data-disabled] { color: var(--k-disabled-text); }
+      &[data-highlighted] {
+        background: var(--k-danger-tint);
+      }
+      &:active:not([data-disabled]) {
+        background: var(--k-danger-tint-active);
+      }
+      &[data-disabled] {
+        color: var(--k-disabled-text);
+      }
     }
   }
 }

@@ -32,19 +32,35 @@ export function useMediaJobs(): {
   }
 
   function move(files: readonly JobFile[], folder: string): Promise<boolean> | null {
-    const job = { route: schema.value?.mediaBulk?.move, entries: files.map(({ id, updatedAt }) => ({ id, updatedAt })), body: { folder }, origin: originFor(files) }
+    const job = {
+      route: schema.value?.mediaBulk?.move,
+      entries: files.map(({ id, updatedAt }) => ({ id, updatedAt })),
+      body: { folder },
+      origin: originFor(files),
+    }
     return asJob(job) ? start(job) : null
   }
 
   async function startPurge(job: Parameters<typeof start>[0], ids: readonly string[]): Promise<boolean> {
-    if (!await start(job)) return false
+    if (!(await start(job))) return false
     notifyMediaStateRun(ids)
     return true
   }
 
   function purge(files: readonly JobFile[]): Promise<boolean> | null {
     const ids = files.map(({ id }) => id)
-    const job = { route: schema.value?.mediaBulk?.delete, entries: files, selection: { kind: 'entries', entries: files.map(({ id, breakReferences }) => ({ id, ...(breakReferences === undefined ? {} : { breakReferences }) })) }, origin: originFor(files) }
+    const job = {
+      route: schema.value?.mediaBulk?.delete,
+      entries: files,
+      selection: {
+        kind: 'entries',
+        entries: files.map(({ id, breakReferences }) => ({
+          id,
+          ...(breakReferences === undefined ? {} : { breakReferences }),
+        })),
+      },
+      origin: originFor(files),
+    }
     return asJob(job) ? startPurge(job, ids) : null
   }
 

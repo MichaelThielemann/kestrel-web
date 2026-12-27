@@ -41,14 +41,33 @@ const SCRIPT_ADDRESS = /^\s*(?:data|javascript|vbscript):/i
 
 /** Whether something is missing at all. */
 export function lostAnything(loss: PasteLoss): boolean {
-  return loss.pictures + loss.embeds + loss.files + loss.rules + loss.tables + loss.links + loss.formats.length + loss.numbering.length > 0
+  return (
+    loss.pictures +
+      loss.embeds +
+      loss.files +
+      loss.rules +
+      loss.tables +
+      loss.links +
+      loss.formats.length +
+      loss.numbering.length >
+    0
+  )
 }
 
 /** The loss of a clipboard that holds nothing but files, such as a screenshot. */
 export function lossOfFiles(files: Iterable<File>): PasteLoss {
   const types = Array.from(files, (file) => file.type.startsWith('image/'))
   const pictures = types.filter(Boolean).length
-  return { pictures, embeds: 0, files: types.length - pictures, rules: 0, tables: 0, links: 0, formats: [], numbering: [] }
+  return {
+    pictures,
+    embeds: 0,
+    files: types.length - pictures,
+    rules: 0,
+    tables: 0,
+    links: 0,
+    formats: [],
+    numbering: [],
+  }
 }
 
 function startsInsideTable(html: string): boolean {
@@ -81,10 +100,13 @@ function inlineStyleRules(document: Document): void {
     element.remove()
     for (const rule of [...sheet.cssRules].reverse()) {
       if (!(rule instanceof CSSStyleRule)) continue
-      const looks = LOOKS.map((name) => [name, rule.style.getPropertyValue(name)] as const).filter(([, value]) => value !== '')
+      const looks = LOOKS.map((name) => [name, rule.style.getPropertyValue(name)] as const).filter(
+        ([, value]) => value !== '',
+      )
       if (!looks.length) continue
       for (const target of targetsOf(document.body, rule.selectorText)) {
-        for (const [name, value] of looks) if (target.style.getPropertyValue(name) === '') target.style.setProperty(name, value)
+        for (const [name, value] of looks)
+          if (target.style.getPropertyValue(name) === '') target.style.setProperty(name, value)
       }
     }
   }
@@ -108,14 +130,18 @@ function lostFormats(body: HTMLElement, html: string, schema: Schema): Pick<Past
   return {
     rules: lost.includes(RULE) ? body.querySelectorAll('hr').length : 0,
     links: offersLinks ? refused : 0,
-    formats: [...lost.filter((key) => key !== RULE), ...(refused > 0 && !offersLinks && !lost.includes(LINK) ? [LINK] : [])],
+    formats: [
+      ...lost.filter((key) => key !== RULE),
+      ...(refused > 0 && !offersLinks && !lost.includes(LINK) ? [LINK] : []),
+    ],
   }
 }
 
 function textsOf(body: HTMLElement): Text[] {
   const walker = body.ownerDocument.createTreeWalker(body, NodeFilter.SHOW_TEXT)
   const texts: Text[] = []
-  while (walker.nextNode()) if (walker.currentNode instanceof Text && walker.currentNode.data.trim() !== '') texts.push(walker.currentNode)
+  while (walker.nextNode())
+    if (walker.currentNode instanceof Text && walker.currentNode.data.trim() !== '') texts.push(walker.currentNode)
   return texts
 }
 
@@ -133,12 +159,18 @@ export function readPastedHtml(html: string, schema: Schema): PastedHtml {
   takeOutAlignment(body)
   const embeds = takeOut(body, selectorOf('embed'))
   const pictures = takeOut(body, selectorOf('picture'))
-  if (body.querySelector('table')) for (const slice of body.querySelectorAll('[data-pm-slice]')) slice.removeAttribute('data-pm-slice')
+  if (body.querySelector('table'))
+    for (const slice of body.querySelectorAll('[data-pm-slice]')) slice.removeAttribute('data-pm-slice')
   const numbering = numberingLost(body)
   const { tables, rows } = unfoldTables(body)
   separateRunOnBlocks(body)
   const texts = rows.length ? textsOf(body) : []
   const inRow = (text: Text | undefined) => text !== undefined && rows.some((row) => row.contains(text))
   const read = sourceOf(body)
-  return { html: read, loss: { pictures, embeds, files: 0, tables, ...lostFormats(body, read, schema), numbering }, startsWithRow: inRow(texts[0]), endsWithRow: inRow(texts.at(-1)) }
+  return {
+    html: read,
+    loss: { pictures, embeds, files: 0, tables, ...lostFormats(body, read, schema), numbering },
+    startsWithRow: inRow(texts[0]),
+    endsWithRow: inRow(texts.at(-1)),
+  }
 }

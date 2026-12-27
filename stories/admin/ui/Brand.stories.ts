@@ -1,12 +1,12 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Brand from "#kestrel-admin/components/ui/Brand.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Brand from '#kestrel-admin/components/ui/Brand.vue'
 
 const meta = {
-  title: "Admin/UI/Brand",
+  title: 'Admin/UI/Brand',
   component: Brand,
-} satisfies Meta<typeof Brand>;
+} satisfies Meta<typeof Brand>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
+export const Normal: Story = {}

@@ -1,29 +1,29 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { computed, defineComponent, onMounted, onUnmounted, provide, ref } from "vue";
-import "#kestrel-admin/assets/scss/_shell.scss";
-import AdminBar from "#kestrel-admin/components/AdminBar.vue";
-import RailLink from "#kestrel-admin/components/AdminRailLink.vue";
-import RailTip from "#kestrel-admin/components/AdminRailTip.vue";
-import Badge from "#kestrel-admin/components/ui/Badge.vue";
-import Brand from "#kestrel-admin/components/ui/Brand.vue";
-import Button from "#kestrel-admin/components/ui/Button.vue";
-import Icon from "#kestrel-admin/components/ui/Icon.vue";
-import { RAIL_COLLAPSED } from "#kestrel-admin/utils/rail";
-import { forcedOn } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { computed, defineComponent, onMounted, onUnmounted, provide, ref } from 'vue'
+import '#kestrel-admin/assets/scss/_shell.scss'
+import AdminBar from '#kestrel-admin/components/AdminBar.vue'
+import RailLink from '#kestrel-admin/components/AdminRailLink.vue'
+import RailTip from '#kestrel-admin/components/AdminRailTip.vue'
+import Badge from '#kestrel-admin/components/ui/Badge.vue'
+import Brand from '#kestrel-admin/components/ui/Brand.vue'
+import Button from '#kestrel-admin/components/ui/Button.vue'
+import Icon from '#kestrel-admin/components/ui/Icon.vue'
+import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
+import { forcedOn } from '../../support/states'
 
 const Rail = defineComponent({
-  name: "RailStory",
+  name: 'RailStory',
   components: { AdminBar, RailLink, RailTip, Badge, Brand, Button, Icon },
   props: { collapsed: { type: Boolean, default: false }, longLabel: { type: Boolean, default: false } },
   setup(props) {
-    const frame = ref<HTMLElement | null>(null);
-    const collapsed = computed(() => props.collapsed);
-    provide(RAIL_COLLAPSED, collapsed);
-    const toggleLabel = computed(() => (props.collapsed ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"));
-    const toggleText = computed(() => (props.collapsed ? "Ausklappen" : "Einklappen"));
-    onMounted(() => frame.value?.closest(".admin")?.classList.toggle("admin--rail-collapsed", props.collapsed));
-    onUnmounted(() => frame.value?.closest(".admin")?.classList.remove("admin--rail-collapsed"));
-    return { frame, toggleLabel, toggleText };
+    const frame = ref<HTMLElement | null>(null)
+    const collapsed = computed(() => props.collapsed)
+    provide(RAIL_COLLAPSED, collapsed)
+    const toggleLabel = computed(() => (props.collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'))
+    const toggleText = computed(() => (props.collapsed ? 'Ausklappen' : 'Einklappen'))
+    onMounted(() => frame.value?.closest('.admin')?.classList.toggle('admin--rail-collapsed', props.collapsed))
+    onUnmounted(() => frame.value?.closest('.admin')?.classList.remove('admin--rail-collapsed'))
+    return { frame, toggleLabel, toggleText }
   },
   template: `<div ref="frame" style="display: flex; width: 100%; height: 560px; border: 1px solid var(--k-border); background: var(--k-bg-canvas)">
     <aside class="admin__rail" style="position: relative; height: 100%">
@@ -63,27 +63,30 @@ const Rail = defineComponent({
       </AdminBar>
     </div>
   </div>`,
-});
+})
 
 const meta = {
-  title: "Admin/Shell/Rail",
+  title: 'Admin/Shell/Rail',
   component: Rail,
   args: { collapsed: false, longLabel: false },
   render: (args) => ({
     components: { Rail },
     setup: () => ({ args }),
-    template: "<Rail :key=\"String(args.collapsed)\" v-bind=\"args\" />",
+    template: '<Rail :key="String(args.collapsed)" v-bind="args" />',
   }),
-} satisfies Meta<typeof Rail>;
+} satisfies Meta<typeof Rail>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Expanded: Story = {};
-export const Collapsed: Story = { args: { collapsed: true } };
-export const EntryHover: Story = { parameters: forcedOn({ hover: ["a[href='/admin/blog']"] }) };
-export const EntryPressed: Story = { parameters: forcedOn({ active: ["a[href='/admin/blog']"] }) };
-export const EntryFocus: Story = { parameters: forcedOn({ focusVisible: ["a[href='/admin/blog']"] }) };
-export const CurrentHover: Story = { parameters: forcedOn({ hover: [".rail__item--dashboard"] }) };
-export const CollapsedFocus: Story = { args: { collapsed: true }, parameters: forcedOn({ focusVisible: ["a[href='/admin/blog']"] }) };
-export const LongLabel: Story = { args: { longLabel: true } };
+export const Expanded: Story = {}
+export const Collapsed: Story = { args: { collapsed: true } }
+export const EntryHover: Story = { parameters: forcedOn({ hover: ["a[href='/admin/blog']"] }) }
+export const EntryPressed: Story = { parameters: forcedOn({ active: ["a[href='/admin/blog']"] }) }
+export const EntryFocus: Story = { parameters: forcedOn({ focusVisible: ["a[href='/admin/blog']"] }) }
+export const CurrentHover: Story = { parameters: forcedOn({ hover: ['.rail__item--dashboard'] }) }
+export const CollapsedFocus: Story = {
+  args: { collapsed: true },
+  parameters: forcedOn({ focusVisible: ["a[href='/admin/blog']"] }),
+}
+export const LongLabel: Story = { args: { longLabel: true } }

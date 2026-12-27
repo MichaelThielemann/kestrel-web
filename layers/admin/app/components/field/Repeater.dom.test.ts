@@ -16,7 +16,9 @@ const field: FieldDef = { type: 'repeater', options: { fields: subFields } }
 const itemLabel = (n: number) => interpolate(en['field.repeater.item_label'], { n })
 const insertLabel = (n: number) => interpolate(en['field.repeater.insert_label'], { n })
 const rowName = (n: number, title: string) => interpolate(en['field.repeater.row_name'], { n, title })
-const controlLabel = (key: 'move_up' | 'move_down' | 'duplicate_label' | 'remove_label') => (n: number, title: string) => interpolate(en[`field.repeater.${key}`], { row: rowName(n, title) })
+const controlLabel =
+  (key: 'move_up' | 'move_down' | 'duplicate_label' | 'remove_label') => (n: number, title: string) =>
+    interpolate(en[`field.repeater.${key}`], { row: rowName(n, title) })
 const moveUpLabel = controlLabel('move_up')
 const moveDownLabel = controlLabel('move_down')
 const duplicateLabel = controlLabel('duplicate_label')
@@ -48,7 +50,9 @@ describe('Repeater', () => {
     expect(wrapper.get(`button[aria-label="${duplicateLabel(1, 'First')}"]`)).toBeTruthy()
     expect(wrapper.get(`button[aria-label="${removeLabel(1, 'First')}"]`)).toBeTruthy()
     expect(wrapper.findAll('.ui-repeater__row[role="group"]')[1]!.attributes('aria-label')).toBe(itemLabel(2))
-    expect(wrapper.get(`button[aria-label="${interpolate(en['field.repeater.remove_label'], { row: itemLabel(2) })}"]`)).toBeTruthy()
+    expect(
+      wrapper.get(`button[aria-label="${interpolate(en['field.repeater.remove_label'], { row: itemLabel(2) })}"]`),
+    ).toBeTruthy()
     expect(wrapper.get('.ui-repeater__add').text()).toBe(en['field.repeater.add'])
     expect(wrapper.get('.ui-repeater__add .ui-button__icon').attributes('data-icon')).toBe('plus')
   })
@@ -91,7 +95,15 @@ describe('Repeater', () => {
   })
 
   it('keeps the focus on the arrow of a row that reached the end, where pressing again moves and deletes nothing', async () => {
-    const wrapper = await mountSuspended(Repeater, { attachTo: document.body, props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] } })
+    const wrapper = await mountSuspended(Repeater, {
+      attachTo: document.body,
+      props: {
+        field,
+        name: 'Items',
+        locale: 'en',
+        modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }],
+      },
+    })
     const press = async () => {
       const focused = document.activeElement
       if (focused instanceof HTMLElement) focused.click()
@@ -108,12 +120,25 @@ describe('Repeater', () => {
     expect(wrapper.findAll('.ui-repeater__row[role="group"]')).toHaveLength(3)
     expect(wrapper.emitted('update:modelValue')?.length).toBe(changes)
     expect(document.activeElement).toBe(reached)
-    expect(wrapper.get('.ui-repeater__live').text().replace(/\u200B/g, '')).toBe(interpolate(en['field.repeater.last_row'], { row: rowName(3, 'Two') }))
+    expect(
+      wrapper
+        .get('.ui-repeater__live')
+        .text()
+        .replace(/\u200B/g, ''),
+    ).toBe(interpolate(en['field.repeater.last_row'], { row: rowName(3, 'Two') }))
     wrapper.unmount()
   })
 
   it('puts the focus on a row header after a removal, the next one, else the one before, else on the add button', async () => {
-    const wrapper = await mountSuspended(Repeater, { attachTo: document.body, props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }] } })
+    const wrapper = await mountSuspended(Repeater, {
+      attachTo: document.body,
+      props: {
+        field,
+        name: 'Items',
+        locale: 'en',
+        modelValue: [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }],
+      },
+    })
     const toggle = (n: number) => wrapper.findAll('.ui-repeater__toggle')[n]!.element
     const remove = async (n: number, title: string) => {
       await wrapper.get(`button[aria-label="${removeLabel(n, title)}"]`).trigger('click')
@@ -135,10 +160,18 @@ describe('Repeater and input a field cannot turn into a value', () => {
 
   async function mountJsonRepeater(scope?: string) {
     const markInvalid = vi.fn<EditorFormContext['markInvalid']>()
-    const provide: Record<symbol, unknown> = { [editorFormContextKey]: boundaryCast<EditorFormContext>({ markInvalid }, 'host') }
+    const provide: Record<symbol, unknown> = {
+      [editorFormContextKey]: boundaryCast<EditorFormContext>({ markInvalid }, 'host'),
+    }
     if (scope) provide[fieldScopeKey] = scope
     const wrapper = await mountSuspended(Repeater, {
-      props: { field: jsonRows, name: 'Items', fieldKey: 'items', locale: 'en', modelValue: [{ meta: { a: 1 } }, { meta: { b: 2 } }] },
+      props: {
+        field: jsonRows,
+        name: 'Items',
+        fieldKey: 'items',
+        locale: 'en',
+        modelValue: [{ meta: { a: 1 } }, { meta: { b: 2 } }],
+      },
       global: { provide },
     })
     return { wrapper, markInvalid }
@@ -147,7 +180,14 @@ describe('Repeater and input a field cannot turn into a value', () => {
   it('marks the repeater and not a field of the same name on the top level', async () => {
     const { wrapper, markInvalid } = await mountJsonRepeater()
     await wrapper.findAll('textarea')[0]!.setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('items', expect.any(Symbol), true, expect.any(String), expect.any(String), expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'items',
+      expect.any(Symbol),
+      true,
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+    )
     expect(markInvalid.mock.calls.some(([key]) => key === 'meta')).toBe(false)
     wrapper.unmount()
   })
@@ -162,8 +202,17 @@ describe('Repeater and input a field cannot turn into a value', () => {
     expect(firstToken).not.toBe(secondToken)
 
     await first!.setValue('{ "a": 2 }')
-    expect(markInvalid).toHaveBeenLastCalledWith('items', firstToken, false, expect.any(String), expect.any(String), expect.any(String))
-    expect(markInvalid.mock.calls.filter(([, token, invalid]) => token === secondToken && invalid === false)).toHaveLength(0)
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'items',
+      firstToken,
+      false,
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+    )
+    expect(
+      markInvalid.mock.calls.filter(([, token, invalid]) => token === secondToken && invalid === false),
+    ).toHaveLength(0)
     wrapper.unmount()
   })
 
@@ -172,24 +221,50 @@ describe('Repeater and input a field cannot turn into a value', () => {
     await wrapper.findAll('textarea')[0]!.setValue('{')
     const token = markInvalid.mock.calls[0]?.[1]
     await wrapper.get('.ui-repeater__remove').trigger('click')
-    expect(markInvalid).toHaveBeenLastCalledWith('items', token, false, expect.any(String), expect.any(String), expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'items',
+      token,
+      false,
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+    )
     wrapper.unmount()
   })
 
   it('reports under the scope it sits in when it is itself inside a block', async () => {
     const { wrapper, markInvalid } = await mountJsonRepeater('blocks:b1')
     await wrapper.findAll('textarea')[0]!.setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true, expect.any(String), expect.any(String), expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'blocks:b1',
+      expect.any(Symbol),
+      true,
+      expect.any(String),
+      expect.any(String),
+      expect.any(String),
+    )
     wrapper.unmount()
   })
 })
 
 describe('Repeater and the language of the edited content', () => {
-  const rowsOf = (options: { localized?: boolean }): FieldDef => ({ type: 'repeater', ...options, options: { fields: { label: { type: 'text' }, note: { type: 'text', options: { multiline: true } } } } })
+  const rowsOf = (options: { localized?: boolean }): FieldDef => ({
+    type: 'repeater',
+    ...options,
+    options: { fields: { label: { type: 'text' }, note: { type: 'text', options: { multiline: true } } } },
+  })
 
   function mountRows(field: FieldDef) {
     return mountSuspended(Repeater, {
-      props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'First', note: 'a' }, { label: 'Second', note: 'b' }] },
+      props: {
+        field,
+        name: 'Items',
+        locale: 'en',
+        modelValue: [
+          { label: 'First', note: 'a' },
+          { label: 'Second', note: 'b' },
+        ],
+      },
     })
   }
 
@@ -209,7 +284,11 @@ describe('Repeater and the language of the edited content', () => {
   })
 
   it('carries the locale into a repeater nested in a localized one', async () => {
-    const nested: FieldDef = { type: 'repeater', localized: true, options: { fields: { inner: { type: 'repeater', options: { fields: { text: { type: 'text' } } } } } } }
+    const nested: FieldDef = {
+      type: 'repeater',
+      localized: true,
+      options: { fields: { inner: { type: 'repeater', options: { fields: { text: { type: 'text' } } } } } },
+    }
     const wrapper = await mountSuspended(Repeater, {
       props: { field: nested, name: 'Outer', locale: 'en', modelValue: [{ inner: [{ text: 'Deep' }] }] },
     })
@@ -220,7 +299,9 @@ describe('Repeater and the language of the edited content', () => {
   it('does not change the sub-field definitions the editor hands in', async () => {
     const label: FieldDef = { type: 'text' }
     const field: FieldDef = { type: 'repeater', localized: true, options: { fields: { label } } }
-    const wrapper = await mountSuspended(Repeater, { props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'First' }] } })
+    const wrapper = await mountSuspended(Repeater, {
+      props: { field, name: 'Items', locale: 'en', modelValue: [{ label: 'First' }] },
+    })
     expect(wrapper.get('input').attributes('lang')).toBe('en')
     expect(label).toEqual({ type: 'text' })
     wrapper.unmount()
@@ -253,11 +334,14 @@ describe('Repeater and the language of the edited content', () => {
   })
   describe('with a row limit', () => {
     const limited = (max: number): FieldDef => ({ type: 'repeater', options: { fields: subFields, max } })
-    const mountLimited = (max: number, modelValue: Record<string, unknown>[], gap?: string) => mountSuspended(Repeater, { props: { field: limited(max), name: 'Items', locale: 'en', modelValue, gap } })
+    const mountLimited = (max: number, modelValue: Record<string, unknown>[], gap?: string) =>
+      mountSuspended(Repeater, { props: { field: limited(max), name: 'Items', locale: 'en', modelValue, gap } })
 
     it('counts the rows against the limit and leaves every add control open below it', async () => {
       const wrapper = await mountLimited(3, [{ label: 'First' }, { label: 'Second' }])
-      expect(wrapper.get('.ui-fieldset__counter').text()).toBe(interpolate(en['field.repeater.count_of_other'], { n: 2, max: 3 }))
+      expect(wrapper.get('.ui-fieldset__counter').text()).toBe(
+        interpolate(en['field.repeater.count_of_other'], { n: 2, max: 3 }),
+      )
       expect(wrapper.find('.ui-fieldset__warning').exists()).toBe(false)
       expect(wrapper.get('.ui-repeater__add').attributes('aria-disabled')).toBeUndefined()
       expect(wrapper.get(`button[aria-label="${duplicateLabel(1, 'First')}"]`).attributes('disabled')).toBeUndefined()
@@ -291,11 +375,14 @@ describe('Repeater and the language of the edited content', () => {
       const wrapper = await mountLimited(1, [{ label: 'First' }])
       await wrapper.get('.ui-repeater__add').trigger('click')
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      for (const label of [insertLabel(1), insertLabel(2), duplicateLabel(1, 'First')]) expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(false)
+      for (const label of [insertLabel(1), insertLabel(2), duplicateLabel(1, 'First')])
+        expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(false)
       expect(wrapper.find(`button[aria-label="${removeLabel(1, 'First')}"]`).exists()).toBe(true)
       expect(wrapper.findAll('.ui-insert-divider--idle')).toHaveLength(1)
       expect(wrapper.findAll('.ui-repeater__duplicate-gap')).toHaveLength(1)
-      expect(wrapper.get('.ui-fieldset__note').text()).toBe(interpolate(en['field.repeater.limit_reached_one'], { count: 1 }))
+      expect(wrapper.get('.ui-fieldset__note').text()).toBe(
+        interpolate(en['field.repeater.limit_reached_one'], { count: 1 }),
+      )
       wrapper.unmount()
     })
 
@@ -325,9 +412,15 @@ describe('Repeater row notes', () => {
   it('describes the noted field by the row note and says it once, politely, after a pause', async () => {
     vi.useFakeTimers()
     try {
-      const notes = ref<Record<string, Record<number, { text: string, field: string }[]>>>({})
+      const notes = ref<Record<string, Record<number, { text: string; field: string }[]>>>({})
       const wrapper = await mountSuspended(Repeater, {
-        props: { field: noteField, name: 'Rules', fieldKey: 'rules', locale: 'en', modelValue: [{ from: '/a' }, { from: '/b' }] },
+        props: {
+          field: noteField,
+          name: 'Rules',
+          fieldKey: 'rules',
+          locale: 'en',
+          modelValue: [{ from: '/a' }, { from: '/b' }],
+        },
         global: { provide: { [rowNotesKey as symbol]: notes } },
       })
       notes.value = { rules: { 1: [{ text: 'Matches a live page', field: 'from' }] } }

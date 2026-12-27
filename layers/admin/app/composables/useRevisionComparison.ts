@@ -88,7 +88,15 @@ export function useRevisionComparison(source: ComparisonSource) {
     const snapshot = source.snapshot()
     if (!snapshot) return null
     const unset = source.against() === 'editor' ? source.emptyValues() : undefined
-    return diffRevision(snapshot, source.values(), source.fieldKeys(), source.blocksField(), { fields: source.fieldDefs(), blocks: blockDefinitions.value, fieldTypes }, unset, source.locale())
+    return diffRevision(
+      snapshot,
+      source.values(),
+      source.fieldKeys(),
+      source.blocksField(),
+      { fields: source.fieldDefs(), blocks: blockDefinitions.value, fieldTypes },
+      unset,
+      source.locale(),
+    )
   })
 
   const changedFields = computed(() => fieldNames(diff.value?.fields, source.fieldLabels()))
@@ -97,13 +105,17 @@ export function useRevisionComparison(source: ComparisonSource) {
     here: fieldNames(diff.value?.notInVersion, source.fieldLabels()).join(', '),
     other: fieldNames(diff.value?.notInCurrent, source.fieldLabels()).join(', '),
   }))
-  const equalButAbsent = computed(() => diff.value?.equal === true && (absentFields.value.here !== '' || absentFields.value.other !== ''))
+  const equalButAbsent = computed(
+    () => diff.value?.equal === true && (absentFields.value.here !== '' || absentFields.value.other !== ''),
+  )
 
-  const fieldChanges = computed(() => (diff.value?.fields ?? []).map((name) => ({
-    name,
-    label: source.fieldLabels()[name] ?? humanizeFieldName(name),
-    field: source.fieldDefs()[name],
-  })))
+  const fieldChanges = computed(() =>
+    (diff.value?.fields ?? []).map((name) => ({
+      name,
+      label: source.fieldLabels()[name] ?? humanizeFieldName(name),
+      field: source.fieldDefs()[name],
+    })),
+  )
 
   const propDiffs = computed(() => {
     const field = source.blocksField()
@@ -113,39 +125,66 @@ export function useRevisionComparison(source: ComparisonSource) {
     return blockPropDiffs(asBlocks(snapshot[field]), asBlocks(source.values()[field]), definitions)
   })
 
-  const blockEntries = computed<BlockEntry[]>(() => (diff.value?.blockList ?? []).map((change) => {
-    const def = blockDefinitionByType.value[change.type]
-    const fields = change.props.map((name) => resolveLocalized(def?.fields[name]?.label, lang.value) ?? humanizeFieldName(name))
-    const keys = BLOCK_CHANGE_KEYS[source.against()]
-    const describe = (table: Record<BlockChangeKind, string>): string => {
-      const changes = change.kinds.map((kind) => t(table[kind], { fields: fields.join(', ') })).join(', ')
-      return t('revisions.diffBlockLine', { block: resolveLocalized(def?.label, lang.value) ?? change.type, position: change.position, changes })
-    }
-    return {
-      key: `${change.kinds[0]}:${change.id}`,
-      id: change.id,
-      type: change.type,
-      fields: def?.fields ?? {},
-      kinds: change.kinds,
-      text: describe(keys),
-      dialogText: describe(DIALOG_BLOCK_KEYS),
-      props: propDiffs.value[change.id] ?? [],
-    }
-  }))
+  const blockEntries = computed<BlockEntry[]>(() =>
+    (diff.value?.blockList ?? []).map((change) => {
+      const def = blockDefinitionByType.value[change.type]
+      const fields = change.props.map(
+        (name) => resolveLocalized(def?.fields[name]?.label, lang.value) ?? humanizeFieldName(name),
+      )
+      const keys = BLOCK_CHANGE_KEYS[source.against()]
+      const describe = (table: Record<BlockChangeKind, string>): string => {
+        const changes = change.kinds.map((kind) => t(table[kind], { fields: fields.join(', ') })).join(', ')
+        return t('revisions.diffBlockLine', {
+          block: resolveLocalized(def?.label, lang.value) ?? change.type,
+          position: change.position,
+          changes,
+        })
+      }
+      return {
+        key: `${change.kinds[0]}:${change.id}`,
+        id: change.id,
+        type: change.type,
+        fields: def?.fields ?? {},
+        kinds: change.kinds,
+        text: describe(keys),
+        dialogText: describe(DIALOG_BLOCK_KEYS),
+        props: propDiffs.value[change.id] ?? [],
+      }
+    }),
+  )
 
-  const aliasEntries = computed<AliasEntry[]>(() => (diff.value?.aliases ?? []).map((change) => {
-    const language = change.locale.toUpperCase()
-    const block = change.block === null
-      ? t('revisions.diffBlockInLocale', { locale: language })
-      : t(change.locale === source.locale() ? 'revisions.diffBlockName' : 'revisions.diffBlockNameInLocale', { locale: language, block: resolveLocalized(blockDefinitionByType.value[change.block.type]?.label, lang.value) ?? humanizeFieldName(change.block.type), position: change.block.position })
-    const quoted = (alias: string): string => (alias === '' ? t('editor.conflictValueEmpty') : t('blocks.aliasQuote', { alias }))
-    return {
-      key: `${change.locale}:${change.id}`,
-      block,
-      text: t('revisions.diffAliasLine', { block, before: quoted(change.before), after: quoted(change.after) }),
-      value: { kind: 'value', before: change.before, after: change.after },
-    }
-  }))
+  const aliasEntries = computed<AliasEntry[]>(() =>
+    (diff.value?.aliases ?? []).map((change) => {
+      const language = change.locale.toUpperCase()
+      const block =
+        change.block === null
+          ? t('revisions.diffBlockInLocale', { locale: language })
+          : t(change.locale === source.locale() ? 'revisions.diffBlockName' : 'revisions.diffBlockNameInLocale', {
+              locale: language,
+              block:
+                resolveLocalized(blockDefinitionByType.value[change.block.type]?.label, lang.value) ??
+                humanizeFieldName(change.block.type),
+              position: change.block.position,
+            })
+      const quoted = (alias: string): string =>
+        alias === '' ? t('editor.conflictValueEmpty') : t('blocks.aliasQuote', { alias })
+      return {
+        key: `${change.locale}:${change.id}`,
+        block,
+        text: t('revisions.diffAliasLine', { block, before: quoted(change.before), after: quoted(change.after) }),
+        value: { kind: 'value', before: change.before, after: change.after },
+      }
+    }),
+  )
 
-  return { diff, changedFields, absentFields, equalButAbsent, fieldChanges, blockEntries, aliasEntries, blockDefinitionByType }
+  return {
+    diff,
+    changedFields,
+    absentFields,
+    equalButAbsent,
+    fieldChanges,
+    blockEntries,
+    aliasEntries,
+    blockDefinitionByType,
+  }
 }

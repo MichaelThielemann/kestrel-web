@@ -20,7 +20,8 @@ describe('sanitizeInBrowser', () => {
   })
 
   it('keeps allowed links, headings, lists, and bold/italic formatting', async () => {
-    const html = '<h2>Title</h2><p>Some <strong>bold</strong> and <em>italic</em> text.</p><ul><li>one</li><li>two</li></ul><a href="https://example.com">link</a>'
+    const html =
+      '<h2>Title</h2><p>Some <strong>bold</strong> and <em>italic</em> text.</p><ul><li>one</li><li>two</li></ul><a href="https://example.com">link</a>'
     expect(await sanitizeInBrowser(html)).toBe(html)
   })
 
@@ -46,9 +47,12 @@ describe('sanitizeInBrowser', () => {
     }
   })
 
-  it.each(['__NUXT_DATA__', '__nuxt', 'teleports', 'nuxt-loading', 'site-main', '_x', '1-intro'])('drops the id %j and keeps the element', async (id) => {
-    expect(await sanitizeInBrowser(`<div id="${id}">Text</div>`)).toBe('<div>Text</div>')
-  })
+  it.each(['__NUXT_DATA__', '__nuxt', 'teleports', 'nuxt-loading', 'site-main', '_x', '1-intro'])(
+    'drops the id %j and keeps the element',
+    async (id) => {
+      expect(await sanitizeInBrowser(`<div id="${id}">Text</div>`)).toBe('<div>Text</div>')
+    },
+  )
 
   it('keeps a letter-led anchor id', async () => {
     expect(await sanitizeInBrowser('<h2 id="team-2026">Team</h2>')).toBe('<h2 id="team-2026">Team</h2>')
@@ -57,7 +61,8 @@ describe('sanitizeInBrowser', () => {
 
 describe('a text over the limits in the browser', () => {
   const nested = (depth: number): string => `${'<b>'.repeat(depth)}deep${'</b>'.repeat(depth)}`
-  const wrapping = (around: number, paragraphs: number): string => `<p>${Array.from({ length: around }, (_, i) => `<b id="b${i}">`).join('')}</p>${'<p>x</p>'.repeat(paragraphs)}`
+  const wrapping = (around: number, paragraphs: number): string =>
+    `<p>${Array.from({ length: around }, (_, i) => `<b id="b${i}">`).join('')}</p>${'<p>x</p>'.repeat(paragraphs)}`
 
   it.each([
     ['at the limit', nested(512)],
@@ -95,7 +100,9 @@ describe('cachedSanitizedHtml', () => {
   const app = (value: unknown) => ({ isHydrating: true, payload: { data: { k: value } }, static: { data: {} } })
 
   it('sanitizes a cached value again before the browser renders it', () => {
-    expect(cachedSanitizedHtml('k', app('<p>ok</p><img src="x" onerror="alert(1)">'), { cause: 'initial' })).toBe('<p>ok</p><img src="x">')
+    expect(cachedSanitizedHtml('k', app('<p>ok</p><img src="x" onerror="alert(1)">'), { cause: 'initial' })).toBe(
+      '<p>ok</p><img src="x">',
+    )
   })
 
   it('returns a clean cached value unchanged, so hydration sees the server markup', () => {
@@ -119,4 +126,3 @@ describe('cachedSanitizedHtml', () => {
     expect(cachedSanitizedHtml('k', app(undefined), { cause: 'initial' })).toBeUndefined()
   })
 })
-

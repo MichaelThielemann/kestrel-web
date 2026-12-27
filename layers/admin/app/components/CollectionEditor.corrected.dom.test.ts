@@ -11,37 +11,80 @@ import CollectionEditor from './CollectionEditor.vue'
 const { schema } = vi.hoisted(() => {
   const text = (label: string) => ({ type: 'text' as const, required: false, unique: false, localized: false, label })
   const posts: AdminSchema['collections'][number] = {
-    name: 'posts', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
-    blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
+    name: 'posts',
+    mode: 'multi',
+    translatable: false,
+    routed: false,
+    published: false,
+    hasSlug: false,
+    seo: false,
+    status: false,
+    layoutField: false,
+    blocks: { enabled: false },
+    editor: 'fields',
+    nav: true,
+    placement: 'rail',
     fields: { title: text('Title'), lead: text('Lead') },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['lead'], tracks: [1] }],
-    capabilities: { readAny: { method: 'GET', path: '/admin/posts/:id' }, update: { method: 'PATCH', path: '/posts/:id' } },
+    fieldLayout: [
+      { kind: 'row', fields: ['title'], tracks: [1] },
+      { kind: 'row', fields: ['lead'], tracks: [1] },
+    ],
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/posts/:id' },
+      update: { method: 'PATCH', path: '/posts/:id' },
+    },
   }
-  const schema: AdminSchema = { locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [posts], features: [], capabilities: {} }
+  const schema: AdminSchema = {
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [posts],
+    features: [],
+    capabilities: {},
+  }
   return { schema }
 })
 
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), refresh: () => Promise.resolve('ok' as const), clear: () => {} }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 const unregister: (() => void)[] = []
-afterEach(() => { unregister.splice(0).forEach((off) => off()) })
+afterEach(() => {
+  unregister.splice(0).forEach((off) => off())
+})
 
 async function mountEditor() {
   let stored: Document = { id: 'p1', title: 'Old', lead: '', createdAt: 0, updatedAt: 1 }
   const sent: Record<string, unknown>[] = []
   unregister.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => stored }))
-  unregister.push(registerEndpoint('/api/posts/p1', {
-    method: 'PATCH',
-    handler: async (event: H3Event) => {
-      const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-      sent.push(body)
-      const typed = typeof body.title === 'string' ? body.title : ''
-      const title = typed.replaceAll('\u0000', '')
-      stored = { ...stored, ...body, title: title || 'Old', updatedAt: (stored.updatedAt ?? 0) + 1 }
-      return typed === title ? stored : { ...stored, _corrected: { corrections: [{ path: '/title', written: title, changes: ['control-characters'], removed: ['U+0000'] }], total: 1 } }
-    },
-  }))
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+  unregister.push(
+    registerEndpoint('/api/posts/p1', {
+      method: 'PATCH',
+      handler: async (event: H3Event) => {
+        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        sent.push(body)
+        const typed = typeof body.title === 'string' ? body.title : ''
+        const title = typed.replaceAll('\u0000', '')
+        stored = { ...stored, ...body, title: title || 'Old', updatedAt: (stored.updatedAt ?? 0) + 1 }
+        return typed === title
+          ? stored
+          : {
+              ...stored,
+              _corrected: {
+                corrections: [{ path: '/title', written: title, changes: ['control-characters'], removed: ['U+0000'] }],
+                total: 1,
+              },
+            }
+      },
+    }),
+  )
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'posts', id: 'p1' },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
   await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Old'))
@@ -77,7 +120,10 @@ describe('CollectionEditor after a save the server corrected', () => {
     await vi.waitFor(() => expect(notice().exists()).toBe(true))
     await save('Harbour view')
     await vi.waitFor(() => expect(notice().exists()).toBe(false))
-    expect(sent.map((body) => Object.keys(body).filter((key) => key !== 'expectedUpdatedAt'))).toEqual([['title'], ['title']])
+    expect(sent.map((body) => Object.keys(body).filter((key) => key !== 'expectedUpdatedAt'))).toEqual([
+      ['title'],
+      ['title'],
+    ])
 
     await save('Ha\u0000rbour')
     await vi.waitFor(() => expect(notice().exists()).toBe(true))

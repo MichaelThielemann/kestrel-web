@@ -10,14 +10,18 @@ describe('admin catalogs', () => {
   })
 
   it('has no empty string', () => {
-    const empty = [...Object.entries(en), ...Object.entries(de)].filter(([, value]) => value.trim() === '').map(([key]) => key)
+    const empty = [...Object.entries(en), ...Object.entries(de)]
+      .filter(([, value]) => value.trim() === '')
+      .map(([key]) => key)
     expect(empty).toEqual([])
   })
 
   it('uses the same placeholders in every shipped language', () => {
     const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort()
     const german: Record<string, string> = de
-    const differing = Object.entries(en).filter(([key, text]) => key in german && placeholders(text).join() !== placeholders(german[key] ?? '').join()).map(([key]) => key)
+    const differing = Object.entries(en)
+      .filter(([key, text]) => key in german && placeholders(text).join() !== placeholders(german[key] ?? '').join())
+      .map(([key]) => key)
     expect(differing).toEqual([])
   })
 })

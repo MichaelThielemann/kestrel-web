@@ -1,43 +1,43 @@
-import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
-import { objectProperty, parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
-import type { Finding, Rule, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { AUDIT_MODULE, AUDIT_RETENTION_KEY } from "../pipelines/features/audit";
-import { compareVersions } from "./pnpmWorkspace";
-import { docsAnchor } from "./ruleHelpers";
+import { effectiveModuleConfig } from '@michaelthielemann/kestrel'
+import { pipelineSteps } from '@michaelthielemann/kestrel/definePipeline'
+import { objectProperty, parseTs, stringValue, walk } from '@michaelthielemann/kestrel-upgrade/codemods'
+import type { Finding, Rule, RuleContext } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { AUDIT_MODULE, AUDIT_RETENTION_KEY } from '../pipelines/features/audit'
+import { compareVersions } from './pnpmWorkspace'
+import { docsAnchor } from './ruleHelpers'
 
-const RESTORE_CHECKSUM_RULE = "preset/restore-checksum";
-const AUDIT_RETENTION_RULE = "preset/audit-retention";
-const CHECKSUM_FROM = "6.1.0";
-const AUDIT_PRUNE_STEP = "audit.prune";
+const RESTORE_CHECKSUM_RULE = 'preset/restore-checksum'
+const AUDIT_RETENTION_RULE = 'preset/audit-retention'
+const CHECKSUM_FROM = '6.1.0'
+const AUDIT_PRUNE_STEP = 'audit.prune'
 const CHECKSUMMED_MODULES: Readonly<Record<string, string>> = {
-  "@michaelthielemann/kestrel-replication-sqlite": "a snapshot or WAL segment",
-  "@michaelthielemann/kestrel-backup-blobstore": "a backup",
-};
+  '@michaelthielemann/kestrel-replication-sqlite': 'a snapshot or WAL segment',
+  '@michaelthielemann/kestrel-backup-blobstore': 'a backup',
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function literalUses(ctx: RuleContext): Set<string> {
-  const source = ctx.readFile(ctx.project.configFile);
-  const uses = new Set<string>();
-  if (source === undefined) return uses;
+  const source = ctx.readFile(ctx.project.configFile)
+  const uses = new Set<string>()
+  if (source === undefined) return uses
   walk(parseTs(source), (node) => {
-    if (node.type !== "ObjectExpression") return;
-    const use = stringValue(objectProperty(node, "use"));
-    if (use !== undefined) uses.add(use);
-  });
-  return uses;
+    if (node.type !== 'ObjectExpression') return
+    const use = stringValue(objectProperty(node, 'use'))
+    if (use !== undefined) uses.add(use)
+  })
+  return uses
 }
 
 function releaseOf(version: string): string | undefined {
-  return /^(\d+\.\d+\.\d+)/.exec(version)?.[1];
+  return /^(\d+\.\d+\.\d+)/.exec(version)?.[1]
 }
 
 function writtenChecksums(from: string | undefined): boolean {
-  const release = from === undefined ? undefined : releaseOf(from);
-  return release !== undefined && compareVersions(release, CHECKSUM_FROM) >= 0;
+  const release = from === undefined ? undefined : releaseOf(from)
+  return release !== undefined && compareVersions(release, CHECKSUM_FROM) >= 0
 }
 
 /**
@@ -50,37 +50,46 @@ function writtenChecksums(from: string | undefined): boolean {
  */
 export const restoreChecksumRule: Rule = {
   id: RESTORE_CHECKSUM_RULE,
-  since: "4.0.0",
+  since: '4.0.0',
   check(ctx) {
-    if (writtenChecksums(ctx.from)) return [];
-    const literal = literalUses(ctx);
-    const findings: Finding[] = [];
+    if (writtenChecksums(ctx.from)) return []
+    const literal = literalUses(ctx)
+    const findings: Finding[] = []
     for (const entry of ctx.project.input.config.modules) {
-      const stored = CHECKSUMMED_MODULES[entry.use];
-      if (stored === undefined || literal.has(entry.use)) continue;
+      const stored = CHECKSUMMED_MODULES[entry.use]
+      if (stored === undefined || literal.has(entry.use)) continue
       findings.push({
         id: `${RESTORE_CHECKSUM_RULE}:${entry.use}`,
         rule: RESTORE_CHECKSUM_RULE,
-        severity: "warning",
-        tier: "source",
+        severity: 'warning',
+        tier: 'source',
         where: { module: entry.use, file: ctx.project.configFile },
         message: `${entry.use} restores ${stored} only with a checksum from kestrel 7.0, and a project from before kestrel ${CHECKSUM_FROM} wrote none; a start on an empty disk that finds only objects without one fails to boot, and a restore answers 409`,
         suggestion: `with kestrel-ops the update rebuilds the replica; without it, run replication.snapshot and backup.run once after the switch, or move to kestrel ${CHECKSUM_FROM} first when the disk is empty at every start; run check with --from to skip this for a project already on ${CHECKSUM_FROM}`,
-        fix: { kind: "none" },
-        docs: docsAnchor("preset-restore-checksum"),
-      });
+        fix: { kind: 'none' },
+        docs: docsAnchor('preset-restore-checksum'),
+      })
     }
-    return findings;
+    return findings
   },
-};
+}
 
-function setsRetention(entry: { config?: unknown; defaults?: { from: string; values: Record<string, unknown> } }): boolean {
-  const config = effectiveModuleConfig(entry);
-  return isRecord(config) && typeof config[AUDIT_RETENTION_KEY] === "number";
+function setsRetention(entry: {
+  config?: unknown
+  defaults?: { from: string; values: Record<string, unknown> }
+}): boolean {
+  const config = effectiveModuleConfig(entry)
+  return isRecord(config) && typeof config[AUDIT_RETENTION_KEY] === 'number'
 }
 
 function prunePipelines(ctx: RuleContext): string[] {
-  return ctx.project.input.pipelines.filter((pipeline) => pipelineSteps(pipeline.steps).some((step) => step === AUDIT_PRUNE_STEP || step.startsWith(`${AUDIT_PRUNE_STEP}:`))).map((pipeline) => pipeline.name);
+  return ctx.project.input.pipelines
+    .filter((pipeline) =>
+      pipelineSteps(pipeline.steps).some(
+        (step) => step === AUDIT_PRUNE_STEP || step.startsWith(`${AUDIT_PRUNE_STEP}:`),
+      ),
+    )
+    .map((pipeline) => pipeline.name)
 }
 
 /**
@@ -92,24 +101,25 @@ function prunePipelines(ctx: RuleContext): string[] {
  */
 export const auditRetentionRule: Rule = {
   id: AUDIT_RETENTION_RULE,
-  since: "4.0.0",
+  since: '4.0.0',
   check(ctx) {
-    const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === AUDIT_MODULE);
-    if (entry === undefined || setsRetention(entry) || literalUses(ctx).has(AUDIT_MODULE)) return [];
-    const pipelines = prunePipelines(ctx);
-    if (pipelines.length === 0) return [];
+    const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === AUDIT_MODULE)
+    if (entry === undefined || setsRetention(entry) || literalUses(ctx).has(AUDIT_MODULE)) return []
+    const pipelines = prunePipelines(ctx)
+    if (pipelines.length === 0) return []
     return [
       {
         id: AUDIT_RETENTION_RULE,
         rule: AUDIT_RETENTION_RULE,
-        severity: "warning",
-        tier: "source",
+        severity: 'warning',
+        tier: 'source',
         where: { module: AUDIT_MODULE, file: ctx.project.configFile, pipeline: pipelines[0] },
-        message: `${pipelines.map((name) => `"${name}"`).join(", ")} run${pipelines.length === 1 ? "s" : ""} ${AUDIT_PRUNE_STEP} while ${AUDIT_MODULE} sets no retentionDays; from kestrel 7.0 the default is 90 days and the next run deletes every older audit entry`,
-        suggestion: "set audit: { retentionDays } in the options of presetModuleConfig() to the period your policy names",
-        fix: { kind: "manual" },
-        docs: docsAnchor("preset-audit-retention"),
+        message: `${pipelines.map((name) => `"${name}"`).join(', ')} run${pipelines.length === 1 ? 's' : ''} ${AUDIT_PRUNE_STEP} while ${AUDIT_MODULE} sets no retentionDays; from kestrel 7.0 the default is 90 days and the next run deletes every older audit entry`,
+        suggestion:
+          'set audit: { retentionDays } in the options of presetModuleConfig() to the period your policy names',
+        fix: { kind: 'manual' },
+        docs: docsAnchor('preset-audit-retention'),
       },
-    ];
+    ]
   },
-};
+}

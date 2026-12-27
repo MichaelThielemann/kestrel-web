@@ -47,13 +47,25 @@ export function useBulkUndo(jobs: BulkJobs): BulkUndo {
     return deletedOf(job) ?? job.done + (await jobs.count(job, background)).written
   }
 
-  const stop = watch(jobs.jobs, (listed) => {
-    for (const job of listed) {
-      if (job.done > 0 || deletedOf(job) !== undefined || counting.has(job.id) || !isReversible(job, collectionOf(job))) continue
-      counting.add(job.id)
-      void count(job, true).catch(() => undefined).finally(() => counting.delete(job.id))
-    }
-  }, { immediate: true })
+  const stop = watch(
+    jobs.jobs,
+    (listed) => {
+      for (const job of listed) {
+        if (
+          job.done > 0 ||
+          deletedOf(job) !== undefined ||
+          counting.has(job.id) ||
+          !isReversible(job, collectionOf(job))
+        )
+          continue
+        counting.add(job.id)
+        void count(job, true)
+          .catch(() => undefined)
+          .finally(() => counting.delete(job.id))
+      }
+    },
+    { immediate: true },
+  )
   onUnmounted(stop)
 
   async function numberFor(job: BulkJob): Promise<number | undefined> {
@@ -72,10 +84,17 @@ export function useBulkUndo(jobs: BulkJobs): BulkUndo {
   async function start(job: BulkJob, confirmed: boolean): Promise<boolean> {
     const origin = originOfUndo(jobs.origin(job.id))
     startingId.value = job.id
-    const running = await bulk.start({
-      route: collectionOf(job)?.bulk?.restore, entries: [], selection: { kind: 'job', job: job.id },
-      ...(confirmed ? { query: { confirmed: 'true' } } : {}), ...(origin === undefined ? {} : { origin }),
-    }).finally(() => { startingId.value = null })
+    const running = await bulk
+      .start({
+        route: collectionOf(job)?.bulk?.restore,
+        entries: [],
+        selection: { kind: 'job', job: job.id },
+        ...(confirmed ? { query: { confirmed: 'true' } } : {}),
+        ...(origin === undefined ? {} : { origin }),
+      })
+      .finally(() => {
+        startingId.value = null
+      })
     if (running) {
       void jobs.remove(job)
       return true
@@ -94,7 +113,7 @@ export function useBulkUndo(jobs: BulkJobs): BulkUndo {
       const live = jobs.origin(job.id)?.live
       if (!makesPublic(collection, live)) return start(job, false)
       const n = await numberFor(job)
-      if (n === undefined || !await ask(undoQuestion(t, job, n, collection, live))) return false
+      if (n === undefined || !(await ask(undoQuestion(t, job, n, collection, live)))) return false
       return start(job, true)
     },
     starting: (id) => startingId.value === id,

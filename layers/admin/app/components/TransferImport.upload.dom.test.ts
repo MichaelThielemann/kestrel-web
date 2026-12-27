@@ -15,17 +15,24 @@ import ConfirmQuestionDialog from './ConfirmQuestionDialog.vue'
 import TransferImport from './TransferImport.vue'
 
 const { transport } = vi.hoisted(() => {
-  const transport: { sent: string[], options: UploadRequestOptions | null, store: ((job: unknown) => void) | null } = { sent: [], options: null, store: null }
+  const transport: { sent: string[]; options: UploadRequestOptions | null; store: ((job: unknown) => void) | null } = {
+    sent: [],
+    options: null,
+    store: null,
+  }
   return { transport }
 })
-mockNuxtImport('useUploadTransport', () => () => (_route: { path: string }, body: FormData, options: UploadRequestOptions) => {
-  transport.sent.push(String(body.get('part')))
-  transport.options = options
-  return new Promise((resolve, reject) => {
-    transport.store = resolve
-    options.signal?.addEventListener('abort', () => reject(new ApiError(0, 'Upload aborted', 'ABORTED', false)))
-  })
-})
+mockNuxtImport(
+  'useUploadTransport',
+  () => () => (_route: { path: string }, body: FormData, options: UploadRequestOptions) => {
+    transport.sent.push(String(body.get('part')))
+    transport.options = options
+    return new Promise((resolve, reject) => {
+      transport.store = resolve
+      options.signal?.addEventListener('abort', () => reject(new ApiError(0, 'Upload aborted', 'ABORTED', false)))
+    })
+  },
+)
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -43,13 +50,47 @@ const schema: AdminSchema = {
 
 const UNTIL = Date.now() + 86_400_000
 const opened: TransferJob = {
-  id: 'job-1', kind: 'import', phase: 'uploading', size: 4, received: 0, parts: 0, failure: null, createdAt: 1, expiresAt: UNTIL, manifest: null, notChecked: [],
-  counts: null, mode: null, conflictMode: null, includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false, undeclared: null, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
-  summary: null, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
+  id: 'job-1',
+  kind: 'import',
+  phase: 'uploading',
+  size: 4,
+  received: 0,
+  parts: 0,
+  failure: null,
+  createdAt: 1,
+  expiresAt: UNTIL,
+  manifest: null,
+  notChecked: [],
+  counts: null,
+  mode: null,
+  conflictMode: null,
+  includeBroken: false,
+  removeHiddenBlocks: false,
+  removeUndeclared: false,
+  undeclared: null,
+  omitHiddenBlocks: false,
+  hiddenBlocks: null,
+  wave: null,
+  step: null,
+  summary: null,
+  overwrite: null,
+  broken: null,
+  omittableBlockFields: null,
+  blocking: null,
+  stopBlocked: null,
+  finishedAt: null,
+  incomplete: null,
 }
 
-const until = interpolate(en['transfer.upload.kept'], { until: new Intl.DateTimeFormat('en', ADMIN_DATE_TIME).format(new Date(UNTIL)) })
-const openNamed = (name: string, received: number) => interpolate(en['transfer.upload.openNamed'], { name, sent: humanizeSize(received, 'en'), size: humanizeSize(opened.size, 'en') })
+const until = interpolate(en['transfer.upload.kept'], {
+  until: new Intl.DateTimeFormat('en', ADMIN_DATE_TIME).format(new Date(UNTIL)),
+})
+const openNamed = (name: string, received: number) =>
+  interpolate(en['transfer.upload.openNamed'], {
+    name,
+    sent: humanizeSize(received, 'en'),
+    size: humanizeSize(opened.size, 'en'),
+  })
 
 const unregister: (() => void)[] = []
 afterEach(() => {
@@ -62,13 +103,21 @@ afterEach(() => {
 type Wrapper = Awaited<ReturnType<typeof mountImport>>
 const button = (wrapper: Wrapper, label: string) => wrapper.findAll('button').find((found) => found.text() === label)
 
-async function mountImport(open: (event: H3Event) => unknown = () => opened, stored: TransferJob | ((event: H3Event) => unknown) = opened) {
+async function mountImport(
+  open: (event: H3Event) => unknown = () => opened,
+  stored: TransferJob | ((event: H3Event) => unknown) = opened,
+) {
   transport.sent = []
   transport.options = null
   unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
   unregister.push(registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: open }))
-  unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: typeof stored === 'function' ? stored : () => stored }))
+  unregister.push(
+    registerEndpoint('/api/admin/transfer/jobs/job-1', {
+      method: 'GET',
+      handler: typeof stored === 'function' ? stored : () => stored,
+    }),
+  )
   await useSchema().load()
   const Page = defineComponent({ render: () => [h(TransferImport), h(ConfirmQuestionDialog)] })
   const wrapper = await mountSuspended(Page, { attachTo: document.body })
@@ -105,7 +154,9 @@ describe('TransferImport while a file is uploaded', () => {
     expect(spoken(wrapper)).toContain(en['upload.busy.notice'])
 
     transport.options?.onBusy?.({ attempt: 2, attempts: 5, waiting: false })
-    await vi.waitFor(() => expect(wrapper.get('[data-test="upload-busy"]').text()).toContain(en['media.upload.uploading']))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-test="upload-busy"]').text()).toContain(en['media.upload.uploading']),
+    )
     expect(wrapper.get('[data-test="upload-busy"]').text()).toContain(note)
     expect(wrapper.get('[data-test="upload-busy"]').text()).not.toContain(en['upload.busy.status'])
     wrapper.unmount()
@@ -117,7 +168,10 @@ describe('TransferImport while a file is uploaded', () => {
     await vi.waitFor(() => expect(spoken(wrapper)).toContain(en['upload.busy.notice']))
     const heard = vi.fn()
     const observer = new MutationObserver(heard)
-    observer.observe(wrapper.findAll('[role="status"]').find((status) => status.text() === en['upload.busy.notice'])!.element, { childList: true, characterData: true, subtree: true })
+    observer.observe(
+      wrapper.findAll('[role="status"]').find((status) => status.text() === en['upload.busy.notice'])!.element,
+      { childList: true, characterData: true, subtree: true },
+    )
 
     transport.store?.({ ...opened, received: 2, parts: 1 })
     await vi.waitFor(() => expect(transport.sent).toEqual(['0', '1']))
@@ -142,7 +196,10 @@ describe('TransferImport while a file is uploaded', () => {
     expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.upload.start'])
     expect(transport.options?.signal?.aborted).toBe(true)
 
-    wrapper.findAll('button').find((found) => found.text() === en['transfer.upload.start'])?.element.click()
+    wrapper
+      .findAll('button')
+      .find((found) => found.text() === en['transfer.upload.start'])
+      ?.element.click()
     await vi.waitFor(() => expect(transport.sent).toEqual(['0', '0']))
     expect(wrapper.text()).not.toContain(en['transfer.upload.stopped'])
     wrapper.unmount()
@@ -151,7 +208,9 @@ describe('TransferImport while a file is uploaded', () => {
   it('says after a reload which file is still open, how much of it has arrived and until when the server keeps it', async () => {
     useTransferTracker().track('job-1', { name: 'site.zip', sha256: 'a'.repeat(64) })
     const wrapper = await mountImport(undefined, { ...opened, received: 3, parts: 1 })
-    await vi.waitFor(() => expect(wrapper.get('[data-test="upload-kept"]').text()).toBe(`${openNamed('site.zip', 3)} ${until}`))
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-test="upload-kept"]').text()).toBe(`${openNamed('site.zip', 3)} ${until}`),
+    )
     expect(wrapper.text()).not.toContain(en['transfer.upload.stopped'])
     wrapper.unmount()
   })
@@ -159,7 +218,10 @@ describe('TransferImport while a file is uploaded', () => {
   it('names no file when this browser does not know it', async () => {
     useTransferTracker().track('job-1')
     const wrapper = await mountImport()
-    const open = interpolate(en['transfer.upload.open'], { sent: humanizeSize(0, 'en'), size: humanizeSize(opened.size, 'en') })
+    const open = interpolate(en['transfer.upload.open'], {
+      sent: humanizeSize(0, 'en'),
+      size: humanizeSize(opened.size, 'en'),
+    })
     await vi.waitFor(() => expect(wrapper.get('[data-test="upload-kept"]').text()).toBe(`${open} ${until}`))
     wrapper.unmount()
   })
@@ -181,7 +243,9 @@ describe('TransferImport while a file is uploaded', () => {
 
     const keep = dialog.querySelector<HTMLButtonElement>('[data-test="question-keep"]')
     expect(keep?.textContent?.trim()).toBe(en['transfer.replaceUpload.keep'])
-    expect(dialog.querySelector('[data-test="question-confirm"]')?.textContent?.trim()).toBe(en['transfer.replaceUpload.confirm'])
+    expect(dialog.querySelector('[data-test="question-confirm"]')?.textContent?.trim()).toBe(
+      en['transfer.replaceUpload.confirm'],
+    )
     await vi.waitFor(() => expect(document.activeElement).toBe(keep))
     keep?.click()
     await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull())
@@ -195,22 +259,38 @@ describe('TransferImport with too many open uploads', () => {
   const refused = (event: H3Event) => {
     setResponseStatus(event, 409)
     return {
-      error: 'too many', code: 'CONFLICT', runId: 'r1',
-      details: { reason: 'too-many-uploads', limit: 'maxOpenUploads', uploads: [{ id: 'job-8', size: 4096, received: 1024, createdAt: 1_700_000_000_000, expiresAt: UNTIL }, { id: 'job-9', size: 2048, received: 0, createdAt: 1_700_000_100_000, expiresAt: UNTIL }] },
+      error: 'too many',
+      code: 'CONFLICT',
+      runId: 'r1',
+      details: {
+        reason: 'too-many-uploads',
+        limit: 'maxOpenUploads',
+        uploads: [
+          { id: 'job-8', size: 4096, received: 1024, createdAt: 1_700_000_000_000, expiresAt: UNTIL },
+          { id: 'job-9', size: 2048, received: 0, createdAt: 1_700_000_100_000, expiresAt: UNTIL },
+        ],
+      },
     }
   }
 
   it('warns, lists them and says what discarding does, then keeps the others and says that one was discarded', async () => {
     const wrapper = await mountImport(refused)
     const cancelled: string[] = []
-    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-9/cancel', {
-      method: 'POST',
-      handler: () => {
-        cancelled.push('job-9')
-        return { ...opened, id: 'job-9', phase: 'cancelled' }
-      },
-    }))
-    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-9', { method: 'GET', handler: () => ({ ...opened, id: 'job-9' }) }))
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-9/cancel', {
+        method: 'POST',
+        handler: () => {
+          cancelled.push('job-9')
+          return { ...opened, id: 'job-9', phase: 'cancelled' }
+        },
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-9', {
+        method: 'GET',
+        handler: () => ({ ...opened, id: 'job-9' }),
+      }),
+    )
     await chooseAndStart(wrapper)
 
     const list = await vi.waitFor(() => wrapper.get('[data-test="open-uploads"]'))
@@ -219,7 +299,12 @@ describe('TransferImport with too many open uploads', () => {
     expect(list.text()).toContain(en['transfer.openUploads.note'])
     const rows = list.findAll('li')
     expect(rows).toHaveLength(2)
-    expect(rows[0]?.text()).toContain(interpolate(en['transfer.upload.progressText'], { sent: humanizeSize(1024, 'en'), size: humanizeSize(4096, 'en') }))
+    expect(rows[0]?.text()).toContain(
+      interpolate(en['transfer.upload.progressText'], {
+        sent: humanizeSize(1024, 'en'),
+        size: humanizeSize(4096, 'en'),
+      }),
+    )
     const names = list.findAll('button').map((found) => found.attributes('aria-label'))
     expect(new Set(names).size).toBe(2)
 
@@ -237,7 +322,11 @@ describe('TransferImport with too many open uploads', () => {
 })
 
 describe('TransferImport whose prepared files are gone', () => {
-  const ended = { ...opened, phase: 'failed' as const, failure: { reason: 'file-missing', message: 'the staged files are missing' } }
+  const ended = {
+    ...opened,
+    phase: 'failed' as const,
+    failure: { reason: 'file-missing', message: 'the staged files are missing' },
+  }
   const down = (event: H3Event) => {
     setResponseStatus(event, 503)
     return { error: 'down', code: 'TRANSIENT', retryable: true }
@@ -248,37 +337,52 @@ describe('TransferImport whose prepared files are gone', () => {
     ['confirm', 'the import is read again', 'checked', en['transfer.checked.import'], () => ended],
     ['check', 'reading the import again fails', 'staged', en['transfer.staged.check'], down],
     ['confirm', 'reading the import again fails', 'checked', en['transfer.checked.import'], down],
-  ] as const)('shows the failed import with a way to a new one after the %s when %s, and moves the focus to the title', async (step, _read, phase, label, read) => {
-    unregister.push(registerEndpoint(`/api/admin/transfer/jobs/job-1/${step}`, {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 409)
-        return { error: 'transfer/default: the staged files are missing', code: 'CONFLICT', retryable: false, details: { reason: 'file-missing' } }
-      },
-    }))
-    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
-    useTransferTracker().track('job-1')
-    useTransferTracker().job.value = { ...opened, phase }
-    const wrapper = await mountImport(undefined, read)
+  ] as const)(
+    'shows the failed import with a way to a new one after the %s when %s, and moves the focus to the title',
+    async (step, _read, phase, label, read) => {
+      unregister.push(
+        registerEndpoint(`/api/admin/transfer/jobs/job-1/${step}`, {
+          method: 'POST',
+          handler: (event) => {
+            setResponseStatus(event, 409)
+            return {
+              error: 'transfer/default: the staged files are missing',
+              code: 'CONFLICT',
+              retryable: false,
+              details: { reason: 'file-missing' },
+            }
+          },
+        }),
+      )
+      unregister.push(
+        registerEndpoint('/api/admin/transfer/jobs/job-1/report', {
+          method: 'GET',
+          handler: () => ({ items: [], total: 0 }),
+        }),
+      )
+      useTransferTracker().track('job-1')
+      useTransferTracker().job.value = { ...opened, phase }
+      const wrapper = await mountImport(undefined, read)
 
-    const start = button(wrapper, label)
-    start?.element.focus()
-    await start?.trigger('click')
-    if (step === 'confirm') {
-      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
-      const buttons = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
-      buttons.at(-1)?.click()
-    }
+      const start = button(wrapper, label)
+      start?.element.focus()
+      await start?.trigger('click')
+      if (step === 'confirm') {
+        await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+        const buttons = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+        buttons.at(-1)?.click()
+      }
 
-    await vi.waitFor(() => expect(button(wrapper, en['transfer.import.again'])).toBeDefined())
-    expect(wrapper.text()).toContain(en['transfer.import.failed.file-missing'])
-    expect(wrapper.text()).not.toContain(en['transfer.import.failed'])
-    expect(wrapper.text()).toContain(en['transfer.refused.file-missing'])
-    expect(wrapper.text()).toContain(en['transfer.refused.file-missing.fix'])
-    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
-    expect(button(wrapper, label)).toBeUndefined()
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
-    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.import.title']))
-    wrapper.unmount()
-  })
+      await vi.waitFor(() => expect(button(wrapper, en['transfer.import.again'])).toBeDefined())
+      expect(wrapper.text()).toContain(en['transfer.import.failed.file-missing'])
+      expect(wrapper.text()).not.toContain(en['transfer.import.failed'])
+      expect(wrapper.text()).toContain(en['transfer.refused.file-missing'])
+      expect(wrapper.text()).toContain(en['transfer.refused.file-missing.fix'])
+      expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
+      expect(button(wrapper, label)).toBeUndefined()
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+      await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.import.title']))
+      wrapper.unmount()
+    },
+  )
 })

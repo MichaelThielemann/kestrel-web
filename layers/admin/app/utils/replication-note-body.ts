@@ -54,7 +54,9 @@ const steps = (...texts: string[]): ReplicationNoteStep[] => texts.map((text) =>
 const SENTENCE_END = /(?<=\.) (?=[A-ZÄÖÜ])/
 
 /** What the note of a code has beside its message: what it says about stored content, a fix, whether a short place may leave out the rest of the message and the fix, and whether it counts as something to act on: what still endangers stored content or leaves an ordered restore open, and is not visible elsewhere, counts; a standing state without a failure does not. */
-export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect?: true, fix?: true, cut?: true, acts?: true }>> = {
+export const NOTE_PARTS: Readonly<
+  Record<ReplicationStatusNote['code'], { effect?: true; fix?: true; cut?: true; acts?: true }>
+> = {
   'restore-prepared': { effect: true, acts: true },
   'restore-rejected': { effect: true, fix: true, cut: true, acts: true },
   'replica-unused': { cut: true, acts: true },
@@ -84,12 +86,27 @@ export function replicationNoteNeedsAction(view: ReplicationNoteView): boolean {
   return view.superseded === undefined || view.superseded.keptUntil !== null
 }
 
-const procedure = (t: Translate, title: string, lists: ReplicationNoteList[]): ReplicationNoteProcedure =>
-  ({ title, name: t('replication.note.commandFor', { title }), lists })
+const procedure = (t: Translate, title: string, lists: ReplicationNoteList[]): ReplicationNoteProcedure => ({
+  title,
+  name: t('replication.note.commandFor', { title }),
+  lists,
+})
 
-const bare = (lead: string): ReplicationNoteBody => ({ lead, more: [], effects: [], facts: [], consequences: [], brief: true })
+const bare = (lead: string): ReplicationNoteBody => ({
+  lead,
+  more: [],
+  effects: [],
+  facts: [],
+  consequences: [],
+  brief: true,
+})
 
-function unusedReplica(t: Translate, view: ReplicationNoteView, lead: string, formatMoment: (ms: number) => string): ReplicationNoteBody {
+function unusedReplica(
+  t: Translate,
+  view: ReplicationNoteView,
+  lead: string,
+  formatMoment: (ms: number) => string,
+): ReplicationNoteBody {
   const body = bare(lead)
   const held = view.replica?.held
   body.consequences = [t('replication.replicaUnused.loses')]
@@ -100,19 +117,54 @@ function unusedReplica(t: Translate, view: ReplicationNoteView, lead: string, fo
     ]
     body.untilRestart = t('replication.note.untilRestart')
     body.procedure = procedure(t, t('replication.replicaUnused.title'), [
-      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.replicaUnused.same0'), t('replication.replicaUnused.same1'), t('replication.note.restart'), t('replication.replicaUnused.same3'), t('replication.note.restart')) },
-      { heading: t('replication.note.ephemeralDisk'), steps: [...steps(t('replication.replicaUnused.ephemeral0'), t('replication.replicaUnused.ephemeral1')), { text: t('replication.replicaUnused.ephemeral2'), command: `kestrel restore --generation ${held.generation}` }] },
+      {
+        heading: t('replication.note.sameDisk'),
+        steps: steps(
+          t('replication.replicaUnused.same0'),
+          t('replication.replicaUnused.same1'),
+          t('replication.note.restart'),
+          t('replication.replicaUnused.same3'),
+          t('replication.note.restart'),
+        ),
+      },
+      {
+        heading: t('replication.note.ephemeralDisk'),
+        steps: [
+          ...steps(t('replication.replicaUnused.ephemeral0'), t('replication.replicaUnused.ephemeral1')),
+          {
+            text: t('replication.replicaUnused.ephemeral2'),
+            command: `kestrel restore --generation ${held.generation}`,
+          },
+        ],
+      },
     ])
-  }
-  else if (view.replica?.unchecked) {
+  } else if (view.replica?.unchecked) {
     body.more = [t('replication.replicaUnused.unchecked')]
     body.untilRestart = t('replication.note.untilRestart')
     body.procedure = procedure(t, t('replication.replicaUnused.checkTitle'), [
-      { heading: t('replication.note.sameDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.check2'), t('replication.replicaUnused.checkRestore'), t('replication.note.restart'), t('replication.replicaUnused.check3'), t('replication.note.restart')) },
-      { heading: t('replication.note.ephemeralDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.replicaUnused.check1'), t('replication.replicaUnused.ephemeral1'), t('replication.replicaUnused.checkEphemeral')) },
+      {
+        heading: t('replication.note.sameDisk'),
+        steps: steps(
+          t('replication.note.noteSteps'),
+          t('replication.replicaUnused.check1'),
+          t('replication.replicaUnused.check2'),
+          t('replication.replicaUnused.checkRestore'),
+          t('replication.note.restart'),
+          t('replication.replicaUnused.check3'),
+          t('replication.note.restart'),
+        ),
+      },
+      {
+        heading: t('replication.note.ephemeralDisk'),
+        steps: steps(
+          t('replication.note.noteSteps'),
+          t('replication.replicaUnused.check1'),
+          t('replication.replicaUnused.ephemeral1'),
+          t('replication.replicaUnused.checkEphemeral'),
+        ),
+      },
     ])
-  }
-  else {
+  } else {
     body.more = [t('replication.replicaUnused.details')]
     body.fix = t('replication.fix.replica-unused')
   }
@@ -127,15 +179,34 @@ function restoreApplied(t: Translate, view: ReplicationNoteView, lead: string): 
   body.consequences = [t('replication.restoreApplied.loses')]
   body.untilRestart = t('replication.note.untilRestart')
   body.procedure = procedure(t, t('replication.restoreApplied.title'), [
-    { steps: steps(t('replication.note.noteSteps'), t('replication.restoreApplied.step1'), t('replication.restoreApplied.step2'), t('replication.restoreApplied.step3', { path }), t('replication.restoreApplied.step4')) },
+    {
+      steps: steps(
+        t('replication.note.noteSteps'),
+        t('replication.restoreApplied.step1'),
+        t('replication.restoreApplied.step2'),
+        t('replication.restoreApplied.step3', { path }),
+        t('replication.restoreApplied.step4'),
+      ),
+    },
   ])
   return body
 }
 
-function supersededGeneration(t: Translate, view: ReplicationNoteView, lead: string, more: string[], formatMoment: (ms: number) => string): ReplicationNoteBody {
+function supersededGeneration(
+  t: Translate,
+  view: ReplicationNoteView,
+  lead: string,
+  more: string[],
+  formatMoment: (ms: number) => string,
+): ReplicationNoteBody {
   const other = view.superseded
   const gone = other?.keptUntil === null
-  const body: ReplicationNoteBody = { ...bare(lead), brief: false, more, effects: [t(gone ? 'replication.supersededGeneration.gone' : `replication.effect.${view.code}`)] }
+  const body: ReplicationNoteBody = {
+    ...bare(lead),
+    brief: false,
+    more,
+    effects: [t(gone ? 'replication.supersededGeneration.gone' : `replication.effect.${view.code}`)],
+  }
   if (other === undefined || other.keptUntil === null) return body
   body.facts = [
     { label: t('replication.supersededGeneration.label'), value: other.generation, copy: true },
@@ -145,8 +216,24 @@ function supersededGeneration(t: Translate, view: ReplicationNoteView, lead: str
   body.consequences = [t('replication.supersededGeneration.loses')]
   body.untilRestart = t('replication.note.untilRestart')
   body.procedure = procedure(t, t('replication.supersededGeneration.title'), [
-    { heading: t('replication.note.sameDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.supersededGeneration.same1'), t('replication.note.restart')) },
-    { heading: t('replication.note.ephemeralDisk'), steps: [...steps(t('replication.note.noteSteps')), { text: t('replication.replicaUnused.ephemeral2'), command: `kestrel restore --generation ${other.generation}` }] },
+    {
+      heading: t('replication.note.sameDisk'),
+      steps: steps(
+        t('replication.note.noteSteps'),
+        t('replication.supersededGeneration.same1'),
+        t('replication.note.restart'),
+      ),
+    },
+    {
+      heading: t('replication.note.ephemeralDisk'),
+      steps: [
+        ...steps(t('replication.note.noteSteps')),
+        {
+          text: t('replication.replicaUnused.ephemeral2'),
+          command: `kestrel restore --generation ${other.generation}`,
+        },
+      ],
+    },
   ])
   return body
 }
@@ -158,18 +245,29 @@ function restoreSuperseded(t: Translate, lead: string): ReplicationNoteBody {
     consequences: [t('replication.restoreSuperseded.loses')],
     untilRestart: t('replication.note.untilRestart'),
     procedure: procedure(t, t('replication.restoreSuperseded.title'), [
-      { steps: steps(t('replication.note.noteSteps'), t('replication.restoreSuperseded.same1'), t('replication.note.restart')) },
+      {
+        steps: steps(
+          t('replication.note.noteSteps'),
+          t('replication.restoreSuperseded.same1'),
+          t('replication.note.restart'),
+        ),
+      },
     ]),
   }
 }
 
 /** The parts a note is shown in: structured for the notes that ask for a procedure, else message, effect and fix. */
-export function replicationNoteBody(t: Translate, view: ReplicationNoteView, formatMoment: (ms: number) => string): ReplicationNoteBody {
+export function replicationNoteBody(
+  t: Translate,
+  view: ReplicationNoteView,
+  formatMoment: (ms: number) => string,
+): ReplicationNoteBody {
   const [lead = '', ...rest] = replicationNoteLabel(t, view, formatMoment).split(SENTENCE_END)
   if (view.code === 'replica-unused') return unusedReplica(t, view, [lead, ...rest].join(' '), formatMoment)
   if (view.code === 'restore-applied') return restoreApplied(t, view, lead)
   if (view.code === 'restore-superseded') return restoreSuperseded(t, lead)
-  if (view.code === 'superseded-generation') return supersededGeneration(t, view, lead, rest.length ? [rest.join(' ')] : [], formatMoment)
+  if (view.code === 'superseded-generation')
+    return supersededGeneration(t, view, lead, rest.length ? [rest.join(' ')] : [], formatMoment)
   const parts = partsOf(view.code)
   const own = view.fixKey === undefined ? undefined : t(view.fixKey)
   const fix = parts === undefined ? t('replication.fix.support') : parts.fix ? t(`replication.fix.${view.code}`) : own

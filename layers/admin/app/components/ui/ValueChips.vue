@@ -7,7 +7,9 @@ defineProps<{ labels: string[]; marks?: readonly (string | undefined)[] }>()
 
 <template>
   <ul v-if="labels.length" class="ui-value-chips">
-    <li v-for="(label, at) in labels" :key="at" class="ui-value-chips__item"><UiBadge variant="chip">{{ label }}</UiBadge><UiWarningMark v-if="marks?.[at]" :label="marks[at]" /></li>
+    <li v-for="(label, at) in labels" :key="at" class="ui-value-chips__item">
+      <UiBadge variant="chip">{{ label }}</UiBadge><UiWarningMark v-if="marks?.[at]" :label="marks[at]" />
+    </li>
   </ul>
   <KestrelUiEmptyText v-else class="ui-value-chips ui-value-chips--empty" />
 </template>

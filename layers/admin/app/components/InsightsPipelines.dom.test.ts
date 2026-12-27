@@ -10,10 +10,19 @@ const manifest: InsightsManifest = {
   contracts: [],
   modules: [],
   steps: [],
-  pipelines: [{
-    name: 'media.get',
-    steps: [{ spec: 'media.readById', name: 'readById', module: 'media-default', description: { summary: '', reads: [], writes: [] } }],
-  }],
+  pipelines: [
+    {
+      name: 'media.get',
+      steps: [
+        {
+          spec: 'media.readById',
+          name: 'readById',
+          module: 'media-default',
+          description: { summary: '', reads: [], writes: [] },
+        },
+      ],
+    },
+  ],
   triggers: {
     http: [{ method: 'GET', path: '/admin/references/to/media/:id', pipeline: 'media.get' }],
     events: [{ event: 'media.viewed', pipeline: 'media.get' }],
@@ -82,20 +91,44 @@ describe('InsightsPipelines trigger chips', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
-  it('renders a pipeline\'s atomic group as a labelled group of chips', async () => {
+  it("renders a pipeline's atomic group as a labelled group of chips", async () => {
     unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
 
     const grouped: InsightsManifest = {
       ...manifest,
-      pipelines: [{
-        name: 'createPage',
-        steps: [
-          { spec: 'authn.requireUser', name: 'authn.requireUser', module: 'authn/multi', description: { summary: '', reads: [], writes: [] } },
-          { spec: 'content.create:pages', name: 'content.create', module: 'content/default', description: { summary: '', reads: [], writes: [] }, atomic: 1 },
-          { spec: 'references.index:pages', name: 'references.index', module: 'references/default', description: { summary: '', reads: [], writes: [] }, atomic: 1 },
-          { spec: 'events.emit:page.created', name: 'events.emit', module: 'events/inmemory', description: { summary: '', reads: [], writes: [] } },
-        ],
-      }],
+      pipelines: [
+        {
+          name: 'createPage',
+          steps: [
+            {
+              spec: 'authn.requireUser',
+              name: 'authn.requireUser',
+              module: 'authn/multi',
+              description: { summary: '', reads: [], writes: [] },
+            },
+            {
+              spec: 'content.create:pages',
+              name: 'content.create',
+              module: 'content/default',
+              description: { summary: '', reads: [], writes: [] },
+              atomic: 1,
+            },
+            {
+              spec: 'references.index:pages',
+              name: 'references.index',
+              module: 'references/default',
+              description: { summary: '', reads: [], writes: [] },
+              atomic: 1,
+            },
+            {
+              spec: 'events.emit:page.created',
+              name: 'events.emit',
+              module: 'events/inmemory',
+              description: { summary: '', reads: [], writes: [] },
+            },
+          ],
+        },
+      ],
       triggers: { http: [], events: [], crons: [] },
     }
 
@@ -106,7 +139,10 @@ describe('InsightsPipelines trigger chips', () => {
     expect(group.attributes('role')).toBe('group')
     expect(group.attributes('aria-label')).toBeTruthy()
     expect(group.findAll('.insights-chip')).toHaveLength(2)
-    expect(group.findAll('.insights-chip').map((chip) => chip.get('.insights-name').text())).toEqual(['content.create:pages', 'references.index:pages'])
+    expect(group.findAll('.insights-chip').map((chip) => chip.get('.insights-name').text())).toEqual([
+      'content.create:pages',
+      'references.index:pages',
+    ])
 
     const chips = stepCell.findAll('.insights-chips > *')
     expect(chips[0]!.classes()).toContain('insights-chip')

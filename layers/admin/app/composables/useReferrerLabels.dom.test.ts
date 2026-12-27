@@ -33,9 +33,17 @@ function pagesCollection(readAny: boolean): AdminSchema['collections'][number] {
 
 const { schema, apiHandler } = vi.hoisted(() => {
   const schema: { value: AdminSchema } = {
-    value: { locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {} },
+    value: {
+      locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+      collections: [],
+      features: [],
+      capabilities: {},
+    },
   }
-  const apiHandler = { fn: (_path: string, _locale?: string, _background?: boolean, _signal?: AbortSignal): Promise<unknown> => Promise.reject(new Error('not stubbed')) }
+  const apiHandler = {
+    fn: (_path: string, _locale?: string, _background?: boolean, _signal?: AbortSignal): Promise<unknown> =>
+      Promise.reject(new Error('not stubbed')),
+  }
   return { schema, apiHandler }
 })
 
@@ -46,7 +54,13 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { locale?: string }; background?: boolean; signal?: AbortSignal }) => apiHandler.fn(route.path, options?.query?.locale, options?.background, options?.signal))
+mockNuxtImport(
+  'useAdminApi',
+  () =>
+    () =>
+    (route: { path: string }, options?: { query?: { locale?: string }; background?: boolean; signal?: AbortSignal }) =>
+      apiHandler.fn(route.path, options?.query?.locale, options?.background, options?.signal),
+)
 
 async function mountProbe(refs: RecordRef[], background?: () => boolean) {
   let api: ReturnType<typeof useReferrerLabels> | undefined
@@ -97,11 +111,15 @@ describe('useReferrerLabels', () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     apiHandler.fn = () => Promise.resolve({ title: 'About us' })
     const { api } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p1' }])
-    await vi.waitFor(() => expect(api.displayOf({ type: 'pages', fields: ['body'], id: 'p1' })).toBe('Pages · About us'))
+    await vi.waitFor(() =>
+      expect(api.displayOf({ type: 'pages', fields: ['body'], id: 'p1' })).toBe('Pages · About us'),
+    )
 
     apiHandler.fn = () => Promise.resolve({ title: '' })
     const { api: other } = await mountProbe([{ type: 'pages', fields: ['body'], id: 'p2' }])
-    await vi.waitFor(() => expect(other.displayOf({ type: 'pages', fields: ['body'], id: 'p2' })).toBe('Pages · Untitled'))
+    await vi.waitFor(() =>
+      expect(other.displayOf({ type: 'pages', fields: ['body'], id: 'p2' })).toBe('Pages · Untitled'),
+    )
   })
 
   it('reads the title in the language a record names, and keeps the languages of one record apart', async () => {
@@ -109,10 +127,20 @@ describe('useReferrerLabels', () => {
     apiHandler.fn = (_path, locale) => Promise.resolve({ title: `Harbour ${locale ?? 'main'}` })
     const record = { type: 'pages', fields: [], id: 'p1' }
     const { api } = await mountProbe([record, { ...record, locale: 'en' }, { ...record, locale: 'fr' }])
-    await vi.waitFor(() => expect([record, { ...record, locale: 'en' }, { ...record, locale: 'fr' }].map(api.labelOf)).toEqual(['Harbour main', 'Harbour en', 'Harbour fr']))
+    await vi.waitFor(() =>
+      expect([record, { ...record, locale: 'en' }, { ...record, locale: 'fr' }].map(api.labelOf)).toEqual([
+        'Harbour main',
+        'Harbour en',
+        'Harbour fr',
+      ]),
+    )
   })
 
-  it.each([[403, 'cannot', false], [404, 'cannot', false], [500, 'can', true]] as const)('takes a record the server answers with %i as one that %s be opened', async (status, _, open) => {
+  it.each([
+    [403, 'cannot', false],
+    [404, 'cannot', false],
+    [500, 'can', true],
+  ] as const)('takes a record the server answers with %i as one that %s be opened', async (status, _, open) => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     apiHandler.fn = () => Promise.reject(new ApiError(status, 'x', 'X'))
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -125,19 +153,24 @@ describe('useReferrerLabels', () => {
 
   it('takes a record the account may not read, or of a collection it is not served, as one that cannot be opened', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(false)] }
-    const { api } = await mountProbe([{ type: 'pages', fields: [], id: 'p1' }, { type: 'shop', fields: [], id: 's1' }])
+    const { api } = await mountProbe([
+      { type: 'pages', fields: [], id: 'p1' },
+      { type: 'shop', fields: [], id: 's1' },
+    ])
     await vi.waitFor(() => expect(api.canOpen({ type: 'pages', fields: [], id: 'p1' })).toBe(false))
     expect(api.canOpen({ type: 'shop', fields: [], id: 's1' })).toBe(false)
   })
 
-  const pagesOf = (count: number): RecordRef[] => Array.from({ length: count }, (_, n) => ({ type: 'pages', fields: [], id: `p${n}` }))
+  const pagesOf = (count: number): RecordRef[] =>
+    Array.from({ length: count }, (_, n) => ({ type: 'pages', fields: [], id: `p${n}` }))
 
   function heldApi() {
-    const asked: { path: string, answer: () => void, signal: AbortSignal | undefined }[] = []
-    apiHandler.fn = (path, _locale, _background, signal) => new Promise((resolve, reject) => {
-      asked.push({ path, signal, answer: () => resolve({ title: `Title of ${path}` }) })
-      signal?.addEventListener('abort', () => reject(new Error('aborted')))
-    })
+    const asked: { path: string; answer: () => void; signal: AbortSignal | undefined }[] = []
+    apiHandler.fn = (path, _locale, _background, signal) =>
+      new Promise((resolve, reject) => {
+        asked.push({ path, signal, answer: () => resolve({ title: `Title of ${path}` }) })
+        signal?.addEventListener('abort', () => reject(new Error('aborted')))
+      })
     return asked
   }
 
@@ -172,15 +205,23 @@ describe('useReferrerLabels', () => {
   it('shares the six reads among the lists below a component that says so, and passes over those of a list that is gone', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     const asked = heldApi()
-    const labelsOf = (prefix: string) => defineComponent({ setup: () => { useReferrerLabels(ref(pagesOf(5).map((record) => ({ ...record, id: `${prefix}${record.id}` })))); return () => h('i') } })
+    const labelsOf = (prefix: string) =>
+      defineComponent({
+        setup: () => {
+          useReferrerLabels(ref(pagesOf(5).map((record) => ({ ...record, id: `${prefix}${record.id}` }))))
+          return () => h('i')
+        },
+      })
     const [First, Second, Third] = [labelsOf('a-'), labelsOf('b-'), labelsOf('c-')]
     const second = ref(true)
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        shareReferrerReads()
-        return () => [h(First), second.value ? h(Second) : null, h(Third)]
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          shareReferrerReads()
+          return () => [h(First), second.value ? h(Second) : null, h(Third)]
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
     expect(asked).toHaveLength(6)
     second.value = false
@@ -193,10 +234,28 @@ describe('useReferrerLabels', () => {
   it('shares them also with the lists below a component further down that says so too', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     const asked = heldApi()
-    const labelsOf = (prefix: string) => defineComponent({ setup: () => { useReferrerLabels(ref(pagesOf(5).map((record) => ({ ...record, id: `${prefix}${record.id}` })))); return () => h('i') } })
+    const labelsOf = (prefix: string) =>
+      defineComponent({
+        setup: () => {
+          useReferrerLabels(ref(pagesOf(5).map((record) => ({ ...record, id: `${prefix}${record.id}` }))))
+          return () => h('i')
+        },
+      })
     const [First, Second] = [labelsOf('a-'), labelsOf('b-')]
-    const Inner = defineComponent({ setup() { shareReferrerReads(); return () => h(Second) } })
-    const wrapper = await mountSuspended(defineComponent({ setup() { shareReferrerReads(); return () => [h(First), h(Inner)] } }))
+    const Inner = defineComponent({
+      setup() {
+        shareReferrerReads()
+        return () => h(Second)
+      },
+    })
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          shareReferrerReads()
+          return () => [h(First), h(Inner)]
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
     expect(asked).toHaveLength(6)
   })
@@ -212,7 +271,12 @@ describe('useReferrerLabels', () => {
     await vi.advanceTimersByTimeAsync(7_999)
     expect([asked.length, api.isLoading(record), errorSpy.mock.calls.length]).toEqual([6, true, 0])
     await vi.advanceTimersByTimeAsync(1)
-    expect([asked.length, api.isLoading(record), api.canOpen(record), api.labelOf(record)]).toEqual([8, false, true, 'Pages'])
+    expect([asked.length, api.isLoading(record), api.canOpen(record), api.labelOf(record)]).toEqual([
+      8,
+      false,
+      true,
+      'Pages',
+    ])
     expect(asked.map((read) => read.signal?.aborted)).toEqual([true, true, true, true, true, true, false, false])
     expect(errorSpy).toHaveBeenCalledTimes(6)
 
@@ -227,7 +291,10 @@ describe('useReferrerLabels', () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const asked: string[] = []
-    apiHandler.fn = (path) => { asked.push(path); return Promise.reject(new Error('network down')) }
+    apiHandler.fn = (path) => {
+      asked.push(path)
+      return Promise.reject(new Error('network down'))
+    }
     await mountProbe(pagesOf(8))
     await flushPromises()
     expect(asked).toHaveLength(8)
@@ -236,13 +303,19 @@ describe('useReferrerLabels', () => {
   it('marks a read as one no person asked for where the caller says so', async () => {
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
     const asked: unknown[] = []
-    apiHandler.fn = (path, _locale, background) => { asked.push([path, background === true]); return Promise.resolve({ title: 'x' }) }
+    apiHandler.fn = (path, _locale, background) => {
+      asked.push([path, background === true])
+      return Promise.resolve({ title: 'x' })
+    }
     const inBackground = ref(false)
     const { list } = await mountProbe(pagesOf(1), () => inBackground.value)
     inBackground.value = true
     list.value = pagesOf(2)
     await flushPromises()
-    expect(asked).toEqual([['/admin/pages/p0', false], ['/admin/pages/p1', true]])
+    expect(asked).toEqual([
+      ['/admin/pages/p0', false],
+      ['/admin/pages/p1', true],
+    ])
   })
 
   it('says of a record that it is loading until the answer is there, and only then that it can be opened', async () => {

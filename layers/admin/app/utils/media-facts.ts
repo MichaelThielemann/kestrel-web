@@ -7,5 +7,10 @@ export function filesElsewhere(t: Translate, lang: string, elsewhere: number, to
   if (elsewhere === 0) return []
   if (total === 1) return [t('media.facts.elsewhere_single')]
   if (elsewhere === total) return [t('media.facts.elsewhereAll', { total: formatCount(total, lang) })]
-  return [t(`media.facts.elsewhere_${pluralRule(lang, elsewhere)}`, { n: formatCount(elsewhere, lang), total: formatCount(total, lang) })]
+  return [
+    t(`media.facts.elsewhere_${pluralRule(lang, elsewhere)}`, {
+      n: formatCount(elsewhere, lang),
+      total: formatCount(total, lang),
+    }),
+  ]
 }

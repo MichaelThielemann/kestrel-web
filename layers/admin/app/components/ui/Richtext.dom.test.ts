@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import UiRichtext from './Richtext.vue'
 
 async function mountEditor(props: { lang?: string }) {
-  const wrapper = await mountSuspended(UiRichtext, { props: { modelValue: '<p>Hello</p>', locale: 'de', ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(UiRichtext, {
+    props: { modelValue: '<p>Hello</p>', locale: 'de', ...props },
+    attachTo: document.body,
+  })
   await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
   return wrapper
 }

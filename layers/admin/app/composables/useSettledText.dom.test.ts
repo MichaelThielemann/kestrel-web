@@ -5,7 +5,9 @@ import { useSettledText } from './useSettledText'
 describe('useSettledText', () => {
   it('takes a new text once it has stayed the same for 600 ms', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const source = ref('a')
     const scope = effectScope()
     onTestFinished(() => scope.stop())

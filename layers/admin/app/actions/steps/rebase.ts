@@ -22,7 +22,10 @@ function staleWrite(form: EditFormPort, failure: SaveFailure | null): boolean {
  * about before it goes; a no ends the save as `declined`. `publishing` tells a write that puts the record live, `goesLive`
  * also one that is published right after it.
  */
-export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishing?: (input: I) => boolean, goesLive = publishing): ActionStep<I, SaveOutcome> {
+export function formRebase<I extends WithDeps & { form: EditFormPort }>(
+  publishing?: (input: I) => boolean,
+  goesLive = publishing,
+): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('form.rebase', async (ctx) => {
     const { form } = ctx.input
     const out = saveOutcome(ctx, 'form.rebase')
@@ -61,7 +64,7 @@ export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishi
           out.failed = false
           return
         }
-        if (!await removalAgreed(form, out, goesLive?.(ctx.input) === true)) {
+        if (!(await removalAgreed(form, out, goesLive?.(ctx.input) === true))) {
           out.declined = true
           out.failure = null
           out.failed = false

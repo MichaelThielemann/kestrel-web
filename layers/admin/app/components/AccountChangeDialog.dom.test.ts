@@ -79,7 +79,15 @@ describe('AccountChangeDialog', () => {
   })
 
   it('gives the date of the older local backup and what each choice destroys', async () => {
-    await shown([{ kind: 'older-draft', what: 'Page', text: 'new', savedAt: Date.UTC(2026, 0, 5, 12), replace: () => Promise.resolve() }])
+    await shown([
+      {
+        kind: 'older-draft',
+        what: 'Page',
+        text: 'new',
+        savedAt: Date.UTC(2026, 0, 5, 12),
+        replace: () => Promise.resolve(),
+      },
+    ])
 
     const text = q('[data-test="account-older"]')?.textContent ?? ''
     expect(text).toContain('2026')

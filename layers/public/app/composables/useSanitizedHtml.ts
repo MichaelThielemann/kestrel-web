@@ -17,7 +17,10 @@ const RESERVED_IDS = new Set(['teleports', 'site-main'])
 
 const ALLOWED_TAGS = [...HTML_ALLOWED_TAGS]
 const ALLOWED_ATTR = [...new Set(Object.values(HTML_ALLOWED_ATTRIBUTES).flat())]
-const ALLOWED_URI_REGEXP = new RegExp(`^(?:(?:${[...new Set([...HTML_ALLOWED_SCHEMES, ...HTML_IMG_SCHEMES])].join('|')}):|[^a-z]|[a-z+.-]+(?:[^a-z+.\\-:]|$))`, 'i')
+const ALLOWED_URI_REGEXP = new RegExp(
+  `^(?:(?:${[...new Set([...HTML_ALLOWED_SCHEMES, ...HTML_IMG_SCHEMES])].join('|')}):|[^a-z]|[a-z+.-]+(?:[^a-z+.\\-:]|$))`,
+  'i',
+)
 
 function attributesAllowedOn(tagName: string): ReadonlySet<string> {
   return new Set([...(HTML_ALLOWED_ATTRIBUTES[tagName] ?? []), ...(HTML_ALLOWED_ATTRIBUTES['*'] ?? [])])
@@ -39,9 +42,11 @@ function enforceAllowlist(element: Element): void {
   const attribs = Object.fromEntries(Array.from(element.attributes, (attribute) => [attribute.name, attribute.value]))
   const normalized = normalizeHtmlAttributes(tag, attribs)
   for (const name of Object.keys(attribs)) {
-    if (!allowed.has(name) || !(name in normalized) || (name === 'id' && !isAllowedContentId(normalized[name] ?? ''))) element.removeAttribute(name)
+    if (!allowed.has(name) || !(name in normalized) || (name === 'id' && !isAllowedContentId(normalized[name] ?? '')))
+      element.removeAttribute(name)
   }
-  if (tag === 'a' && normalized.rel !== undefined && normalized.rel !== attribs.rel) element.setAttribute('rel', normalized.rel)
+  if (tag === 'a' && normalized.rel !== undefined && normalized.rel !== attribs.rel)
+    element.setAttribute('rel', normalized.rel)
 }
 
 function purify(html: string): string {
@@ -69,11 +74,16 @@ function trimAttributeValues(attribs: Record<string, string>): Record<string, st
  * text over the limits a write is held to, since reading one could keep the server busy.
  */
 export async function sanitizeOnServer(html: string): Promise<string> {
-  const [{ default: sanitizeHtml }, { cleaningGuard }] = await Promise.all([import('sanitize-html'), import('@michaelthielemann/kestrel-contracts/helpers/markup')])
+  const [{ default: sanitizeHtml }, { cleaningGuard }] = await Promise.all([
+    import('sanitize-html'),
+    import('@michaelthielemann/kestrel-contracts/helpers/markup'),
+  ])
   return sanitizeHtml(html, {
     ...cleaningGuard(),
     allowedTags: ALLOWED_TAGS,
-    allowedAttributes: Object.fromEntries(Object.entries(HTML_ALLOWED_ATTRIBUTES).map(([tag, names]) => [tag, [...names]])),
+    allowedAttributes: Object.fromEntries(
+      Object.entries(HTML_ALLOWED_ATTRIBUTES).map(([tag, names]) => [tag, [...names]]),
+    ),
     allowedSchemes: [...HTML_ALLOWED_SCHEMES],
     allowedSchemesByTag: { img: [...HTML_IMG_SCHEMES] },
     allowedSchemesAppliedToAttributes: ['href', 'src'],
@@ -88,13 +98,23 @@ export async function sanitizeOnServer(html: string): Promise<string> {
   })
 }
 
-const isRefused = (html: string): Promise<boolean> => sanitizeOnServer(html).then(() => false, () => true)
+const isRefused = (html: string): Promise<boolean> =>
+  sanitizeOnServer(html).then(
+    () => false,
+    () => true,
+  )
 
 /**
  * `sanitizeOnServer` for the page at `path`: a text over the limits is left out, so a visitor gets the page without it,
  * and recorded as a problem of the render of `app` with the field of `source` it stands in, where one is found.
  */
-export async function serverHtml(app: object, path: string, html: string, source: TextSource, log?: (...args: unknown[]) => void): Promise<string> {
+export async function serverHtml(
+  app: object,
+  path: string,
+  html: string,
+  source: TextSource,
+  log?: (...args: unknown[]) => void,
+): Promise<string> {
   try {
     return await sanitizeOnServer(html)
   } catch (error) {
@@ -102,7 +122,13 @@ export async function serverHtml(app: object, path: string, html: string, source
     if (!(error instanceof MarkupRefused)) throw error
     const { reason, message } = error
     const field = await fieldOfText(html, source, isRefused)
-    reportTextProblem(app, { block: source.block?.place, ...(field === undefined ? {} : { field }) }, path, { reason, message, fix: MARKUP_FIXES[reason] }, log)
+    reportTextProblem(
+      app,
+      { block: source.block?.place, ...(field === undefined ? {} : { field }) },
+      path,
+      { reason, message, fix: MARKUP_FIXES[reason] },
+      log,
+    )
     return ''
   }
 }
@@ -133,8 +159,16 @@ export interface SanitizedHtmlCache {
  * hydrating, the static cache otherwise) and, in the browser, sanitizes it again before it is rendered. A value the
  * sanitizer leaves as it is comes back as the same string, so hydration sees the markup the server rendered.
  */
-export function cachedSanitizedHtml(key: string, nuxtApp: SanitizedHtmlCache, ctx: { cause: string }): string | undefined {
-  const cached: unknown = nuxtApp.isHydrating ? nuxtApp.payload.data[key] : ctx.cause !== 'refresh:manual' && ctx.cause !== 'refresh:hook' ? nuxtApp.static.data[key] : undefined
+export function cachedSanitizedHtml(
+  key: string,
+  nuxtApp: SanitizedHtmlCache,
+  ctx: { cause: string },
+): string | undefined {
+  const cached: unknown = nuxtApp.isHydrating
+    ? nuxtApp.payload.data[key]
+    : ctx.cause !== 'refresh:manual' && ctx.cause !== 'refresh:hook'
+      ? nuxtApp.static.data[key]
+      : undefined
   if (typeof cached !== 'string') return undefined
   if (!import.meta.client || !DOMPurify.isSupported) return cached
   const clean = purify(cached)
@@ -153,9 +187,13 @@ function serverReader(): (html: string) => Promise<string> {
 
 export function useSanitizedHtml(source: MaybeRefOrGetter<string>) {
   const read = import.meta.server ? serverReader() : sanitizeInBrowser
-  return useAsyncData(() => sanitizedHtmlKey(toValue(source)), () => read(toValue(source)), {
-    watch: [() => toValue(source)],
-    default: () => '',
-    getCachedData: (key, nuxtApp, ctx) => cachedSanitizedHtml(key, nuxtApp, ctx),
-  })
+  return useAsyncData(
+    () => sanitizedHtmlKey(toValue(source)),
+    () => read(toValue(source)),
+    {
+      watch: [() => toValue(source)],
+      default: () => '',
+      getCachedData: (key, nuxtApp, ctx) => cachedSanitizedHtml(key, nuxtApp, ctx),
+    },
+  )
 }

@@ -1,18 +1,20 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { createJiti } from "jiti";
-import { boundaryCast } from "../../app/utils/cast";
-import { kestrelAliases } from "../../upgrade/aliases";
-import { collectionImageSizeProblems } from "../../collection-image-sizes";
-import type { ImageSize } from "../../app/utils/define-image-sizes";
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { createJiti } from 'jiti'
+import { boundaryCast } from '../../app/utils/cast'
+import { kestrelAliases } from '../../upgrade/aliases'
+import { collectionImageSizeProblems } from '../../collection-image-sizes'
+import type { ImageSize } from '../../app/utils/define-image-sizes'
 
-export const COLLECTIONS_UI_ENTRY = "shared/collections-ui.ts";
+export const COLLECTIONS_UI_ENTRY = 'shared/collections-ui.ts'
 
-type Aliases = Record<string, string>;
+type Aliases = Record<string, string>
 
 function loadWithJiti(entry: string, alias: Aliases): Promise<unknown> {
-  return createJiti(entry, { alias, moduleCache: false, fsCache: false, interopDefault: true }).import(pathToFileURL(entry).href);
+  return createJiti(entry, { alias, moduleCache: false, fsCache: false, interopDefault: true }).import(
+    pathToFileURL(entry).href,
+  )
 }
 
 /**
@@ -29,23 +31,28 @@ export async function assertCollectionImageSizes(
   warn: (message: string) => void,
   load: (entry: string, alias: Aliases) => Promise<unknown> = loadWithJiti,
 ): Promise<void> {
-  const entry = resolve(rootDir, COLLECTIONS_UI_ENTRY);
-  if (!existsSync(entry)) return;
-  let loaded: unknown;
+  const entry = resolve(rootDir, COLLECTIONS_UI_ENTRY)
+  if (!existsSync(entry)) return
+  let loaded: unknown
   try {
-    loaded = await load(entry, { ...nuxtAliases, ...kestrelAliases(rootDir, buildDir) });
+    loaded = await load(entry, { ...nuxtAliases, ...kestrelAliases(rootDir, buildDir) })
   } catch (error) {
-    warn(`The image sizes named in ${COLLECTIONS_UI_ENTRY} are not checked at build time, the file does not load: ${error instanceof Error ? error.message : String(error)}. Fix: import only what loads without the running app; the server checks the names when it starts.`);
-    return;
+    warn(
+      `The image sizes named in ${COLLECTIONS_UI_ENTRY} are not checked at build time, the file does not load: ${error instanceof Error ? error.message : String(error)}. Fix: import only what loads without the running app; the server checks the names when it starts.`,
+    )
+    return
   }
-  const ui: unknown = boundaryCast<{ default?: unknown }>(loaded, "host").default;
-  if (typeof ui !== "object" || ui === null) return;
-  let declared: readonly ImageSize[];
+  const ui: unknown = boundaryCast<{ default?: unknown }>(loaded, 'host').default
+  if (typeof ui !== 'object' || ui === null) return
+  let declared: readonly ImageSize[]
   try {
-    declared = sizes();
+    declared = sizes()
   } catch {
-    return;
+    return
   }
-  const problems = collectionImageSizeProblems(boundaryCast<Record<string, unknown>>(ui, "host"), new Set(declared.map((size) => size.name)));
-  if (problems.length) throw new Error(problems.join("\n"));
+  const problems = collectionImageSizeProblems(
+    boundaryCast<Record<string, unknown>>(ui, 'host'),
+    new Set(declared.map((size) => size.name)),
+  )
+  if (problems.length) throw new Error(problems.join('\n'))
 }

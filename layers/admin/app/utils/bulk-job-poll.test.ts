@@ -3,9 +3,23 @@ import type { BulkJob } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { createJobPoll, type JobTrouble } from './bulk-job-poll'
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({
+  id: 'j1',
+  action: 'publish',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 25,
+  done: 10,
+  failed: 0,
+  open: 15,
+  retryable: 0,
+  state: 'running',
+  ...over,
+})
 const ended = job({ state: 'finished', done: 25, open: 0, expiresAt: 5 })
-const away = () => new ApiError(0, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { reached: false })
+const away = () =>
+  new ApiError(0, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { reached: false })
 
 function poller(answers: (readonly BulkJob[] | Error)[]) {
   const applied: (readonly BulkJob[])[] = []
@@ -15,12 +29,25 @@ function poller(answers: (readonly BulkJob[] | Error)[]) {
     const next = answers.length > 1 ? answers.shift() : answers[0]
     return next instanceof Error ? Promise.reject(next) : Promise.resolve(next ?? [])
   })
-  const poll = createJobPoll({ read, apply: (jobs) => { applied.push(jobs) }, trouble: (kind) => { troubles.push(kind) }, hidden: () => tab.hidden })
+  const poll = createJobPoll({
+    read,
+    apply: (jobs) => {
+      applied.push(jobs)
+    },
+    trouble: (kind) => {
+      troubles.push(kind)
+    },
+    hidden: () => tab.hidden,
+  })
   return { poll, read, applied, troubles, tab }
 }
 
-beforeEach(() => { vi.useFakeTimers() })
-afterEach(() => { vi.useRealTimers() })
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('the poll of the jobs', () => {
   it('asks every two seconds while a job is under way, and stops once none is', async () => {
@@ -67,7 +94,18 @@ describe('the poll of the jobs', () => {
   })
 
   it('says the server is away after the third failure in a row, asks less and less often, and takes it back', async () => {
-    const { poll, read, troubles } = poller([[job()], away(), away(), away(), away(), away(), away(), away(), away(), [job()]])
+    const { poll, read, troubles } = poller([
+      [job()],
+      away(),
+      away(),
+      away(),
+      away(),
+      away(),
+      away(),
+      away(),
+      away(),
+      [job()],
+    ])
     await poll.refresh()
     await vi.advanceTimersByTimeAsync(2000)
     expect(troubles).toEqual([null])
@@ -117,7 +155,17 @@ describe('the poll of the jobs', () => {
   it('drops an answer asked for before the state changed here', async () => {
     let answer: (jobs: readonly BulkJob[]) => void = () => undefined
     const applied: (readonly BulkJob[])[] = []
-    const poll = createJobPoll({ read: () => new Promise((resolve) => { answer = resolve }), apply: (jobs) => { applied.push(jobs) }, trouble: () => undefined, hidden: () => false })
+    const poll = createJobPoll({
+      read: () =>
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+      apply: (jobs) => {
+        applied.push(jobs)
+      },
+      trouble: () => undefined,
+      hidden: () => false,
+    })
     void poll.refresh()
     const late = answer
     poll.changed()

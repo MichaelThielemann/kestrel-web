@@ -28,7 +28,10 @@ function listsWith(app: object, key: string): ShallowRef<readonly symbol[]> {
  * the address changes, and when a link to the same address is followed again. The entry gets the focus. Of several lists
  * of a collection on one page only the first names its elements, so no id is there twice.
  */
-export function useEntryAnchor(app: object, { collection, pattern, path, show }: EntryAnchor): (id: string) => string | undefined {
+export function useEntryAnchor(
+  app: object,
+  { collection, pattern, path, show }: EntryAnchor,
+): (id: string) => string | undefined {
   const [before = '', after = ''] = pattern.split('{id}')
   const own = Symbol(collection)
   const lists = listsWith(app, `${collection} ${pattern}`)
@@ -58,7 +61,11 @@ export function useEntryAnchor(app: object, { collection, pattern, path, show }:
   if (import.meta.client) {
     const router = useRouter()
     const stopFollowing = router.afterEach((to, _from, failure) => {
-      if (sitePath(to.path) === sitePath(path) && (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated))) void follow(to.hash)
+      if (
+        sitePath(to.path) === sitePath(path) &&
+        (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated))
+      )
+        void follow(to.hash)
     })
     onMounted(() => void follow(router.currentRoute.value.hash))
     watch(isFirst, () => void follow(router.currentRoute.value.hash))

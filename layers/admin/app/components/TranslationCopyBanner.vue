@@ -6,7 +6,12 @@ const emit = defineEmits<{ copy: [source: string] }>()
 const { t } = useT()
 
 const selectedSource = ref(props.defaultSource)
-watch(() => props.defaultSource, (v) => { selectedSource.value = v })
+watch(
+  () => props.defaultSource,
+  (v) => {
+    selectedSource.value = v
+  },
+)
 
 const sourceOptions = computed(() => props.sources.map((loc) => ({ label: loc.toUpperCase(), value: loc })))
 const sourceId = 'translation-copy-source'

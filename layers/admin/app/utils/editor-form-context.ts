@@ -86,7 +86,15 @@ export interface EditorFormContext {
   /** Counts the times the form took a stored state as its new baseline: a load, a save, a restore. */
   baselineGeneration: Ref<number>
   /** What the form's save button shows, for editors that repeat it elsewhere; `formId` is the form it submits. */
-  saveState?: ComputedRef<{ state: SaveButtonState, off: boolean, behind: boolean, savedAt: number | null, formId: string, label?: string, name?: string }>
+  saveState?: ComputedRef<{
+    state: SaveButtonState
+    off: boolean
+    behind: boolean
+    savedAt: number | null
+    formId: string
+    label?: string
+    name?: string
+  }>
   /** Registers what has to give way when a save is refused, so that the reason and the field are to be seen; the return value withdraws it. */
   onRefusedSave?: (leave: () => Promise<void>) => () => void
   /** Whether the signed-in role may change the record; the editor bodies stay read-only without it. */
@@ -102,7 +110,11 @@ export interface EditorFormContext {
   /** The stored values the form has no field for any more. */
   strays?: ComputedRef<readonly StrayValue[]>
   /** The stored values without a field the form does not hold any more, `stored` the entry they are in, and whether an undo brings some back. */
-  missing?: { parts: ComputedRef<readonly StrayValue[]>, stored: Readonly<Ref<Record<string, unknown>>>, undoable: ComputedRef<boolean> }
+  missing?: {
+    parts: ComputedRef<readonly StrayValue[]>
+    stored: Readonly<Ref<Record<string, unknown>>>
+    undoable: ComputedRef<boolean>
+  }
   /** What the person calls a file or entry among `strays`, or that it was not found; undefined while neither is known. */
   strayTitle?: (id: string) => string | undefined
   /** The file name or title alone behind a stored id of {@link strays}, to copy. */
@@ -161,7 +173,8 @@ export interface EditorFormContext {
 }
 
 /** The address of a record in the language `locale`. */
-export const recordAddress = (collection: string, id: string, mode: 'single' | 'multi', locale: string): string => `/admin/${collection}${mode === 'single' ? '' : `/${id}`}?locale=${encodeURIComponent(locale)}`
+export const recordAddress = (collection: string, id: string, mode: 'single' | 'multi', locale: string): string =>
+  `/admin/${collection}${mode === 'single' ? '' : `/${id}`}?locale=${encodeURIComponent(locale)}`
 
 /** Starts the scope of the fields of a block, followed by the block's id. */
 export const BLOCK_SCOPE_PREFIX = 'blocks:'

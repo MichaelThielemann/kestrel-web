@@ -22,17 +22,23 @@ function rect(left: number, right: number): DOMRect {
 function offset(el: HTMLElement, labels: Record<string, number>): number {
   if (el.classList.contains('ui-tabs__more')) return TRIGGER_WIDTH
   if (el.classList.contains('ui-tabs__label')) return labels[el.textContent ?? ''] ?? 0
-  return el.classList.contains('ui-tabs__more-face') || el.classList.contains('ui-tabs__more-reserve') ? RESERVE_WIDTH : 0
+  return el.classList.contains('ui-tabs__more-face') || el.classList.contains('ui-tabs__more-reserve')
+    ? RESERVE_WIDTH
+    : 0
 }
 
 function laidOut(frameWidth: number, labels: Record<string, number>) {
   Object.defineProperty(Element.prototype, 'clientWidth', {
     configurable: true,
-    get(this: Element) { return this.classList.contains('ui-tabs-frame') ? frameWidth : 0 },
+    get(this: Element) {
+      return this.classList.contains('ui-tabs-frame') ? frameWidth : 0
+    },
   })
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
     configurable: true,
-    get(this: HTMLElement) { return offset(this, labels) },
+    get(this: HTMLElement) {
+      return offset(this, labels)
+    },
   })
   Object.defineProperty(Element.prototype, 'getBoundingClientRect', {
     configurable: true,
@@ -54,7 +60,9 @@ async function mountRow(frameWidth: number, props: Record<string, unknown> = {},
       idPrefix: 'row',
       label: 'Sections',
       overflow: 'menu',
-      'onUpdate:modelValue': (value: string) => { void wrapper.setProps({ modelValue: value }) },
+      'onUpdate:modelValue': (value: string) => {
+        void wrapper.setProps({ modelValue: value })
+      },
       ...props,
     },
   })
@@ -63,11 +71,17 @@ async function mountRow(frameWidth: number, props: Record<string, unknown> = {},
   return wrapper
 }
 
-const moved = () => Array.from(document.querySelectorAll<HTMLElement>('[role="tab"][data-overflow]'), (tab) => tab.dataset.tab)
+const moved = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('[role="tab"][data-overflow]'), (tab) => tab.dataset.tab)
 const trigger = () => document.querySelector<HTMLElement>('.ui-tabs__more')
 
 afterEach(() => {
-  for (const [target, name, key] of [[Element.prototype, 'clientWidth', 'clientWidth'], [HTMLElement.prototype, 'offsetWidth', 'offsetWidth'], [Element.prototype, 'getBoundingClientRect', 'getBoundingClientRect'], [Element.prototype, 'scrollWidth', 'scrollWidth']] as const) {
+  for (const [target, name, key] of [
+    [Element.prototype, 'clientWidth', 'clientWidth'],
+    [HTMLElement.prototype, 'offsetWidth', 'offsetWidth'],
+    [Element.prototype, 'getBoundingClientRect', 'getBoundingClientRect'],
+    [Element.prototype, 'scrollWidth', 'scrollWidth'],
+  ] as const) {
     const original = originals[key]
     if (original) Object.defineProperty(target, name, original)
     else Reflect.deleteProperty(target, name)
@@ -87,7 +101,9 @@ describe('KestrelUiTabList with overflow="menu"', () => {
     const wrapper = await mountRow(350)
 
     expect(moved()).toEqual(['gamma', 'delta', 'epsilon'])
-    expect(Array.from(document.querySelectorAll('[role="tab"][data-overflow]'), (tab) => tab.hasAttribute('inert'))).toEqual([true, true, true])
+    expect(
+      Array.from(document.querySelectorAll('[role="tab"][data-overflow]'), (tab) => tab.hasAttribute('inert')),
+    ).toEqual([true, true, true])
     expect(trigger()?.hasAttribute('data-idle')).toBe(false)
     expect(trigger()?.getAttribute('aria-label')).toBe('Other sections')
     expect(trigger()?.hasAttribute('data-current')).toBe(false)
@@ -113,7 +129,10 @@ describe('KestrelUiTabList with overflow="menu"', () => {
     expect(trigger()?.hasAttribute('data-current')).toBe(true)
     expect(trigger()?.getAttribute('aria-label')).toBe('Other sections: delta')
     expect(trigger()?.querySelector('.ui-tabs__more-label')?.textContent).toBe('delta')
-    const stops = Array.from(document.querySelectorAll<HTMLElement>('[role="tab"]'), (tab) => `${tab.dataset.tab}:${tab.getAttribute('tabindex')}`)
+    const stops = Array.from(
+      document.querySelectorAll<HTMLElement>('[role="tab"]'),
+      (tab) => `${tab.dataset.tab}:${tab.getAttribute('tabindex')}`,
+    )
     expect(stops).toEqual(['alpha:0', 'beta:-1', 'gamma:-1', 'delta:-1', 'epsilon:-1'])
     wrapper.unmount()
   })
@@ -121,11 +140,15 @@ describe('KestrelUiTabList with overflow="menu"', () => {
   it('cycles the arrow keys through the tabs that stayed in the row', async () => {
     const wrapper = await mountRow(350, { modelValue: 'beta' })
 
-    document.getElementById('row-tab-beta')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    document
+      .getElementById('row-tab-beta')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
     await nextTick()
     await nextTick()
     expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('row-tab-alpha')
-    document.getElementById('row-tab-alpha')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+    document
+      .getElementById('row-tab-alpha')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
     await nextTick()
     await nextTick()
     expect(document.querySelector('[role="tab"][aria-selected="true"]')?.id).toBe('row-tab-beta')
@@ -135,7 +158,9 @@ describe('KestrelUiTabList with overflow="menu"', () => {
   it('reserves the width of the selected weight in every tab label', async () => {
     const wrapper = await mountRow(520)
 
-    expect(Array.from(document.querySelectorAll('.ui-tabs__label'), (label) => label.getAttribute('data-label'))).toEqual(TABS.map((tab) => tab.label))
+    expect(
+      Array.from(document.querySelectorAll('.ui-tabs__label'), (label) => label.getAttribute('data-label')),
+    ).toEqual(TABS.map((tab) => tab.label))
     wrapper.unmount()
   })
 
@@ -149,7 +174,9 @@ describe('KestrelUiTabList with overflow="menu"', () => {
   it('counts the whole reserved name although the trigger is squeezed where it stands', async () => {
     Object.defineProperty(Element.prototype, 'scrollWidth', {
       configurable: true,
-      get(this: Element) { return this.classList.contains('ui-tabs__more-reserve') ? 90 : 0 },
+      get(this: Element) {
+        return this.classList.contains('ui-tabs__more-reserve') ? 90 : 0
+      },
     })
     const wrapper = await mountRow(370)
 
@@ -167,7 +194,8 @@ describe('KestrelUiTabList with overflow="menu"', () => {
 })
 
 describe('KestrelUiTabList with marked tabs in the menu', () => {
-  const marked = (...ids: string[]) => TABS.map((tab) => ({ ...tab, mark: ids.includes(tab.id) ? 'Action needed' : undefined }))
+  const marked = (...ids: string[]) =>
+    TABS.map((tab) => ({ ...tab, mark: ids.includes(tab.id) ? 'Action needed' : undefined }))
   const name = () => trigger()?.getAttribute('aria-label')
   const own = () => trigger()?.querySelector('.ui-tabs__more-own')
   const count = () => trigger()?.querySelector('.ui-tabs__more-count')

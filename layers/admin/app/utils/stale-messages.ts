@@ -7,7 +7,7 @@ type Translate = (key: string, params?: Record<string, unknown>) => string
 /** The counts of the static delivery's re-render backlog the admin words, each with a key for one page and one for several. */
 export type StaleCount = 'waiting' | 'failed' | 'unknown' | 'queued' | 'retried' | 'dashboardFailed'
 
-const COUNT_KEYS: Record<StaleCount, { one: string, many: string, param: string }> = {
+const COUNT_KEYS: Record<StaleCount, { one: string; many: string; param: string }> = {
   waiting: { one: 'delivery.waitingOne', many: 'delivery.waiting', param: 'n' },
   failed: { one: 'delivery.failedRendersOne', many: 'delivery.failedRenders', param: 'n' },
   unknown: { one: 'delivery.unknownOne', many: 'delivery.unknown', param: 'n' },
@@ -23,11 +23,18 @@ export function staleCountText(t: Translate, count: StaleCount, n: number): stri
 }
 
 /** "`done` of `total` pages re-rendered", in the singular for a total of one page. */
-export function staleProgressText(t: Translate, progress: { done: number, total: number }): string {
-  return t(progress.total === 1 ? 'delivery.progressValueOne' : 'delivery.progressValue', { done: progress.done, total: progress.total })
+export function staleProgressText(t: Translate, progress: { done: number; total: number }): string {
+  return t(progress.total === 1 ? 'delivery.progressValueOne' : 'delivery.progressValue', {
+    done: progress.done,
+    total: progress.total,
+  })
 }
 
-export interface StaleLine { tone: 'waiting' | 'failed' | 'unknown' | 'current', icon: IconName, text: string }
+export interface StaleLine {
+  tone: 'waiting' | 'failed' | 'unknown' | 'current'
+  icon: IconName
+  text: string
+}
 
 function upToDateText(t: Translate, status: StaleStatus): string {
   const { redirected, gone } = status.withheld
@@ -38,24 +45,36 @@ function upToDateText(t: Translate, status: StaleStatus): string {
 export function staleLines(t: Translate, status: StaleStatus): StaleLine[] {
   const lines: StaleLine[] = []
   if (status.stale > 0) lines.push({ tone: 'waiting', icon: 'clock', text: staleCountText(t, 'waiting', status.stale) })
-  if (status.failed > 0) lines.push({ tone: 'failed', icon: 'circle-x', text: staleCountText(t, 'failed', status.failed) })
-  if (status.unknown > 0) lines.push({ tone: 'unknown', icon: 'info', text: staleCountText(t, 'unknown', status.unknown) })
+  if (status.failed > 0)
+    lines.push({ tone: 'failed', icon: 'circle-x', text: staleCountText(t, 'failed', status.failed) })
+  if (status.unknown > 0)
+    lines.push({ tone: 'unknown', icon: 'info', text: staleCountText(t, 'unknown', status.unknown) })
   if (lines.length === 0) lines.push({ tone: 'current', icon: 'check', text: upToDateText(t, status) })
   return lines
 }
 
 /** One type and language whose pages left the delivery, as the admin words it. */
-export interface UndeliveredLine { key: string, text: string }
+export interface UndeliveredLine {
+  key: string
+  text: string
+}
 
 /** The status's record of the last change of the delivered types and languages: its time, and one line per type and language with the number of pages taken offline. `null` when that change took none offline. */
-export function undeliveredLines(t: Translate, status: StaleStatus | null, names: { type: (type: string) => string, locale: (locale: string) => string }): UndeliveredLine[] | null {
+export function undeliveredLines(
+  t: Translate,
+  status: StaleStatus | null,
+  names: { type: (type: string) => string; locale: (locale: string) => string },
+): UndeliveredLine[] | null {
   const undelivered = status?.undelivered
   if (!undelivered || undelivered.outputs.length === 0) return null
   return undelivered.outputs.map(({ type, locale, count }) => {
     const language = locale === '' ? '' : names.locale(locale)
     return {
       key: `${type}/${locale}`,
-      text: language === '' ? t('delivery.undeliveredType', { type: names.type(type), n: count }) : t('delivery.undeliveredTypeLocale', { type: names.type(type), language, n: count }),
+      text:
+        language === ''
+          ? t('delivery.undeliveredType', { type: names.type(type), n: count })
+          : t('delivery.undeliveredTypeLocale', { type: names.type(type), language, n: count }),
     }
   })
 }
@@ -78,15 +97,23 @@ export function staleAnnouncement(t: Translate, previous: StaleStatus | null, ne
   if (previous === null) return null
   if (next.failed > previous.failed) return staleCountText(t, 'failed', next.failed)
   if (previous.stale === 0 && next.stale > 0) return staleCountText(t, 'waiting', next.stale)
-  if (previous.stale > 0 && next.stale === 0) return next.failed > 0 ? staleCountText(t, 'failed', next.failed) : upToDateText(t, next)
+  if (previous.stale > 0 && next.stale === 0)
+    return next.failed > 0 ? staleCountText(t, 'failed', next.failed) : upToDateText(t, next)
   return null
 }
 
 /** The word and tone of a status pill. */
-export interface StatusPill { variant: 'success' | 'warning' | 'danger' | 'info' | 'muted', text: string }
+export interface StatusPill {
+  variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'
+  text: string
+}
 
 /** The one-word state of the re-render backlog: what is wrong first, then what is running, then that every page is current. */
-export function staleStatusPill(t: Translate, status: StaleStatus | null, state: { loadError: boolean }): StatusPill | null {
+export function staleStatusPill(
+  t: Translate,
+  status: StaleStatus | null,
+  state: { loadError: boolean },
+): StatusPill | null {
   if (state.loadError) return { variant: 'danger', text: t('delivery.statusUnavailable') }
   if (status === null) return null
   if (status.failed > 0) return { variant: 'danger', text: t('delivery.statusFailed') }

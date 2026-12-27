@@ -8,7 +8,8 @@ function sized(el: HTMLElement, name: 'clientWidth' | 'offsetWidth', value: numb
 describe('measureToolbarRow', () => {
   it('takes the room of everything that stands before the strip', () => {
     const row = document.createElement('div')
-    row.innerHTML = '<span class="block"></span><span class="ui-separator"></span><div class="strip"><button data-item="a"></button><button data-item="b"></button></div>'
+    row.innerHTML =
+      '<span class="block"></span><span class="ui-separator"></span><div class="strip"><button data-item="a"></button><button data-item="b"></button></div>'
     const [block, line, strip] = [...row.querySelectorAll<HTMLElement>(':scope > *')]
     sized(row, 'clientWidth', 210)
     sized(block!, 'offsetWidth', 90)

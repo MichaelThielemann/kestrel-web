@@ -27,7 +27,12 @@ const events: AdminSchema['collections'][number] = {
 }
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [events], features: [], capabilities: {} })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [events],
+    features: [],
+    capabilities: {},
+  })),
   error: computed(() => null),
   forbidden: computed(() => false),
   load: () => Promise.resolve('ok' as const),
@@ -44,9 +49,14 @@ describe('AdminNav', () => {
   })
 
   it('names the collection in a tooltip on focus while the rail is collapsed', async () => {
-    const wrapper = await mountSuspended(AdminNav, { attachTo: document.body, global: { provide: { [RAIL_COLLAPSED]: ref(true) } } })
+    const wrapper = await mountSuspended(AdminNav, {
+      attachTo: document.body,
+      global: { provide: { [RAIL_COLLAPSED]: ref(true) } },
+    })
     await keyboardFocus(wrapper.get('.admin-nav__link'))
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Termine und Veranstaltungen'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Termine und Veranstaltungen'),
+    )
     wrapper.unmount()
     document.body.innerHTML = ''
   })

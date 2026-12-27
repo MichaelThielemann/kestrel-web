@@ -34,8 +34,16 @@ describe('saveButtonWords', () => {
 
   it.each([
     ['a plain save', { gone: false, canRecreate: false, intoCopy: false }, {}],
-    ['a save into the working copy', { gone: false, canRecreate: false, intoCopy: true }, { name: 'workingCopy.saveName' }],
-    ['a deleted entry that can be created again, whatever it saved into', { gone: true, canRecreate: true, intoCopy: true }, { label: 'editor.conflictRecreate' }],
+    [
+      'a save into the working copy',
+      { gone: false, canRecreate: false, intoCopy: true },
+      { name: 'workingCopy.saveName' },
+    ],
+    [
+      'a deleted entry that can be created again, whatever it saved into',
+      { gone: true, canRecreate: true, intoCopy: true },
+      { label: 'editor.conflictRecreate' },
+    ],
     ['a deleted entry that cannot', { gone: true, canRecreate: false, intoCopy: false }, {}],
   ])('words %s', (_name, form, words) => {
     expect(saveButtonWords(t, form)).toEqual(words)

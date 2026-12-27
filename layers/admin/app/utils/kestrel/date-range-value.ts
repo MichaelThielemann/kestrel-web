@@ -23,7 +23,9 @@ const TIME_OF_DAY = new RegExp(TIME_OF_DAY_PATTERN)
 
 function isEnd(value: unknown, mode: DateRangeMode): boolean {
   if (value === null) return true
-  return mode === 'time' ? typeof value === 'string' && TIME_OF_DAY.test(value) : typeof value === 'number' && Number.isFinite(value)
+  return mode === 'time'
+    ? typeof value === 'string' && TIME_OF_DAY.test(value)
+    : typeof value === 'number' && Number.isFinite(value)
 }
 
 /** Whether `value` is an object with the two ends, each `null` or a finite number (a `HH:mm` text in mode `time`). */
@@ -55,7 +57,11 @@ function endOfDay(iso: string, zone: string): number | null {
 /** The picker text of a stored range in `zone`; mode `time` ignores the zone. */
 export function dateRangeToText(value: unknown, mode: DateRangeMode, zone: string): DateRangeText {
   const range = dateRangeOf(value, mode)
-  if (mode === 'time') return { from: typeof range.from === 'string' ? range.from : null, to: typeof range.to === 'string' ? range.to : null }
+  if (mode === 'time')
+    return {
+      from: typeof range.from === 'string' ? range.from : null,
+      to: typeof range.to === 'string' ? range.to : null,
+    }
   return { from: storedToIso(msOf(range.from), mode, zone), to: storedToIso(msOf(range.to), mode, zone) }
 }
 
@@ -69,12 +75,22 @@ export function textToDateRange(text: DateRangeText, mode: DateRangeMode, zone: 
   const shown = dateRangeToText(before, mode, zone)
   const same = (next: string | null, was: string | null) => (next?.slice(0, 16) ?? null) === was
   const from = same(text.from, shown.from) ? before.from : isoToStored(text.from?.slice(0, 16), mode, zone)
-  const to = same(text.to, shown.to) ? before.to : !text.to ? null : mode === 'date' ? endOfDay(text.to.slice(0, 10), zone) : isoToStored(text.to.slice(0, 16), mode, zone)
+  const to = same(text.to, shown.to)
+    ? before.to
+    : !text.to
+      ? null
+      : mode === 'date'
+        ? endOfDay(text.to.slice(0, 10), zone)
+        : isoToStored(text.to.slice(0, 16), mode, zone)
   return { from, to }
 }
 
 /** The problem of a range value: `required` asks for both ends, and in every mode To must not lie before From; equal ends are a valid range. */
-export function dateRangeProblem(value: unknown, required: boolean, mode: DateRangeMode): 'required' | 'bothEnds' | 'order' | 'invalid' | null {
+export function dateRangeProblem(
+  value: unknown,
+  required: boolean,
+  mode: DateRangeMode,
+): 'required' | 'bothEnds' | 'order' | 'invalid' | null {
   if (isEmptyValue(value)) return required ? 'required' : null
   if (!isDateRange(value, mode)) return 'invalid'
   const { from, to } = value
@@ -97,7 +113,9 @@ function minutesOfDay(time: string): number {
 }
 
 function unit(lang: string, unit: 'day' | 'hour' | 'minute', value: number): string {
-  return new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: unit === 'day' ? 'long' : 'short' }).format(value)
+  return new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: unit === 'day' ? 'long' : 'short' }).format(
+    value,
+  )
 }
 
 /**
@@ -105,13 +123,22 @@ function unit(lang: string, unit: 'day' | 'hour' | 'minute', value: number): str
  * ("8 hr 30 min"). `null` unless both ends are set and To lies after From.
  */
 export function dateRangeDuration(value: unknown, lang: string, mode: DateRangeMode): string | null {
-  if (!isDateRange(value, mode) || value.from === null || value.to === null || dateRangeProblem(value, false, mode) !== null) return null
+  if (
+    !isDateRange(value, mode) ||
+    value.from === null ||
+    value.to === null ||
+    dateRangeProblem(value, false, mode) !== null
+  )
+    return null
   const { from, to } = value
   if (mode === 'date') {
     const days = Math.round((Number(to) + 1 - Number(from)) / DAY)
     return days > 0 ? unit(lang, 'day', days) : null
   }
-  const minutes = typeof from === 'string' && typeof to === 'string' ? minutesOfDay(to) - minutesOfDay(from) : Math.round((Number(to) - Number(from)) / MINUTE)
+  const minutes =
+    typeof from === 'string' && typeof to === 'string'
+      ? minutesOfDay(to) - minutesOfDay(from)
+      : Math.round((Number(to) - Number(from)) / MINUTE)
   if (minutes <= 0) return null
   const parts: string[] = []
   const days = Math.floor(minutes / 1440)

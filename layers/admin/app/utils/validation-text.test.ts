@@ -17,20 +17,36 @@ describe('pluralRule', () => {
 
 describe('validationText', () => {
   it('writes the numbers of a problem in the format of the language', () => {
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.min', params: { min: 1.5 } })).toBe('Muss mindestens 1,5 sein.')
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.maxLength', params: { max: 10000 } })).toBe('Darf höchstens 10.000 Zeichen lang sein.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxLength', params: { max: 10000 } })).toBe('Must be at most 10,000 characters.')
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.min', params: { min: 1.5 } })).toBe(
+      'Muss mindestens 1,5 sein.',
+    )
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.maxLength', params: { max: 10000 } })).toBe(
+      'Darf höchstens 10.000 Zeichen lang sein.',
+    )
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxLength', params: { max: 10000 } })).toBe(
+      'Must be at most 10,000 characters.',
+    )
   })
 
   it('takes a number as it is when the language tag is not valid', () => {
-    expect(validationText(catalogTranslate('en'), 'not a language tag', { key: 'validation.min', params: { min: 3 } })).toBe('Must be at least 3.')
+    expect(
+      validationText(catalogTranslate('en'), 'not a language tag', { key: 'validation.min', params: { min: 3 } }),
+    ).toBe('Must be at least 3.')
   })
 
   it('takes the plural form of an item count', () => {
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.underItems', params: { count: 1, min: 3 } })).toBe('Diese Liste hat 1 Zeile, nötig sind mindestens 3.\nLösung: Weitere Zeilen hinzufügen.')
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.underItems', params: { count: 2, min: 3 } })).toBe('Diese Liste hat 2 Zeilen, nötig sind mindestens 3.\nLösung: Weitere Zeilen hinzufügen.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 1 } })).toBe('At most 1 is allowed.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 4 } })).toBe('At most 4 are allowed.')
+    expect(
+      validationText(catalogTranslate('de'), 'de', { key: 'validation.underItems', params: { count: 1, min: 3 } }),
+    ).toBe('Diese Liste hat 1 Zeile, nötig sind mindestens 3.\nLösung: Weitere Zeilen hinzufügen.')
+    expect(
+      validationText(catalogTranslate('de'), 'de', { key: 'validation.underItems', params: { count: 2, min: 3 } }),
+    ).toBe('Diese Liste hat 2 Zeilen, nötig sind mindestens 3.\nLösung: Weitere Zeilen hinzufügen.')
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 1 } })).toBe(
+      'At most 1 is allowed.',
+    )
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 4 } })).toBe(
+      'At most 4 are allowed.',
+    )
   })
 
   it('says on a line of its own what to do about a refused link address, and takes the two apart again', () => {
@@ -40,7 +56,10 @@ describe('validationText', () => {
     const text = validationText(t, 'de', { key: 'validation.linkAddress' })
     expect(text).toBe(`${cause}\nLösung: ${fix}`)
     expect(validationParts(t, text)).toEqual({ cause, fix })
-    expect(validationParts(t, besides(text, 'Ungültiges Format.'))).toEqual({ cause: `${cause} Ungültiges Format.`, fix })
+    expect(validationParts(t, besides(text, 'Ungültiges Format.'))).toEqual({
+      cause: `${cause} Ungültiges Format.`,
+      fix,
+    })
     expect(validationParts(t, 'Ungültiges Format.')).toEqual({ cause: 'Ungültiges Format.' })
   })
 
@@ -57,7 +76,9 @@ describe('validationText', () => {
   })
 
   it('needs no params for a problem without any', () => {
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.required' })).toBe('Dieses Feld ist erforderlich.')
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.required' })).toBe(
+      'Dieses Feld ist erforderlich.',
+    )
   })
 })
 
@@ -81,7 +102,10 @@ describe('a text at a field with its way out', () => {
   it('names the causes before the ways out where two problems stand at one place, each once', () => {
     const both = besides(text, causeAndFix(t, 'Der Eintrag fehlt.', 'Einen anderen wählen.'))
     expect(both).toBe('Die Datei fehlt. Der Eintrag fehlt.\nLösung: Eine andere wählen.\nLösung: Einen anderen wählen.')
-    expect(validationParts(t, both)).toEqual({ cause: 'Die Datei fehlt. Der Eintrag fehlt.', fix: 'Eine andere wählen. Einen anderen wählen.' })
+    expect(validationParts(t, both)).toEqual({
+      cause: 'Die Datei fehlt. Der Eintrag fehlt.',
+      fix: 'Eine andere wählen. Einen anderen wählen.',
+    })
     expect(besides(besides(text, 'Zu lang.'), text)).toBe('Die Datei fehlt. Zu lang.\nLösung: Eine andere wählen.')
   })
 })

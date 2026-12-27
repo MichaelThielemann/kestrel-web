@@ -9,15 +9,33 @@ import { en } from '#kestrel-admin/i18n/en'
 import CollectionEditor from './CollectionEditor.vue'
 
 const { schema } = vi.hoisted(() => {
-  const field = (type: string, label: string, rest: Partial<SerializedField> = {}): SerializedField => ({ type, label, required: false, unique: false, localized: true, ...rest })
+  const field = (type: string, label: string, rest: Partial<SerializedField> = {}): SerializedField => ({
+    type,
+    label,
+    required: false,
+    unique: false,
+    localized: true,
+    ...rest,
+  })
   const fields: Record<string, SerializedField> = {
     title: field('text', 'Title', { required: true }),
     role: field('text', 'Role'),
     tags: field('choice', 'Tags', { options: { multiple: true, choices: [{ value: 'a', label: 'A' }] } }),
   }
-  const status = field('choice', 'Status', { required: true, options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } })
+  const status = field('choice', 'Status', {
+    required: true,
+    options: {
+      choices: [
+        { value: 'draft', label: 'Draft' },
+        { value: 'published', label: 'Published' },
+      ],
+    },
+  })
   const staged = { fields: { ...fields, status }, workflow: { field: 'status', live: 'published', draft: 'draft' } }
-  const collection = (name: string, over: Partial<AdminSchema['collections'][number]>): AdminSchema['collections'][number] => ({
+  const collection = (
+    name: string,
+    over: Partial<AdminSchema['collections'][number]>,
+  ): AdminSchema['collections'][number] => ({
     name,
     mode: 'multi',
     translatable: true,
@@ -33,20 +51,31 @@ const { schema } = vi.hoisted(() => {
     placement: 'rail',
     fields,
     fieldLayout: ['title', 'role', 'tags'].map((name) => ({ kind: 'row' as const, fields: [name], tracks: [1] })),
-    capabilities: { readAny: { method: 'GET', path: `/admin/${name}/:id` }, update: { method: 'PATCH', path: `/${name}/:id` } },
+    capabilities: {
+      readAny: { method: 'GET', path: `/admin/${name}/:id` },
+      update: { method: 'PATCH', path: `/${name}/:id` },
+    },
     ...over,
   })
-  const single = (name: string, over: Partial<AdminSchema['collections'][number]>) => collection(name, {
-    mode: 'single',
-    editorRead: true,
-    capabilities: { get: { method: 'GET', path: `/${name}` }, getAny: { method: 'GET', path: `/admin/${name}` }, set: { method: 'PUT', path: `/${name}` } },
-    ...over,
-  })
+  const single = (name: string, over: Partial<AdminSchema['collections'][number]>) =>
+    collection(name, {
+      mode: 'single',
+      editorRead: true,
+      capabilities: {
+        get: { method: 'GET', path: `/${name}` },
+        getAny: { method: 'GET', path: `/admin/${name}` },
+        set: { method: 'PUT', path: `/${name}` },
+      },
+      ...over,
+    })
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
     collections: [
       collection('team', { publicFallback: true }),
-      collection('locked', { publicFallback: true, capabilities: { readAny: { method: 'GET', path: '/admin/locked/:id' } } }),
+      collection('locked', {
+        publicFallback: true,
+        capabilities: { readAny: { method: 'GET', path: '/admin/locked/:id' } },
+      }),
       collection('staged', { publicFallback: true, seo: true, ...staged }),
       collection('statusless', { publicFallback: true, statusHidden: true }),
       collection('listed', { publicFallback: ['tags'] }),
@@ -69,8 +98,14 @@ mockNuxtImport('useSchema', () => () => ({
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -82,13 +117,20 @@ const DEFAULT: Fields = { title: 'Messe', role: 'Planung', tags: ['a'], status: 
 const document_ = (fields: Fields, translations: Record<string, boolean> = { de: true, en: true }): Document =>
   boundaryCast<Document>({ id: 'e1', createdAt: 0, updatedAt: 1, _translations: translations, ...fields }, 'json')
 
-async function open(collection: string, english: Fields, { german = DEFAULT, translations }: { german?: Fields, translations?: Record<string, boolean> } = {}) {
+async function open(
+  collection: string,
+  english: Fields,
+  { german = DEFAULT, translations }: { german?: Fields; translations?: Record<string, boolean> } = {},
+) {
   const multi = !['plain', 'filled'].includes(collection)
   const path = multi ? `/api/admin/${collection}/e1` : `/api/admin/${collection}`
   const sent: Fields[] = []
   const stored = { title: 'Fair', role: null, tags: null, ...english }
   unregisterAll.push(
-    registerEndpoint(path, { method: 'GET', handler: (event) => document_(getQuery(event).locale === 'de' ? german : stored, translations) }),
+    registerEndpoint(path, {
+      method: 'GET',
+      handler: (event) => document_(getQuery(event).locale === 'de' ? german : stored, translations),
+    }),
     registerEndpoint(multi ? `/api/${collection}/e1` : `/api/${collection}`, {
       method: multi ? 'PATCH' : 'PUT',
       handler: async (event) => {
@@ -97,9 +139,14 @@ async function open(collection: string, english: Fields, { german = DEFAULT, tra
       },
     }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: multi ? 'e1' : 'single', localeParam: 'en', actions: false }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection, id: multi ? 'e1' : 'single', localeParam: 'en', actions: false },
+    attachTo: document.body,
+  })
   unregisterAll.push(() => wrapper.unmount())
-  await vi.waitFor(() => expect(wrapper.find('[data-field-key="role"] .field-source').exists() || german.role === '').toBe(true))
+  await vi.waitFor(() =>
+    expect(wrapper.find('[data-field-key="role"] .field-source').exists() || german.role === '').toBe(true),
+  )
   const cell = (name: string) => wrapper.get(`[data-field-key="${name}"]`)
   const note = (name: string) => {
     const line = cell(name).find('.field-empty-note .ui-note-line')
@@ -127,7 +174,10 @@ describe('an empty field of a translation', () => {
 
   it('ties the line to its control', async () => {
     const form = await open('team', {})
-    for (const [name, control] of [['role', 'input'], ['tags', '[role="group"] [aria-describedby]']] as const) {
+    for (const [name, control] of [
+      ['role', 'input'],
+      ['tags', '[role="group"] [aria-describedby]'],
+    ] as const) {
       const id = form.cell(name).get('.field-empty-note .ui-note-line').attributes('id')
       expect(id).toBeTruthy()
       const tied = form.cell(name).findAll(`[aria-describedby~="${id}"]`)
@@ -156,7 +206,9 @@ describe('an empty field of a translation', () => {
     const form = await open('team', { role: '' })
     const button = form.button('role')
     expect(button.text()).toBe(en['translationSource.showSource'].replace('{locale}', 'DE'))
-    expect(button.attributes('aria-label')).toBe(en['translationSource.showSourceNamed'].replace('{locale}', 'DE').replace('{field}', 'Role'))
+    expect(button.attributes('aria-label')).toBe(
+      en['translationSource.showSourceNamed'].replace('{locale}', 'DE').replace('{field}', 'Role'),
+    )
     await button.trigger('click')
     expect(form.note('role')).toBe(SHOWS_SOURCE)
     expect(form.button('role').exists()).toBe(false)
@@ -189,7 +241,7 @@ describe('an empty field of a translation', () => {
     expect(form.note('role')).toBeNull()
   })
 
-  it('says nothing of a field that never takes the default language\'s content', async () => {
+  it("says nothing of a field that never takes the default language's content", async () => {
     for (const collection of ['plain', 'never']) {
       for (const stored of [null, '']) {
         const form = await open(collection, { role: stored })

@@ -18,8 +18,9 @@ const { schema, api } = vi.hoisted(() => {
     capabilities: { getMedia: { method: 'GET', path: '/media/:id' } },
   }
   const api = {
-    calls: [] as { path: string, locale: unknown }[],
-    answer: (_route: { method: string, path: string }, _opts?: { query?: Record<string, unknown> }): Promise<unknown> => Promise.resolve(null),
+    calls: [] as { path: string; locale: unknown }[],
+    answer: (_route: { method: string; path: string }, _opts?: { query?: Record<string, unknown> }): Promise<unknown> =>
+      Promise.resolve(null),
   }
   return { schema, api }
 })
@@ -31,29 +32,50 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { method: string, path: string }, opts?: { query?: Record<string, unknown> }) => {
-  api.calls.push({ path: route.path, locale: opts?.query?.locale })
-  return api.answer(route, opts)
-})
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (route: { method: string; path: string }, opts?: { query?: Record<string, unknown> }) => {
+    api.calls.push({ path: route.path, locale: opts?.query?.locale })
+    return api.answer(route, opts)
+  },
+)
 
 function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id, filename: `${id}.pdf`, folder: '', contentType: 'application/pdf', size: 1024, path: `/media/${id}/${id}.pdf`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: `${id} alt`, title: `${id} title`, description: `${id} description`,
-    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: `${id}.pdf`,
+    folder: '',
+    contentType: 'application/pdf',
+    size: 1024,
+    path: `/media/${id}/${id}.pdf`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: `${id} alt`,
+    title: `${id} title`,
+    description: `${id} description`,
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     variants: [],
     ...over,
   }
 }
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
-const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(document.body.querySelectorAll<T>(selector))
+const qa = <T extends Element = HTMLElement>(selector: string) =>
+  Array.from(document.body.querySelectorAll<T>(selector))
 const altInput = () => q<HTMLTextAreaElement>('#media-viewer-alt') ?? undefined
 const titleInput = () => q<HTMLInputElement>('#media-viewer-title') ?? undefined
 const toolInput = () => qa<HTMLInputElement>('.media-viewer__provenance input')[0]
-const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
-const closeButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.close'])
+const localeButton = (label: string) =>
+  qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
+const closeButton = () =>
+  qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.close'])
 const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
 
 async function type(input: HTMLInputElement | HTMLTextAreaElement | undefined, value: string) {
@@ -67,13 +89,20 @@ function pressEscape() {
   q('[role="dialog"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
 }
 
-const props = (f: MediaItem, over: Record<string, unknown> = {}) => ({ open: true, file: f, canSave: true, canDelete: false, ...over })
+const props = (f: MediaItem, over: Record<string, unknown> = {}) => ({
+  open: true,
+  file: f,
+  canSave: true,
+  canDelete: false,
+  ...over,
+})
 
 describe('MediaViewer unsaved texts', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
     api.calls = []
-    api.answer = (_route, opts) => Promise.resolve({ ...file('f1'), alt: `de ${String(opts?.query?.locale)}`, title: null, description: null })
+    api.answer = (_route, opts) =>
+      Promise.resolve({ ...file('f1'), alt: `de ${String(opts?.query?.locale)}`, title: null, description: null })
   })
   afterEach(() => vi.restoreAllMocks())
 
@@ -81,7 +110,11 @@ describe('MediaViewer unsaved texts', () => {
     const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
     await type(altInput(), 'Hafen im Nebel')
 
-    await expect(collectLeaveItems()).resolves.toContainEqual({ kind: 'lost', what: 'f1.pdf', text: `${en['mediaViewer.alt']}: Hafen im Nebel` })
+    await expect(collectLeaveItems()).resolves.toContainEqual({
+      kind: 'lost',
+      what: 'f1.pdf',
+      text: `${en['mediaViewer.alt']}: Hafen im Nebel`,
+    })
     wrapper.unmount()
   })
 
@@ -263,8 +296,11 @@ describe('MediaViewer unsaved texts', () => {
 
   describe('a late answer', () => {
     function held() {
-      const pending: { resolve: (v: unknown) => void, reject: (e: unknown) => void }[] = []
-      api.answer = () => new Promise((resolve, reject) => { pending.push({ resolve, reject }) })
+      const pending: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = []
+      api.answer = () =>
+        new Promise((resolve, reject) => {
+          pending.push({ resolve, reject })
+        })
       return pending
     }
 
@@ -367,7 +403,9 @@ describe('MediaViewer and leaving the page', () => {
     await type(altInput(), 'Hafen im Nebel')
     expect(tabCloseWarns()).toBe(true)
 
-    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.changes.titleNamed'].replace('{name}', 'f1.pdf'))
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(
+      en['ask.changes.titleNamed'].replace('{name}', 'f1.pdf'),
+    )
     expect(wrapper.vm.$route.fullPath).toBe(from)
     expect(altInput()?.value).toBe('Hafen im Nebel')
     expect(wrapper.findComponent(MediaViewer).emitted('update:open')).toBeUndefined()

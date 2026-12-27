@@ -16,11 +16,26 @@ const broken = vi.hoisted(() => ({ on: false }))
 vi.mock('#kestrel-admin/actions/system', async (importOriginal) => {
   const original = await importOriginal<typeof import('#kestrel-admin/actions/system')>()
   const { defineAction } = await import('#kestrel-core/app/utils/actions')
-  const throwing = (name: string) => defineAction<unknown, unknown>({ name, steps: [{ name: 'api.request', run: () => { throw new Error('a step that breaks') } }] })
+  const throwing = (name: string) =>
+    defineAction<unknown, unknown>({
+      name,
+      steps: [
+        {
+          name: 'api.request',
+          run: () => {
+            throw new Error('a step that breaks')
+          },
+        },
+      ],
+    })
   return {
     ...original,
-    get eventsRetryAll() { return broken.on ? throwing('eventsRetryAll') : original.eventsRetryAll },
-    get eventsRetryOne() { return broken.on ? throwing('eventsRetryOne') : original.eventsRetryOne },
+    get eventsRetryAll() {
+      return broken.on ? throwing('eventsRetryAll') : original.eventsRetryAll
+    },
+    get eventsRetryOne() {
+      return broken.on ? throwing('eventsRetryOne') : original.eventsRetryOne
+    },
   }
 })
 
@@ -52,7 +67,17 @@ const status: EventsQueueStatus = {
 }
 
 const dead: DeadEvent[] = [
-  { id: 'evt-1', name: 'user.deleted', pipeline: 'anonymizeAuditUser', runId: 'run-1', attempts: 5, error: 'boom', reason: 'failed', createdAt: 0, availableAt: 0 },
+  {
+    id: 'evt-1',
+    name: 'user.deleted',
+    pipeline: 'anonymizeAuditUser',
+    runId: 'run-1',
+    attempts: 5,
+    error: 'boom',
+    reason: 'failed',
+    createdAt: 0,
+    availableAt: 0,
+  },
 ]
 
 describe('SystemEvents', () => {
@@ -75,18 +100,28 @@ describe('SystemEvents', () => {
     const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
     broken.on = true
     const toasts = useToast().items
-    const unexpectedToasts = () => toasts.filter((toast) => messageOf(toast.message) === `${en['events.retryFailed']} ${en['toast.unexpected']}`).length
+    const unexpectedToasts = () =>
+      toasts.filter((toast) => messageOf(toast.message) === `${en['events.retryFailed']} ${en['toast.unexpected']}`)
+        .length
     const before = unexpectedToasts()
 
     await wrapper.get(`button[aria-label="${en['events.retryOne']}"]`).trigger('click')
     await vi.waitFor(() => expect(unexpectedToasts()).toBe(before + 1))
     const shown = toasts.at(-1)
     expect(technicalOf(shown?.message ?? '')[0]?.errorId).toMatch(/^[0-9a-f]{12}$/)
-    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining(technicalOf(shown?.message ?? '')[0]?.errorId ?? 'none'), expect.any(Error))
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining(technicalOf(shown?.message ?? '')[0]?.errorId ?? 'none'),
+      expect.any(Error),
+    )
 
-    await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['events.retryAll'])
+      ?.trigger('click')
     const confirm = await vi.waitFor(() => {
-      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAllAction_one'])
+      const button = [...document.querySelectorAll('.ui-dialog__content button')].find(
+        (candidate) => candidate.textContent?.trim() === en['events.retryAllAction_one'],
+      )
       if (!(button instanceof HTMLButtonElement)) throw new Error('the confirmation button is not open yet')
       return button
     })
@@ -114,10 +149,28 @@ describe('SystemEvents', () => {
 
     answers.current = {
       ...status,
-      worker: { ...status.worker, blocked: { id: 'e1', event: 'page.saved', pipeline: 'rebuildIndexes', startedAt: Date.UTC(2026, 8, 19, 9, 30, 0) } },
-      lanes: { media: { pending: 2, running: 1, oldestPendingAt: null, blocked: { id: 'e2', event: 'media.uploaded', pipeline: '', startedAt: Date.UTC(2026, 8, 19, 9, 45, 0) } } },
+      worker: {
+        ...status.worker,
+        blocked: {
+          id: 'e1',
+          event: 'page.saved',
+          pipeline: 'rebuildIndexes',
+          startedAt: Date.UTC(2026, 8, 19, 9, 30, 0),
+        },
+      },
+      lanes: {
+        media: {
+          pending: 2,
+          running: 1,
+          oldestPendingAt: null,
+          blocked: { id: 'e2', event: 'media.uploaded', pipeline: '', startedAt: Date.UTC(2026, 8, 19, 9, 45, 0) },
+        },
+      },
     }
-    await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['events.refresh'])
+      ?.trigger('click')
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['events.blockedTitle']))
     const rows = wrapper.findAll('.events-blocked__run').map((row) => row.text())
     expect(rows).toHaveLength(2)
@@ -125,7 +178,11 @@ describe('SystemEvents', () => {
     expect(rows[0]).toContain('page.saved in rebuildIndexes, running since')
     expect(rows[1]).toContain('Queue “media”')
     expect(rows[1]).toContain('media.uploaded, running since')
-    expect(wrapper.findAll('.events-blocked__name').map((name) => name.text())).toEqual(['page.saved', 'rebuildIndexes', 'media.uploaded'])
+    expect(wrapper.findAll('.events-blocked__name').map((name) => name.text())).toEqual([
+      'page.saved',
+      'rebuildIndexes',
+      'media.uploaded',
+    ])
     expect(wrapper.text()).toContain('2 blocked')
     expect(wrapper.get('.ui-alert--warning').attributes('role')).toBe('alert')
     wrapper.unmount()
@@ -177,7 +234,10 @@ describe('SystemEvents', () => {
   })
 
   it('shows the queue status without an error when the caller lacks eventsDead', async () => {
-    const splitSchema: AdminSchema = { ...schema, capabilities: { eventsQueueStatus: { method: 'GET', path: '/admin/events/status' } } }
+    const splitSchema: AdminSchema = {
+      ...schema,
+      capabilities: { eventsQueueStatus: { method: 'GET', path: '/admin/events/status' } },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => splitSchema }))
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
     await useSchema().load()
@@ -192,12 +252,35 @@ describe('SystemEvents', () => {
 
   it('lowers the rail count right after retrying every dead event, without waiting for the next poll', async () => {
     const queue = { dead: 2 }
-    const withDelivery: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } } }
+    const withDelivery: AdminSchema = {
+      ...schema,
+      capabilities: { ...schema.capabilities, eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withDelivery }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => ({ ...status, dead: queue.dead }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: queue.dead > 0 ? dead : [] }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => ({ dead: queue.dead, scope: 'store', since: null, lastDeadAt: null }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/retry', { method: 'POST', handler: () => { queue.dead = 0; return { retried: 2 } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => ({ ...status, dead: queue.dead }) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/dead', {
+        method: 'GET',
+        handler: () => ({ items: queue.dead > 0 ? dead : [] }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: () => ({ dead: queue.dead, scope: 'store', since: null, lastDeadAt: null }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/retry', {
+        method: 'POST',
+        handler: () => {
+          queue.dead = 0
+          return { retried: 2 }
+        },
+      }),
+    )
     await useSchema().load()
     const rail = useSystemAttention()
     await rail.refresh('events')
@@ -207,7 +290,9 @@ describe('SystemEvents', () => {
     const retryAll = wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])
     await retryAll?.trigger('click')
     const confirm = await vi.waitFor(() => {
-      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAllAction_one'])
+      const button = [...document.querySelectorAll('.ui-dialog__content button')].find(
+        (candidate) => candidate.textContent?.trim() === en['events.retryAllAction_one'],
+      )
       if (!(button instanceof HTMLButtonElement)) throw new Error('the confirmation button is not open yet')
       return button
     })
@@ -220,16 +305,39 @@ describe('SystemEvents', () => {
   async function mountRetrying() {
     const reads = { foreground: 0, retried: false }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', {
-      method: 'GET',
-      handler: (event) => {
-        if (event.node.req.headers['x-kestrel-background'] === undefined) reads.foreground++
-        return status
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: reads.retried ? [] : dead }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/retry', { method: 'POST', handler: () => { reads.retried = true; return { retried: 1, skipped: 0 } } }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/dead/evt-1/retry', { method: 'POST', handler: () => { reads.retried = true; return { retried: 1 } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', {
+        method: 'GET',
+        handler: (event) => {
+          if (event.node.req.headers['x-kestrel-background'] === undefined) reads.foreground++
+          return status
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/dead', {
+        method: 'GET',
+        handler: () => ({ items: reads.retried ? [] : dead }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/retry', {
+        method: 'POST',
+        handler: () => {
+          reads.retried = true
+          return { retried: 1, skipped: 0 }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/dead/evt-1/retry', {
+        method: 'POST',
+        handler: () => {
+          reads.retried = true
+          return { retried: 1 }
+        },
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
     return { wrapper, reads }
@@ -255,9 +363,14 @@ describe('SystemEvents', () => {
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items }) }))
     await useSchema().load()
     const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
-    await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['events.retryAll'])
+      ?.trigger('click')
 
-    await vi.waitFor(() => expect([...document.querySelectorAll('.ui-dialog__footer button')].at(-1)?.textContent?.trim()).toBe(label))
+    await vi.waitFor(() =>
+      expect([...document.querySelectorAll('.ui-dialog__footer button')].at(-1)?.textContent?.trim()).toBe(label),
+    )
     expect(document.querySelector('.ui-dialog__content p')).toBeNull()
     wrapper.unmount()
   })
@@ -265,7 +378,10 @@ describe('SystemEvents', () => {
   it('reads the queue again at once after retrying every dead event', async () => {
     const { wrapper, reads } = await mountRetrying()
     const before = reads.foreground
-    await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['events.retryAll'])
+      ?.trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     const confirm = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].at(-1)
     confirm?.click()
@@ -279,13 +395,15 @@ describe('SystemEvents', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/dead/evt-1/retry', {
-      method: 'POST',
-      handler: (event) => {
-        event.node.res.statusCode = 409
-        return { error: 'still going', code: 'RUN_ALIVE', retryable: false, details: { reason: 'run-alive' } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/dead/evt-1/retry', {
+        method: 'POST',
+        handler: (event) => {
+          event.node.res.statusCode = 409
+          return { error: 'still going', code: 'RUN_ALIVE', retryable: false, details: { reason: 'run-alive' } }
+        },
+      }),
+    )
     await useSchema().load()
     const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
 
@@ -295,9 +413,14 @@ describe('SystemEvents', () => {
       if (!shown.exists()) throw new Error('the refusal is not shown yet')
       return shown
     })
-    expect(notice.text()).toBe(`The abandoned run of \u201cuser.deleted\u201d is still going.Fix: ${en['events.retryRunAlive.fix']}`)
+    expect(notice.text()).toBe(
+      `The abandoned run of \u201cuser.deleted\u201d is still going.Fix: ${en['events.retryRunAlive.fix']}`,
+    )
 
-    await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['events.refresh'])
+      ?.trigger('click')
     await settle()
     expect(wrapper.find('.ui-alert--warning').exists()).toBe(false)
     wrapper.unmount()
@@ -312,13 +435,15 @@ describe('SystemEvents', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const calls = { status: 0 }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', {
-      method: 'GET',
-      handler: (event) => {
-        calls.status += 1
-        return calls.status === 1 ? status : failing(event)
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', {
+        method: 'GET',
+        handler: (event) => {
+          calls.status += 1
+          return calls.status === 1 ? status : failing(event)
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
     await useSchema().load()
 
@@ -338,10 +463,27 @@ describe('SystemEvents', () => {
   it('polls the status and the dead events as background requests after an ordinary first load', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const marks: string[] = []
-    const mark = (name: string, value: string | string[] | undefined) => marks.push(`${name}:${Array.isArray(value) ? value[0] : (value ?? '-')}`)
+    const mark = (name: string, value: string | string[] | undefined) =>
+      marks.push(`${name}:${Array.isArray(value) ? value[0] : (value ?? '-')}`)
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => { mark('status', event.node.req.headers['x-kestrel-background']); return status } }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: (event) => { mark('dead', event.node.req.headers['x-kestrel-background']); return { items: dead } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', {
+        method: 'GET',
+        handler: (event) => {
+          mark('status', event.node.req.headers['x-kestrel-background'])
+          return status
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/dead', {
+        method: 'GET',
+        handler: (event) => {
+          mark('dead', event.node.req.headers['x-kestrel-background'])
+          return { items: dead }
+        },
+      }),
+    )
     await useSchema().load()
 
     const delays = spyOnTimer('setInterval')
@@ -358,13 +500,15 @@ describe('SystemEvents', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const calls = { status: 0 }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', {
-      method: 'GET',
-      handler: (event) => {
-        calls.status += 1
-        return calls.status === 2 ? failing(event) : status
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', {
+        method: 'GET',
+        handler: (event) => {
+          calls.status += 1
+          return calls.status === 2 ? failing(event) : status
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
     await useSchema().load()
 
@@ -381,7 +525,12 @@ describe('SystemEvents', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
     const answering = { on: false }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => (answering.on ? status : failing(event)) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', {
+        method: 'GET',
+        handler: (event) => (answering.on ? status : failing(event)),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
     await useSchema().load()
 
@@ -400,7 +549,9 @@ describe('SystemEvents', () => {
 
   it('says the queue is not available for a NOT_FOUND answer, without an error region', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => failing(event, 'NOT_FOUND') }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/status', { method: 'GET', handler: (event) => failing(event, 'NOT_FOUND') }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: [] }) }))
     await useSchema().load()
 

@@ -39,7 +39,10 @@ export function useAutoRedirects(deps: ActionDeps) {
       await load()
     } catch (e) {
       const err = toApiError(e)
-      toastFailure(deps, answeredMessage(deps.t, err, deps.t('redirects.auto.removeFailed', { from })), { ...err, outcome: outcomeWords(deps.t, 'redirectRemove', { from }) })
+      toastFailure(deps, answeredMessage(deps.t, err, deps.t('redirects.auto.removeFailed', { from })), {
+        ...err,
+        outcome: outcomeWords(deps.t, 'redirectRemove', { from }),
+      })
     } finally {
       removing.value = null
     }

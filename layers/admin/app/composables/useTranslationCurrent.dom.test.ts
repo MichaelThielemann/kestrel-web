@@ -3,13 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 vi.mock('#kestrel-core/app/utils/actions', async (importOriginal) => ({
-  ...await importOriginal<Record<string, unknown>>(),
+  ...(await importOriginal<Record<string, unknown>>()),
   runAction: vi.fn((_action: unknown, input: { ops: { setError: (message?: string) => void } }) => {
     input.ops.setError('refused')
     return Promise.resolve({ ok: false })
   }),
 }))
-vi.mock('../actions/steps/notify', async (importOriginal) => ({ ...await importOriginal<Record<string, unknown>>(), toastUnexpected: vi.fn() }))
+vi.mock('../actions/steps/notify', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  toastUnexpected: vi.fn(),
+}))
 
 const { useTranslationCurrent } = await import('./useTranslationCurrent')
 
@@ -17,12 +20,22 @@ async function setup() {
   const stale = ref(true)
   const locale = ref('en')
   let state: ReturnType<typeof useTranslationCurrent> | undefined
-  await mountSuspended(defineComponent({
-    setup() {
-      state = useTranslationCurrent({ collection: 'pages', id: '1', locale, stale, expectedUpdatedAt: ref(1), checkFreshness: () => undefined, applyState: () => undefined })
-      return () => h('div')
-    },
-  }))
+  await mountSuspended(
+    defineComponent({
+      setup() {
+        state = useTranslationCurrent({
+          collection: 'pages',
+          id: '1',
+          locale,
+          stale,
+          expectedUpdatedAt: ref(1),
+          checkFreshness: () => undefined,
+          applyState: () => undefined,
+        })
+        return () => h('div')
+      },
+    }),
+  )
   if (!state) throw new Error('composable did not run')
   return { state, stale, locale }
 }

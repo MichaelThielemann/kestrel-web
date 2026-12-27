@@ -14,7 +14,7 @@ import { isUnworded, type DisplayText } from '#kestrel-admin/utils/display-text'
 import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const props = defineProps<{ user: User | null; enrolled: boolean }>()
-const emit = defineEmits<{ 'update:user': [User | null], reset: [] }>()
+const emit = defineEmits<{ 'update:user': [User | null]; reset: [] }>()
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -27,16 +27,48 @@ const copied = ref(false)
 const ask = useConfirmQuestion()
 const open = computed(() => props.user !== null)
 const resetsFactor = ref(props.enrolled)
-watch(() => props.user, (user) => { if (user !== null) resetsFactor.value = props.enrolled })
-const text = computed(() => resetsFactor.value
-  ? { operation: 'resetFactor', title: 'users.resetSecondFactorTitle', confirm: 'users.resetSecondFactorConfirm', action: 'users.resetSecondFactor', done: 'users.resetSecondFactorDone' } as const
-  : { operation: 'issueEnrollmentCode', title: 'users.issueEnrollmentCodeTitle', confirm: 'users.issueEnrollmentCodeConfirm', action: 'users.issueEnrollmentCode', done: 'users.issueEnrollmentCodeDone' } as const)
+watch(
+  () => props.user,
+  (user) => {
+    if (user !== null) resetsFactor.value = props.enrolled
+  },
+)
+const text = computed(() =>
+  resetsFactor.value
+    ? ({
+        operation: 'resetFactor',
+        title: 'users.resetSecondFactorTitle',
+        confirm: 'users.resetSecondFactorConfirm',
+        action: 'users.resetSecondFactor',
+        done: 'users.resetSecondFactorDone',
+      } as const)
+    : ({
+        operation: 'issueEnrollmentCode',
+        title: 'users.issueEnrollmentCodeTitle',
+        confirm: 'users.issueEnrollmentCodeConfirm',
+        action: 'users.issueEnrollmentCode',
+        done: 'users.issueEnrollmentCodeDone',
+      } as const),
+)
 
-const stopReporting = beforeAccountLeave(() => Promise.resolve(enrollmentCode.value === null
-  ? []
-  : [{ kind: 'lost' as const, what: t('account.change.enrollmentCode', { name: visibleName(props.user?.username ?? '') }), text: enrollmentCode.value }]))
+const stopReporting = beforeAccountLeave(() =>
+  Promise.resolve(
+    enrollmentCode.value === null
+      ? []
+      : [
+          {
+            kind: 'lost' as const,
+            what: t('account.change.enrollmentCode', { name: visibleName(props.user?.username ?? '') }),
+            text: enrollmentCode.value,
+          },
+        ],
+  ),
+)
 onUnmounted(stopReporting)
-useUnsavedGuard(() => enrollmentCode.value !== null && !copied.value, () => enrollmentCodeQuestion(t))
+useUnsavedGuard(
+  () => enrollmentCode.value !== null && !copied.value,
+  () => enrollmentCodeQuestion(t),
+)
 
 function close() {
   error.value = null
@@ -46,7 +78,7 @@ function close() {
 }
 
 async function requestClose() {
-  if (enrollmentCode.value === null || copied.value || await ask(enrollmentCodeQuestion(t))) close()
+  if (enrollmentCode.value === null || copied.value || (await ask(enrollmentCodeQuestion(t)))) close()
 }
 
 async function copyCode(code: string) {
@@ -58,7 +90,9 @@ async function confirm() {
   busy.value = true
   error.value = null
   try {
-    const answer = await deps.api<{ enrollmentCode: string }>(deps.capabilities.route('resetSecondFactor', { id: props.user.id }))
+    const answer = await deps.api<{ enrollmentCode: string }>(
+      deps.capabilities.route('resetSecondFactor', { id: props.user.id }),
+    )
     enrollmentCode.value = answer.enrollmentCode
     deps.toast.success(t(text.value.done))
     emit('reset')
@@ -74,9 +108,23 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t(enrollmentCode === null ? text.title : 'users.enrollmentCodeTitle', { name: visibleName(user?.username ?? '') })" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
+  <KestrelUiDialog
+    :open="open"
+    :title="
+      t(enrollmentCode === null ? text.title : 'users.enrollmentCodeTitle', { name: visibleName(user?.username ?? '') })
+    "
+    :persistent="enrollmentCode !== null"
+    :locked="busy"
+    @update:open="
+      (v) => {
+        if (!v) requestClose()
+      }
+    "
+  >
     <div class="ui-dialog__stack">
-      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"
+        ><KestrelUiMessageLines :text="error"
+      /></KestrelUiAlert>
       <template v-if="enrollmentCode === null">
         <p>{{ t(text.confirm, { username: visibleName(props.user?.username ?? '') }) }}</p>
       </template>
@@ -85,7 +133,12 @@ async function confirm() {
         <p class="user-reset-factor__code-row">
           <KestrelUiCode class="user-reset-factor__code" plain>{{ enrollmentCode }}</KestrelUiCode>
           <KestrelUiTooltip>
-            <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copyCode(enrollmentCode)" />
+            <KestrelUiButton
+              variant="icon"
+              icon="copy"
+              :aria-label="t('users.enrollmentCodeCopy')"
+              @click="copyCode(enrollmentCode)"
+            />
             <template #content>{{ t('users.enrollmentCodeCopy') }}</template>
           </KestrelUiTooltip>
         </p>
@@ -94,9 +147,13 @@ async function confirm() {
     <template #footer>
       <template v-if="enrollmentCode === null">
         <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
-        <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{ t(text.action) }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{
+          t(text.action)
+        }}</KestrelUiButton>
       </template>
-      <KestrelUiButton v-else variant="primary" @click="requestClose">{{ t('users.enrollmentCodeDone') }}</KestrelUiButton>
+      <KestrelUiButton v-else variant="primary" @click="requestClose">{{
+        t('users.enrollmentCodeDone')
+      }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

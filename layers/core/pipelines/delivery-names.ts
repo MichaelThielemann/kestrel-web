@@ -1,25 +1,25 @@
 /** The page delivery pipelines the `delivery` feature composes, by role. */
 export const PAGE_DELIVERY_PIPELINES = {
-  publish: "publishPage",
-  unpublish: "unpublishPage",
-  publishStatus: "pagePublishStatus",
-  staleStatus: "pagesStaleStatus",
-  retryStale: "retryStalePages",
-  publishAll: "publishAllPages",
-  rerender: "rerenderPage",
-} as const;
+  publish: 'publishPage',
+  unpublish: 'unpublishPage',
+  publishStatus: 'pagePublishStatus',
+  staleStatus: 'pagesStaleStatus',
+  retryStale: 'retryStalePages',
+  publishAll: 'publishAllPages',
+  rerender: 'rerenderPage',
+} as const
 
 /** The pipelines the preset composes per routed collection, by role. */
 export interface RoutedPipelineNames {
-  publish: string;
-  unpublish: string;
-  publishStatus: string;
-  referrers: string;
-  referrersMany: string;
-  preview: string;
-  resolve: string;
-  publishAll: string;
-  rerender: string;
+  publish: string
+  unpublish: string
+  publishStatus: string
+  referrers: string
+  referrersMany: string
+  preview: string
+  resolve: string
+  publishAll: string
+  rerender: string
 }
 
 /**
@@ -28,8 +28,8 @@ export interface RoutedPipelineNames {
  * `<name>PublishStatus`, `<name>Referrers`, `preview<Name>Path`, `resolve<Name>` with its own name.
  */
 export function routedPipelineNames(collection: string): RoutedPipelineNames {
-  const singular = collection === "pages" ? "Page" : collection.charAt(0).toUpperCase() + collection.slice(1);
-  const lower = singular.charAt(0).toLowerCase() + singular.slice(1);
+  const singular = collection === 'pages' ? 'Page' : collection.charAt(0).toUpperCase() + collection.slice(1)
+  const lower = singular.charAt(0).toLowerCase() + singular.slice(1)
   return {
     publish: `publish${singular}`,
     unpublish: `unpublish${singular}`,
@@ -38,19 +38,22 @@ export function routedPipelineNames(collection: string): RoutedPipelineNames {
     referrersMany: `${lower}ReferrersMany`,
     preview: `preview${singular}Path`,
     resolve: `resolve${singular}`,
-    publishAll: collection === "pages" ? PAGE_DELIVERY_PIPELINES.publishAll : `publishAll${collection.charAt(0).toUpperCase() + collection.slice(1)}`,
+    publishAll:
+      collection === 'pages'
+        ? PAGE_DELIVERY_PIPELINES.publishAll
+        : `publishAll${collection.charAt(0).toUpperCase() + collection.slice(1)}`,
     rerender: `rerender${singular}`,
-  };
+  }
 }
 
 /** The pipeline that lists the failed and withheld outputs of one content type: `pageTypeStatus` for `pages`, else `<name>TypeStatus`. */
 export function typeStatusPipeline(type: string): string {
-  return type === "pages" ? "pageTypeStatus" : `${type.charAt(0).toLowerCase()}${type.slice(1)}TypeStatus`;
+  return type === 'pages' ? 'pageTypeStatus' : `${type.charAt(0).toLowerCase()}${type.slice(1)}TypeStatus`
 }
 
 /** Whether a pipeline is one of the per-document publish or unpublish pipelines a routed collection's write starts. */
 export function isOwnDeliveryPipeline(pipeline: string): boolean {
-  return /^(?:un)?publish[A-Z]/.test(pipeline) && !pipeline.startsWith("publishAll");
+  return /^(?:un)?publish[A-Z]/.test(pipeline) && !pipeline.startsWith('publishAll')
 }
 
 /**
@@ -58,40 +61,40 @@ export function isOwnDeliveryPipeline(pipeline: string): boolean {
  * `delivery.readIndexFile:<file>` and is routed at `GET /<file>`, which the site root answers too.
  */
 export const INDEX_FILE_PIPELINES = {
-  "sitemap.xml": "serveSitemapXml",
-  "robots.txt": "serveRobotsTxt",
-  "llms.txt": "serveLlmsTxt",
-  "llms-full.txt": "serveLlmsFullTxt",
-} as const;
+  'sitemap.xml': 'serveSitemapXml',
+  'robots.txt': 'serveRobotsTxt',
+  'llms.txt': 'serveLlmsTxt',
+  'llms-full.txt': 'serveLlmsFullTxt',
+} as const
 
 /** A file name `INDEX_FILE_PIPELINES` answers. */
-export type IndexFileName = keyof typeof INDEX_FILE_PIPELINES;
+export type IndexFileName = keyof typeof INDEX_FILE_PIPELINES
 
 /** The file names `INDEX_FILE_PIPELINES` answers, in its order. */
-export const INDEX_FILE_NAMES: readonly IndexFileName[] = ["sitemap.xml", "robots.txt", "llms.txt", "llms-full.txt"];
+export const INDEX_FILE_NAMES: readonly IndexFileName[] = ['sitemap.xml', 'robots.txt', 'llms.txt', 'llms-full.txt']
 
 /** The site-root route of an index file, such as `GET /sitemap.xml`. */
 export function indexFileRoute(file: IndexFileName): string {
-  return `GET /${file}`;
+  return `GET /${file}`
 }
 
 /** The pipeline that answers a search index file, `delivery.readSearchIndex`. */
-export const SEARCH_INDEX_PIPELINE = "serveSearchIndex";
+export const SEARCH_INDEX_PIPELINE = 'serveSearchIndex'
 
 /** The folder the search index files are served under; reserved for them while the search is on. */
-export const SEARCH_INDEX_PATH = "/_search";
+export const SEARCH_INDEX_PATH = '/_search'
 
 /** The route of a search index file, such as `GET /_search/de.json`, which the site root answers too. */
-export const SEARCH_INDEX_ROUTE = "GET /_search/:file";
+export const SEARCH_INDEX_ROUTE = 'GET /_search/:file'
 
 /** The pipeline that answers a data file, `delivery.readData`. */
-export const DATA_FILE_PIPELINE = "serveData";
+export const DATA_FILE_PIPELINE = 'serveData'
 
 /** The folder the data files are served under; reserved for them while the preset writes any. */
-export const DATA_FILE_PATH = "/_data";
+export const DATA_FILE_PATH = '/_data'
 
 /** The route of a data file, such as `GET /_data/team/de.json`, which the site root answers too. */
-export const DATA_FILE_ROUTE = "GET /_data/:collection/:file";
+export const DATA_FILE_ROUTE = 'GET /_data/:collection/:file'
 
 /** The change an event name carries when a deleted entry is restored from the trash, as in `page.restoredFromTrash`; `restored` belongs to restoring a revision. */
-export const RESTORED_FROM_TRASH_CHANGE = "restoredFromTrash";
+export const RESTORED_FROM_TRASH_CHANGE = 'restoredFromTrash'

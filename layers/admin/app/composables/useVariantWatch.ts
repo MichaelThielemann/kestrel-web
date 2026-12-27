@@ -6,9 +6,16 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 
-export interface VariantWatchEntry { variants: readonly MediaVariant[]; variantCounts: MediaVariantCounts; available?: boolean }
+export interface VariantWatchEntry {
+  variants: readonly MediaVariant[]
+  variantCounts: MediaVariantCounts
+  available?: boolean
+}
 
-export interface VariantTrackCallbacks { onReady?: () => void; onFailed?: () => void }
+export interface VariantTrackCallbacks {
+  onReady?: () => void
+  onFailed?: () => void
+}
 
 const BACKOFF_STEPS_MS = [1000, 2000, 4000, 8000]
 const STEADY_POLL_MS = 10000
@@ -42,7 +49,10 @@ export function useVariantWatch() {
   }
 
   function clearTimer() {
-    if (timer !== null) { clearTimeout(timer); timer = null }
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
+    }
   }
 
   function schedule(ms: number) {
@@ -50,7 +60,9 @@ export function useVariantWatch() {
     if (disposed || paused) return
     if (tracked.value.size === 0) return
     if (import.meta.client && document.hidden) return
-    timer = setTimeout(() => { void poll() }, ms)
+    timer = setTimeout(() => {
+      void poll()
+    }, ms)
   }
 
   async function poll(): Promise<void> {
@@ -59,7 +71,10 @@ export function useVariantWatch() {
     const ids = [...tracked.value].slice(0, MAX_IDS_PER_CALL)
     const askedAt = listGeneration
     try {
-      const page = await api<{ items: MediaItem[] }>(capabilities.route('listMedia'), { query: { ids: ids.join(','), locale: primary.value }, background: true })
+      const page = await api<{ items: MediaItem[] }>(capabilities.route('listMedia'), {
+        query: { ids: ids.join(','), locale: primary.value },
+        background: true,
+      })
       if (disposed) return
       let changed = false
       let ignored = false
@@ -71,11 +86,23 @@ export function useVariantWatch() {
           continue
         }
         const previous = results.value.get(item.id)
-        if (!previous || previous.variantCounts.pending !== item.variantCounts.pending || previous.available !== item.available) changed = true
-        results.value.set(item.id, { variants: item.variants, variantCounts: item.variantCounts, available: item.available })
+        if (
+          !previous ||
+          previous.variantCounts.pending !== item.variantCounts.pending ||
+          previous.available !== item.available
+        )
+          changed = true
+        results.value.set(item.id, {
+          variants: item.variants,
+          variantCounts: item.variantCounts,
+          available: item.available,
+        })
         if (settled) finish(item.id, item.variantCounts)
       }
-      if (changed) { step = 0; lastChangeAt = Date.now() }
+      if (changed) {
+        step = 0
+        lastChangeAt = Date.now()
+      }
       if (ignored) {
         step = 0
         schedule(0)
@@ -83,7 +110,10 @@ export function useVariantWatch() {
       }
     } catch (e) {
       if (disposed) return
-      if (apiErrorStatus(e) === 401) { tracked.value.clear(); return }
+      if (apiErrorStatus(e) === 401) {
+        tracked.value.clear()
+        return
+      }
     }
     if (tracked.value.size > 0 && Date.now() - lastChangeAt > STALL_AFTER_MS) {
       for (const id of tracked.value) stalled.value.add(id)
@@ -150,7 +180,9 @@ export function useVariantWatch() {
   }
 
   if (import.meta.client) {
-    visibilityHandler = () => { if (!document.hidden) schedule(0) }
+    visibilityHandler = () => {
+      if (!document.hidden) schedule(0)
+    }
     document.addEventListener('visibilitychange', visibilityHandler, { passive: true })
   }
 

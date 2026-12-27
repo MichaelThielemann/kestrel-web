@@ -68,13 +68,15 @@ describe('DashDeliveryAlert', () => {
   })
 
   it('renders nothing when a consumer excluded the pipeline', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 404
-        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 404
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(DashDeliveryAlert)
     expect(wrapper.find('a').exists()).toBe(false)
@@ -83,17 +85,21 @@ describe('DashDeliveryAlert', () => {
   })
 
   it('reports any other load error as an alert', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/events/delivery', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 500
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/events/delivery', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 500
+          return { error: 'boom', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(DashDeliveryAlert)
     const alert = wrapper.get('[role="alert"]')
-    expect(wrapper.get('[role="alert"]').classes()).toEqual(expect.arrayContaining(['ui-alert--error', 'ui-alert--band']))
+    expect(wrapper.get('[role="alert"]').classes()).toEqual(
+      expect.arrayContaining(['ui-alert--error', 'ui-alert--band']),
+    )
     expect(alert.text()).toMatch(/Error ID\s[0-9a-f]{12}/)
     expect(alert.text()).not.toContain('boom')
     expect(alert.find('.ui-message-lines__technical .ui-message-lines__part--id').exists()).toBe(true)

@@ -9,21 +9,47 @@ import { isOnline } from './delivery-retry'
 import { holdSystemManager, reasonText } from './reason-text'
 import { renderFailedMessage, renderFailedText } from './render-failure'
 
-const fill = (catalog: Readonly<Record<string, string>>) => (key: string, params: Record<string, unknown> = {}) =>
-  (catalog[key] ?? key).replace(/\{(\w+)\}/g, (match: string, name: string) => (params[name] != null ? String(params[name]) : match))
+const fill =
+  (catalog: Readonly<Record<string, string>>) =>
+  (key: string, params: Record<string, unknown> = {}) =>
+    (catalog[key] ?? key).replace(/\{(\w+)\}/g, (match: string, name: string) =>
+      params[name] != null ? String(params[name]) : match,
+    )
 const t = fill(de)
 
 const LONG = '/eltern/sehr-lange-adresse'
 const ASSET = '_nuxt/a-very-long-asset-name.js'
 const rights: RenderRights = { retry: true, log: false, step: 'save', publishAll: false }
-const entry = (over: Partial<DeliveryEntry> = {}) => boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: null, failedPath: LONG, error: 'name too long', reason: 'storage-name-too-long', publishedAt: null, stale: true, staleFailed: true, staleError: null, staleReason: null, ...over }, 'json')
+const entry = (over: Partial<DeliveryEntry> = {}) =>
+  boundaryCast<DeliveryEntry>(
+    {
+      type: 'pages',
+      docId: 'p',
+      locale: 'de',
+      state: 'error',
+      path: null,
+      failedPath: LONG,
+      error: 'name too long',
+      reason: 'storage-name-too-long',
+      publishedAt: null,
+      stale: true,
+      staleFailed: true,
+      staleError: null,
+      staleReason: null,
+      ...over,
+    },
+    'json',
+  )
 const asset = (over: Partial<DeliveryEntry> = {}) => entry({ failedPath: '/seite', failedAsset: ASSET, ...over })
 
 afterEach(() => holdSystemManager(false))
 
 describe('a name too long for the storage', () => {
   it('is worded without naming an address or a page where no render failed', () => {
-    expect(reasonText(t, { step: 'media.upload', details: { reason: 'storage-name-too-long' } })).toEqual({ message: 'Ein Name oder eine Adresse ist länger, als der Speicher zulässt.', fix: 'Name oder Adresse kürzen.' })
+    expect(reasonText(t, { step: 'media.upload', details: { reason: 'storage-name-too-long' } })).toEqual({
+      message: 'Ein Name oder eine Adresse ist länger, als der Speicher zulässt.',
+      fix: 'Name oder Adresse kürzen.',
+    })
   })
 
   it('names the address and leads to its field', () => {
@@ -37,8 +63,13 @@ describe('a name too long for the storage', () => {
   })
 
   it('gives the message after publishing its fix apart', () => {
-    expect(renderFailedMessage(t, entry())).toEqual({ message: renderFailedText(t, entry()), fix: 'Adresse dieser oder einer übergeordneten Seite kürzen.' })
-    expect(renderFailedMessage(t, entry({ reason: 'render-threw', failedPath: undefined }))).toBe(renderFailedText(t, entry({ reason: 'render-threw', failedPath: undefined })))
+    expect(renderFailedMessage(t, entry())).toEqual({
+      message: renderFailedText(t, entry()),
+      fix: 'Adresse dieser oder einer übergeordneten Seite kürzen.',
+    })
+    expect(renderFailedMessage(t, entry({ reason: 'render-threw', failedPath: undefined }))).toBe(
+      renderFailedText(t, entry({ reason: 'render-threw', failedPath: undefined })),
+    )
   })
 
   it.each([null, 1])('does not count as online without a delivered address, last delivery at %s', (publishedAt) => {
@@ -65,14 +96,19 @@ describe('a name too long for the storage', () => {
     expect(cause).not.toContain(long)
   })
 
-  it.each([['the address', entry], ['a file', asset]])('promises no retry that cannot succeed, for %s', (_case, of) => {
+  it.each([
+    ['the address', entry],
+    ['a file', asset],
+  ])('promises no retry that cannot succeed, for %s', (_case, of) => {
     const lamp = retryingLamp(t, of({ staleFailed: false }), {}, rights)
 
     expect(lamp.detail).toBe(de['editorStatus.live.error'])
   })
 
   it('keeps the promise of a retry for a cause that may pass', () => {
-    expect(retryingLamp(t, entry({ reason: 'storage-busy', staleFailed: false }), {}, rights).detail).toBe(de['editorStatus.delivery.retrying'])
+    expect(retryingLamp(t, entry({ reason: 'storage-busy', staleFailed: false }), {}, rights).detail).toBe(
+      de['editorStatus.delivery.retrying'],
+    )
   })
 
   it('sends a person who may not change the page to an administrator', () => {
@@ -83,16 +119,38 @@ describe('a name too long for the storage', () => {
   })
 
   it('counts a page whose retries cannot succeed as failed, not as waiting', () => {
-    const output = (reason: string, attemptsLeft: number) => boundaryCast<FailedOutput>({ what: 'render', type: 'pages', docId: reason, locale: 'de', path: null, error: 'x', reason, attemptsLeft, since: 1 }, 'json')
+    const output = (reason: string, attemptsLeft: number) =>
+      boundaryCast<FailedOutput>(
+        {
+          what: 'render',
+          type: 'pages',
+          docId: reason,
+          locale: 'de',
+          path: null,
+          error: 'x',
+          reason,
+          attemptsLeft,
+          since: 1,
+        },
+        'json',
+      )
     const status = boundaryCast<StaleStatus>({ stale: 3, failed: 1 }, 'json')
 
-    expect(settledCounts(status, [output('storage-name-too-long', 2), output('storage-name-too-long', 0), output('storage-busy', 2)])).toMatchObject({ stale: 2, failed: 2 })
+    expect(
+      settledCounts(status, [
+        output('storage-name-too-long', 2),
+        output('storage-name-too-long', 0),
+        output('storage-busy', 2),
+      ]),
+    ).toMatchObject({ stale: 2, failed: 2 })
   })
 
   it('says where static delivery keeps the previous version and which address failed', () => {
     const kept = { ...entry({ path: '/alt', publishedAt: 1 }), keepsPrevious: true as const }
 
-    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}, rights).note).toBe('In der statischen Auslieferung bleibt die bisherige Fassung unter /alt.')
+    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}, rights).note).toBe(
+      'In der statischen Auslieferung bleibt die bisherige Fassung unter /alt.',
+    )
     expect(givenUpLamp(t, kept, {}, rights).cause).toContain(LONG)
     expect(renderFailedText(t, kept)).toContain('bleibt die bisherige Fassung unter /alt.')
     expect(renderFailedText(t, kept)).toContain(LONG)
@@ -118,12 +176,38 @@ describe('a name too long for the storage', () => {
     expect(givenUpLamp(t, asset(), {}, rights).fix).toBe('Dateinamen im Code der Website kürzen.')
   })
 
-  const status = boundaryCast<StaleStatus>({ failures: { total: 2, retrying: 0, withoutType: 0 }, orphans: null }, 'json')
-  const output = (docId: string, over: Partial<FailedOutput> = {}): FailedOutput => ({ type: 'pages', docId, locale: '', path: null, what: 'render', error: 'name too long', since: 1, attemptsLeft: 1, reason: 'storage-name-too-long', failedPath: `/lang/${docId}`, ...over })
-  const reader = { manages: false, canOpen: () => true, canWrite: () => true, savesCopy: () => false, typeLabel: (type: string) => type }
+  const status = boundaryCast<StaleStatus>(
+    { failures: { total: 2, retrying: 0, withoutType: 0 }, orphans: null },
+    'json',
+  )
+  const output = (docId: string, over: Partial<FailedOutput> = {}): FailedOutput => ({
+    type: 'pages',
+    docId,
+    locale: '',
+    path: null,
+    what: 'render',
+    error: 'name too long',
+    since: 1,
+    attemptsLeft: 1,
+    reason: 'storage-name-too-long',
+    failedPath: `/lang/${docId}`,
+    ...over,
+  })
+  const reader = {
+    manages: false,
+    canOpen: () => true,
+    canWrite: () => true,
+    savesCopy: () => false,
+    typeLabel: (type: string) => type,
+  }
 
   it('lists the address that failed, also next to the one still online, once per cause', () => {
-    const [note, ...others] = deliveryNotes(t, status, [output('a'), { ...output('b', { path: '/alt' }), keepsPrevious: true }], reader)
+    const [note, ...others] = deliveryNotes(
+      t,
+      status,
+      [output('a'), { ...output('b', { path: '/alt' }), keepsPrevious: true }],
+      reader,
+    )
 
     expect(others).toEqual([])
     expect(note?.cause).toBe(de['reason.longName.address'])
@@ -139,20 +223,67 @@ describe('a name too long for the storage', () => {
     expect(note?.visitors).toBeUndefined()
     expect(note?.rows.map((row) => row.visitors)).toEqual(['Die bisherige Fassung bleibt online.', undefined])
 
-    const [covered] = deliveryNotes(t, status, [output('b', { path: '/alt' }), output('a', { path: '/lang/a' })], reader)
+    const [covered] = deliveryNotes(
+      t,
+      status,
+      [output('b', { path: '/alt' }), output('a', { path: '/lang/a' })],
+      reader,
+    )
     expect(covered?.visitors).toBeUndefined()
     expect(covered?.rows.map((row) => row.visitors)).toEqual([undefined, 'Die bisherige Fassung bleibt online.'])
   })
 
   it.each([
     ['one page without a file', de, 1, null, '1 Seite konnte nicht gerendert werden.', 'Die Seite ist nicht online.'],
-    ['two pages without a file', de, 2, null, '2 Seiten konnten nicht gerendert werden.', 'Die Seiten sind nicht online.'],
-    ['one page that kept its address', de, 1, '/lang/', '1 Seite konnte nicht gerendert werden.', 'Die bisherige Fassung bleibt online.'],
-    ['two pages that kept their address', de, 2, '/lang/', '2 Seiten konnten nicht gerendert werden.', 'Die bisherigen Fassungen bleiben online.'],
+    [
+      'two pages without a file',
+      de,
+      2,
+      null,
+      '2 Seiten konnten nicht gerendert werden.',
+      'Die Seiten sind nicht online.',
+    ],
+    [
+      'one page that kept its address',
+      de,
+      1,
+      '/lang/',
+      '1 Seite konnte nicht gerendert werden.',
+      'Die bisherige Fassung bleibt online.',
+    ],
+    [
+      'two pages that kept their address',
+      de,
+      2,
+      '/lang/',
+      '2 Seiten konnten nicht gerendert werden.',
+      'Die bisherigen Fassungen bleiben online.',
+    ],
     ['one page without a file, in English', en, 1, null, '1 page could not be rendered.', 'The page is not online.'],
-    ['two pages without a file, in English', en, 2, null, '2 pages could not be rendered.', 'The pages are not online.'],
-    ['one page that kept its address, in English', en, 1, '/lang/', '1 page could not be rendered.', 'The previous version stays online.'],
-    ['two pages that kept their address, in English', en, 2, '/lang/', '2 pages could not be rendered.', 'The previous versions stay online.'],
+    [
+      'two pages without a file, in English',
+      en,
+      2,
+      null,
+      '2 pages could not be rendered.',
+      'The pages are not online.',
+    ],
+    [
+      'one page that kept its address, in English',
+      en,
+      1,
+      '/lang/',
+      '1 page could not be rendered.',
+      'The previous version stays online.',
+    ],
+    [
+      'two pages that kept their address, in English',
+      en,
+      2,
+      '/lang/',
+      '2 pages could not be rendered.',
+      'The previous versions stay online.',
+    ],
   ])('says once what visitors see of %s', (_what, catalog, pages, kept, text, visitors) => {
     const failed = ['a', 'b'].slice(0, pages).map((id) => output(id, { path: kept === null ? null : `${kept}${id}` }))
     const [note] = deliveryNotes(fill(catalog), status, failed, reader)
@@ -163,7 +294,12 @@ describe('a name too long for the storage', () => {
 
   it('names the previous address of each page in a group, also where the shortened addresses read the same', () => {
     const left = (part: string) => `/leistungen-fuer-familien-${part}-in-der-naehe-und-ferne-2026`
-    const [note] = deliveryNotes(t, status, ['x', 'y'].map((part) => ({ ...output(part, { path: left(part) }), keepsPrevious: true as const })), reader)
+    const [note] = deliveryNotes(
+      t,
+      status,
+      ['x', 'y'].map((part) => ({ ...output(part, { path: left(part) }), keepsPrevious: true as const })),
+      reader,
+    )
 
     expect(note?.visitors).toBeUndefined()
     const sentences = note?.rows.map((row) => row.visitors) ?? []
@@ -171,9 +307,12 @@ describe('a name too long for the storage', () => {
     expect(sentences).toEqual([sentences[0], sentences[0]])
   })
 
-  it.each(['error', 'live'] as const)('does not count as online while its previous address may show something else, state %s', (state) => {
-    expect(deliveredOnline(entry({ path: '/alt', publishedAt: 1, state }))).toBe(false)
-  })
+  it.each(['error', 'live'] as const)(
+    'does not count as online while its previous address may show something else, state %s',
+    (state) => {
+      expect(deliveredOnline(entry({ path: '/alt', publishedAt: 1, state }))).toBe(false)
+    },
+  )
 
   it('keeps a failing file of a page apart from a failing address', () => {
     const notes = deliveryNotes(t, status, [output('a'), output('b', { failedAsset: ASSET })], reader)
@@ -182,6 +321,8 @@ describe('a name too long for the storage', () => {
   })
 
   it('has English texts in the same shape', () => {
-    expect(givenUpLamp(fill(en), entry(), {}, rights).cause).toBe(`The address ${LONG} is longer than the storage allows.`)
+    expect(givenUpLamp(fill(en), entry(), {}, rights).cause).toBe(
+      `The address ${LONG} is longer than the storage allows.`,
+    )
   })
 })

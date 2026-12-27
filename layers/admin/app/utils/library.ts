@@ -2,11 +2,13 @@ import type { MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import { correctFolder } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { transliterate } from '@michaelthielemann/kestrel-media-default/transliterate'
 
-export interface LibraryFolder { path: string; name: string; count: number }
+export interface LibraryFolder {
+  path: string
+  name: string
+  count: number
+}
 
-export type LibraryItem =
-  | { type: 'folder'; folder: LibraryFolder }
-  | { type: 'file'; file: MediaItem }
+export type LibraryItem = { type: 'folder'; folder: LibraryFolder } | { type: 'file'; file: MediaItem }
 
 export function itemKey(item: LibraryItem): string {
   return item.type === 'folder' ? `folder:${item.folder.path}` : `file:${item.file.id}`
@@ -26,12 +28,20 @@ export function parseMediaTypeFilter(value: unknown): MediaTypeFilter {
   return isMediaTypeFilter(value) ? value : 'all'
 }
 
-export function computeRange(orderedKeys: string[], anchorKey: string, targetKey: string, current: Set<string>): Set<string> {
+export function computeRange(
+  orderedKeys: string[],
+  anchorKey: string,
+  targetKey: string,
+  current: Set<string>,
+): Set<string> {
   const out = new Set(current)
   const t = orderedKeys.indexOf(targetKey)
   if (t < 0) return out
   const a = orderedKeys.indexOf(anchorKey)
-  if (a < 0) { out.add(targetKey); return out }
+  if (a < 0) {
+    out.add(targetKey)
+    return out
+  }
   for (let i = Math.min(a, t); i <= Math.max(a, t); i++) {
     const key = orderedKeys[i]
     if (key !== undefined) out.add(key)
@@ -116,7 +126,10 @@ export function splitPathInput(input: string): { parent: string; fragment: strin
 }
 
 export function joinFolder(...parts: string[]): string {
-  return parts.flatMap((p) => p.split('/')).filter(Boolean).join('/')
+  return parts
+    .flatMap((p) => p.split('/'))
+    .filter(Boolean)
+    .join('/')
 }
 
 export function displayFolderPath(folder: string): string {
@@ -151,7 +164,10 @@ export function isValidFolderName(name: string): boolean {
 
 /** A valid folder name segment for any name a file manager delivers: transliterated, other characters turned into dashes, no leading or trailing dot or dash. A name that leaves nothing becomes `emptyName` when that is a valid folder name, else `folder`. */
 export function safeFolderSegment(name: string, emptyName = 'folder'): string {
-  const cleaned = transliterate(name).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+/, '').replace(/(?<![.-])[.-]+$/, '')
+  const cleaned = transliterate(name)
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[.-]+/, '')
+    .replace(/(?<![.-])[.-]+$/, '')
   if (cleaned !== '') return cleaned
   return isValidFolderName(emptyName) ? emptyName : 'folder'
 }
@@ -172,7 +188,8 @@ export function holdsFolders(path: string, counts: ReadonlyMap<string, number>):
   return false
 }
 
-export const folderIsEmpty = (path: string, counts: ReadonlyMap<string, number>): boolean => (counts.get(path) ?? 0) === 0 && !holdsFolders(path, counts)
+export const folderIsEmpty = (path: string, counts: ReadonlyMap<string, number>): boolean =>
+  (counts.get(path) ?? 0) === 0 && !holdsFolders(path, counts)
 
 /** The tabindex of a roving tile or row: 0 for the active one, -1 for the rest, 0 for every one when there is no roving key. */
 export function rovingTabindex(key: string, rovingKey: string | null | undefined): 0 | -1 {
@@ -235,7 +252,16 @@ export function folderTreeRows(counts: ReadonlyMap<string, number>, open: Readon
     names.forEach((path, i) => {
       const hasChildren = (children.get(path)?.length ?? 0) > 0
       const expanded = hasChildren && open.has(path)
-      rows.push({ path, name: path.slice(path.lastIndexOf('/') + 1), depth, total: totals.get(path) ?? 0, hasChildren, expanded, position: i + 1, siblings: names.length })
+      rows.push({
+        path,
+        name: path.slice(path.lastIndexOf('/') + 1),
+        depth,
+        total: totals.get(path) ?? 0,
+        hasChildren,
+        expanded,
+        position: i + 1,
+        siblings: names.length,
+      })
       if (expanded) walk(path, depth + 1)
     })
   }
@@ -245,5 +271,9 @@ export function folderTreeRows(counts: ReadonlyMap<string, number>, open: Readon
 
 /** Whether an image's list entry carries an alternative text field that holds no text; an entry without the field is not judged. */
 export function altTextMissing(file: { contentType: string; alt?: string | null }): boolean {
-  return file.contentType.startsWith('image/') && 'alt' in file && (file.alt === null || file.alt === undefined || file.alt.trim() === '')
+  return (
+    file.contentType.startsWith('image/') &&
+    'alt' in file &&
+    (file.alt === null || file.alt === undefined || file.alt.trim() === '')
+  )
 }

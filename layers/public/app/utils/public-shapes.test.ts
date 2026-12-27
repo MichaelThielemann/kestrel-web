@@ -20,7 +20,18 @@ const stored: MediaItem = {
   title: 'Tree',
   description: 'A tree in a field',
   available: true,
-  variants: [{ size: 'content', width: 640, height: 480, format: 'webp', bytes: 2048, state: 'pending', path: '/media/m1/variants/content.webp', crop: null }],
+  variants: [
+    {
+      size: 'content',
+      width: 640,
+      height: 480,
+      format: 'webp',
+      bytes: 2048,
+      state: 'pending',
+      path: '/media/m1/variants/content.webp',
+      crop: null,
+    },
+  ],
   variantCounts: { done: 0, pending: 1, error: 0, failed: 0 },
   focus: { x: 0.5, y: 0.1, w: 0.25, h: 0.2 },
   framing: { focus: { x: 0.5, y: 0.1, w: 0.25, h: 0.2 }, crops: {}, width: 1200, height: 900, ratios: [] },
@@ -43,7 +54,16 @@ describe('toPublicMedia', () => {
       textOrigin: { alt: null, title: null, description: null },
       focus: { x: 0.5, y: 0.1, w: 0.25, h: 0.2 },
       framing: { width: 1200, height: 900 },
-      variants: [{ size: 'content', width: 640, height: 480, format: 'webp', path: '/media/m1/variants/content.webp', crop: null }],
+      variants: [
+        {
+          size: 'content',
+          width: 640,
+          height: 480,
+          format: 'webp',
+          path: '/media/m1/variants/content.webp',
+          crop: null,
+        },
+      ],
     })
   })
 
@@ -58,7 +78,11 @@ describe('toPublicMedia', () => {
     const made: MediaItem = {
       ...stored,
       provenance: { origin: 'ai', tool: 'Sentinel Tool', model: 'sentinel-1', at: 1700000000000 },
-      textOrigin: { alt: { kind: 'ai', model: 'sentinel-1', tool: 'Sentinel Tool' }, title: null, description: { kind: 'mixed', model: 'sentinel-1', tool: 'Sentinel Tool' } },
+      textOrigin: {
+        alt: { kind: 'ai', model: 'sentinel-1', tool: 'Sentinel Tool' },
+        title: null,
+        description: { kind: 'mixed', model: 'sentinel-1', tool: 'Sentinel Tool' },
+      },
     }
     const shaped = toPublicMedia(made)
     expect(shaped.provenance).toEqual({ origin: 'ai' })
@@ -75,15 +99,50 @@ describe('toPublicMedia', () => {
 
   it('keeps the crop a variant shows, and leaves it out when the answer has none', () => {
     const crop = { left: 120, top: 40, width: 600, height: 600 }
-    const cut: MediaItem = { ...stored, variants: [{ size: 'avatar', width: 96, height: 96, format: 'webp', bytes: 512, state: 'done', path: '/media/m1/variants/avatar.webp?v=2', crop }] }
+    const cut: MediaItem = {
+      ...stored,
+      variants: [
+        {
+          size: 'avatar',
+          width: 96,
+          height: 96,
+          format: 'webp',
+          bytes: 512,
+          state: 'done',
+          path: '/media/m1/variants/avatar.webp?v=2',
+          crop,
+        },
+      ],
+    }
     expect(toPublicMedia(cut).variants[0]?.crop).toEqual(crop)
-    const { crop: _crop, ...withoutCrop } = { size: 'avatar', width: 96, height: 96, format: 'webp', path: '/media/m1/variants/avatar.webp', crop }
+    const { crop: _crop, ...withoutCrop } = {
+      size: 'avatar',
+      width: 96,
+      height: 96,
+      format: 'webp',
+      path: '/media/m1/variants/avatar.webp',
+      crop,
+    }
     const narrowed = toPublicMedia({ ...stored, variants: [withoutCrop] })
     expect(narrowed.variants[0]).not.toHaveProperty('crop')
   })
 
   it('keeps a variant path with its version query as the server answered it', () => {
-    const versioned: MediaItem = { ...stored, variants: [{ size: 'content', width: 640, height: 480, format: 'webp', bytes: 2048, state: 'done', path: '/media/m1/variants/content.webp?v=k3j9', crop: null }] }
+    const versioned: MediaItem = {
+      ...stored,
+      variants: [
+        {
+          size: 'content',
+          width: 640,
+          height: 480,
+          format: 'webp',
+          bytes: 2048,
+          state: 'done',
+          path: '/media/m1/variants/content.webp?v=k3j9',
+          crop: null,
+        },
+      ],
+    }
     expect(toPublicMedia(versioned).variants[0]?.path).toBe('/media/m1/variants/content.webp?v=k3j9')
   })
 
@@ -92,9 +151,10 @@ describe('toPublicMedia', () => {
     expect(toPublicMedia(withoutImages).focus).toBeNull()
   })
 
-  it('drops the library folder, the timestamps, the variant counts, the editor\'s framing and every variant\'s state', () => {
+  it("drops the library folder, the timestamps, the variant counts, the editor's framing and every variant's state", () => {
     const shaped = toPublicMedia(stored)
-    for (const key of ['folder', 'createdAt', 'updatedAt', 'variantCounts', 'available']) expect(shaped).not.toHaveProperty(key)
+    for (const key of ['folder', 'createdAt', 'updatedAt', 'variantCounts', 'available'])
+      expect(shaped).not.toHaveProperty(key)
     for (const key of ['focus', 'crops', 'ratios']) expect(shaped.framing).not.toHaveProperty(key)
     for (const variant of shaped.variants) {
       expect(variant).not.toHaveProperty('state')
@@ -118,7 +178,9 @@ const anonymous: AnonymousOf<'getMedia'> = {
   textOrigin: { alt: null, title: null, description: null },
   focus: { x: 0.5, y: 0.1, w: 0.25, h: 0.2 },
   framing: { width: 1200, height: 900 },
-  variants: [{ size: 'content', width: 640, height: 480, format: 'webp', path: '/media/m1/variants/content.webp', crop: null }],
+  variants: [
+    { size: 'content', width: 640, height: 480, format: 'webp', path: '/media/m1/variants/content.webp', crop: null },
+  ],
 }
 
 describe('toPublicMedia of what the server answers', () => {
@@ -177,7 +239,10 @@ describe('toPublicPage', () => {
         type: 'columns',
         slots: {
           left: [{ id: 'd', type: 'text', hidden: true as const }],
-          right: [{ id: 'e', type: 'text' }, { id: 'f', type: 'columns', hidden: true as const, slots: { left: [{ id: 'g', type: 'text' }] } }],
+          right: [
+            { id: 'e', type: 'text' },
+            { id: 'f', type: 'columns', hidden: true as const, slots: { left: [{ id: 'g', type: 'text' }] } },
+          ],
         },
       },
     ]
@@ -193,9 +258,15 @@ describe('withoutHiddenBlocks', () => {
   it('leaves out each hidden node with its subtree, keeps an emptied slot and leaves the input as it was', () => {
     const nodes = [
       { id: 'a', type: 'text', hidden: true as const },
-      { id: 'b', type: 'columns', slots: { left: [{ id: 'c', type: 'text', hidden: true as const }], right: [{ id: 'd', type: 'text' }] } },
+      {
+        id: 'b',
+        type: 'columns',
+        slots: { left: [{ id: 'c', type: 'text', hidden: true as const }], right: [{ id: 'd', type: 'text' }] },
+      },
     ]
-    expect(withoutHiddenBlocks(nodes)).toEqual([{ id: 'b', type: 'columns', slots: { left: [], right: [{ id: 'd', type: 'text' }] } }])
+    expect(withoutHiddenBlocks(nodes)).toEqual([
+      { id: 'b', type: 'columns', slots: { left: [], right: [{ id: 'd', type: 'text' }] } },
+    ])
     expect(nodes).toHaveLength(2)
     expect(nodes[1]?.slots?.left).toHaveLength(1)
   })
@@ -203,7 +274,13 @@ describe('withoutHiddenBlocks', () => {
 
 describe('toPublicSiteResponse', () => {
   it('strips hidden blocks from the page answer that goes into the payload', () => {
-    const shaped = toPublicSiteResponse({ ...signedInPage, body: [{ id: 'a', type: 'text', hidden: true }, { id: 'b', type: 'text' }] })
+    const shaped = toPublicSiteResponse({
+      ...signedInPage,
+      body: [
+        { id: 'a', type: 'text', hidden: true },
+        { id: 'b', type: 'text' },
+      ],
+    })
     expect('body' in shaped ? shaped.body : undefined).toEqual([{ id: 'b', type: 'text' }])
   })
 

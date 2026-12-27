@@ -10,7 +10,10 @@ export function stable(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`
   const record = boundaryCast<Record<string, unknown>>(value, 'json')
-  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(',')}}`
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stable(record[key])}`)
+    .join(',')}}`
 }
 
 /** Whether a value is empty: `isEmptyValue`, or an object without entries. */
@@ -41,7 +44,10 @@ export function hasDefault(field: { default?: unknown } | undefined): boolean {
  * The props of a block in the form in which two versions of it are compared: an empty prop counts as not stored, unless
  * its field has a default. Such a prop is `null`, because the default applies only while the prop is not stored.
  */
-export function comparableProps(props: Record<string, unknown>, fields: Record<string, { default?: unknown }> = {}): Record<string, unknown> {
+export function comparableProps(
+  props: Record<string, unknown>,
+  fields: Record<string, { default?: unknown }> = {},
+): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [name, value] of Object.entries(props)) {
     const kept = dropEmpty(value)
@@ -60,7 +66,10 @@ function comparableBlock(block: BlockNode, fieldsByType: BlockFieldsByType): Blo
   const { props, slots, ...rest } = block
   const kept = comparableProps(props ?? {}, fieldsByType[block.type])
   const filled = Object.entries(slots ?? {})
-    .map(([name, children]): [string, BlockNode[]] => [name, asBlocks(children).map((child) => comparableBlock(child, fieldsByType))])
+    .map(([name, children]): [string, BlockNode[]] => [
+      name,
+      asBlocks(children).map((child) => comparableBlock(child, fieldsByType)),
+    ])
     .filter(([, children]) => children.length > 0)
   return {
     ...boundaryCast<BlockNode>(dropEmpty(rest), 'json'),

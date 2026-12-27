@@ -18,19 +18,28 @@ export const isDatePart = (part: string | undefined): part is DatePart => part !
 
 /** The parts of `date`, all empty without one. */
 export function partsOfDate(date: DateValue | undefined): TypedDate {
-  return { day: String(date?.day ?? ''), month: String(date?.month ?? ''), year: date ? String(date.year).padStart(LENGTH.year, '0') : '' }
+  return {
+    day: String(date?.day ?? ''),
+    month: String(date?.month ?? ''),
+    year: date ? String(date.year).padStart(LENGTH.year, '0') : '',
+  }
 }
 
 /** Whether `typed` is a number that `part` can have in some date, with no more digits than it has there. */
-export const isPossible = (part: DatePart, typed: string): boolean => typed.length <= LENGTH[part] && Number(typed) >= 1 && Number(typed) <= LARGEST[part]
+export const isPossible = (part: DatePart, typed: string): boolean =>
+  typed.length <= LENGTH[part] && Number(typed) >= 1 && Number(typed) <= LARGEST[part]
 
 /** The last day of the typed month, 29 for a February without a year and 31 without a month a year has. */
 export function lastDayOf({ month, year }: TypedDate): number {
-  return isPossible('month', month) ? endOfMonth(new CalendarDate(isPossible('year', year) ? Number(year) : LEAP_YEAR, Number(month), 1)).day : LARGEST.day
+  return isPossible('month', month)
+    ? endOfMonth(new CalendarDate(isPossible('year', year) ? Number(year) : LEAP_YEAR, Number(month), 1)).day
+    : LARGEST.day
 }
 
 /** The date the parts make, `undefined` when all are empty, or why they make none. */
-export function readTypedDate(typed: TypedDate): { date: CalendarDate | undefined, problem: null } | { date?: undefined, problem: DateProblem } {
+export function readTypedDate(
+  typed: TypedDate,
+): { date: CalendarDate | undefined; problem: null } | { date?: undefined; problem: DateProblem } {
   const { day, month, year } = typed
   if (day + month + year === '') return { date: undefined, problem: null }
   if (day === '' || month === '' || year.length < LENGTH.year) return { problem: 'partial' }
@@ -42,7 +51,7 @@ export function readTypedDate(typed: TypedDate): { date: CalendarDate | undefine
 }
 
 /** What a part holds once `digit` is typed after `before`, and whether it has just got all its digits. Every digit stays, also one that makes a number no date has or one too many. */
-export function typeDigit(part: DatePart, before: string, digit: string): { text: string, full: boolean } {
+export function typeDigit(part: DatePart, before: string, digit: string): { text: string; full: boolean } {
   const text = before + digit
   return { text, full: text.length === LENGTH[part] }
 }
@@ -61,13 +70,19 @@ export function pastedDate(text: string, order: readonly DatePart[]): TypedDate 
   const written = /^(\d{1,4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,4})$/.exec(text.trim())?.slice(1)
   if (!written) return undefined
   const parts = written[0]?.length === LENGTH.year ? (['year', 'month', 'day'] as const) : order
-  const typed = { day: '', month: '', year: '', ...Object.fromEntries(parts.map((part, at) => [part, written[at] ?? ''])) }
+  const typed = {
+    day: '',
+    month: '',
+    year: '',
+    ...Object.fromEntries(parts.map((part, at) => [part, written[at] ?? ''])),
+  }
   return parts.every((part) => typed[part].length <= LENGTH[part]) ? typed : undefined
 }
 
 /** The parts of a pasted date with the text of the time behind it, which starts with a digit; `undefined` for any other text. */
-export function pastedClock(text: string, order: readonly DatePart[]): { date: TypedDate, time: string } | undefined {
-  const [, before = '', time = ''] = /^(\d{1,4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,4})(?:T|\s*,\s*|\s+)(\d.*)$/.exec(text.trim()) ?? []
+export function pastedClock(text: string, order: readonly DatePart[]): { date: TypedDate; time: string } | undefined {
+  const [, before = '', time = ''] =
+    /^(\d{1,4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,4})(?:T|\s*,\s*|\s+)(\d.*)$/.exec(text.trim()) ?? []
   const date = pastedDate(before, order)
   return date && { date, time }
 }

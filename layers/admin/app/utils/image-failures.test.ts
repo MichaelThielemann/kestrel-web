@@ -24,7 +24,8 @@ describe('image failure messages', () => {
   })
 
   it('gives each code a different cause', () => {
-    for (const texts of catalogs) expect(new Set(specific.map((code) => texts.get(imageFailureKeys(code).cause))).size).toBe(specific.length)
+    for (const texts of catalogs)
+      expect(new Set(specific.map((code) => texts.get(imageFailureKeys(code).cause))).size).toBe(specific.length)
   })
 
   it('has a fix only where one is likely to help, else the cause says where the details are', () => {
@@ -52,12 +53,21 @@ describe('image failure messages', () => {
   })
 
   it('gives the cause and apart from it the fix for who may change the system', () => {
-    expect(imageFailureParts(echo, 'render-over-memory', true)).toEqual({ message: 'images.failure.render-over-memory', fix: 'images.fix.render-over-memory' })
-    expect(imageFailureParts(echo, 'render-crashed', true)).toEqual({ message: 'images.failure.render-crashed', fix: undefined })
+    expect(imageFailureParts(echo, 'render-over-memory', true)).toEqual({
+      message: 'images.failure.render-over-memory',
+      fix: 'images.fix.render-over-memory',
+    })
+    expect(imageFailureParts(echo, 'render-crashed', true)).toEqual({
+      message: 'images.failure.render-crashed',
+      fix: undefined,
+    })
   })
 
   it('words for everybody else no log and no decoding, and gives an unknown cause a next step', () => {
-    for (const [catalog, log] of [[catalogs[0], 'server log'], [catalogs[1], 'Server-Protokoll']] as const) {
+    for (const [catalog, log] of [
+      [catalogs[0], 'server log'],
+      [catalogs[1], 'Server-Protokoll'],
+    ] as const) {
       const t = (key: string) => catalog?.get(key) ?? key
       for (const code of [...specific, 'unknown']) {
         const { message, fix } = imageFailureParts(t, code, false)
@@ -70,21 +80,33 @@ describe('image failure messages', () => {
   })
 
   it('asks everybody else to tell an administrator where the file is not at fault', () => {
-    expect(imageFailureParts(echo, 'storage-write-failed', false)).toEqual({ message: 'images.failure.storage-write-failed', fix: 'images.fixAsk' })
+    expect(imageFailureParts(echo, 'storage-write-failed', false)).toEqual({
+      message: 'images.failure.storage-write-failed',
+      fix: 'images.fixAsk',
+    })
   })
 
   const ofTheFile = ['content-mismatch', 'render-failed', 'render-over-memory', 'render-timeout', 'undecodable']
 
   it('tells an editor how to replace the file where the fault can be in the file, without naming a setting', () => {
     expect(specific.filter((code) => imageFailureKeys(code).editorFix !== undefined).sort()).toEqual(ofTheFile)
-    for (const texts of catalogs) expect(ofTheFile.filter((code) => (texts.get(imageFailureKeys(code).editorFix ?? '') ?? '`').includes('`'))).toEqual([])
-    expect(imageFailureParts(echo, 'undecodable', false)).toEqual({ message: 'images.failure.undecodable', fix: 'images.fixEditor.undecodable' })
+    for (const texts of catalogs)
+      expect(
+        ofTheFile.filter((code) => (texts.get(imageFailureKeys(code).editorFix ?? '') ?? '`').includes('`')),
+      ).toEqual([])
+    expect(imageFailureParts(echo, 'undecodable', false)).toEqual({
+      message: 'images.failure.undecodable',
+      fix: 'images.fixEditor.undecodable',
+    })
   })
 
-  it.each(['render-over-memory', 'render-timeout', 'undecodable'])('asks for a restart where the fix of %s is a setting', (code) => {
-    expect(new Map(Object.entries(en)).get(imageFailureKeys(code).fix ?? '')).toContain('restart the server')
-    expect(new Map(Object.entries(de)).get(imageFailureKeys(code).fix ?? '')).toContain('Server neu starten')
-  })
+  it.each(['render-over-memory', 'render-timeout', 'undecodable'])(
+    'asks for a restart where the fix of %s is a setting',
+    (code) => {
+      expect(new Map(Object.entries(en)).get(imageFailureKeys(code).fix ?? '')).toContain('restart the server')
+      expect(new Map(Object.entries(de)).get(imageFailureKeys(code).fix ?? '')).toContain('Server neu starten')
+    },
+  )
 
   it('asks for no retry where the file has to be replaced', () => {
     expect(en['images.fix.render-failed']).not.toMatch(/retry/i)
@@ -97,7 +119,10 @@ describe('image failure messages', () => {
 
   it('gives an unknown failure an ending only for who cannot look into the system', () => {
     expect(imageFailureParts(echo, 'unknown', true)).toEqual({ message: 'reason.seeServerMessage', fix: undefined })
-    expect(imageFailureParts(echo, 'unknown', false)).toEqual({ message: 'images.failureGeneric', fix: 'images.fixUpload' })
+    expect(imageFailureParts(echo, 'unknown', false)).toEqual({
+      message: 'images.failureGeneric',
+      fix: 'images.fixUpload',
+    })
   })
 
   it.each([

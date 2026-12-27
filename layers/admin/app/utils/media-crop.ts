@@ -21,7 +21,17 @@ export interface CropSize {
   fit: 'inside' | 'cover'
 }
 
-export const BROWSER_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/avif', 'image/apng', 'image/bmp', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon'])
+export const BROWSER_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/avif',
+  'image/apng',
+  'image/bmp',
+  'image/svg+xml',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+])
 
 const ASPECT_TOLERANCE = 0.01
 
@@ -36,9 +46,19 @@ function wholeVariant(item: MediaItem): string | null {
   if (!width || !height) return null
   const cut = new Set(item.framing.ratios.flatMap((ratio) => ratio.sizes))
   const aspect = width / height
-  const whole = item.variants.filter((v) => v.state === 'done' && v.crop === null && v.width > 0 && v.height > 0 && !cut.has(v.size)
-    && Math.abs(v.width / v.height / aspect - 1) <= ASPECT_TOLERANCE)
-  return whole.reduce<typeof whole[number] | null>((best, v) => (best === null || v.width > best.width ? v : best), null)?.path ?? null
+  const whole = item.variants.filter(
+    (v) =>
+      v.state === 'done' &&
+      v.crop === null &&
+      v.width > 0 &&
+      v.height > 0 &&
+      !cut.has(v.size) &&
+      Math.abs(v.width / v.height / aspect - 1) <= ASPECT_TOLERANCE,
+  )
+  return (
+    whole.reduce<(typeof whole)[number] | null>((best, v) => (best === null || v.width > best.width ? v : best), null)
+      ?.path ?? null
+  )
 }
 
 /**
@@ -59,8 +79,11 @@ export function cropSource(item: MediaItem): string | null {
  */
 export function measuresOriginal(item: MediaItem): boolean {
   if (!editableFraming(item)) return false
-  return (item.framing.width === null || item.framing.height === null) && BROWSER_IMAGE_TYPES.has(item.contentType)
-    && item.variants.some((v) => v.state === 'done')
+  return (
+    (item.framing.width === null || item.framing.height === null) &&
+    BROWSER_IMAGE_TYPES.has(item.contentType) &&
+    item.variants.some((v) => v.state === 'done')
+  )
 }
 
 /** The dimensions a media list or viewer shows as `width × height`: the oriented ones of the original (`framing`) when recorded, else the stored ones; `null` where neither is known. */
@@ -88,8 +111,12 @@ function percent(value: number): string {
 }
 
 /** The position of the original, `width` pixels wide after its orientation, inside a tile of the crop's ratio, so the tile shows exactly the crop. */
-export function previewStyle(crop: PixelCrop, width: number): { width: string, left: string, top: string } {
-  return { width: percent(width / crop.width), left: percent(-crop.left / crop.width), top: percent(-crop.top / crop.height) }
+export function previewStyle(crop: PixelCrop, width: number): { width: string; left: string; top: string } {
+  return {
+    width: percent(width / crop.width),
+    left: percent(-crop.left / crop.width),
+    top: percent(-crop.top / crop.height),
+  }
 }
 
 /** A block as far as the uses of the image sizes go: its name, its label and the sizes it declares. */
@@ -103,10 +130,17 @@ export interface SizeUser {
  * What the sizes are used for, in the admin language: for each size, the label of every block that declares it, then
  * the label `app/image-sizes.ts` gives it, else, when neither names it, the size's own name. Each use is named once.
  */
-export function sizeUsages(sizes: readonly string[], blocks: readonly SizeUser[], labels: Readonly<Record<string, Localized>>, lang: string): string[] {
+export function sizeUsages(
+  sizes: readonly string[],
+  blocks: readonly SizeUser[],
+  labels: Readonly<Record<string, Localized>>,
+  lang: string,
+): string[] {
   const uses = new Set<string>()
   for (const size of sizes) {
-    const named = blocks.filter((block) => block.imageSizes?.some((declared) => declared.name === size)).map((block) => resolveLocalized(block.label, lang) ?? block.name)
+    const named = blocks
+      .filter((block) => block.imageSizes?.some((declared) => declared.name === size))
+      .map((block) => resolveLocalized(block.label, lang) ?? block.name)
     const label = resolveLocalized(labels[size], lang)
     if (label !== undefined) named.push(label)
     for (const use of named.length ? named : [size]) uses.add(use)
@@ -142,7 +176,11 @@ export function sameFraming(a: FramingDraft, b: FramingDraft): boolean {
 /** `fresh` with the changes `draft` made to `base` laid over it: the focus and each crop the draft changed, set or removed. */
 export function rebaseDraft(draft: FramingDraft, base: FramingDraft, fresh: FramingDraft): FramingDraft {
   const focus = sameRect(draft.focus, base.focus) ? fresh.focus : draft.focus
-  const changed = new Set([...Object.keys(draft.crops), ...Object.keys(base.crops)].filter((key) => !sameRect(draft.crops[key], base.crops[key])))
+  const changed = new Set(
+    [...Object.keys(draft.crops), ...Object.keys(base.crops)].filter(
+      (key) => !sameRect(draft.crops[key], base.crops[key]),
+    ),
+  )
   const kept = Object.entries(fresh.crops).filter(([key]) => !changed.has(key))
   const mine = Object.entries(draft.crops).filter(([key]) => changed.has(key))
   return { focus, crops: Object.fromEntries([...kept, ...mine]) }
@@ -151,7 +189,8 @@ export function rebaseDraft(draft: FramingDraft, base: FramingDraft, fresh: Fram
 /** The unit of a framing that is the focus; every other unit is a ratio key. */
 export const FOCUS_UNIT = 'focus'
 
-const rectOf = (draft: FramingDraft, unit: string): MediaRect | null => (unit === FOCUS_UNIT ? draft.focus : draft.crops[unit] ?? null)
+const rectOf = (draft: FramingDraft, unit: string): MediaRect | null =>
+  unit === FOCUS_UNIT ? draft.focus : (draft.crops[unit] ?? null)
 
 /**
  * How `draft`, made from `base`, meets the framing stored by now: the focus and each ratio count on their own.
@@ -159,8 +198,16 @@ const rectOf = (draft: FramingDraft, unit: string): MediaRect | null => (unit ==
  * differently. With `pictureChanged`, the picture has other dimensions than the draft was made on, so every changed
  * unit is a conflict.
  */
-export function planFraming(base: FramingDraft, draft: FramingDraft, stored: FramingDraft, pictureChanged: boolean): { conflicts: string[], merged: FramingDraft } {
-  const units = [FOCUS_UNIT, ...new Set([...Object.keys(base.crops), ...Object.keys(draft.crops), ...Object.keys(stored.crops)])]
+export function planFraming(
+  base: FramingDraft,
+  draft: FramingDraft,
+  stored: FramingDraft,
+  pictureChanged: boolean,
+): { conflicts: string[]; merged: FramingDraft } {
+  const units = [
+    FOCUS_UNIT,
+    ...new Set([...Object.keys(base.crops), ...Object.keys(draft.crops), ...Object.keys(stored.crops)]),
+  ]
   const conflicts = units.filter((unit) => {
     const mine = rectOf(draft, unit)
     const theirs = rectOf(stored, unit)
@@ -176,7 +223,12 @@ export function pictureChanged(a: MediaItem, b: MediaItem): boolean {
 }
 
 /** The crops `draft` changed against `base` fitted to a picture of `width` x `height`; the others stay as they are. */
-export function fitOwnCrops(draft: FramingDraft, base: FramingDraft, width: number, height: number): { draft: FramingDraft, refit: FramingRefit } {
+export function fitOwnCrops(
+  draft: FramingDraft,
+  base: FramingDraft,
+  width: number,
+  height: number,
+): { draft: FramingDraft; refit: FramingRefit } {
   const own = Object.entries(draft.crops).filter(([key, rect]) => !sameRect(rect, base.crops[key]))
   const { framing, refit } = refitFraming({ focus: null, crops: Object.fromEntries(own) }, width, height)
   const kept = Object.entries(draft.crops).filter(([key, rect]) => sameRect(rect, base.crops[key]))
@@ -196,7 +248,10 @@ export function takeStored(merged: FramingDraft, stored: FramingDraft, units: re
 /** The focus and crops of an item as the editor works on them, copied. */
 export function framingDraftOf(item: MediaItem | null): FramingDraft {
   const framing = item?.framing
-  return { focus: framing?.focus ? { ...framing.focus } : null, crops: Object.fromEntries(Object.entries(framing?.crops ?? {}).map(([key, rect]) => [key, { ...rect }])) }
+  return {
+    focus: framing?.focus ? { ...framing.focus } : null,
+    crops: Object.fromEntries(Object.entries(framing?.crops ?? {}).map(([key, rect]) => [key, { ...rect }])),
+  }
 }
 
 /** The number of records that refer to a medium, counting a record once whatever fields refer. */
@@ -214,7 +269,10 @@ export const FOCUS_TILE = 'focus'
 export const blockImageSizesKey: InjectionKey<ComputedRef<readonly string[]>> = Symbol('kestrel-block-image-sizes')
 
 /** The tile a crop editor opens on: the ratio of the first of `sizes`, in their order, that one of `ratios` carries, else the focus tile. */
-export function initialTile(ratios: readonly { key: string, sizes: readonly string[] }[], sizes: readonly string[]): string {
+export function initialTile(
+  ratios: readonly { key: string; sizes: readonly string[] }[],
+  sizes: readonly string[],
+): string {
   for (const size of sizes) {
     const ratio = ratios.find((candidate) => candidate.sizes.includes(size))
     if (ratio) return ratio.key
@@ -223,7 +281,10 @@ export function initialTile(ratios: readonly { key: string, sizes: readonly stri
 }
 
 /** The ratios with those that carry one of `sizes` in front, each group in its own order. */
-export function ratiosFirst<T extends { sizes: readonly string[] }>(ratios: readonly T[], sizes: readonly string[]): T[] {
+export function ratiosFirst<T extends { sizes: readonly string[] }>(
+  ratios: readonly T[],
+  sizes: readonly string[],
+): T[] {
   const wanted = (ratio: T) => ratio.sizes.some((size) => sizes.includes(size))
   return [...ratios.filter(wanted), ...ratios.filter((ratio) => !wanted(ratio))]
 }

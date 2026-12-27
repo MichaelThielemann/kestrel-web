@@ -17,7 +17,11 @@ export interface PendingFile {
 }
 
 /** Turns the text of a fetched file into what is held of it, or `null` when it is not a file this version reads. `signal` is aborted when nobody waits for it any more. */
-export type ExportedFileReader<T> = (text: string, known: T | null | undefined, signal: AbortSignal) => T | null | Promise<T | null>
+export type ExportedFileReader<T> = (
+  text: string,
+  known: T | null | undefined,
+  signal: AbortSignal,
+) => T | null | Promise<T | null>
 
 /** The held files of `files` at `url`, an empty one when it was not asked for yet. */
 export function exportedFileAt<T>(files: Map<string, ExportedFile<T>>, url: string): ExportedFile<T> {
@@ -54,7 +58,13 @@ async function readText(response: Response, progress: () => void): Promise<strin
   }
 }
 
-async function fetchFile<T>(url: string, known: T | null | undefined, read: ExportedFileReader<T>, signal: AbortSignal, progress: () => void): Promise<T | null> {
+async function fetchFile<T>(
+  url: string,
+  known: T | null | undefined,
+  read: ExportedFileReader<T>,
+  signal: AbortSignal,
+  progress: () => void,
+): Promise<T | null> {
   const response = await fetch(url, { signal, cache: 'no-cache' })
   if (response.status === 404) return null
   if (!response.ok) throw new Error(`${url} could not be loaded: HTTP ${response.status}`)
@@ -71,7 +81,10 @@ function request<T>(file: ExportedFile<T>, url: string, user: symbol, read: Expo
   let limit: ReturnType<typeof setTimeout> | undefined
   const progress = (): void => {
     clearTimeout(limit)
-    limit = setTimeout(() => controller.abort(new Error(`${url} could not be loaded: no progress for ${STALL_LIMIT_MS / 1000} seconds`)), STALL_LIMIT_MS)
+    limit = setTimeout(
+      () => controller.abort(new Error(`${url} could not be loaded: no progress for ${STALL_LIMIT_MS / 1000} seconds`)),
+      STALL_LIMIT_MS,
+    )
   }
   progress()
   const readOnce: ExportedFileReader<T> = (text, known, signal) => {
@@ -97,12 +110,22 @@ function request<T>(file: ExportedFile<T>, url: string, user: symbol, read: Expo
  * the last user is released or when the file makes no progress for 30 seconds. A failure rejects and leaves the file as
  * it is.
  */
-export function renewExportedFile<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): Promise<void> {
+export function renewExportedFile<T>(
+  file: ExportedFile<T>,
+  url: string,
+  user: symbol,
+  read: ExportedFileReader<T>,
+): Promise<void> {
   return request(file, url, user, read).promise
 }
 
 /** `renewExportedFile` for a file that may be used as it is held: a failure rejects only while it holds nothing, and passes for a check otherwise. */
-export async function loadExportedFile<T>(file: ExportedFile<T>, url: string, user: symbol, read: ExportedFileReader<T>): Promise<void> {
+export async function loadExportedFile<T>(
+  file: ExportedFile<T>,
+  url: string,
+  user: symbol,
+  read: ExportedFileReader<T>,
+): Promise<void> {
   const { promise, users } = request(file, url, user, read)
   try {
     await promise

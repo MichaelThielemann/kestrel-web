@@ -12,19 +12,29 @@ export function useMediaCapabilities() {
   const { seesMediaField } = useSeenFields()
   const trash = computed(() => schema.value?.mediaTrash === true)
 
-  const seesEveryFile = computed(() => capabilities.has('listMedia') && (!trash.value || capabilities.has('listMediaTrash')))
+  const seesEveryFile = computed(
+    () => capabilities.has('listMedia') && (!trash.value || capabilities.has('listMediaTrash')),
+  )
 
   const canUpload = computed(() => capabilities.has('uploadMedia'))
   const canCreateFolder = computed(() => capabilities.has('createMediaFolder'))
   const canDeleteFile = computed(() => capabilities.has(trash.value ? 'trashMedia' : 'deleteMedia'))
   const canDeleteFolder = computed(() => capabilities.has(trash.value ? 'trashMediaFolder' : 'deleteMediaFolder'))
-  const canEditFile = computed(() => capabilities.has('updateMedia') && ['filename', 'provenance', ...MEDIA_TEXTS].some(seesMediaField))
+  const canEditFile = computed(
+    () => capabilities.has('updateMedia') && ['filename', 'provenance', ...MEDIA_TEXTS].some(seesMediaField),
+  )
   const canRenameFile = computed(() => capabilities.has('updateMedia') && seesMediaField('filename'))
   const canMoveFile = computed(() => capabilities.has('updateMedia') && seesMediaField('folder'))
   const canRenameFolder = computed(() => capabilities.has('renameMediaFolder'))
   const canMove = computed(() => canMoveFile.value || canRenameFolder.value)
 
-  const flags = () => ({ canDeleteFile: canDeleteFile.value, canDeleteFolder: canDeleteFolder.value, canRenameFile: canRenameFile.value, canMoveFile: canMoveFile.value, canRenameFolder: canRenameFolder.value })
+  const flags = () => ({
+    canDeleteFile: canDeleteFile.value,
+    canDeleteFolder: canDeleteFolder.value,
+    canRenameFile: canRenameFile.value,
+    canMoveFile: canMoveFile.value,
+    canRenameFolder: canRenameFolder.value,
+  })
 
   return {
     trash,

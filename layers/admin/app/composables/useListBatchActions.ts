@@ -37,9 +37,14 @@ export function useListBatchActions(
   refetch: () => void | Promise<void>,
   workflow: ComputedRef<Workflow | undefined>,
   listed: ListedEntries = {},
-  { open, onStarted = () => {} }: { open?: (id: string) => void, onStarted?: () => void } = {},
+  { open, onStarted = () => {} }: { open?: (id: string) => void; onStarted?: () => void } = {},
 ) {
-  const { nameOf: names, updatedAtOf = () => null, stateOf = () => undefined, shownFacts = () => ({ elsewhere: 0 }) } = listed
+  const {
+    nameOf: names,
+    updatedAtOf = () => null,
+    stateOf = () => undefined,
+    shownFacts = () => ({ elsewhere: 0 }),
+  } = listed
   const deps = useActionDeps()
   const { t, lang } = useT()
   const { schema } = useSchema()
@@ -56,14 +61,29 @@ export function useListBatchActions(
   const error = ref<DisplayText | null>(null)
   const errorTone = ref<'warning' | null>(null)
   const ops = {
-    setBusy: (on: boolean) => { busy.value = on },
+    setBusy: (on: boolean) => {
+      busy.value = on
+    },
     busy: () => busy.value,
-    setError: (message: DisplayText | null, tone?: 'warning') => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
+    setError: (message: DisplayText | null, tone?: 'warning') => {
+      error.value = message
+      errorTone.value = message === null ? null : (tone ?? null)
+    },
   }
 
   const bulk = useBulkStart()
   const mostInTab = () => largestPerPage(deps.capabilities.verbMaxLimit(collection.value, 'listAll'))
-  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, listed: { ...listed, updatedAtOf, stateOf, shownFacts }, bulk, mostInTab, onStarted, locked: () => locked.value !== undefined })
+  const { deleteOpen, ...deletion } = useListDelete({
+    collection: def,
+    name: collection,
+    ops,
+    refresh: refetch,
+    listed: { ...listed, updatedAtOf, stateOf, shownFacts },
+    bulk,
+    mostInTab,
+    onStarted,
+    locked: () => locked.value !== undefined,
+  })
 
   const publishOpen = ref(false)
   const publishIds = ref<string[]>([])
@@ -82,18 +102,31 @@ export function useListBatchActions(
   })
 
   const publishLive = ref(true)
-  const publishVerb = computed((): BulkVerb => (step.value === null ? { kind: publishLive.value ? 'publish' : 'unpublish' } : { kind: 'step', label: step.value.label }))
+  const publishVerb = computed((): BulkVerb =>
+    step.value === null
+      ? { kind: publishLive.value ? 'publish' : 'unpublish' }
+      : { kind: 'step', label: step.value.label },
+  )
 
-  const startRoute = computed(() => (step.value === null ? def.value?.bulk?.[publishLive.value ? 'publish' : 'unpublish'] : step.value.transition.bulk))
+  const startRoute = computed(() =>
+    step.value === null ? def.value?.bulk?.[publishLive.value ? 'publish' : 'unpublish'] : step.value.transition.bulk,
+  )
 
   const publishNames = ref<Record<string, string | undefined>>({})
   const publishName = (id: string): string | undefined => publishNames.value[id]
 
-  const leftOut = computed(() => bulk.leftOut.value.map((id) => ({ id, name: deletion.deleteNameOf(id) ?? publishName(id) ?? t('common.untitled') })))
+  const leftOut = computed(() =>
+    bulk.leftOut.value.map((id) => ({
+      id,
+      name: deletion.deleteNameOf(id) ?? publishName(id) ?? t('common.untitled'),
+    })),
+  )
 
   const withdraws = computed(() => (step.value === null ? !publishLive.value : step.value.offLive === true))
   const statesGoing = computed(() => (withdraws.value ? publishIds.value.map((id) => stateOf(id)) : []))
-  const offline = computed(() => statesGoing.value.filter((state) => state !== undefined && state === workflow.value?.live).length)
+  const offline = computed(
+    () => statesGoing.value.filter((state) => state !== undefined && state === workflow.value?.live).length,
+  )
 
   const notes = computed(() => {
     const collectionDef = def.value
@@ -115,22 +148,61 @@ export function useListBatchActions(
       .sort(([a], [b]) => Number(b === target) - Number(a === target))
       .map(([state, n]) => {
         const params = { n: formatCount(n, lang.value), state: label(state) }
-        if (chosen === null) return publishLive.value ? t(`list.alreadyPublished_${form(n)}`, params) : t(`list.alreadyWithdrawn_${form(n)}`, params)
-        return state === target ? t(`list.stepAlready_${form(n)}`, params) : t(`list.stepElsewhere_${form(n)}`, { ...params, action: chosen.label, from })
+        if (chosen === null)
+          return publishLive.value
+            ? t(`list.alreadyPublished_${form(n)}`, params)
+            : t(`list.alreadyWithdrawn_${form(n)}`, params)
+        return state === target
+          ? t(`list.stepAlready_${form(n)}`, params)
+          : t(`list.stepElsewhere_${form(n)}`, { ...params, action: chosen.label, from })
       })
     return [
       ...staying,
-      ...(hidden > 0 ? [t(`list.notPublic_${pluralRule(lang.value, hidden)}`, { n: formatCount(hidden, lang.value), state: label(target) })] : []),
-      ...(unknown > 0 ? [t(publishIds.value.length === 1 ? 'list.stateUnknown_single' : `list.stateUnknown_${pluralRule(lang.value, unknown)}`, { n: formatCount(unknown, lang.value) })] : []),
+      ...(hidden > 0
+        ? [
+            t(`list.notPublic_${pluralRule(lang.value, hidden)}`, {
+              n: formatCount(hidden, lang.value),
+              state: label(target),
+            }),
+          ]
+        : []),
+      ...(unknown > 0
+        ? [
+            t(
+              publishIds.value.length === 1
+                ? 'list.stateUnknown_single'
+                : `list.stateUnknown_${pluralRule(lang.value, unknown)}`,
+              { n: formatCount(unknown, lang.value) },
+            ),
+          ]
+        : []),
     ]
   })
 
-  async function runSetStatus(ids: string[], live: boolean, locale: string | undefined, inDialog: boolean, comment = ''): Promise<EachReport<unknown> | null> {
+  async function runSetStatus(
+    ids: string[],
+    live: boolean,
+    locale: string | undefined,
+    inDialog: boolean,
+    comment = '',
+  ): Promise<EachReport<unknown> | null> {
     const current = workflow.value
     if (!current) return null
     const chosen = step.value
     const r = await runAction(bulkSetStatus, {
-      deps, collection: collection.value, ids, workflow: current, live, confirmed: true, inline: inDialog, locale, names, updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf, ...(open ? { open } : {}), ops, refresh: refetch,
+      deps,
+      collection: collection.value,
+      ids,
+      workflow: current,
+      live,
+      confirmed: true,
+      inline: inDialog,
+      locale,
+      names,
+      updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf,
+      ...(open ? { open } : {}),
+      ops,
+      refresh: refetch,
       ...(chosen === null ? {} : { transition: chosen.transition, action: chosen.label, comment }),
     })
     toastUnexpected(deps, r)
@@ -214,21 +286,51 @@ export function useListBatchActions(
 
   async function confirmPublish(comment = '') {
     const refused = publishFailures.value.filter((failure) => !failure.triable)
-    const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => failure.triable).map((failure) => failure.id) : publishIds.value
-    if (!ids.length || await startJob(ids, comment)) return
+    const ids = publishFailures.value.length
+      ? publishFailures.value.filter((failure) => failure.triable).map((failure) => failure.id)
+      : publishIds.value
+    if (!ids.length || (await startJob(ids, comment))) return
     const report = await runSetStatus(ids, publishLive.value, publishLocale.value, true, comment)
     if (report === null) return
     publishDone.value += report.succeeded
-    const failed = report.results.filter((item) => !item.ok).map((item) => entryFailure(item, reasonOf(item, publishLocale.value)))
+    const failed = report.results
+      .filter((item) => !item.ok)
+      .map((item) => entryFailure(item, reasonOf(item, publishLocale.value)))
     if (!failed.length && !refused.length) {
       publishOpen.value = false
       return
     }
-    publishFailures.value = publishIds.value.flatMap((id) => [...refused, ...failed].filter((failure) => failure.id === id))
+    publishFailures.value = publishIds.value.flatMap((id) =>
+      [...refused, ...failed].filter((failure) => failure.id === id),
+    )
   }
 
   return {
-    busy: computed(() => busy.value || bulk.starting.value), error, errorTone, locked, lockedReason, startError: bulk.failure, leftOut, deleteOpen, ...deletion,
-    steps, step, notes, offline, publishLive, publishVerb, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishFacts, publishUpdatedAt, publishName, confirmPublish,
+    busy: computed(() => busy.value || bulk.starting.value),
+    error,
+    errorTone,
+    locked,
+    lockedReason,
+    startError: bulk.failure,
+    leftOut,
+    deleteOpen,
+    ...deletion,
+    steps,
+    step,
+    notes,
+    offline,
+    publishLive,
+    publishVerb,
+    askStep,
+    setStatus,
+    publishOpen,
+    publishIds,
+    publishLocale,
+    publishFailures,
+    publishDone,
+    publishFacts,
+    publishUpdatedAt,
+    publishName,
+    confirmPublish,
   }
 }

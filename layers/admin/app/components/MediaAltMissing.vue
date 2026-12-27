@@ -5,7 +5,9 @@ const { t } = useT()
 </script>
 
 <template>
-  <KestrelUiBadge variant="warning" class="media-alt-missing" data-test="media-alt-missing">{{ t('media.altMissing') }}</KestrelUiBadge>
+  <KestrelUiBadge variant="warning" class="media-alt-missing" data-test="media-alt-missing">{{
+    t('media.altMissing')
+  }}</KestrelUiBadge>
 </template>
 
 <style lang="scss" scoped>

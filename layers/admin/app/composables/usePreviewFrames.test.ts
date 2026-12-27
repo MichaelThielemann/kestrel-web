@@ -24,7 +24,7 @@ describe('usePreviewFrames', () => {
     expect(frames.value).toHaveLength(2)
     const next = frames.value[1]!.id
     reveal(next)
-    expect(frames.value.map(frame => frame.id)).toEqual([next])
+    expect(frames.value.map((frame) => frame.id)).toEqual([next])
     expect(busy.value).toBe(false)
   })
 
@@ -50,7 +50,7 @@ describe('usePreviewFrames', () => {
     await nextTick()
     src.value = '/_preview/b'
     await nextTick()
-    expect(frames.value.map(frame => frame.src)).toEqual(['/_preview/b'])
+    expect(frames.value.map((frame) => frame.src)).toEqual(['/_preview/b'])
     expect(shownId.value).toBe(0)
   })
 })

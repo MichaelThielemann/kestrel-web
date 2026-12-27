@@ -1,5 +1,52 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AnonymousOf, BrokenLink, BrokenReference, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsQueueStatus, EventsRetryAllResult, EventsRetryResult, Identity, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsGroupStats, InsightsHttpTrigger, InsightsLoad, InsightsLoadSample, InsightsPipelineStats, InsightsRecentFailure, InsightsStats, InsightsStep, InsightsStepStats, LoginResponse, MediaExportReport, MediaFolder, MediaFolderDeleteResponse, MediaFolderRenameResponse, MediaItem, MediaReconcileReport, MediaRepairPublicReport, PublishAllReport, PublishStatusEntry, RebuildReport, RedirectHit, RedirectsDocument, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, SettingsDocument, StaleStatus, User } from './api'
+import type {
+  AnonymousOf,
+  BrokenLink,
+  BrokenReference,
+  DeadEvent,
+  EventDeliveryStatus,
+  EventRelayStatus,
+  EventsQueueStatus,
+  EventsRetryAllResult,
+  EventsRetryResult,
+  Identity,
+  ImagesJob,
+  ImagesPruneResult,
+  ImagesRetryFailedResult,
+  ImagesStatus,
+  InsightsCronTrigger,
+  InsightsEventStats,
+  InsightsEventTrigger,
+  InsightsGroupStats,
+  InsightsHttpTrigger,
+  InsightsLoad,
+  InsightsLoadSample,
+  InsightsPipelineStats,
+  InsightsRecentFailure,
+  InsightsStats,
+  InsightsStep,
+  InsightsStepStats,
+  LoginResponse,
+  MediaExportReport,
+  MediaFolder,
+  MediaFolderDeleteResponse,
+  MediaFolderRenameResponse,
+  MediaItem,
+  MediaReconcileReport,
+  MediaRepairPublicReport,
+  PublishAllReport,
+  PublishStatusEntry,
+  RebuildReport,
+  RedirectHit,
+  RedirectsDocument,
+  ReplicationSnapshotResult,
+  ReplicationStatus,
+  RetryStaleReport,
+  RevisionRestoreResponse,
+  SettingsDocument,
+  StaleStatus,
+  User,
+} from './api'
 
 interface ExpectedMediaItem {
   alt: string | null
@@ -67,8 +114,20 @@ interface ExpectedTextOrigin {
 }
 
 type ExpectedStorageReason =
-  | 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable'
-  | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'storage-unknown'
+  | 'storage-access-denied'
+  | 'storage-credentials-rejected'
+  | 'storage-credentials-expired'
+  | 'storage-full'
+  | 'storage-name-too-long'
+  | 'storage-read-only'
+  | 'storage-unreachable'
+  | 'storage-missing'
+  | 'storage-misconfigured'
+  | 'storage-unsupported'
+  | 'storage-busy'
+  | 'storage-io-failed'
+  | 'storage-damaged'
+  | 'storage-unknown'
 
 interface ExpectedReplicationStatus {
   generation: string | null
@@ -77,21 +136,79 @@ interface ExpectedReplicationStatus {
   lastSyncAt: number | null
   lineage: number
   newerGeneration:
-    | { replicaChecked: true; listedAt: number; generation: string; at: number; origin: 'other-process' | 'placed-restore' }
+    | {
+        replicaChecked: true
+        listedAt: number
+        generation: string
+        at: number
+        origin: 'other-process' | 'placed-restore'
+      }
     | { replicaChecked: true; listedAt: number; generation: null }
     | { replicaChecked: false; reason: 'listing-failed' | 'listing-slow' | 'local-start' }
   note: string | null
   notes: (
-    | { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'empty-start' | 'sync-behind' | 'other-writer' | 'restore-elsewhere' | 'database-size' | 'local-start' | 'lock-check-failed' | 'lock-lost'; text: string }
-    | { code: 'write-back-failed'; failing: boolean; reason: ExpectedStorageReason; shippedUntil: number | null; since: number; text: string; walBytes: number }
-    | { code: 'restore-prepared'; deferred: false; generation: string; markerFile: string; preparedBy: 'replication' | 'backup'; preparedFile: string; restoreTo: number; text: string }
-    | { code: 'restore-prepared'; deferred: true; markerFile: string; preparedBy: 'replication' | 'backup'; preparedFile: string; text: string }
+    | {
+        code:
+          | 'wal-lost'
+          | 'earlier-loss'
+          | 'files-check-failed'
+          | 'empty-start'
+          | 'sync-behind'
+          | 'other-writer'
+          | 'restore-elsewhere'
+          | 'database-size'
+          | 'local-start'
+          | 'lock-check-failed'
+          | 'lock-lost'
+        text: string
+      }
+    | {
+        code: 'write-back-failed'
+        failing: boolean
+        reason: ExpectedStorageReason
+        shippedUntil: number | null
+        since: number
+        text: string
+        walBytes: number
+      }
+    | {
+        code: 'restore-prepared'
+        deferred: false
+        generation: string
+        markerFile: string
+        preparedBy: 'replication' | 'backup'
+        preparedFile: string
+        restoreTo: number
+        text: string
+      }
+    | {
+        code: 'restore-prepared'
+        deferred: true
+        markerFile: string
+        preparedBy: 'replication' | 'backup'
+        preparedFile: string
+        text: string
+      }
     | { code: 'restore-applied'; file: string; previousFile: string; replacedDatabase: true; text: string }
     | { code: 'restore-applied'; file: string; replacedDatabase: false; text: string }
     | { code: 'restore-superseded'; setAsideFile: string; text: string }
-    | { code: 'superseded-generation'; generation: string; keptUntil: number | null; sealedAt: number | null; supersededGeneration: string; text: string }
+    | {
+        code: 'superseded-generation'
+        generation: string
+        keptUntil: number | null
+        sealedAt: number | null
+        supersededGeneration: string
+        text: string
+      }
     | { code: 'restore-rejected'; preparedBy: 'replication' | 'backup'; setAsideFile: string; text: string }
-    | { code: 'replica-unused'; dataAt: number | null; generation: string; keptUntil: number; replicaChecked: true; text: string }
+    | {
+        code: 'replica-unused'
+        dataAt: number | null
+        generation: string
+        keptUntil: number
+        replicaChecked: true
+        text: string
+      }
     | { code: 'replica-unused'; dataAt: number | null; replicaChecked: false; text: string }
   )[]
   pendingRestore: string | null
@@ -172,15 +289,51 @@ interface ExpectedExportOutcome {
   at: number
   entries: number
   error: string | null
-  reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path' | 'value-too-large' | 'paths-replaced'
+  reason?:
+    | 'storage-access-denied'
+    | 'storage-credentials-rejected'
+    | 'storage-credentials-expired'
+    | 'storage-full'
+    | 'storage-name-too-long'
+    | 'storage-read-only'
+    | 'storage-unreachable'
+    | 'storage-missing'
+    | 'storage-misconfigured'
+    | 'storage-unsupported'
+    | 'storage-busy'
+    | 'storage-io-failed'
+    | 'storage-damaged'
+    | 'render-timeout'
+    | 'render-failed'
+    | 'render-unavailable'
+    | 'render-threw'
+    | 'formats-disagree'
+    | 'asset-reserved'
+    | 'asset-invalid'
+    | 'reserved'
+    | 'no-path'
+    | 'value-too-large'
+    | 'paths-replaced'
   skipped: boolean
 }
 
-interface ExpectedLlmsOutcome extends ExpectedExportOutcome { withoutText?: number }
+interface ExpectedLlmsOutcome extends ExpectedExportOutcome {
+  withoutText?: number
+}
 
-interface ExpectedUser { id: string; username: string; roles: string[]; active: boolean; createdAt: number; _changeable: boolean }
+interface ExpectedUser {
+  id: string
+  username: string
+  roles: string[]
+  active: boolean
+  createdAt: number
+  _changeable: boolean
+}
 
-interface ExpectedMediaFolder { folder: string; count: number }
+interface ExpectedMediaFolder {
+  folder: string
+  count: number
+}
 
 interface ExpectedMediaFolderRenameResponse {
   folder: string
@@ -189,7 +342,9 @@ interface ExpectedMediaFolderRenameResponse {
     total: number
     corrections: {
       path: string
-      changes: ('edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form' | 'shortened' | 'disallowed-markup')[]
+      changes: (
+        'edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form' | 'shortened' | 'disallowed-markup'
+      )[]
       written?: string
       removed?: string[]
       markup?: { total: number; removed: { element: string; attribute?: string; count: number }[] }
@@ -197,13 +352,27 @@ interface ExpectedMediaFolderRenameResponse {
   }
 }
 
-interface ExpectedRebuildReport { documents: number; entries: number }
+interface ExpectedRebuildReport {
+  documents: number
+  entries: number
+}
 
-interface ExpectedRetryStaleReport { retried: number }
+interface ExpectedRetryStaleReport {
+  retried: number
+}
 
-interface ExpectedMediaExportReport { written: number; skipped: number; missing: number; conflicts: number; variants: { written: number; skipped: number } }
+interface ExpectedMediaExportReport {
+  written: number
+  skipped: number
+  missing: number
+  conflicts: number
+  variants: { written: number; skipped: number }
+}
 
-interface ExpectedImagesPruneResult { sizes: number; variants: number }
+interface ExpectedImagesPruneResult {
+  sizes: number
+  variants: number
+}
 
 interface ExpectedImagesJob {
   cursor: string
@@ -219,19 +388,56 @@ interface ExpectedImagesJob {
   updatedAt: number
 }
 
-interface ExpectedImagesRetryFailedResult { variants: number; media: number; job: ImagesJob | null }
+interface ExpectedImagesRetryFailedResult {
+  variants: number
+  media: number
+  job: ImagesJob | null
+}
 
-interface ExpectedInsightsHttpTrigger { method: string; path: string; pipeline: string }
+interface ExpectedInsightsHttpTrigger {
+  method: string
+  path: string
+  pipeline: string
+}
 
-interface ExpectedInsightsEventTrigger { event: string; pipeline: string }
+interface ExpectedInsightsEventTrigger {
+  event: string
+  pipeline: string
+}
 
-interface ExpectedInsightsCronTrigger { expression: string; pipeline: string; timezone?: string }
+interface ExpectedInsightsCronTrigger {
+  expression: string
+  pipeline: string
+  timezone?: string
+}
 
-interface ExpectedInsightsPipelineStats { name: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; maxMs: number; lastAt: number | null }
+interface ExpectedInsightsPipelineStats {
+  name: string
+  count: number
+  failed: number
+  errors: number
+  p50Ms: number
+  p95Ms: number
+  maxMs: number
+  lastAt: number | null
+}
 
-interface ExpectedInsightsStepStats { pipeline: string; step: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; maxMs: number }
+interface ExpectedInsightsStepStats {
+  pipeline: string
+  step: string
+  count: number
+  failed: number
+  errors: number
+  p50Ms: number
+  p95Ms: number
+  maxMs: number
+}
 
-interface ExpectedInsightsEventStats { name: string; count: number; lastAt: number | null }
+interface ExpectedInsightsEventStats {
+  name: string
+  count: number
+  lastAt: number | null
+}
 
 interface ExpectedInsightsGroupStats {
   pipeline: string
@@ -284,22 +490,45 @@ interface ExpectedInsightsRecentFailure {
   message?: string
 }
 
-interface ExpectedEventsRetryResult { retried: number }
+interface ExpectedEventsRetryResult {
+  retried: number
+}
 
-interface ExpectedEventsRetryAllResult { retried: number; skipped: number }
+interface ExpectedEventsRetryAllResult {
+  retried: number
+  skipped: number
+}
 
-interface ExpectedIdentity { id: string; claims: { roles: string[]; username?: string } }
+interface ExpectedIdentity {
+  id: string
+  claims: { roles: string[]; username?: string }
+}
 
-interface ExpectedLoginResponse { token: string; identity: ExpectedIdentity; recoveryCodes?: string[]; _events: ExpectedEventRelayStatus }
+interface ExpectedLoginResponse {
+  token: string
+  identity: ExpectedIdentity
+  recoveryCodes?: string[]
+  _events: ExpectedEventRelayStatus
+}
 
-interface ExpectedMediaFolderDeleteResponse { ok: boolean; removed: number; ids: string[]; _events: ExpectedEventRelayStatus }
+interface ExpectedMediaFolderDeleteResponse {
+  ok: boolean
+  removed: number
+  ids: string[]
+  _events: ExpectedEventRelayStatus
+}
 
 interface ExpectedPublishAllReport {
   marked: number
   redirects: {
     rules: number
     skipped: string[]
-    skippedRules: { field?: 'from' | 'to' | 'status'; path?: string; reason: import('./api').RedirectRuleReason; row: number }[]
+    skippedRules: {
+      field?: 'from' | 'to' | 'status'
+      path?: string
+      reason: import('./api').RedirectRuleReason
+      row: number
+    }[]
   }
 }
 
@@ -344,7 +573,17 @@ interface ExpectedImagesStatus {
   failed: {
     recent: {
       attempts: number
-      code: 'undecodable' | 'render-timeout' | 'content-mismatch' | 'render-crashed' | 'render-over-memory' | 'render-failed' | 'empty-render' | 'storage-write-failed' | 'attempts-exhausted' | 'unknown'
+      code:
+        | 'undecodable'
+        | 'render-timeout'
+        | 'content-mismatch'
+        | 'render-crashed'
+        | 'render-over-memory'
+        | 'render-failed'
+        | 'empty-render'
+        | 'storage-write-failed'
+        | 'attempts-exhausted'
+        | 'unknown'
       error: string | null
       mediaId: string
       size: string
@@ -358,19 +597,35 @@ interface ExpectedImagesStatus {
   sizes: ExpectedImageSizeRow[]
 }
 
-interface ExpectedMediaReconcileReport { blobsWithoutRow: string[]; legacyKeys: string[]; rowsWithoutBlob: string[] }
+interface ExpectedMediaReconcileReport {
+  blobsWithoutRow: string[]
+  legacyKeys: string[]
+  rowsWithoutBlob: string[]
+}
 
 interface ExpectedMediaRepairPublicReport {
   _publicMedia: { missing: number; removed: number; written: number }
   _publicVariants: { missing: number; planned: number; removed: number; written: number }
 }
 
-interface ExpectedQueueBlocked { event: string; id: string; pipeline: string; startedAt: number }
+interface ExpectedQueueBlocked {
+  event: string
+  id: string
+  pipeline: string
+  startedAt: number
+}
 
 interface ExpectedEventsQueueStatus {
   dead: number
   done24h: number
-  lanes: { [lane: string]: { blocked: ExpectedQueueBlocked | null; oldestPendingAt: number | null; pending: number; running: number } }
+  lanes: {
+    [lane: string]: {
+      blocked: ExpectedQueueBlocked | null
+      oldestPendingAt: number | null
+      pending: number
+      running: number
+    }
+  }
   oldestPendingAt: number | null
   pending: number
   running: number
@@ -388,7 +643,9 @@ interface ExpectedInsightsStats {
   steps: ExpectedInsightsStepStats[]
 }
 
-interface ExpectedJsonSchema { [key: string]: unknown }
+interface ExpectedJsonSchema {
+  [key: string]: unknown
+}
 
 interface ExpectedInsightsStep {
   description: {
@@ -463,7 +720,10 @@ describe('the public API types keep exactly their published shape', () => {
   })
 
   it('RevisionRestoreResponse extends the document with the restore report and the relay status', () => {
-    expectTypeOf<Pick<RevisionRestoreResponse, 'restore' | '_events'>>().toEqualTypeOf<{ restore?: import('./api').RestoreReport, _events?: EventRelayStatus }>()
+    expectTypeOf<Pick<RevisionRestoreResponse, 'restore' | '_events'>>().toEqualTypeOf<{
+      restore?: import('./api').RestoreReport
+      _events?: EventRelayStatus
+    }>()
   })
 
   it('StaleStatus, the re-render backlog of the static delivery and the outcome of its last index exports', () => {
@@ -471,7 +731,9 @@ describe('the public API types keep exactly their published shape', () => {
   })
 
   it('PublishStatusEntry carries whether the output waits for or failed its re-render', () => {
-    expectTypeOf<Pick<PublishStatusEntry, 'stale' | 'staleSince' | 'staleFailed' | 'staleError' | 'dependencies'>>().toEqualTypeOf<{
+    expectTypeOf<
+      Pick<PublishStatusEntry, 'stale' | 'staleSince' | 'staleFailed' | 'staleError' | 'dependencies'>
+    >().toEqualTypeOf<{
       stale: boolean
       staleSince: number | null
       staleFailed: boolean
@@ -481,7 +743,7 @@ describe('the public API types keep exactly their published shape', () => {
   })
 
   it('RedirectHit narrows status to the codes a redirect rule can compile to', () => {
-    expectTypeOf<RedirectHit>().toEqualTypeOf<{ status: 301 | 302 | 307 | 308, to: string, maxAge?: number }>()
+    expectTypeOf<RedirectHit>().toEqualTypeOf<{ status: 301 | 302 | 307 | 308; to: string; maxAge?: number }>()
   })
 
   it('User, a user account', () => {
@@ -624,9 +886,19 @@ describe('the public API types keep exactly their published shape', () => {
   it('AnonymousOf reads the anonymous answer of an operation that documents one, and refuses any other', () => {
     expectTypeOf<AnonymousOf<'getMedia'>>().toHaveProperty('path')
     expectTypeOf<AnonymousOf<'getMedia'>>().not.toHaveProperty('folder')
-    expectTypeOf<AnonymousOf<'getMedia'>['focus']>().toEqualTypeOf<{ h: number; w: number; x: number; y: number } | null>()
+    expectTypeOf<AnonymousOf<'getMedia'>['focus']>().toEqualTypeOf<{
+      h: number
+      w: number
+      x: number
+      y: number
+    } | null>()
     expectTypeOf<AnonymousOf<'getMedia'>['framing']>().toEqualTypeOf<{ height: number | null; width: number | null }>()
-    expectTypeOf<AnonymousOf<'getMedia'>['variants'][number]['crop']>().toEqualTypeOf<{ height: number; left: number; top: number; width: number } | null>()
+    expectTypeOf<AnonymousOf<'getMedia'>['variants'][number]['crop']>().toEqualTypeOf<{
+      height: number
+      left: number
+      top: number
+      width: number
+    } | null>()
     // @ts-expect-error createPage documents no anonymous answer
     expectTypeOf<AnonymousOf<'createPage'>>().toBeNever()
   })

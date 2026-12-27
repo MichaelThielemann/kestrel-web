@@ -10,14 +10,20 @@ export function useScrollsDown(target: Ref<HTMLElement | null>): Ref<boolean> {
     observer = null
   }
 
-  const stop = watch(target, (element) => {
-    release()
-    scrolls.value = false
-    if (!element || typeof ResizeObserver === 'undefined') return
-    observer = new ResizeObserver(() => { scrolls.value = element.scrollHeight > element.clientHeight })
-    observer.observe(element)
-    for (const child of element.children) observer.observe(child)
-  }, { flush: 'post' })
+  const stop = watch(
+    target,
+    (element) => {
+      release()
+      scrolls.value = false
+      if (!element || typeof ResizeObserver === 'undefined') return
+      observer = new ResizeObserver(() => {
+        scrolls.value = element.scrollHeight > element.clientHeight
+      })
+      observer.observe(element)
+      for (const child of element.children) observer.observe(child)
+    },
+    { flush: 'post' },
+  )
 
   onUnmounted(() => {
     stop()

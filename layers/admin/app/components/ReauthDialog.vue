@@ -30,12 +30,18 @@ onUnmounted(() => stopReset())
 const guard = useSubmitGuard(busy)
 const formId = useId()
 
-watch(password, () => { passwordError.value = null })
+watch(password, () => {
+  passwordError.value = null
+})
 
 const submit = guard(async () => {
   error.value = null
   passwordError.value = null
-  if (password.value === '') { passwordError.value = t('reauth.required'); focusPassword(); return }
+  if (password.value === '') {
+    passwordError.value = t('reauth.required')
+    focusPassword()
+    return
+  }
   busy.value = true
   try {
     await api(capabilities.route('confirmPassword'), { body: { password: password.value }, changesNothing: true })
@@ -63,7 +69,15 @@ function onOpen(open: boolean) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="reauth.open.value" :title="t('reauth.title')" nested session :locked="busy" @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog
+    :open="reauth.open.value"
+    :title="t('reauth.title')"
+    nested
+    session
+    :locked="busy"
+    @update:open="onOpen"
+    @open-auto-focus="onOpenAutoFocus"
+  >
     <form :id="formId" class="reauth" @submit.prevent="submit">
       <p class="reauth__intro">{{ t('reauth.intro') }}</p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
@@ -75,7 +89,9 @@ function onOpen(open: boolean) {
     </form>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="reauth.settle(false)" />
-      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('reauth.confirm') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{
+        t('reauth.confirm')
+      }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

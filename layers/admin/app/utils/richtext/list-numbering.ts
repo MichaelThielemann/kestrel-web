@@ -1,7 +1,8 @@
 const ITEM = 'richtext.loss.format.itemNumber'
 const REVERSED = 'richtext.loss.format.reversed'
 
-const integer = (value: string | null): number | undefined => (value !== null && /^\s*-?\d+\s*$/.test(value) ? Number(value) : undefined)
+const integer = (value: string | null): number | undefined =>
+  value !== null && /^\s*-?\d+\s*$/.test(value) ? Number(value) : undefined
 
 /** The i18n key of each place in `body` whose numbering the editor cannot keep: a list that counts backwards, and each item with another number than the one counted. */
 export function numberingLost(body: HTMLElement): string[] {

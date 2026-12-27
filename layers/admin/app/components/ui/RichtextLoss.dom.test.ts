@@ -59,7 +59,10 @@ describe('ui/Richtext warning about formatting the field does not allow', () => 
   })
 
   it('stays quiet when the field allows everything the content uses', async () => {
-    const { wrapper } = await mountEditor('<h2>Title</h2><p><strong>bold</strong></p>', { headings: [2], formats: ['bold'] })
+    const { wrapper } = await mountEditor('<h2>Title</h2><p><strong>bold</strong></p>', {
+      headings: [2],
+      formats: ['bold'],
+    })
     expect(notice(wrapper).exists()).toBe(false)
   })
 
@@ -113,19 +116,29 @@ describe('ui/Richtext opening stored content', () => {
 
 describe('ui/Richtext warning about links a save would drop', () => {
   it('uses the plural form for several links and names their words and addresses', async () => {
-    const { wrapper } = await mountEditor('<p><a href="legacy:a:1">first</a> <a href="javascript:void(0)">second</a></p>')
+    const { wrapper } = await mountEditor(
+      '<p><a href="legacy:a:1">first</a> <a href="javascript:void(0)">second</a></p>',
+    )
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toContain('2\u00a0links (“first” to legacy:a:1, “second” to javascript:void(0)).The addresses cannot be saved.')
+    expect(notice(wrapper).text()).toContain(
+      '2\u00a0links (“first” to legacy:a:1, “second” to javascript:void(0)).The addresses cannot be saved.',
+    )
   })
 
   it('names links with an address the sanitizer refuses, and stays quiet for allowed ones', async () => {
-    const refused = await mountEditor('<p><a href="legacy:page:7">old</a> and <a href="https://example.test/">new</a></p>')
+    const refused = await mountEditor(
+      '<p><a href="legacy:page:7">old</a> and <a href="https://example.test/">new</a></p>',
+    )
     await vi.waitFor(() => expect(notice(refused.wrapper).exists()).toBe(true))
-    expect(notice(refused.wrapper).text()).toContain('1\u00a0link (“old” to legacy:page:7).The address cannot be saved.')
+    expect(notice(refused.wrapper).text()).toContain(
+      '1\u00a0link (“old” to legacy:page:7).The address cannot be saved.',
+    )
     expect(notice(refused.wrapper).text()).toContain('About the links')
     expect(notice(refused.wrapper).text()).not.toContain('formatting')
 
-    const allowed = await mountEditor('<p><a href="https://example.test/">a</a> <a href="/about">b</a> <a href="mailto:a@example.test">c</a> <a href="kestrel:pages:abc">d</a></p>')
+    const allowed = await mountEditor(
+      '<p><a href="https://example.test/">a</a> <a href="/about">b</a> <a href="mailto:a@example.test">c</a> <a href="kestrel:pages:abc">d</a></p>',
+    )
     await nextTick()
     expect(notice(allowed.wrapper).exists()).toBe(false)
   })
@@ -140,7 +153,9 @@ describe('ui/Richtext warning about links a save would drop', () => {
   })
 
   it('stays while another link with the same words is the only one with an address that can be saved', async () => {
-    const { wrapper, editor } = await mountEditor('<p><a href="https://example.test/">More</a> <a href="legacy:page:7">More</a></p>')
+    const { wrapper, editor } = await mountEditor(
+      '<p><a href="https://example.test/">More</a> <a href="legacy:page:7">More</a></p>',
+    )
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
     editor.commands.insertContentAt(editor.state.doc.content.size - 1, ' x')
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toHaveLength(1))
@@ -150,6 +165,8 @@ describe('ui/Richtext warning about links a save would drop', () => {
   it('takes a link for a format where the field offers none, so that no new address is asked for', async () => {
     const { wrapper } = await mountEditor('<p><a href="legacy:page:7">old</a></p>', { formats: ['italic'] })
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toBe('About the formattingFormatting is removed when you change this text and save: Link. The editor cannot keep it here. The words stay.')
+    expect(notice(wrapper).text()).toBe(
+      'About the formattingFormatting is removed when you change this text and save: Link. The editor cannot keep it here. The words stay.',
+    )
   })
 })

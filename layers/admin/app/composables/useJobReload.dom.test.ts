@@ -7,7 +7,20 @@ import { useJobReload } from './useJobReload'
 
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => vi.fn() }))
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({
+  id: 'j1',
+  action: 'publish',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 30,
+  done: 0,
+  failed: 0,
+  open: 30,
+  retryable: 0,
+  state: 'running',
+  ...over,
+})
 
 const holding = ref(false)
 const reload = vi.fn<(ended: boolean) => Promise<boolean>>(() => Promise.resolve(true))
@@ -18,13 +31,15 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   holding.value = false
   reload.mockClear()
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      jobs = useBulkJobs()
-      useJobReload({ collection: () => 'pages', holding: () => holding.value, reload })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        jobs = useBulkJobs()
+        useJobReload({ collection: () => 'pages', holding: () => holding.value, reload })
+        return () => h('div')
+      },
+    }),
+  )
   unmount = () => wrapper.unmount()
 })
 afterEach(() => {
@@ -81,7 +96,10 @@ describe('useJobReload', () => {
   })
 
   it('stays due after a reload whose answer was not used', async () => {
-    reload.mockImplementationOnce(() => { holding.value = true; return Promise.resolve(false) })
+    reload.mockImplementationOnce(() => {
+      holding.value = true
+      return Promise.resolve(false)
+    })
     await listed(job())
     await listed(job({ done: 30, state: 'finished', expiresAt: 5 }))
     await later(20_000)
@@ -93,7 +111,12 @@ describe('useJobReload', () => {
 
   it('does not start a reload while one runs', async () => {
     let answer = () => {}
-    reload.mockImplementationOnce(() => new Promise((resolve) => { answer = () => resolve(true) }))
+    reload.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve(true)
+        }),
+    )
     await listed(job())
     await listed(job({ done: 5 }))
     await listed(job({ done: 30, state: 'finished', expiresAt: 5 }))

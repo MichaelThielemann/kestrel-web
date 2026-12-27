@@ -5,7 +5,10 @@ import { middleCut } from '../../utils/middle-cut'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<{ text: string; limited?: boolean; wrap?: boolean; focusable?: boolean; longest?: number }>(), { focusable: true })
+const props = withDefaults(
+  defineProps<{ text: string; limited?: boolean; wrap?: boolean; focusable?: boolean; longest?: number }>(),
+  { focusable: true },
+)
 
 const el = ref<HTMLElement | null>(null)
 const shown = computed(() => (props.longest === undefined ? props.text : middleCut(props.text, props.longest)))
@@ -15,7 +18,14 @@ const clipped = computed(() => truncated.value || shown.value !== props.text)
 
 <template>
   <KestrelUiTooltip touch :disabled="!clipped">
-    <span ref="el" class="ui-clipped" :class="{ 'ui-clipped--limited': limited, 'ui-clipped--wrap': wrap }" v-bind="$attrs" :tabindex="focusable && clipped ? 0 : undefined"><slot :shown="shown">{{ shown }}</slot></span>
+    <span
+      ref="el"
+      class="ui-clipped"
+      :class="{ 'ui-clipped--limited': limited, 'ui-clipped--wrap': wrap }"
+      v-bind="$attrs"
+      :tabindex="focusable && clipped ? 0 : undefined"
+      ><slot :shown="shown">{{ shown }}</slot></span
+    >
     <template #content>{{ text }}</template>
   </KestrelUiTooltip>
 </template>

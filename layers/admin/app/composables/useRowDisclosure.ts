@@ -30,7 +30,13 @@ export function useRowDisclosure(keys: Ref<number[]>, opts: UseRowDisclosureOpti
   else startOpen()
 
   let seen = opts.restores()
-  watch(opts.restores, (value) => { seen = value }, { flush: 'post' })
+  watch(
+    opts.restores,
+    (value) => {
+      seen = value
+    },
+    { flush: 'post' },
+  )
 
   function replaced({ wasEmpty, added, changed }: RowsReplaced) {
     const restored = opts.restores() !== seen
@@ -42,16 +48,24 @@ export function useRowDisclosure(keys: Ref<number[]>, opts: UseRowDisclosureOpti
     opts.restored(keys.value.indexOf(changed[0]!))
   }
 
-  watch(opts.rowErrors, (errors) => {
-    openAll(Object.keys(errors ?? {}).flatMap((i) => keys.value[Number(i)] ?? []))
-  }, { immediate: true })
+  watch(
+    opts.rowErrors,
+    (errors) => {
+      openAll(Object.keys(errors ?? {}).flatMap((i) => keys.value[Number(i)] ?? []))
+    },
+    { immediate: true },
+  )
 
   return {
     replaced,
     openKeys: () => keys.value.filter((key) => open.has(key)),
     isOpen: (key: number) => open.has(key),
-    show: (key: number) => { open.add(key) },
-    toggle: (key: number) => { if (!open.delete(key)) open.add(key) },
+    show: (key: number) => {
+      open.add(key)
+    },
+    toggle: (key: number) => {
+      if (!open.delete(key)) open.add(key)
+    },
     expandAll: () => openAll(keys.value),
     collapseAll: () => open.clear(),
   }

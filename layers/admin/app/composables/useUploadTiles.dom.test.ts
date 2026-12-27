@@ -6,14 +6,39 @@ import type { UploadItem } from './useMediaUpload'
 import { useUploadTiles } from './useUploadTiles'
 
 function uploadItem(over: Partial<UploadItem> = {}): UploadItem {
-  return { id: 'u1', file: new File(['x'], 'a.png'), filename: 'a.png', folder: '', status: 'uploading', progress: 50, ...over }
+  return {
+    id: 'u1',
+    file: new File(['x'], 'a.png'),
+    filename: 'a.png',
+    folder: '',
+    status: 'uploading',
+    progress: 50,
+    ...over,
+  }
 }
 
 function mediaItem(id: string): MediaItem {
   return {
-    id, filename: 'a.png', folder: '', contentType: 'image/png', size: 1, path: `/media/${id}/a.png`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 1, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: 'a.png',
+    folder: '',
+    contentType: 'image/png',
+    size: 1,
+    path: `/media/${id}/a.png`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 1, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
@@ -78,7 +103,11 @@ describe('useUploadTiles', () => {
   })
 
   it('keeps the tile of an upload that finished after its folder settled until a later settle takes it over', async () => {
-    const { api, queue } = await setup({ queue: [uploadItem({ id: 'u1', status: 'failed', message: 'busy' })], view: 'grid', folder: '' })
+    const { api, queue } = await setup({
+      queue: [uploadItem({ id: 'u1', status: 'failed', message: 'busy' })],
+      view: 'grid',
+      folder: '',
+    })
 
     const settled = api.doneIn('')
     queue.value = [uploadItem({ id: 'u1', status: 'done', result: mediaItem('f1') })]
@@ -134,7 +163,11 @@ describe('useUploadTiles', () => {
   })
 
   it('releases the preview and dismisses the item on dismiss', async () => {
-    const { api, dismiss, release } = await setup({ queue: [uploadItem({ id: 'u1', status: 'failed' })], view: 'grid', folder: '' })
+    const { api, dismiss, release } = await setup({
+      queue: [uploadItem({ id: 'u1', status: 'failed' })],
+      view: 'grid',
+      folder: '',
+    })
 
     api.onDismissUpload('u1')
 

@@ -20,7 +20,8 @@ function deadText(s: EventDeliveryStatus): string {
 const loadError = ref<DisplayText | null>(null)
 
 const outcome = await attention.read('events')
-if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, outcome.error, t('events.dashLoadError'))
+if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NOT_FOUND')
+  loadError.value = apiErrorDisplay(t, outcome.error, t('events.dashLoadError'))
 </script>
 
 <template>

@@ -35,7 +35,9 @@ describe('KestrelUiReferenceList', () => {
   })
 
   it('draws an entry without a target as text in the rows variant, with no arrow that promises a page', async () => {
-    const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'gone', label: 'Gone' }], variant: 'rows' } })
+    const wrapper = await mountSuspended(ReferenceList, {
+      props: { items: [{ key: 'gone', label: 'Gone' }], variant: 'rows' },
+    })
 
     const entry = wrapper.get('.ui-reference-list__chip')
     expect(entry.element.tagName).toBe('SPAN')
@@ -44,16 +46,33 @@ describe('KestrelUiReferenceList', () => {
 
   it('lets a file name break only behind its separators and adds no hyphen to it', async () => {
     const file = 'Gruppenfoto_Sommerfest_2026-07-14_final.png'
-    const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'a', label: file }, { key: 'b', label: 'Sommerfest im Hafen' }] } })
+    const wrapper = await mountSuspended(ReferenceList, {
+      props: {
+        items: [
+          { key: 'a', label: file },
+          { key: 'b', label: 'Sommerfest im Hafen' },
+        ],
+      },
+    })
 
     const [name, title] = wrapper.findAll('.ui-reference-list__label')
-    expect(name?.element.innerHTML.replace(/<!--.*?-->/g, '').split('<wbr>')).toEqual(['Gruppenfoto_', 'Sommerfest_', '2026-', '07-', '14_', 'final.', 'png'])
+    expect(name?.element.innerHTML.replace(/<!--.*?-->/g, '').split('<wbr>')).toEqual([
+      'Gruppenfoto_',
+      'Sommerfest_',
+      '2026-',
+      '07-',
+      '14_',
+      'final.',
+      'png',
+    ])
     expect(name?.classes()).toContain('ui-reference-list__label--name')
     expect(title?.classes()).not.toContain('ui-reference-list__label--name')
   })
 
   it('keeps the detail of an entry in one line box with its label', async () => {
-    const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'a', label: 'Startseite', to: '/admin/pages/a', detail: 'DE' }], variant: 'rows' } })
+    const wrapper = await mountSuspended(ReferenceList, {
+      props: { items: [{ key: 'a', label: 'Startseite', to: '/admin/pages/a', detail: 'DE' }], variant: 'rows' },
+    })
 
     const label = wrapper.get('.ui-reference-list__label')
     expect(label.element.parentElement?.classList.contains('ui-reference-list__text')).toBe(true)
@@ -74,7 +93,10 @@ describe('KestrelUiReferenceList', () => {
   })
 
   it('puts a label in the same flow as the chips and names the hidden entries in the count', async () => {
-    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 1, label: 'Used on', extra: 3 }, attachTo: document.body })
+    const wrapper = await mountSuspended(ReferenceList, {
+      props: { items, limit: 1, label: 'Used on', extra: 3 },
+      attachTo: document.body,
+    })
 
     expect(wrapper.get('ul').element.firstElementChild?.textContent).toBe('Used on')
     const more = wrapper.get('.ui-reference-list__more')
@@ -86,14 +108,19 @@ describe('KestrelUiReferenceList', () => {
   })
 
   it('opens the entries past the limit below the first ones as links', async () => {
-    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 1, unfolds: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(ReferenceList, {
+      props: { items, limit: 1, unfolds: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     expect(wrapper.findAll('a')).toHaveLength(1)
     const more = wrapper.get<HTMLDetailsElement>('details')
     expect(more.get('summary').text()).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
     more.element.open = true
-    await vi.waitFor(() => expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(items.map((item) => item.to)))
+    await vi.waitFor(() =>
+      expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(items.map((item) => item.to)),
+    )
     expect(more.get('summary').text()).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
   })
 })

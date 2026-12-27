@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
-import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, clampDim, type Dim, type ViewportMode } from '../utils/preview-viewport'
+import {
+  DIM_MIN,
+  HEIGHT_MAX,
+  VIEWPORT_MODES,
+  WIDTH_MAX,
+  clampDim,
+  type Dim,
+  type ViewportMode,
+} from '../utils/preview-viewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { useNumberReading } from '../composables/useNumberReading'
@@ -26,23 +34,55 @@ const emit = defineEmits<{
 
 const { t } = useT()
 
-const DEVICE_ICONS: Record<ViewportMode, IconName> = { desktop: 'monitor', tablet: 'tablet', mobile: 'smartphone', free: 'move-diagonal' }
+const DEVICE_ICONS: Record<ViewportMode, IconName> = {
+  desktop: 'monitor',
+  tablet: 'tablet',
+  mobile: 'smartphone',
+  free: 'move-diagonal',
+}
 
-const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`), icon: DEVICE_ICONS[value] })))
-const widthLabel = computed(() => typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'))
+const options = computed(() =>
+  VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`), icon: DEVICE_ICONS[value] })),
+)
+const widthLabel = computed(() => (typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto')))
 const dims = ref<HTMLElement | null>(null)
 const readings = { w: useNumberReading(), h: useNumberReading() }
 const dimId = useId()
-const SIDES = [{ target: 'w', name: 'preview.width', max: WIDTH_MAX }, { target: 'h', name: 'preview.height', max: HEIGHT_MAX }] as const
-interface DimLine { id: string, target: 'w' | 'h', tone: 'error' | 'info', text: DisplayText }
-const dimLines = computed<DimLine[]>(() => (props.mode !== 'free' ? [] : SIDES.flatMap<DimLine>(({ target, name }) => {
-  const said = readings[target].error.value
-  const note = readings[target].note.value
-  const id = `${dimId}-${target}`
-  if (said) return [{ id, target, tone: 'error' as const, text: typeof said === 'string' ? `${t(name)}: ${said}` : { ...said, message: `${t(name)}: ${said.message}` } }]
-  return note ? [{ id, target, tone: 'info' as const, text: `${t(name)}: ${note}` }] : []
-})))
-const notes = computed(() => dimLines.value.flatMap((line) => (line.tone === 'info' && typeof line.text === 'string' ? [line.text] : [])).join(' '))
+const SIDES = [
+  { target: 'w', name: 'preview.width', max: WIDTH_MAX },
+  { target: 'h', name: 'preview.height', max: HEIGHT_MAX },
+] as const
+interface DimLine {
+  id: string
+  target: 'w' | 'h'
+  tone: 'error' | 'info'
+  text: DisplayText
+}
+const dimLines = computed<DimLine[]>(() =>
+  props.mode !== 'free'
+    ? []
+    : SIDES.flatMap<DimLine>(({ target, name }) => {
+        const said = readings[target].error.value
+        const note = readings[target].note.value
+        const id = `${dimId}-${target}`
+        if (said)
+          return [
+            {
+              id,
+              target,
+              tone: 'error' as const,
+              text:
+                typeof said === 'string' ? `${t(name)}: ${said}` : { ...said, message: `${t(name)}: ${said.message}` },
+            },
+          ]
+        return note ? [{ id, target, tone: 'info' as const, text: `${t(name)}: ${note}` }] : []
+      }),
+)
+const notes = computed(() =>
+  dimLines.value
+    .flatMap((line) => (line.tone === 'info' && typeof line.text === 'string' ? [line.text] : []))
+    .join(' '),
+)
 const describedBy = (target: 'w' | 'h'): string | undefined => dimLines.value.find((line) => line.target === target)?.id
 
 function commitDim(target: 'w' | 'h', value: number | null): void {
@@ -69,61 +109,109 @@ function onMode(next: string | string[] | null | undefined): void {
 <template>
   <div class="block-preview-bar">
     <div class="block-preview-bar__row">
-    <KestrelUiButtonGroup :model-value="mode" :options="options" :aria-label="t('preview.deviceLabel')" @update:model-value="onMode" />
-    <div v-if="mode === 'free'" ref="dims" class="block-preview-bar__dims">
-      <KestrelUiNumberInput
-        slim
-        class="block-preview-bar__dim"
-        :model-value="fit || width === 'auto' ? null : width"
-        :min="DIM_MIN"
-        :max="WIDTH_MAX"
-        :placeholder="fit ? String(shownWidth) : width === 'auto' ? t('preview.auto') : undefined"
-        :aria-label="t('preview.width')"
-        :aria-describedby="describedBy('w')"
-        @reading="readings.w.onReading"
-        @commit="commitDim('w', $event)"
+      <KestrelUiButtonGroup
+        :model-value="mode"
+        :options="options"
+        :aria-label="t('preview.deviceLabel')"
+        @update:model-value="onMode"
       />
-      <span class="block-preview-bar__x" aria-hidden="true">×</span>
-      <KestrelUiNumberInput
-        slim
-        class="block-preview-bar__dim"
-        :model-value="fit || height === 'auto' ? null : height"
-        :min="DIM_MIN"
-        :max="HEIGHT_MAX"
-        :placeholder="fit || height === 'auto' ? t('preview.auto') : undefined"
-        :aria-label="t('preview.height')"
-        :aria-describedby="describedBy('h')"
-        @reading="readings.h.onReading"
-        @commit="commitDim('h', $event)"
-      />
-      <span class="block-preview-bar__unit" aria-hidden="true">px</span>
-    </div>
+      <div v-if="mode === 'free'" ref="dims" class="block-preview-bar__dims">
+        <KestrelUiNumberInput
+          slim
+          class="block-preview-bar__dim"
+          :model-value="fit || width === 'auto' ? null : width"
+          :min="DIM_MIN"
+          :max="WIDTH_MAX"
+          :placeholder="fit ? String(shownWidth) : width === 'auto' ? t('preview.auto') : undefined"
+          :aria-label="t('preview.width')"
+          :aria-describedby="describedBy('w')"
+          @reading="readings.w.onReading"
+          @commit="commitDim('w', $event)"
+        />
+        <span class="block-preview-bar__x" aria-hidden="true">×</span>
+        <KestrelUiNumberInput
+          slim
+          class="block-preview-bar__dim"
+          :model-value="fit || height === 'auto' ? null : height"
+          :min="DIM_MIN"
+          :max="HEIGHT_MAX"
+          :placeholder="fit || height === 'auto' ? t('preview.auto') : undefined"
+          :aria-label="t('preview.height')"
+          :aria-describedby="describedBy('h')"
+          @reading="readings.h.onReading"
+          @commit="commitDim('h', $event)"
+        />
+        <span class="block-preview-bar__unit" aria-hidden="true">px</span>
+      </div>
 
-    <div class="block-preview-bar__size">
-      <KestrelUiTooltip v-if="mode !== 'free'" side="bottom">
-        <KestrelUiButton type="button" variant="quiet" size="sm" :aria-label="t('preview.setWidthNamed', { size: widthLabel })" @click="setWidthByHand">{{ widthLabel }}<KestrelUiIcon name="pencil" :size="14" /></KestrelUiButton>
-        <template #content>{{ t('preview.setWidth') }}</template>
-      </KestrelUiTooltip>
-      <span class="block-preview-bar__scale"><span class="block-preview-bar__dot" aria-hidden="true">·</span>{{ t('preview.scaleLabel', { scale: scalePct }) }}</span>
-    </div>
+      <div class="block-preview-bar__size">
+        <KestrelUiTooltip v-if="mode !== 'free'" side="bottom">
+          <KestrelUiButton
+            type="button"
+            variant="quiet"
+            size="sm"
+            :aria-label="t('preview.setWidthNamed', { size: widthLabel })"
+            @click="setWidthByHand"
+            >{{ widthLabel }}<KestrelUiIcon name="pencil" :size="14"
+          /></KestrelUiButton>
+          <template #content>{{ t('preview.setWidth') }}</template>
+        </KestrelUiTooltip>
+        <span class="block-preview-bar__scale"
+          ><span class="block-preview-bar__dot" aria-hidden="true">·</span
+          >{{ t('preview.scaleLabel', { scale: scalePct }) }}</span
+        >
+      </div>
 
-    <div class="block-preview-bar__tools">
-      <KestrelUiTooltip side="bottom">
-        <KestrelUiButton type="button" variant="icon" size="sm" icon="move-horizontal" :aria-label="t('preview.fit')" :aria-pressed="fit" @click="emit('fit')" />
-        <template #content>{{ t('preview.fit') }} · {{ formatDimensions(shownWidth, t('preview.auto')) }}</template>
-      </KestrelUiTooltip>
-      <KestrelUiSeparator size="sm" />
-      <KestrelUiTooltip side="bottom">
-        <KestrelUiButton type="button" variant="icon" size="sm" icon="rotate-cw" :aria-label="t('preview.refresh')" @click="emit('refresh')" />
-        <template #content>{{ t('preview.refresh') }}</template>
-      </KestrelUiTooltip>
-      <KestrelUiTooltip v-if="canOpenTab" side="bottom">
-        <KestrelUiButton type="button" variant="icon" size="sm" icon="external-link" :aria-label="t('editor.previewUnsaved')" @click="emit('open-tab')" />
-        <template #content>{{ t('editor.previewUnsaved') }}</template>
-      </KestrelUiTooltip>
+      <div class="block-preview-bar__tools">
+        <KestrelUiTooltip side="bottom">
+          <KestrelUiButton
+            type="button"
+            variant="icon"
+            size="sm"
+            icon="move-horizontal"
+            :aria-label="t('preview.fit')"
+            :aria-pressed="fit"
+            @click="emit('fit')"
+          />
+          <template #content>{{ t('preview.fit') }} · {{ formatDimensions(shownWidth, t('preview.auto')) }}</template>
+        </KestrelUiTooltip>
+        <KestrelUiSeparator size="sm" />
+        <KestrelUiTooltip side="bottom">
+          <KestrelUiButton
+            type="button"
+            variant="icon"
+            size="sm"
+            icon="rotate-cw"
+            :aria-label="t('preview.refresh')"
+            @click="emit('refresh')"
+          />
+          <template #content>{{ t('preview.refresh') }}</template>
+        </KestrelUiTooltip>
+        <KestrelUiTooltip v-if="canOpenTab" side="bottom">
+          <KestrelUiButton
+            type="button"
+            variant="icon"
+            size="sm"
+            icon="external-link"
+            :aria-label="t('editor.previewUnsaved')"
+            @click="emit('open-tab')"
+          />
+          <template #content>{{ t('editor.previewUnsaved') }}</template>
+        </KestrelUiTooltip>
+      </div>
     </div>
-    </div>
-    <KestrelUiNoteLine v-for="line in dimLines" :id="line.id" :key="line.id" :tone="line.tone" size="sm" :toned="line.tone === 'error'" as="div" :role="line.tone === 'error' ? 'alert' : undefined" class="block-preview-bar__message"><KestrelUiMessageLines :text="line.text" /></KestrelUiNoteLine>
+    <KestrelUiNoteLine
+      v-for="line in dimLines"
+      :id="line.id"
+      :key="line.id"
+      :tone="line.tone"
+      size="sm"
+      :toned="line.tone === 'error'"
+      as="div"
+      :role="line.tone === 'error' ? 'alert' : undefined"
+      class="block-preview-bar__message"
+      ><KestrelUiMessageLines :text="line.text"
+    /></KestrelUiNoteLine>
     <KestrelUiLiveStatus :message="notes" />
   </div>
 </template>

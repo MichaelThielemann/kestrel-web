@@ -13,7 +13,13 @@ function route(path: string, fullPath = path) {
 const never = () => new Promise<never>(() => {})
 
 async function settlesWithin(promise: Promise<unknown>, ms = 20): Promise<boolean> {
-  return Promise.race([promise.then(() => true, () => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))])
+  return Promise.race([
+    promise.then(
+      () => true,
+      () => true,
+    ),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms)),
+  ])
 }
 
 describe('static navigation', () => {
@@ -31,9 +37,12 @@ describe('static navigation', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('loads the target\'s site path and puts its data where useAsyncData looks first', async () => {
+  it("loads the target's site path and puts its data where useAsyncData looks first", async () => {
     const target = app()
-    const page: PageData = { path: '/about', data: { 'site:/about': { id: 'p1' }, 'site:settings:de': { title: 'Site' } } }
+    const page: PageData = {
+      path: '/about',
+      data: { 'site:/about': { id: 'p1' }, 'site:settings:de': { title: 'Site' } },
+    }
     const load = vi.fn(() => Promise.resolve(page))
     await createStaticNavigation({ app: target, load, leave: never })(route('/about/'), route('/'))
     expect(load).toHaveBeenCalledWith('/about')
@@ -43,31 +52,41 @@ describe('static navigation', () => {
   it('removes the data the previous navigation added and keeps what was there before', async () => {
     const target = app({ own: 1 })
     const pages: Record<string, PageData> = {
-      '/about': { path: '/about', data: { 'site:/about': 1, 'shared': 'a', 'own': 2 } },
-      '/contact': { path: '/contact', data: { 'site:/contact': 3, 'shared': 'b' } },
+      '/about': { path: '/about', data: { 'site:/about': 1, shared: 'a', own: 2 } },
+      '/contact': { path: '/contact', data: { 'site:/contact': 3, shared: 'b' } },
       '/': { path: '/', data: { 'site:/': 4 } },
     }
-    const navigate = createStaticNavigation({ app: target, load: (path) => Promise.resolve(pages[path] ?? null), leave: never })
+    const navigate = createStaticNavigation({
+      app: target,
+      load: (path) => Promise.resolve(pages[path] ?? null),
+      leave: never,
+    })
 
     await navigate(route('/about'), route('/'))
     await navigate(route('/contact'), route('/about'))
-    expect(target.static.data).toEqual({ own: 2, 'site:/contact': 3, 'shared': 'b' })
+    expect(target.static.data).toEqual({ own: 2, 'site:/contact': 3, shared: 'b' })
 
     await navigate(route('/'), route('/contact'))
     expect(target.static.data).toEqual({ own: 2, 'site:/': 4 })
   })
 
-  it('applies the target\'s data only, never its state', async () => {
+  it("applies the target's data only, never its state", async () => {
     const target = app()
     const page = { path: '/about', data: { 'site:/about': 1 }, state: { 'site:page': 'x' } }
-    await createStaticNavigation({ app: target, load: () => Promise.resolve(page), leave: never })(route('/about'), route('/'))
+    await createStaticNavigation({ app: target, load: () => Promise.resolve(page), leave: never })(
+      route('/about'),
+      route('/'),
+    )
     expect(target.static.data).toEqual({ 'site:/about': 1 })
   })
 
   it('leaves for a document load of the full target when the data cannot be used, and never settles', async () => {
     const target = app({ own: 1 })
     const leave = vi.fn(never)
-    const navigation = createStaticNavigation({ app: target, load: () => Promise.resolve(null), leave })(route('/missing', '/missing?x=1#top'), route('/'))
+    const navigation = createStaticNavigation({ app: target, load: () => Promise.resolve(null), leave })(
+      route('/missing', '/missing?x=1#top'),
+      route('/'),
+    )
     expect(await settlesWithin(navigation)).toBe(false)
     expect(leave).toHaveBeenCalledWith('/missing?x=1#top')
     expect(target.static.data).toEqual({ own: 1 })
@@ -76,7 +95,9 @@ describe('static navigation', () => {
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => {}
-  const promise = new Promise<T>((settle) => { resolve = settle })
+  const promise = new Promise<T>((settle) => {
+    resolve = settle
+  })
   return { promise, resolve }
 }
 
@@ -88,7 +109,7 @@ describe('static navigation when a newer navigation starts before a load settles
     }
   }
 
-  it('drops a superseded load that succeeds late, leaving the newer page\'s data alone', async () => {
+  it("drops a superseded load that succeeds late, leaving the newer page's data alone", async () => {
     const target = app()
     const slow = deferred<PageData | null>()
     const leave = vi.fn(never)

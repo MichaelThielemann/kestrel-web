@@ -8,7 +8,16 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import type { InboxMessage } from '../utils/inbox'
 
-const props = defineProps<{ items: InboxMessage[]; inBackground: boolean; total: number; loadingMore: boolean; unread: number; status: InboxStatus; failure: DisplayText | null; actionFailure: DisplayText | null }>()
+const props = defineProps<{
+  items: InboxMessage[]
+  inBackground: boolean
+  total: number
+  loadingMore: boolean
+  unread: number
+  status: InboxStatus
+  failure: DisplayText | null
+  actionFailure: DisplayText | null
+}>()
 const emit = defineEmits<{
   open: [message: InboxMessage, to: string | undefined]
   markRead: [message: InboxMessage]
@@ -20,7 +29,10 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
-const { rowOf } = useInboxTexts(() => props.items, () => props.inBackground)
+const { rowOf } = useInboxTexts(
+  () => props.items,
+  () => props.inBackground,
+)
 const entries = computed(() => props.items.map((message) => ({ message, row: rowOf(message) })))
 const hasItems = computed(() => props.items.length > 0)
 const listless = computed(() => props.status === 'error' && !hasItems.value)
@@ -46,20 +58,60 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
     <header class="bell-panel__head">
       <p ref="title" class="bell-panel__title" tabindex="-1" @keydown.tab="onTitleTab">{{ t('inbox.title') }}</p>
       <div class="bell-panel__actions">
-        <KestrelUiButton variant="ghost" size="sm" :disabled="unread === 0 || listless || status === 'loading'" data-test="inbox-mark-all" @click="emit('markAll')">{{ t('inbox.markAll') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger-ghost" size="sm" :disabled="!hasItems || status === 'loading'" data-test="inbox-remove-all" @click="emit('removeAll')">{{ t('inbox.removeAll') }}</KestrelUiButton>
+        <KestrelUiButton
+          variant="ghost"
+          size="sm"
+          :disabled="unread === 0 || listless || status === 'loading'"
+          data-test="inbox-mark-all"
+          @click="emit('markAll')"
+          >{{ t('inbox.markAll') }}</KestrelUiButton
+        >
+        <KestrelUiButton
+          variant="danger-ghost"
+          size="sm"
+          :disabled="!hasItems || status === 'loading'"
+          data-test="inbox-remove-all"
+          @click="emit('removeAll')"
+          >{{ t('inbox.removeAll') }}</KestrelUiButton
+        >
       </div>
     </header>
 
-    <KestrelUiAlert v-if="actionFailure" variant="error" class="bell-panel__alert"><KestrelUiMessageLines :text="actionFailure" /></KestrelUiAlert>
+    <KestrelUiAlert v-if="actionFailure" variant="error" class="bell-panel__alert"
+      ><KestrelUiMessageLines :text="actionFailure"
+    /></KestrelUiAlert>
     <KestrelUiAlert v-if="status === 'error'" variant="error" class="bell-panel__alert" data-test="inbox-load-error">
       <KestrelUiMessageLines :text="failure ?? t('inbox.loadError')" />
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="inbox-retry" @click="emit('retry')">{{ t('common.retry') }}</KestrelUiButton></template>
+      <template #actions
+        ><KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="rotate-cw"
+          data-test="inbox-retry"
+          @click="emit('retry')"
+          >{{ t('common.retry') }}</KestrelUiButton
+        ></template
+      >
     </KestrelUiAlert>
 
-    <KestrelUiLoadingText v-if="status === 'loading' && !hasItems" class="bell-panel__state">{{ t('inbox.loading') }}</KestrelUiLoadingText>
-    <KestrelUiEmptyState v-else-if="!hasItems && status !== 'error'" icon="bell" :title="t('inbox.empty')" :description="t('inbox.emptyHint')" class="bell-panel__empty" />
-    <KestrelUiRowList v-if="hasItems" ref="rows" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')">
+    <KestrelUiLoadingText v-if="status === 'loading' && !hasItems" class="bell-panel__state">{{
+      t('inbox.loading')
+    }}</KestrelUiLoadingText>
+    <KestrelUiEmptyState
+      v-else-if="!hasItems && status !== 'error'"
+      icon="bell"
+      :title="t('inbox.empty')"
+      :description="t('inbox.emptyHint')"
+      class="bell-panel__empty"
+    />
+    <KestrelUiRowList
+      v-if="hasItems"
+      ref="rows"
+      class="bell-panel__list"
+      :data-more="more || undefined"
+      :aria-label="t('inbox.listLabel')"
+    >
       <KestrelAdminBellRow
         v-for="{ message, row } in entries"
         :key="message.id"
@@ -70,7 +122,16 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
         @remove="emit('remove', message)"
       />
     </KestrelUiRowList>
-    <KestrelUiButton v-if="items.length < total" variant="ghost" size="sm" class="bell-panel__more" :loading="loadingMore" data-test="inbox-more" @click="emit('loadMore')">{{ t('inbox.loadMore') }}</KestrelUiButton>
+    <KestrelUiButton
+      v-if="items.length < total"
+      variant="ghost"
+      size="sm"
+      class="bell-panel__more"
+      :loading="loadingMore"
+      data-test="inbox-more"
+      @click="emit('loadMore')"
+      >{{ t('inbox.loadMore') }}</KestrelUiButton
+    >
   </div>
 </template>
 

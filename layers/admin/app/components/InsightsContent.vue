@@ -15,7 +15,12 @@ defineExpose({ load })
 <template>
   <KestrelUiPanel :title="t('insights.contentTitle')" flush>
     <KestrelPauseAlert :pause="pause" :text="error" variant="error" band @again="load()" />
-    <KestrelUiStatStrip :label="t('insights.contentTitle')" :busy="loading" :busy-label="t('dash.loading')" :done-label="t('dash.loaded')">
+    <KestrelUiStatStrip
+      :label="t('insights.contentTitle')"
+      :busy="loading"
+      :busy-label="t('dash.loading')"
+      :done-label="t('dash.loaded')"
+    >
       <KestrelUiStat to="/admin/system?tab=references" :label="t('refs.title')" :value="count" :loading="loading" />
     </KestrelUiStatStrip>
   </KestrelUiPanel>

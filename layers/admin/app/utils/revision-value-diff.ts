@@ -79,7 +79,11 @@ function asRows(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(isRecord) : []
 }
 
-function rowFields(fields: Record<string, SerializedField>, before: Record<string, unknown> | undefined, after: Record<string, unknown> | undefined): FieldChange[] {
+function rowFields(
+  fields: Record<string, SerializedField>,
+  before: Record<string, unknown> | undefined,
+  after: Record<string, unknown> | undefined,
+): FieldChange[] {
   const changes: FieldChange[] = []
   for (const name of Object.keys(fields)) {
     const diff = diffValue(fields[name], before?.[name], after?.[name])
@@ -110,8 +114,10 @@ function diffRows(field: SerializedField, before: unknown, after: unknown): Valu
       if (fieldsChanged.length) rows.push({ status: 'changed', position: j + k + 1, fields: fieldsChanged })
       else unchanged++
     }
-    for (let k = common; k < toI - i; k++) rows.push({ status: 'removed', position: i + k + 1, fields: rowFields(fields, rowsBefore[i + k], undefined) })
-    for (let k = common; k < toJ - j; k++) rows.push({ status: 'added', position: j + k + 1, fields: rowFields(fields, undefined, rowsAfter[j + k]) })
+    for (let k = common; k < toI - i; k++)
+      rows.push({ status: 'removed', position: i + k + 1, fields: rowFields(fields, rowsBefore[i + k], undefined) })
+    for (let k = common; k < toJ - j; k++)
+      rows.push({ status: 'added', position: j + k + 1, fields: rowFields(fields, undefined, rowsAfter[j + k]) })
   }
   for (const [pairI, pairJ] of pairs) {
     gap(pairI, pairJ)
@@ -134,19 +140,42 @@ export function diffValue(field: SerializedField | undefined, before: unknown, a
   if (stable(dropEmpty({ value: before })) === stable(dropEmpty({ value: after }))) return null
 
   if (field?.type === 'repeater') return diffRows(field, before, after)
-  if (field?.type === 'richtext' && typeof before === 'string' && typeof after === 'string' && withoutSourceBreaks(before) === withoutSourceBreaks(after)) return null
+  if (
+    field?.type === 'richtext' &&
+    typeof before === 'string' &&
+    typeof after === 'string' &&
+    withoutSourceBreaks(before) === withoutSourceBreaks(after)
+  )
+    return null
 
   const isRichtext = field?.type === 'richtext'
   const textual = isRichtext || field === undefined || field.type === 'text' || field.type === 'slug'
-  if (textual && (typeof before === 'string' || isEmptyValue(before)) && (typeof after === 'string' || isEmptyValue(after))) {
+  if (
+    textual &&
+    (typeof before === 'string' || isEmptyValue(before)) &&
+    (typeof after === 'string' || isEmptyValue(after))
+  ) {
     const textBefore = typeof before === 'string' ? (isRichtext ? richtextPlainText(before) : before) : ''
     const textAfter = typeof after === 'string' ? (isRichtext ? richtextPlainText(after) : after) : ''
     const ops = diffWords(textBefore, textAfter)
-    const { gone, come } = isRichtext && typeof before === 'string' && typeof after === 'string' ? richtextDifference(before, after, ops) : {}
+    const { gone, come } =
+      isRichtext && typeof before === 'string' && typeof after === 'string'
+        ? richtextDifference(before, after, ops)
+        : {}
     const objects = [gone, come].some((side) => side && side.pictures.length + side.tables + side.anchors > 0)
     const formattingOnly = isRichtext && textBefore === textAfter && !objects
-    const numberingOnly = formattingOnly && typeof DOMParser !== 'undefined' && withoutNumbering(String(before)) === withoutNumbering(String(after))
-    return { kind: 'words', ops, formattingOnly, ...(numberingOnly ? { numberingOnly } : {}), ...(gone ? { gone } : {}), ...(come ? { come } : {}) }
+    const numberingOnly =
+      formattingOnly &&
+      typeof DOMParser !== 'undefined' &&
+      withoutNumbering(String(before)) === withoutNumbering(String(after))
+    return {
+      kind: 'words',
+      ops,
+      formattingOnly,
+      ...(numberingOnly ? { numberingOnly } : {}),
+      ...(gone ? { gone } : {}),
+      ...(come ? { come } : {}),
+    }
   }
   return { kind: 'value', before, after }
 }
@@ -155,7 +184,8 @@ function diffProp(field: SerializedField | undefined, before: unknown, after: un
   const diff = diffValue(field, before, after)
   if (!hasDefault(field) || (before === undefined) === (after === undefined)) return diff
   const notStored = before === undefined ? 'before' : 'after'
-  if (diff === null || (diff.kind === 'words' && diff.formattingOnly)) return { kind: 'value', before, after, notStored }
+  if (diff === null || (diff.kind === 'words' && diff.formattingOnly))
+    return { kind: 'value', before, after, notStored }
   return { ...diff, notStored }
 }
 
@@ -179,7 +209,11 @@ export function blockPropDiffs(
     const match = earlier.get(block.id)
     if (!match || match.type !== block.type) continue
     const fields = definitions[block.type]
-    const props = fields ?? Object.fromEntries([...new Set([...Object.keys(match.props), ...Object.keys(block.props)])].map((name) => [name, undefined]))
+    const props =
+      fields ??
+      Object.fromEntries(
+        [...new Set([...Object.keys(match.props), ...Object.keys(block.props)])].map((name) => [name, undefined]),
+      )
     const changes: FieldChange[] = []
     for (const name of Object.keys(props)) {
       const diff = diffProp(props[name], match.props[name], block.props[name])

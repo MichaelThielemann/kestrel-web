@@ -7,11 +7,23 @@ import { fieldCorrectionKey, redirectCorrection } from '../../utils/field-correc
 import { rowNotesKey } from '../../utils/row-notes'
 import Repeater from './Repeater.vue'
 
-const field: FieldDef = { type: 'repeater', options: { fields: { from: { type: 'text', label: 'From' }, to: { type: 'text', label: 'To' } } } }
+const field: FieldDef = {
+  type: 'repeater',
+  options: { fields: { from: { type: 'text', label: 'From' }, to: { type: 'text', label: 'To' } } },
+}
 
 async function mountRules(notes = ref({})) {
   const wrapper = await mountSuspended(Repeater, {
-    props: { 'field': field, 'name': 'Rules', 'fieldKey': 'rules', 'locale': 'en', 'modelValue': [{ from: '/a', to: '/b' }], 'onUpdate:modelValue': (value: Record<string, unknown>[] | null | undefined) => { void wrapper.setProps({ modelValue: value }) } },
+    props: {
+      field: field,
+      name: 'Rules',
+      fieldKey: 'rules',
+      locale: 'en',
+      modelValue: [{ from: '/a', to: '/b' }],
+      'onUpdate:modelValue': (value: Record<string, unknown>[] | null | undefined) => {
+        void wrapper.setProps({ modelValue: value })
+      },
+    },
     global: { provide: { [fieldCorrectionKey as symbol]: redirectCorrection, [rowNotesKey as symbol]: notes } },
     attachTo: document.body,
   })
@@ -37,7 +49,16 @@ describe('the addresses of a redirect rule', () => {
   })
 
   it('say beside a warning what the last save corrected', async () => {
-    const wrapper = await mountRules(ref({ rules: { 0: [{ text: 'Matches a live page', field: 'from' }, { text: 'Spaces removed.', field: 'from', tone: 'info' }] } }))
+    const wrapper = await mountRules(
+      ref({
+        rules: {
+          0: [
+            { text: 'Matches a live page', field: 'from' },
+            { text: 'Spaces removed.', field: 'from', tone: 'info' },
+          ],
+        },
+      }),
+    )
     expect(wrapper.get('.redirect-note').text()).toBe('Matches a live page')
     expect(wrapper.findAll('.ui-field .ui-note-line--info').map((note) => note.text())).toEqual(['Spaces removed.'])
   })

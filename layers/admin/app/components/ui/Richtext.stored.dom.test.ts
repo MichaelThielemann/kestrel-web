@@ -10,15 +10,32 @@ import RichtextToolbar from './RichtextToolbar.vue'
 
 const TABLE = '<p>Before</p><table><tbody><tr><td>Mon</td><td>9</td></tr></tbody></table>'
 const AS_TEXT = '<p>Before</p><p>Mon | 9</p>'
-const GONE: RemovedText = { place: 'text/text', pointer: '/text', block: null, name: 'text', before: '<p>Quay<img src="/a.png" alt="Harbour"></p>', after: '<p>Quay new</p>', loss: { ...NO_LOSS, pictures: [{ alt: 'Harbour' }] }, keepsWords: true }
+const GONE: RemovedText = {
+  place: 'text/text',
+  pointer: '/text',
+  block: null,
+  name: 'text',
+  before: '<p>Quay<img src="/a.png" alt="Harbour"></p>',
+  after: '<p>Quay new</p>',
+  loss: { ...NO_LOSS, pictures: [{ alt: 'Harbour' }] },
+  keepsWords: true,
+}
 
 async function mountEditor(modelValue: string, props: Record<string, unknown> = {}) {
-  const wrapper = await mountSuspended(UiRichtext, { props: { modelValue, locale: 'en', ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(UiRichtext, {
+    props: { modelValue, locale: 'en', ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(wrapper.emitted('words')).toBeDefined())
   await nextTick()
   const editor = () => boundaryCast<Editor>(wrapper.findComponent(RichtextToolbar).props('editor'), 'host')
-  return { wrapper, editor, notice: () => wrapper.find('.ui-richtext__loss').text(), written: () => wrapper.emitted('update:modelValue')?.at(-1)?.[0] }
+  return {
+    wrapper,
+    editor,
+    notice: () => wrapper.find('.ui-richtext__loss').text(),
+    written: () => wrapper.emitted('update:modelValue')?.at(-1)?.[0],
+  }
 }
 
 describe('ui/Richtext with stored content the editor cannot keep', () => {
@@ -94,7 +111,9 @@ describe('ui/Richtext with stored content the editor cannot keep', () => {
   })
 
   it('says what a save removes when it opens a text that was changed before', async () => {
-    const { editor, notice } = await mountEditor('<p>Quay new</p>', { removed: (value: string) => (value === '<p>Quay new</p>' ? GONE : undefined) })
+    const { editor, notice } = await mountEditor('<p>Quay new</p>', {
+      removed: (value: string) => (value === '<p>Quay new</p>' ? GONE : undefined),
+    })
     expect(notice()).toContain('Removed when you save: 1\u00a0image (“Harbour”).')
     editor().commands.insertContentAt(1, 'x')
     editor().commands.deleteRange({ from: 1, to: 2 })

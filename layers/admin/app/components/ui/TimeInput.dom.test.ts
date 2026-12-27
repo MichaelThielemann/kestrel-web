@@ -92,7 +92,7 @@ describe('KestrelUiTimeInput typing', () => {
   })
 
   it('passes the field attributes to the text input', async () => {
-    const wrapper = await mountTime('08:00', { 'id': 'start', 'aria-describedby': 'start-hint', 'class': 'is-warning' })
+    const wrapper = await mountTime('08:00', { id: 'start', 'aria-describedby': 'start-hint', class: 'is-warning' })
     const input = wrapper.get('input')
     expect(input.attributes('id')).toBe('start')
     expect(input.attributes('aria-describedby')).toBe('start-hint')

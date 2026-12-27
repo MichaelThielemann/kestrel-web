@@ -3,7 +3,7 @@ import type { OpenTransferUpload } from '../types/api'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ uploads: readonly OpenTransferUpload[], discarding: string | null }>()
+defineProps<{ uploads: readonly OpenTransferUpload[]; discarding: string | null }>()
 const emit = defineEmits<{ discard: [id: string] }>()
 const { t } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
@@ -16,16 +16,26 @@ const { formatSize, formatDateTime } = useAdminFormat()
     <KestrelUiRowList>
       <li v-for="upload in uploads" :key="upload.id" class="transfer-open-uploads__row">
         <span class="transfer-open-uploads__text">
-          <span>{{ t('transfer.upload.progressText', { sent: formatSize(upload.received), size: formatSize(upload.size) }) }}</span>
-          <span class="transfer-open-uploads__note">{{ t('transfer.openUploads.started', { time: formatDateTime(upload.createdAt) }) }}</span>
+          <span>{{
+            t('transfer.upload.progressText', { sent: formatSize(upload.received), size: formatSize(upload.size) })
+          }}</span>
+          <span class="transfer-open-uploads__note">{{
+            t('transfer.openUploads.started', { time: formatDateTime(upload.createdAt) })
+          }}</span>
         </span>
         <KestrelUiButton
           variant="secondary"
           :loading="discarding === upload.id"
           :disabled="discarding !== null && discarding !== upload.id"
-          :aria-label="t('transfer.openUploads.discardName', { time: formatDateTime(upload.createdAt), size: formatSize(upload.size) })"
+          :aria-label="
+            t('transfer.openUploads.discardName', {
+              time: formatDateTime(upload.createdAt),
+              size: formatSize(upload.size),
+            })
+          "
           @click="emit('discard', upload.id)"
-        >{{ t('transfer.openUploads.discard') }}</KestrelUiButton>
+          >{{ t('transfer.openUploads.discard') }}</KestrelUiButton
+        >
       </li>
     </KestrelUiRowList>
   </section>

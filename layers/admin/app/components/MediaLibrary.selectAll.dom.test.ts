@@ -23,20 +23,66 @@ const capabilities: AdminSchema['capabilities'] = {
   listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' },
   mediaReferrersMany: { method: 'GET', path: '/admin/references/to/media' },
 }
-const jobs = { move: { method: 'POST' as const, path: '/admin/media/bulk/move' }, delete: { method: 'POST' as const, path: '/admin/media/bulk/delete' } }
+const jobs = {
+  move: { method: 'POST' as const, path: '/admin/media/bulk/move' },
+  delete: { method: 'POST' as const, path: '/admin/media/bulk/delete' },
+}
 const schema = reactive<AdminSchema>({
-  locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: ['bulk', 'references'], capabilities, mediaTrash: true, mediaBulk: jobs, bulkMaxEntries: 1000,
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: ['bulk', 'references'],
+  capabilities,
+  mediaTrash: true,
+  mediaBulk: jobs,
+  bulkMaxEntries: 1000,
 })
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), refresh: () => Promise.resolve('ok' as const), clear: () => {} }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 const media = (n: number, folder = ''): MediaItem => ({
-  id: `f${String(n).padStart(4, '0')}`, filename: `picture-${n}.jpg`, folder, contentType: 'image/jpeg', size: 10, path: `/media/f${n}/picture.jpg`, available: true,
-  createdAt: n, updatedAt: 1000 + n, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-  description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+  id: `f${String(n).padStart(4, '0')}`,
+  filename: `picture-${n}.jpg`,
+  folder,
+  contentType: 'image/jpeg',
+  size: 10,
+  path: `/media/f${n}/picture.jpg`,
+  available: true,
+  createdAt: n,
+  updatedAt: 1000 + n,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
+  framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
 })
-const running = (over: Partial<BulkJob>): BulkJob => ({ id: 'j1', action: 'move', collection: 'media', body: {}, query: {}, total: 480, done: 0, failed: 0, open: 480, retryable: 0, state: 'running', ...over })
+const running = (over: Partial<BulkJob>): BulkJob => ({
+  id: 'j1',
+  action: 'move',
+  collection: 'media',
+  body: {},
+  query: {},
+  total: 480,
+  done: 0,
+  failed: 0,
+  open: 480,
+  retryable: 0,
+  state: 'running',
+  ...over,
+})
 const page: ReferenceTo = { type: 'pages', id: 'p1', fields: ['hero'] }
-const text = (key: keyof typeof en, params: Record<string, string | number> = {}) => Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
+const text = (key: keyof typeof en, params: Record<string, string | number> = {}) =>
+  Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
 
 describe('choosing every file of the media library', () => {
   let count = 480
@@ -44,7 +90,7 @@ describe('choosing every file of the media library', () => {
   let lost = 0
   let inFolder = 30
   let queries: Record<string, unknown>[] = []
-  let sent: { path: string, body: Record<string, unknown> }[] = []
+  let sent: { path: string; body: Record<string, unknown> }[] = []
   let gates: Promise<void>[] = []
   let failing: (offset: number) => boolean
   let used: (id: string) => boolean
@@ -73,38 +119,83 @@ describe('choosing every file of the media library', () => {
     await useRouter().replace({ query: {} })
     const boom = { error: 'boom', code: 'INTERNAL', retryable: false }
     const receive = (path: string, answer: (body: Record<string, unknown>) => unknown) => {
-      onTestFinished(registerEndpoint(`/api${path}`, { method: 'POST', handler: async (event) => {
-        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        sent.push({ path, body })
-        if (refuse === null) return answer(body)
-        setResponseStatus(event, 409)
-        return { error: 'raw', code: 'CONFLICT', retryable: false, step: 'bulk.start', details: { reason: refuse } }
-      } }))
+      onTestFinished(
+        registerEndpoint(`/api${path}`, {
+          method: 'POST',
+          handler: async (event) => {
+            const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+            sent.push({ path, body })
+            if (refuse === null) return answer(body)
+            setResponseStatus(event, 409)
+            return { error: 'raw', code: 'CONFLICT', retryable: false, step: 'bulk.start', details: { reason: refuse } }
+          },
+        }),
+      )
     }
     onTestFinished(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
-    onTestFinished(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'travel', count: 30 }, { folder: 'press', count: 0 }] }))
-    onTestFinished(registerEndpoint('/api/media', { method: 'GET', handler: async (event) => {
-      const query = getQuery(event)
-      const { offset = 0, limit = 25, folder = '', sort } = query
-      queries.push(query)
-      if (sort === 'createdAt') await gates.shift()
-      if (failing(Number(offset))) {
-        setResponseStatus(event, 500)
-        return boom
-      }
-      const total = folder === '' ? count + (sort === 'createdAt' ? growing : 0) : folder === 'travel' ? inFolder : 0
-      return { items: Array.from({ length: Math.max(0, Math.min(Number(limit), total - (sort === 'createdAt' ? lost : 0) - Number(offset))) }, (_, n) => media(Number(offset) + n + (folder === '' ? 0 : 5000), String(folder))), total }
-    } }))
-    onTestFinished(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async (event) => {
-      lookups++
-      await held
-      if (lookupFails()) {
-        setResponseStatus(event, 500)
-        return boom
-      }
-      const ids = String(getQuery(event).ids ?? '').split(',').filter(Boolean)
-      return { referrers: Object.fromEntries(ids.filter(used).map((id) => [id, [page]])), refusals: Object.fromEntries(ids.map((id) => [id, used(id) ? [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1' }] : []])) }
-    } }))
+    onTestFinished(
+      registerEndpoint('/api/media/folders', {
+        method: 'GET',
+        handler: () => [
+          { folder: 'travel', count: 30 },
+          { folder: 'press', count: 0 },
+        ],
+      }),
+    )
+    onTestFinished(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          const query = getQuery(event)
+          const { offset = 0, limit = 25, folder = '', sort } = query
+          queries.push(query)
+          if (sort === 'createdAt') await gates.shift()
+          if (failing(Number(offset))) {
+            setResponseStatus(event, 500)
+            return boom
+          }
+          const total =
+            folder === '' ? count + (sort === 'createdAt' ? growing : 0) : folder === 'travel' ? inFolder : 0
+          return {
+            items: Array.from(
+              {
+                length: Math.max(
+                  0,
+                  Math.min(Number(limit), total - (sort === 'createdAt' ? lost : 0) - Number(offset)),
+                ),
+              },
+              (_, n) => media(Number(offset) + n + (folder === '' ? 0 : 5000), String(folder)),
+            ),
+            total,
+          }
+        },
+      }),
+    )
+    onTestFinished(
+      registerEndpoint('/api/admin/references/to/media', {
+        method: 'GET',
+        handler: async (event) => {
+          lookups++
+          await held
+          if (lookupFails()) {
+            setResponseStatus(event, 500)
+            return boom
+          }
+          const ids = String(getQuery(event).ids ?? '')
+            .split(',')
+            .filter(Boolean)
+          return {
+            referrers: Object.fromEntries(ids.filter(used).map((id) => [id, [page]])),
+            refusals: Object.fromEntries(
+              ids.map((id) => [
+                id,
+                used(id) ? [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1' }] : [],
+              ]),
+            ),
+          }
+        },
+      }),
+    )
     receive('/media/trash', ({ ids }) => ({ ids, skipped: [], unchanged: [], trashVersions: {} }))
     receive('/admin/media/bulk/move', () => running({ action: 'move', body: { folder: 'travel' } }))
     receive('/admin/media/bulk/delete', () => running({ action: 'delete' }))
@@ -116,8 +207,14 @@ describe('choosing every file of the media library', () => {
 
   function gate() {
     let open = () => {}
-    gates.push(new Promise<void>((resolve) => { open = resolve }))
-    return () => { open() }
+    gates.push(
+      new Promise<void>((resolve) => {
+        open = resolve
+      }),
+    )
+    return () => {
+      open()
+    }
   }
 
   async function mounted(props: Record<string, unknown> = {}) {
@@ -125,23 +222,57 @@ describe('choosing every file of the media library', () => {
     onTestFinished(() => wrapper.unmount())
     await expect.poll(() => wrapper.findAll('[data-test^="file-"]').length).toBe(25)
     const spoken: string[] = []
-    const region = wrapper.get<HTMLElement>('.media-library__main > .ui-live-status, .media-library__main > [role="status"]').element
-    const watching = new MutationObserver(() => { spoken.push(region.textContent ?? '') })
+    const region = wrapper.get<HTMLElement>(
+      '.media-library__main > .ui-live-status, .media-library__main > [role="status"]',
+    ).element
+    const watching = new MutationObserver(() => {
+      spoken.push(region.textContent ?? '')
+    })
     watching.observe(region, { childList: true, characterData: true, subtree: true })
     onTestFinished(() => watching.disconnect())
     const bar = () => wrapper.find('[data-test="media-selection-bar"]')
-    const button = (name: string | RegExp) => bar().findAll('button').find((node) => (typeof name === 'string' ? node.text() === name : name.test(node.text())))
-    const press = async (name: string) => { const node = button(name); expect(node?.text(), `the bar has "${name}"`).toBe(name); node?.element.focus(); await node?.trigger('click') }
-    const box = (name: string) => wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((node) => node.attributes('aria-label') === text('media.selection.selectItem', { name }))
+    const button = (name: string | RegExp) =>
+      bar()
+        .findAll('button')
+        .find((node) => (typeof name === 'string' ? node.text() === name : name.test(node.text())))
+    const press = async (name: string) => {
+      const node = button(name)
+      expect(node?.text(), `the bar has "${name}"`).toBe(name)
+      node?.element.focus()
+      await node?.trigger('click')
+    }
+    const box = (name: string) =>
+      wrapper
+        .findAll<HTMLInputElement>('input[type="checkbox"]')
+        .find((node) => node.attributes('aria-label') === text('media.selection.selectItem', { name }))
     return {
-      wrapper, spoken, bar, button, press,
-      tick: async (name: string, on = true) => { const node = box(name); expect(node, `a checkbox for ${name}`).toBeDefined(); await node?.setValue(on) },
+      wrapper,
+      spoken,
+      bar,
+      button,
+      press,
+      tick: async (name: string, on = true) => {
+        const node = box(name)
+        expect(node, `a checkbox for ${name}`).toBeDefined()
+        await node?.setValue(on)
+      },
       chosen: () => bar().find('.ui-selection-count').text(),
-      ticked: () => wrapper.findAll<HTMLInputElement>('input[data-item-check]').filter((node) => node.element.checked).length,
-      next: async () => { await wrapper.findAll('.list__pager button')[1]?.trigger('click'); await expect.poll(() => wrapper.find('[data-test="file-f0025"]').exists()).toBe(true) },
+      ticked: () =>
+        wrapper.findAll<HTMLInputElement>('input[data-item-check]').filter((node) => node.element.checked).length,
+      next: async () => {
+        await wrapper.findAll('.list__pager button')[1]?.trigger('click')
+        await expect.poll(() => wrapper.find('[data-test="file-f0025"]').exists()).toBe(true)
+      },
       dialog: () => document.body.querySelector('.ui-dialog__content'),
-      choose: (label: string) => { Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((node) => node.textContent?.trim() === label)?.click() },
-      escape: async () => { document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await nextTick() },
+      choose: (label: string) => {
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button'))
+          .find((node) => node.textContent?.trim() === label)
+          ?.click()
+      },
+      escape: async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        await nextTick()
+      },
     }
   }
 
@@ -160,7 +291,13 @@ describe('choosing every file of the media library', () => {
     third()
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
 
-    expect(queries.map(({ offset, limit, sort, folder, locale }) => [Number(offset), Number(limit), sort, folder, locale])).toEqual([[0, 200, 'createdAt', '', 'en'], [199, 200, 'createdAt', '', 'en'], [398, 200, 'createdAt', '', 'en']])
+    expect(
+      queries.map(({ offset, limit, sort, folder, locale }) => [Number(offset), Number(limit), sort, folder, locale]),
+    ).toEqual([
+      [0, 200, 'createdAt', '', 'en'],
+      [199, 200, 'createdAt', '', 'en'],
+      [398, 200, 'createdAt', '', 'en'],
+    ])
     expect(ticked()).toBe(25)
     expect(button(/files/)).toBeUndefined()
     expect(bar().element.contains(document.activeElement)).toBe(true)
@@ -187,7 +324,11 @@ describe('choosing every file of the media library', () => {
     await expect.poll(() => bar().exists()).toBe(false)
     expect(spoken.at(-1)).toBe(en['media.selection.cleared'])
     await wrapper.get('input[type="search"]').setValue('')
-    await expect.poll(() => wrapper.find('[data-test="folder-travel"]').exists() && wrapper.find('[data-test="file-f0001"]').exists()).toBe(true)
+    await expect
+      .poll(
+        () => wrapper.find('[data-test="folder-travel"]').exists() && wrapper.find('[data-test="file-f0001"]').exists(),
+      )
+      .toBe(true)
 
     await tick('picture-1.jpg')
     await useRouter().push({ query: { folder: 'travel' } })
@@ -210,23 +351,44 @@ describe('choosing every file of the media library', () => {
   }, 15_000)
 
   it.each([
-    ['the folder is let go of', async ({ tick }: Awaited<ReturnType<typeof mounted>>) => { await tick('travel', false) }],
-    ['another folder is opened', async () => { await useRouter().push({ query: { folder: 'travel' } }) }],
-    ['a search begins', async ({ wrapper }: Awaited<ReturnType<typeof mounted>>) => { await wrapper.get('input[type="search"]').setValue('picture') }],
-  ])('stops reading for a choice of a folder alone once %s', async (_, leave) => {
-    const view = await mounted()
-    await view.tick('travel')
-    const open = gate()
-    await view.press(all)
-    await expect.poll(() => view.button(/of 480/)).toBeDefined()
-    const read = () => queries.filter(({ sort }) => sort === 'createdAt').length
-    await leave(view)
-    expect(view.bar().exists()).toBe(false)
-    open()
-    await new Promise((resolve) => { setTimeout(resolve, 300) })
-    expect(view.bar().exists()).toBe(false)
-    expect(read()).toBe(1)
-  }, 15_000)
+    [
+      'the folder is let go of',
+      async ({ tick }: Awaited<ReturnType<typeof mounted>>) => {
+        await tick('travel', false)
+      },
+    ],
+    [
+      'another folder is opened',
+      async () => {
+        await useRouter().push({ query: { folder: 'travel' } })
+      },
+    ],
+    [
+      'a search begins',
+      async ({ wrapper }: Awaited<ReturnType<typeof mounted>>) => {
+        await wrapper.get('input[type="search"]').setValue('picture')
+      },
+    ],
+  ])(
+    'stops reading for a choice of a folder alone once %s',
+    async (_, leave) => {
+      const view = await mounted()
+      await view.tick('travel')
+      const open = gate()
+      await view.press(all)
+      await expect.poll(() => view.button(/of 480/)).toBeDefined()
+      const read = () => queries.filter(({ sort }) => sort === 'createdAt').length
+      await leave(view)
+      expect(view.bar().exists()).toBe(false)
+      open()
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300)
+      })
+      expect(view.bar().exists()).toBe(false)
+      expect(read()).toBe(1)
+    },
+    15_000,
+  )
 
   it('adds the files to a chosen folder, and stops for a file and a folder alike when another folder opens', async () => {
     const { tick, press, chosen, button, bar } = await mounted()
@@ -239,7 +401,9 @@ describe('choosing every file of the media library', () => {
     await expect.poll(() => button(/of 480/)).toBeDefined()
     await useRouter().push({ query: { folder: 'travel' } })
     open()
-    await new Promise((resolve) => { setTimeout(resolve, 300) })
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300)
+    })
     expect(bar().exists()).toBe(false)
   }, 15_000)
 
@@ -249,7 +413,9 @@ describe('choosing every file of the media library', () => {
     failing = (offset) => offset === 398
     await press(all)
     await expect.poll(() => wrapper.find('[data-test="media-select-notice"]').exists()).toBe(true)
-    expect(wrapper.get('[data-test="media-select-notice"]').text()).toContain('The remaining files could not be loaded. The selection stays as it was.')
+    expect(wrapper.get('[data-test="media-select-notice"]').text()).toContain(
+      'The remaining files could not be loaded. The selection stays as it was.',
+    )
     expect(chosen()).toBe('1 selected')
   }, 15_000)
 
@@ -263,7 +429,10 @@ describe('choosing every file of the media library', () => {
     expect(alert().text()).toContain(en['reason.mediaSelection.read-failed'])
     expect(chosen()).toBe('1 selected')
     failing = () => false
-    await alert().findAll('button').find((node) => node.text() === en['common.retry'])?.trigger('click')
+    await alert()
+      .findAll('button')
+      .find((node) => node.text() === en['common.retry'])
+      ?.trigger('click')
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     expect(alert().exists()).toBe(false)
   }, 15_000)
@@ -318,20 +487,25 @@ describe('choosing every file of the media library', () => {
   it.each([
     ['', () => 'reason.mediaSelection.too-many-hits' as const, all],
     ['unused', () => 'reason.mediaSelection.too-many-sifted' as const, en['media.selection.selectAllUnused']],
-  ])('says why it stopped where the list passes the limit while it is read, filter by use "%s"', async (filter, reason, label) => {
-    schema.bulkMaxEntries = 500
-    const { wrapper, tick, press, bar, button, chosen, spoken } = await mounted()
-    if (filter !== '') await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUnused'])
-    await tick('picture-0.jpg')
-    growing = 21
-    await press(label)
-    const message = text(reason(), { hits: 501, most: 500 })
-    await expect.poll(() => bar().text()).toContain(message)
-    expect(bar().text()).toContain(text(`${reason()}.fix`, { most: 500 }))
-    expect(button(label)).toBeUndefined()
-    expect(chosen()).toBe('1 selected')
-    expect(spoken.at(-1)).toBe(`Selecting stopped. 1 selected. ${message}`)
-  }, 15_000)
+  ])(
+    'says why it stopped where the list passes the limit while it is read, filter by use "%s"',
+    async (filter, reason, label) => {
+      schema.bulkMaxEntries = 500
+      const { wrapper, tick, press, bar, button, chosen, spoken } = await mounted()
+      if (filter !== '')
+        await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUnused'])
+      await tick('picture-0.jpg')
+      growing = 21
+      await press(label)
+      const message = text(reason(), { hits: 501, most: 500 })
+      await expect.poll(() => bar().text()).toContain(message)
+      expect(bar().text()).toContain(text(`${reason()}.fix`, { most: 500 }))
+      expect(button(label)).toBeUndefined()
+      expect(chosen()).toBe('1 selected')
+      expect(spoken.at(-1)).toBe(`Selecting stopped. 1 selected. ${message}`)
+    },
+    15_000,
+  )
 
   it('chooses nothing by a use it could not check', async () => {
     const { wrapper, tick, press, chosen } = await mounted()
@@ -368,7 +542,9 @@ describe('choosing every file of the media library', () => {
     await press(all)
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     let answer = (): void => {}
-    held = new Promise((resolve) => { answer = resolve })
+    held = new Promise((resolve) => {
+      answer = resolve
+    })
     await press('Delete')
     await expect.poll(() => dialog()?.textContent).toContain(en['media.remove.checking'])
     const confirm = () => dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
@@ -386,7 +562,9 @@ describe('choosing every file of the media library', () => {
     const from = lookups
     lookupFails = () => lookups - from === 3
     await press('Delete')
-    await expect.poll(() => dialog()?.textContent).toContain(text('media.remove.unverifiedCountPlural', { n: 80 }).slice(0, -1))
+    await expect
+      .poll(() => dialog()?.textContent)
+      .toContain(text('media.remove.unverifiedCountPlural', { n: 80 }).slice(0, -1))
   }, 20_000)
 
   it('deletes for good as one job where there is no trash, without the files that are in use', async () => {
@@ -437,7 +615,9 @@ describe('choosing every file of the media library', () => {
     await press(all)
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     await press('Delete')
-    await expect.poll(() => dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')?.disabled).toBe(false)
+    await expect
+      .poll(() => dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')?.disabled)
+      .toBe(false)
     choose('Delete 480 files permanently')
     await expect.poll(() => dialog()?.textContent).toContain(en['reason.bulk.too-many-jobs'])
     expect(chosen()).toBe('480 selected, 455 not on this page')
@@ -451,7 +631,9 @@ describe('choosing every file of the media library', () => {
     await press(all)
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     expect([button('Move')?.attributes('disabled'), button('Delete')?.attributes('disabled')]).toEqual([undefined, ''])
-    expect(bar().text()).toContain(text('reason.mediaSelection.too-many-here', { actions: '“Delete”', most: 200, n: 480 }))
+    expect(bar().text()).toContain(
+      text('reason.mediaSelection.too-many-here', { actions: '“Delete”', most: 200, n: 480 }),
+    )
     schema.bulkMaxEntries = 300
     schema.mediaTrash = true
     await nextTick()
@@ -462,8 +644,19 @@ describe('choosing every file of the media library', () => {
 
   it('shows the bar beside the details of a single file only where more files can be chosen than the page shows', async () => {
     const narrow = window.matchMedia
-    onTestFinished(() => { window.matchMedia = narrow })
-    window.matchMedia = (media: string): MediaQueryList => ({ matches: true, media, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })
+    onTestFinished(() => {
+      window.matchMedia = narrow
+    })
+    window.matchMedia = (media: string): MediaQueryList => ({
+      matches: true,
+      media,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })
     const { wrapper, tick, bar, button } = await mounted()
     await tick('picture-0.jpg')
     await expect.poll(() => wrapper.find('.media-detail').exists()).toBe(true)

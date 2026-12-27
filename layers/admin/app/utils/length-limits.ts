@@ -4,7 +4,8 @@ import { correctFileName, safeName } from '@michaelthielemann/kestrel-media-defa
 import type { Translate } from '../actions/types'
 
 /** What has a length limit of the server; `folderInPlace` is the path of a folder whose place is given, `subfolder` that of a folder or of one inside it. */
-export type LengthKind = 'username' | 'role' | 'folder' | 'folderInPlace' | 'subfolder' | 'fileName' | 'tool' | 'model' | 'code'
+export type LengthKind =
+  'username' | 'role' | 'folder' | 'folderInPlace' | 'subfolder' | 'fileName' | 'tool' | 'model' | 'code'
 
 const LIMITS: Readonly<Record<LengthKind, number>> = {
   username: LENGTH_LIMITS.accountName,
@@ -31,11 +32,16 @@ const FIELDS: Readonly<Record<string, LengthKind>> = {
 
 /** What the server names with `field`, such as `roles.0` or `provenance.tool`; undefined for a field that has no limit here. */
 export function lengthKindOf(field: string): LengthKind | undefined {
-  return field.split(/[./]/).filter((part) => !/^\d*$/.test(part)).map((part) => FIELDS[part]).findLast((kind) => kind !== undefined)
+  return field
+    .split(/[./]/)
+    .filter((part) => !/^\d*$/.test(part))
+    .map((part) => FIELDS[part])
+    .findLast((kind) => kind !== undefined)
 }
 
 /** Whether `value`, in the form it is stored in, has more characters than the server takes. It keeps what is stored already, `held`, however long that is. */
-export const isTooLong = (kind: LengthKind, value: string, held?: string): boolean => value !== held && isLongerThan(value, LIMITS[kind])
+export const isTooLong = (kind: LengthKind, value: string, held?: string): boolean =>
+  value !== held && isLongerThan(value, LIMITS[kind])
 
 const bytesOf = (text: string): number => new TextEncoder().encode(text).length
 
@@ -56,9 +62,13 @@ export function lengthCounter(kind: LengthKind, value: string): string {
 }
 
 /** Why a value is refused for its length, and what to do about it; `limit` is the one the server names, and without a `kind` the text names none. */
-export function tooLongText(t: Translate, kind: LengthKind): { message: string, fix: string }
-export function tooLongText(t: Translate, kind: LengthKind | undefined, limit: number): { message: string, fix: string }
-export function tooLongText(t: Translate, kind: LengthKind | undefined, limit?: number): { message: string, fix: string } {
+export function tooLongText(t: Translate, kind: LengthKind): { message: string; fix: string }
+export function tooLongText(t: Translate, kind: LengthKind | undefined, limit: number): { message: string; fix: string }
+export function tooLongText(
+  t: Translate,
+  kind: LengthKind | undefined,
+  limit?: number,
+): { message: string; fix: string } {
   const named = kind ?? 'other'
   return { message: t(`tooLong.${named}`, { max: limit ?? (kind && LIMITS[kind]) }), fix: t(`tooLong.${named}.fix`) }
 }

@@ -8,10 +8,34 @@ import { ref } from 'vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import FieldTime from './Time.vue'
 
-function mountTime(props: { modelValue?: string | null; error?: string | null; step?: number; required?: boolean; fieldKey?: string } = {}, provide: Record<symbol, unknown> = {}) {
-  const field = boundaryCast<FieldDef>({ type: 'time', label: 'Start', required: props.required ?? false, options: props.step === undefined ? {} : { step: props.step } }, 'json')
+function mountTime(
+  props: {
+    modelValue?: string | null
+    error?: string | null
+    step?: number
+    required?: boolean
+    fieldKey?: string
+  } = {},
+  provide: Record<symbol, unknown> = {},
+) {
+  const field = boundaryCast<FieldDef>(
+    {
+      type: 'time',
+      label: 'Start',
+      required: props.required ?? false,
+      options: props.step === undefined ? {} : { step: props.step },
+    },
+    'json',
+  )
   return mountSuspended(FieldTime, {
-    props: { field, name: 'Start', fieldKey: props.fieldKey, locale: 'en', modelValue: props.modelValue ?? null, error: props.error ?? null },
+    props: {
+      field,
+      name: 'Start',
+      fieldKey: props.fieldKey,
+      locale: 'en',
+      modelValue: props.modelValue ?? null,
+      error: props.error ?? null,
+    },
     global: { provide },
   })
 }
@@ -78,7 +102,9 @@ describe('field/Time', () => {
     await input.setValue('9:75')
     await input.trigger('blur')
     expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), true, 'Start', '“9:75” is not a time.')
-    expect(wrapper.get('.ui-time__invalid').text()).toBe('“9:75” is not a time.Fix: Enter a time as HH:MM, for example 09:30.')
+    expect(wrapper.get('.ui-time__invalid').text()).toBe(
+      '“9:75” is not a time.Fix: Enter a time as HH:MM, for example 09:30.',
+    )
     await input.setValue('08:00')
     await input.trigger('blur')
     expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), false, 'Start', expect.any(String))

@@ -20,9 +20,17 @@ const INDEX_TAIL_MS = INDEX_EXPORT_DELAYS.refreshIndexes + 2 * POLL_MS
 
 type ExportId = keyof StaleStatus['exports']
 
-interface ExportWait { since: StaleStatus['exports'], ids: ExportId[], until: number }
+interface ExportWait {
+  since: StaleStatus['exports']
+  ids: ExportId[]
+  until: number
+}
 
-export interface StaleProgress { done: number, total: number, percent: number }
+export interface StaleProgress {
+  done: number
+  total: number
+  percent: number
+}
 
 /**
  * The static delivery's re-render backlog (`GET /admin/publish-status/pages`): loaded on mount, then polled every
@@ -52,7 +60,13 @@ export function useStaleStatus() {
   const announcement = ref('')
   const total = ref(0)
   const available = computed(() => capabilities.has('pagesStaleStatus'))
-  const files = computed<IndexFiles>(() => ({ sitemap: schema.value?.sitemap === true, robots: schema.value?.robots === true, llmsFull: schema.value?.llmsFull === true, search: schema.value?.search === true, data: schema.value?.data === true }))
+  const files = computed<IndexFiles>(() => ({
+    sitemap: schema.value?.sitemap === true,
+    robots: schema.value?.robots === true,
+    llmsFull: schema.value?.llmsFull === true,
+    search: schema.value?.search === true,
+    data: schema.value?.data === true,
+  }))
   const trailing = (): ExportId[] => (['llmsFull', 'search'] as const).filter((id) => files.value[id])
   const robotsPolicy = computed(() => (schema.value?.robots === true ? schema.value.robotsPolicy : undefined))
 
@@ -78,9 +92,22 @@ export function useStaleStatus() {
   }
 
   async function listTypes(next: StaleStatus): Promise<TypeStatus[]> {
-    if (next.failures.total + next.withheld.redirected + next.withheld.gone + (next.exports.llmsFull?.withoutText ?? 0) === 0) return []
-    const managed = (schema.value?.collections ?? []).filter((collection) => capabilities.hasVerb(collection.name, 'typeStatus'))
-    const answers = await Promise.allSettled(managed.map((collection) => api<TypeStatus>(capabilities.verbRoute(collection.name, 'typeStatus'), { background: true })))
+    if (
+      next.failures.total +
+        next.withheld.redirected +
+        next.withheld.gone +
+        (next.exports.llmsFull?.withoutText ?? 0) ===
+      0
+    )
+      return []
+    const managed = (schema.value?.collections ?? []).filter((collection) =>
+      capabilities.hasVerb(collection.name, 'typeStatus'),
+    )
+    const answers = await Promise.allSettled(
+      managed.map((collection) =>
+        api<TypeStatus>(capabilities.verbRoute(collection.name, 'typeStatus'), { background: true }),
+      ),
+    )
     return answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []))
   }
 
@@ -93,18 +120,33 @@ export function useStaleStatus() {
       if (disposed) return
       const listed = await listTypes(answered)
       if (disposed) return
-      const failed = await withKeptAddress({ api, capabilities, hasFeature, keepsPreviousAddress: () => schema.value?.keepsPreviousAddress === true }, listed.flatMap((type) => type.failures.outputs), { background: true })
+      const failed = await withKeptAddress(
+        { api, capabilities, hasFeature, keepsPreviousAddress: () => schema.value?.keepsPreviousAddress === true },
+        listed.flatMap((type) => type.failures.outputs),
+        { background: true },
+      )
       if (disposed) return
       const next = settledCounts(answered, failed)
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null
-      const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
+      const said = [
+        staleAnnouncement(t, previous, next),
+        exportAnnouncement(
+          t,
+          previous?.exports ?? null,
+          next.exports,
+          exportFormat(lang.value),
+          files.value,
+          exportWait?.since ?? null,
+        ),
+      ].filter((text) => text !== null)
       if (said.length > 0) announcement.value = said.join(' ')
       if (previous !== null && previous.stale > 0 && next.stale === 0) {
         const after = trailing()
-        exportWait = after.length > 0
-          ? { since: next.exports, ids: after, until: Date.now() + EXPORT_WAIT_MS }
-          : { since: next.exports, ids: ['indexes'], until: Date.now() + INDEX_TAIL_MS }
+        exportWait =
+          after.length > 0
+            ? { since: next.exports, ids: after, until: Date.now() + EXPORT_WAIT_MS }
+            : { since: next.exports, ids: ['indexes'], until: Date.now() + INDEX_TAIL_MS }
       }
       if (exportWait !== null && exportsRecordedSince(exportWait.since, next.exports, exportWait.ids)) exportWait = null
       status.value = next
@@ -120,8 +162,15 @@ export function useStaleStatus() {
 
   function schedule(): void {
     clearTimer()
-    if (disposed || document.hidden || ((status.value?.stale ?? 0) === 0 && (exportWait === null || Date.now() >= exportWait.until))) return
-    timer = setTimeout(() => { void tick() }, POLL_MS)
+    if (
+      disposed ||
+      document.hidden ||
+      ((status.value?.stale ?? 0) === 0 && (exportWait === null || Date.now() >= exportWait.until))
+    )
+      return
+    timer = setTimeout(() => {
+      void tick()
+    }, POLL_MS)
   }
 
   async function drain(): Promise<void> {
@@ -148,7 +197,11 @@ export function useStaleStatus() {
 
   async function watch(queued?: number): Promise<void> {
     if (queued !== undefined && queued > 0) total.value = Math.max(total.value, queued)
-    exportWait = { since: status.value?.exports ?? { indexes: null, llmsFull: null, search: null, data: null }, ids: ['indexes', ...trailing()], until: Date.now() + EXPORT_WAIT_MS }
+    exportWait = {
+      since: status.value?.exports ?? { indexes: null, llmsFull: null, search: null, data: null },
+      ids: ['indexes', ...trailing()],
+      until: Date.now() + EXPORT_WAIT_MS,
+    }
     await tick()
   }
 
@@ -171,5 +224,18 @@ export function useStaleStatus() {
   const withheldOutputs = computed(() => types.value.flatMap((type) => type.withheld.outputs))
   const withoutText = computed(() => types.value.flatMap((type) => type.withoutText.outputs))
 
-  return { withheldOutputs, withoutText, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch, reload: tick }
+  return {
+    withheldOutputs,
+    withoutText,
+    failedOutputs,
+    status,
+    loadError,
+    announcement,
+    available,
+    progress,
+    files,
+    robotsPolicy,
+    watch,
+    reload: tick,
+  }
 }

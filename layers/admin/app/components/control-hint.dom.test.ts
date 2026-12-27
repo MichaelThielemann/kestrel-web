@@ -9,21 +9,79 @@ import { EditorContent, type Editor } from '@tiptap/vue-3'
 import Richtext from './field/Richtext.vue'
 
 const text = (options: Record<string, unknown> = {}) => ({ type: 'text', required: false, unique: false, options })
-const said = (where: string) => `The text contains a control character (U+0007)${where}. On the website it can appear as a box.`
+const said = (where: string) =>
+  `The text contains a control character (U+0007)${where}. On the website it can appear as a box.`
 const at = (position: number) => said(` at position ${position}`)
 
-const cases: { name: string, component: Component, props: Record<string, unknown>, model: string, selector: string, hint: string, held: (value: unknown) => unknown, cleaned: string }[] = [
-  { name: 'a text field', component: Text, props: { id: 'title', name: 'Title', locale: 'en', field: text(), modelValue: 'ab\u0007c' }, model: 'modelValue', selector: 'input', hint: at(3), held: (value) => value, cleaned: 'abc' },
-  { name: 'a text of several lines', component: Text, props: { id: 'intro', name: 'Intro', locale: 'en', field: text({ multiline: true }), modelValue: 'one\ntwo\u0007' }, model: 'modelValue', selector: 'textarea', hint: said(' in line 2, character 4'), held: (value) => value, cleaned: 'one\ntwo' },
-  { name: 'a rich text', component: Richtext, props: { id: 'prose', name: 'Prose', locale: 'en', field: { type: 'richtext', required: false, unique: false, options: {} }, modelValue: '<p>ab\u0007</p>' }, model: 'modelValue', selector: '.tiptap', hint: said(''), held: (value) => value, cleaned: '<p>ab</p>' },
-  { name: 'the alternative text of a picture', component: MediaAltField, props: { isImage: true, missing: false, origin: null, modelValue: 'a\u0007' }, model: 'modelValue', selector: 'textarea', hint: said(' in line 1, character 2'), held: (value) => value, cleaned: 'a' },
+const cases: {
+  name: string
+  component: Component
+  props: Record<string, unknown>
+  model: string
+  selector: string
+  hint: string
+  held: (value: unknown) => unknown
+  cleaned: string
+}[] = [
+  {
+    name: 'a text field',
+    component: Text,
+    props: { id: 'title', name: 'Title', locale: 'en', field: text(), modelValue: 'ab\u0007c' },
+    model: 'modelValue',
+    selector: 'input',
+    hint: at(3),
+    held: (value) => value,
+    cleaned: 'abc',
+  },
+  {
+    name: 'a text of several lines',
+    component: Text,
+    props: { id: 'intro', name: 'Intro', locale: 'en', field: text({ multiline: true }), modelValue: 'one\ntwo\u0007' },
+    model: 'modelValue',
+    selector: 'textarea',
+    hint: said(' in line 2, character 4'),
+    held: (value) => value,
+    cleaned: 'one\ntwo',
+  },
+  {
+    name: 'a rich text',
+    component: Richtext,
+    props: {
+      id: 'prose',
+      name: 'Prose',
+      locale: 'en',
+      field: { type: 'richtext', required: false, unique: false, options: {} },
+      modelValue: '<p>ab\u0007</p>',
+    },
+    model: 'modelValue',
+    selector: '.tiptap',
+    hint: said(''),
+    held: (value) => value,
+    cleaned: '<p>ab</p>',
+  },
+  {
+    name: 'the alternative text of a picture',
+    component: MediaAltField,
+    props: { isImage: true, missing: false, origin: null, modelValue: 'a\u0007' },
+    model: 'modelValue',
+    selector: 'textarea',
+    hint: said(' in line 1, character 2'),
+    held: (value) => value,
+    cleaned: 'a',
+  },
 ]
 
 describe('the hint at a field for a control character', () => {
   async function mounted({ component, props, model }: Pick<(typeof cases)[number], 'component' | 'props' | 'model'>) {
     const held: { value: unknown } = { value: props[model] }
     const wrapper = await mountSuspended(component, {
-      props: { ...props, [`onUpdate:${model}`]: (value: unknown) => { held.value = value; return wrapper.setProps({ [model]: value }) } },
+      props: {
+        ...props,
+        [`onUpdate:${model}`]: (value: unknown) => {
+          held.value = value
+          return wrapper.setProps({ [model]: value })
+        },
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -39,7 +97,10 @@ describe('the hint at a field for a control character', () => {
     expect(field.attributes('aria-describedby')).toContain(wrapper.find('.ui-field__warning').attributes('id'))
 
     const button = wrapper.find('.ui-hint-remove')
-    expect([button.text(), button.attributes('aria-label')]).toEqual(['Remove character', `Remove character: ${String(one.props.label ?? one.props.name ?? en['mediaViewer.alt'])}`])
+    expect([button.text(), button.attributes('aria-label')]).toEqual([
+      'Remove character',
+      `Remove character: ${String(one.props.label ?? one.props.name ?? en['mediaViewer.alt'])}`,
+    ])
     if (button.element instanceof HTMLElement) button.element.focus()
     await button.trigger('click')
     await nextTick()
@@ -65,10 +126,15 @@ describe('the hint at a field for a control character', () => {
   })
 
   it('shows a stored line break of a field of one line as a space, says so, and changes nothing until it is edited', async () => {
-    const { wrapper, held } = await mounted({ ...cases[0]!, props: { ...cases[0]!.props, modelValue: 'one\ntwo\r\nthree' } })
+    const { wrapper, held } = await mounted({
+      ...cases[0]!,
+      props: { ...cases[0]!.props, modelValue: 'one\ntwo\r\nthree' },
+    })
     const input = wrapper.find('input')
     expect(input.element.value).toBe('one two three')
-    expect(wrapper.find('.ui-field__warning').text()).toBe('The text contains a line break, and the field has one line only. Editing turns it into a space.')
+    expect(wrapper.find('.ui-field__warning').text()).toBe(
+      'The text contains a line break, and the field has one line only. Editing turns it into a space.',
+    )
     expect(wrapper.find('.ui-hint-remove').exists()).toBe(false)
     expect(held.value).toBe('one\ntwo\r\nthree')
     await input.setValue('one two three!')
@@ -93,7 +159,16 @@ describe('the hint at a field for a control character', () => {
 
   it('stands at the title and the description of the search result', async () => {
     const updates: unknown[] = []
-    const wrapper = await mountSuspended(SeoFields, { props: { value: { title: 'a\u0007', description: 'b\u0007' }, locale: 'en', onUpdate: (seo: unknown) => { updates.push(seo) } }, attachTo: document.body })
+    const wrapper = await mountSuspended(SeoFields, {
+      props: {
+        value: { title: 'a\u0007', description: 'b\u0007' },
+        locale: 'en',
+        onUpdate: (seo: unknown) => {
+          updates.push(seo)
+        },
+      },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const warnings = wrapper.findAll('.ui-field__warning').map((line) => line.text())

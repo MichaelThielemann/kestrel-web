@@ -15,7 +15,12 @@ import {
 
 const FIXTURE: unknown = JSON.parse(readFileSync(new URL('./__fixtures__/search-de.json', import.meta.url), 'utf8'))
 
-const DEFAULTS: SiteSearchMatching = { prefix: true, fuzzy: 0.2, infix: true, boost: { title: 4, headings: 2, description: 1.5, text: 1 } }
+const DEFAULTS: SiteSearchMatching = {
+  prefix: true,
+  fuzzy: 0.2,
+  infix: true,
+  boost: { title: 4, headings: 2, description: 1.5, text: 1 },
+}
 
 function fixtureEntries(): SiteSearchEntry[] {
   const file = parseSiteSearchFile(FIXTURE)
@@ -32,14 +37,21 @@ async function search(query: string, matching: Partial<SiteSearchMatching> = {},
   return runSiteSearch(index, query, { ...DEFAULTS, ...matching }).map((match) => siteSearchHit(index, match, 80))
 }
 
-const urls = async (query: string, matching: Partial<SiteSearchMatching> = {}, entries?: SiteSearchEntry[]) => (await search(query, matching, entries)).map((hit) => hit.url)
+const urls = async (query: string, matching: Partial<SiteSearchMatching> = {}, entries?: SiteSearchEntry[]) =>
+  (await search(query, matching, entries)).map((hit) => hit.url)
 const marked = (segments: SearchSegment[]) => segments.filter((segment) => segment.match).map((segment) => segment.text)
 const joined = (segments: SearchSegment[]) => segments.map((segment) => segment.text).join('')
 
 describe('parseSiteSearchFile', () => {
   it('reads every entry of a version 1 file and fills a missing description', () => {
     const entries = fixtureEntries()
-    expect(entries.map((item) => item.url)).toEqual(['/', '/bauen/baugenehmigung', '/buergerbuero', '/formulare/e-mail', '/umwelt/muellabfuhr'])
+    expect(entries.map((item) => item.url)).toEqual([
+      '/',
+      '/bauen/baugenehmigung',
+      '/buergerbuero',
+      '/formulare/e-mail',
+      '/umwelt/muellabfuhr',
+    ])
     expect(entries[2]?.description).toBe('')
   })
 
@@ -53,7 +65,9 @@ describe('parseSiteSearchFile', () => {
   it('ignores fields it does not know and leaves out an entry that points off the site', () => {
     const file = {
       version: 1,
-      entries: ['/ok', 'https://example.org/', '//example.org/', '/\\example.org', 'javascript:alert(1)'].map((url) => ({ url, title: 't', headings: [], text: '', extra: 1 })),
+      entries: ['/ok', 'https://example.org/', '//example.org/', '/\\example.org', 'javascript:alert(1)'].map(
+        (url) => ({ url, title: 't', headings: [], text: '', extra: 1 }),
+      ),
     }
     expect(parseSiteSearchFile(file)?.entries.map((item) => item.url)).toEqual(['/ok'])
   })
@@ -62,11 +76,25 @@ describe('parseSiteSearchFile', () => {
     const page = (url: string, collection?: unknown) => ({ url, title: 't', headings: [], text: '', collection })
     const file = parseSiteSearchFile({
       version: 1,
-      collections: [{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog', later: true }, { name: 'team' }, null],
+      collections: [
+        { name: 'pages', label: 'Seiten' },
+        { name: 'blog', label: 'Blog', later: true },
+        { name: 'team' },
+        null,
+      ],
       entries: [page('/', 'pages'), page('/b', 'blog'), page('/c', 'team'), page('/d'), page('/e', 7)],
     })
-    expect(file?.collections).toEqual([{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog' }])
-    expect(file?.entries.map((item) => item.collection?.name)).toEqual(['pages', 'blog', undefined, undefined, undefined])
+    expect(file?.collections).toEqual([
+      { name: 'pages', label: 'Seiten' },
+      { name: 'blog', label: 'Blog' },
+    ])
+    expect(file?.entries.map((item) => item.collection?.name)).toEqual([
+      'pages',
+      'blog',
+      undefined,
+      undefined,
+      undefined,
+    ])
   })
 
   it('names no collection for a file without them', () => {
@@ -108,7 +136,8 @@ describe('matching', () => {
   })
 
   it('finds an umlaut word in every spelling', async () => {
-    for (const query of ['Bürgerbüro', 'buergerbuero', 'BÜRGERBÜRO', 'burgerburo']) expect((await urls(query))[0], query).toBe('/buergerbuero')
+    for (const query of ['Bürgerbüro', 'buergerbuero', 'BÜRGERBÜRO', 'burgerburo'])
+      expect((await urls(query))[0], query).toBe('/buergerbuero')
     expect(await urls('Strasse')).toEqual(['/buergerbuero'])
   })
 
@@ -132,13 +161,22 @@ describe('matching', () => {
   })
 
   it('ranks a title hit before a text hit and breaks a tie by address', async () => {
-    const entries = [entry('/b', 'Sonstiges', 'Hafen'), entry('/c', 'Hafen', 'Sonstiges'), entry('/a', 'Sonstiges', 'Hafen')]
+    const entries = [
+      entry('/b', 'Sonstiges', 'Hafen'),
+      entry('/c', 'Hafen', 'Sonstiges'),
+      entry('/a', 'Sonstiges', 'Hafen'),
+    ]
     expect(await urls('Hafen', {}, entries)).toEqual(['/c', '/a', '/b'])
   })
 
   it('breaks a tie of entries without a page by their place in the data file, after the pages', async () => {
     const listed = (id: string) => ({ ...entry(`/team#${id}`, 'Hafen', 'Kai'), key: `team/${id}` })
-    expect(await urls('Hafen', {}, [entry('/z', 'Hafen', 'Kai'), listed('c'), listed('a'), listed('b')])).toEqual(['/z', '/team#c', '/team#a', '/team#b'])
+    expect(await urls('Hafen', {}, [entry('/z', 'Hafen', 'Kai'), listed('c'), listed('a'), listed('b')])).toEqual([
+      '/z',
+      '/team#c',
+      '/team#a',
+      '/team#b',
+    ])
   })
 
   it('asks for every word and settles for any word only when none has all', async () => {
@@ -151,7 +189,10 @@ describe('matching', () => {
   })
 
   it('still puts a word found as it is above a word found inside another when no page holds every word', async () => {
-    const entries = [entry('/inside', 'Baugenehmigung', 'Baugenehmigung'), entry('/exact', 'x', 'Ein langer Text mit der Genehmigung am Ende.')]
+    const entries = [
+      entry('/inside', 'Baugenehmigung', 'Baugenehmigung'),
+      entry('/exact', 'x', 'Ein langer Text mit der Genehmigung am Ende.'),
+    ]
     expect(await urls('Genehmigung Zeppelin', { fuzzy: false }, entries)).toEqual(['/exact', '/inside'])
   })
 
@@ -206,7 +247,9 @@ describe('markHtml', () => {
 
   it('marks a word of the text, and nothing inside of a tag', async () => {
     const index = await createSiteSearchIndex(MiniSearch, [entry('/', 'Gebäude', '')], 'de', normalizeSearchToken)
-    expect(markHtml(index, '<p title="Gebäude > Gebäude">Gebäude &amp; mehr</p>', terms)).toBe('<p title="Gebäude > Gebäude"><mark>Gebäude</mark> &amp; mehr</p>')
+    expect(markHtml(index, '<p title="Gebäude > Gebäude">Gebäude &amp; mehr</p>', terms)).toBe(
+      '<p title="Gebäude > Gebäude"><mark>Gebäude</mark> &amp; mehr</p>',
+    )
     expect(markHtml(index, 'Gebäude <a title="Gebäude', terms)).toBe('<mark>Gebäude</mark> <a title="Gebäude')
   })
 

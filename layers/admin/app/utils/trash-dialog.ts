@@ -11,7 +11,16 @@ import type { TrashReturn } from './trash-draft'
 export interface TrashDialogState {
   mode: 'purge' | 'empty' | 'restore' | 'problems' | 'outcome' | 'more'
   /** For `restore`, each row also says what its entry comes back as and, where the entry itself is the reason, why and what to do; with `omits` it says which parts the entry comes back without. */
-  rows: { id: string, name: string, locales: string[], translation?: boolean, use?: ReferrersRead, omits?: boolean, comesBack?: TrashReturn, message?: FailureParts }[]
+  rows: {
+    id: string
+    name: string
+    locales: string[]
+    translation?: boolean
+    use?: ReferrersRead
+    omits?: boolean
+    comesBack?: TrashReturn
+    message?: FailureParts
+  }[]
   total: number
   /** For `problems`: how many rows the restore ran over, and how many of them came back at all. */
   attempted: number
@@ -22,10 +31,10 @@ export interface TrashDialogState {
   next?: number
   /** For `problems`: what to say about the restored rows that were live and came back in another state for another reason than `gaps`. */
   offline: RestoredNotice | null
-  progress: { done: number, total: number } | null
+  progress: { done: number; total: number } | null
   stoppable: boolean
   /** For `outcome`: how many entries were deleted and how many stayed, whether the run was stopped, and the text of the failure that ended it. */
-  outcome: { purged: number, remaining: number, failure: DisplayText | null, cancelled: boolean } | null
+  outcome: { purged: number; remaining: number; failure: DisplayText | null; cancelled: boolean } | null
   problems: TrashProblem[]
   /** For `problems`: what to say about the required fields the restored entries leave empty. */
   gaps: RestoredNotice | null
@@ -54,5 +63,29 @@ export interface TrashDialogState {
 
 /** A dialog of `mode` with nothing to say yet but `init`. */
 export function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, undeclared: null, replaced: null, emptyNote: false, checking: false, unverified: false, used: [], offered: false, more: null, startFailure: null, finished: false, ...init }
+  return {
+    mode,
+    rows: [],
+    total: 0,
+    attempted: 0,
+    restored: 0,
+    offline: null,
+    progress: null,
+    stoppable: false,
+    outcome: null,
+    problems: [],
+    gaps: null,
+    unoffered: null,
+    undeclared: null,
+    replaced: null,
+    emptyNote: false,
+    checking: false,
+    unverified: false,
+    used: [],
+    offered: false,
+    more: null,
+    startFailure: null,
+    finished: false,
+    ...init,
+  }
 }

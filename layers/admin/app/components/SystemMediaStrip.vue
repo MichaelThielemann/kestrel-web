@@ -25,13 +25,19 @@ const stopping = ref(false)
 let controller: AbortController | null = null
 
 const ops = {
-  setBusy: (on: boolean) => { busy.value = on },
+  setBusy: (on: boolean) => {
+    busy.value = on
+  },
   busy: () => busy.value,
-  setError: (message: DisplayText | null) => { error.value = message },
+  setError: (message: DisplayText | null) => {
+    error.value = message
+  },
 }
 
 const count = (key: string, n: number) => t(`media.strip.${key}_${pluralRule(lang.value, n)}`, { count: n })
-const needsAttention = computed(() => (result.value?.failed.length ?? 0) > 0 || (result.value?.copyFailed.length ?? 0) > 0 || error.value !== null)
+const needsAttention = computed(
+  () => (result.value?.failed.length ?? 0) > 0 || (result.value?.copyFailed.length ?? 0) > 0 || error.value !== null,
+)
 const pill = computed(() => {
   if (!result.value) return null
   if (needsAttention.value) return { variant: 'warning' as const, text: t('media.strip.pillAttention') }
@@ -40,7 +46,14 @@ const pill = computed(() => {
 })
 const listedFailures = computed(() => (result.value?.failed ?? []).slice(0, FAILURES_LISTED))
 const hiddenFailures = computed(() => Math.max(0, (result.value?.failed.length ?? 0) - FAILURES_LISTED))
-const progressText = computed(() => t('media.strip.progress', { page: progress.value.pages + 1, scanned: progress.value.scanned, changed: progress.value.changed, failed: progress.value.failed.length }))
+const progressText = computed(() =>
+  t('media.strip.progress', {
+    page: progress.value.pages + 1,
+    scanned: progress.value.scanned,
+    changed: progress.value.changed,
+    failed: progress.value.failed.length,
+  }),
+)
 
 const nameOf = (id: string) => result.value?.names[id] ?? t('media.strip.unnamedFile')
 const listedCopyFailures = computed(() => (result.value?.copyFailed ?? []).slice(0, FAILURES_LISTED))
@@ -74,9 +87,16 @@ async function run() {
   controller = new AbortController()
   const reported: { report?: StripReport } = {}
   const r = await runAction(stripStoredMedia, {
-    deps, confirmed: true, ops, signal: controller.signal,
-    onProgress: (report) => { progress.value = { ...report } },
-    report: (report) => { reported.report = report },
+    deps,
+    confirmed: true,
+    ops,
+    signal: controller.signal,
+    onProgress: (report) => {
+      progress.value = { ...report }
+    },
+    report: (report) => {
+      reported.report = report
+    },
   })
   controller = null
   toastUnexpected(deps, r)
@@ -100,7 +120,9 @@ onUnmounted(() => {
       <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
     </template>
     <template #actions>
-      <KestrelUiButton type="button" size="sm" variant="secondary" icon="eraser" data-test="strip-open" @click="open">{{ t('media.strip.run') }}</KestrelUiButton>
+      <KestrelUiButton type="button" size="sm" variant="secondary" icon="eraser" data-test="strip-open" @click="open">{{
+        t('media.strip.run')
+      }}</KestrelUiButton>
     </template>
     <p class="strip__desc">{{ t('media.strip.effect') }}</p>
     <KestrelUiLiveStatus :message="announcement" />
@@ -111,34 +133,65 @@ onUnmounted(() => {
         <li>{{ count('unchanged', result.unchanged) }}</li>
         <li v-if="result.failed.length" class="strip__count--bad">{{ count('failedCount', result.failed.length) }}</li>
       </ul>
-      <p v-if="result.pages > 0 && result.complete && !result.changed && !result.failed.length" class="strip__desc">{{ t('media.strip.nothingToDo') }}</p>
+      <p v-if="result.pages > 0 && result.complete && !result.changed && !result.failed.length" class="strip__desc">
+        {{ t('media.strip.nothingToDo') }}
+      </p>
       <p v-if="result.cancelled" class="strip__desc">{{ t('media.strip.stopped', { pages: result.pages }) }}</p>
-      <p v-else-if="result.pages > 0 && !result.complete" class="strip__desc">{{ t('media.strip.interrupted', { pages: result.pages }) }}</p>
+      <p v-else-if="result.pages > 0 && !result.complete" class="strip__desc">
+        {{ t('media.strip.interrupted', { pages: result.pages }) }}
+      </p>
       <KestrelUiAlert v-if="result.failed.length" variant="warning" live="off">
-        <p class="strip__desc">{{ t('media.strip.failedHint') }} <KestrelUiFixLine as="span" :fix="t('media.strip.failedHint.fix')" /></p>
+        <p class="strip__desc">
+          {{ t('media.strip.failedHint') }} <KestrelUiFixLine as="span" :fix="t('media.strip.failedHint.fix')" />
+        </p>
         <ul class="strip__failures">
           <li v-for="item in listedFailures" :key="item.id">
-            <span class="strip__id"><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr></template></span>: {{ mediaFailureReason(t, item.reason) }}
+            <span class="strip__id"
+              ><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr /></template></span
+            >: {{ mediaFailureReason(t, item.reason) }}
           </li>
           <li v-if="hiddenFailures">{{ t('media.strip.moreFailed', { n: hiddenFailures }) }}</li>
         </ul>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="result.copyFailed.length" variant="warning" live="off">
-        <p class="strip__desc">{{ count('copyFailed', result.copyFailed.length) }} {{ t('media.strip.copyFailedHint') }}</p>
+        <p class="strip__desc">
+          {{ count('copyFailed', result.copyFailed.length) }} {{ t('media.strip.copyFailedHint') }}
+        </p>
         <ul class="strip__failures">
-          <li v-for="item in listedCopyFailures" :key="item.id"><span class="strip__id"><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr></template></span></li>
+          <li v-for="item in listedCopyFailures" :key="item.id">
+            <span class="strip__id"
+              ><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr /></template
+            ></span>
+          </li>
           <li v-if="hiddenCopyFailures">{{ t('media.strip.moreFailed', { n: hiddenCopyFailures }) }}</li>
         </ul>
         <template v-if="deps.capabilities.has('repairPublicMedia')">
-          <KestrelUiFixLine :fix="t('media.strip.copyFailedFix', { action: t('delivery.repairPublic'), tab: t('system.tabs.delivery') })" />
-          <NuxtLink to="/admin/system?tab=delivery" class="strip__link">{{ t('media.strip.openRepair', { tab: t('system.tabs.delivery') }) }}</NuxtLink>
+          <KestrelUiFixLine
+            :fix="
+              t('media.strip.copyFailedFix', { action: t('delivery.repairPublic'), tab: t('system.tabs.delivery') })
+            "
+          />
+          <NuxtLink to="/admin/system?tab=delivery" class="strip__link">{{
+            t('media.strip.openRepair', { tab: t('system.tabs.delivery') })
+          }}</NuxtLink>
         </template>
       </KestrelUiAlert>
-      <p v-if="result.pages > 0 && result.pending !== null" class="strip__desc">{{ result.pending > 0 ? count('pending', result.pending) : t('media.strip.noneLeft') }}</p>
+      <p v-if="result.pages > 0 && result.pending !== null" class="strip__desc">
+        {{ result.pending > 0 ? count('pending', result.pending) : t('media.strip.noneLeft') }}
+      </p>
     </section>
   </KestrelUiPanel>
 
-  <KestrelUiDialog :open="confirmOpen" :title="t('media.strip.confirmTitle')" :locked="busy" @update:open="(v) => { if (!v && !busy) confirmOpen = false }">
+  <KestrelUiDialog
+    :open="confirmOpen"
+    :title="t('media.strip.confirmTitle')"
+    :locked="busy"
+    @update:open="
+      (v) => {
+        if (!v && !busy) confirmOpen = false
+      }
+    "
+  >
     <div class="ui-dialog__stack">
       <p>{{ t('media.strip.confirm') }}</p>
       <p class="strip__desc">{{ t('media.strip.confirmWalk') }}</p>
@@ -149,8 +202,12 @@ onUnmounted(() => {
     </div>
     <template #footer>
       <KestrelUiDialogCancel v-if="!busy" @cancel="confirmOpen = false" />
-      <KestrelUiButton v-else variant="ghost" :disabled="stopping" data-test="strip-stop" @click="stop">{{ t('media.strip.stop') }}</KestrelUiButton>
-      <KestrelUiButton variant="danger-primary" :loading="busy" data-test="strip-confirm" @click="run">{{ busy ? t('media.strip.busy') : t('media.strip.run') }}</KestrelUiButton>
+      <KestrelUiButton v-else variant="ghost" :disabled="stopping" data-test="strip-stop" @click="stop">{{
+        t('media.strip.stop')
+      }}</KestrelUiButton>
+      <KestrelUiButton variant="danger-primary" :loading="busy" data-test="strip-confirm" @click="run">{{
+        busy ? t('media.strip.busy') : t('media.strip.run')
+      }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -198,11 +255,15 @@ onUnmounted(() => {
       flex-direction: column;
       gap: var(--k-space-6);
 
-      .strip__desc { min-block-size: 2lh; }
+      .strip__desc {
+        min-block-size: 2lh;
+      }
     }
 
     @media (width <= 600px) {
-      &__busy .strip__desc { min-block-size: 3lh; }
+      &__busy .strip__desc {
+        min-block-size: 3lh;
+      }
     }
   }
 }

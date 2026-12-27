@@ -8,16 +8,28 @@ import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-con
 import type { EditorFormContext } from '../../utils/editor-form-context'
 import FieldJson from './Json.vue'
 
-interface MountOptions { scope?: string, fieldKey?: string, withContext?: boolean, localized?: boolean }
+interface MountOptions {
+  scope?: string
+  fieldKey?: string
+  withContext?: boolean
+  localized?: boolean
+}
 
 async function mountField(options: MountOptions = {}) {
   const field = boundaryCast<FieldDef>({ type: 'json', label: 'Meta', localized: options.localized }, 'json')
   const markInvalid = vi.fn<EditorFormContext['markInvalid']>()
   const provide: Record<symbol, unknown> = {}
-  if (options.withContext !== false) provide[editorFormContextKey] = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
+  if (options.withContext !== false)
+    provide[editorFormContextKey] = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
   if (options.scope) provide[fieldScopeKey] = options.scope
   const wrapper = await mountSuspended(FieldJson, {
-    props: { field, name: 'Meta', fieldKey: options.fieldKey, locale: 'en', modelValue: boundaryCast<unknown>({ a: 1 }, 'json') },
+    props: {
+      field,
+      name: 'Meta',
+      fieldKey: options.fieldKey,
+      locale: 'en',
+      modelValue: boundaryCast<unknown>({ a: 1 }, 'json'),
+    },
     global: { provide },
   })
   return { wrapper, markInvalid }
@@ -32,7 +44,9 @@ describe('field/Json', () => {
     document.cookie = 'kestrel-admin-lang=de; path=/'
     const { wrapper } = await mountField()
     await wrapper.get('textarea').setValue('{ "a": ')
-    expect(wrapper.get('.ui-field__error').text()).toBe(`${de['validation.invalidJson']}${de['fix.label']}: ${de['validation.invalidJson.fix']}`)
+    expect(wrapper.get('.ui-field__error').text()).toBe(
+      `${de['validation.invalidJson']}${de['fix.label']}: ${de['validation.invalidJson.fix']}`,
+    )
     wrapper.unmount()
   })
 
@@ -40,7 +54,9 @@ describe('field/Json', () => {
     document.cookie = 'kestrel-admin-lang=en; path=/'
     const { wrapper } = await mountField()
     await wrapper.get('textarea').setValue('{ "a": ')
-    expect(wrapper.get('.ui-field__error').text()).toBe(`${en['validation.invalidJson']}${en['fix.label']}: ${en['validation.invalidJson.fix']}`)
+    expect(wrapper.get('.ui-field__error').text()).toBe(
+      `${en['validation.invalidJson']}${en['fix.label']}: ${en['validation.invalidJson.fix']}`,
+    )
     wrapper.unmount()
   })
 
@@ -72,9 +88,18 @@ describe('field/Json reporting input it cannot turn into a value', () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     const typed = '{ "size": 1, "size": 2 }'
     await wrapper.get('textarea').setValue(typed)
-    expect(wrapper.get('.ui-field__error').text()).toBe('Der Schlüssel „size“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.Lösung: Überzählige Einträge mit diesem Schlüssel entfernen oder umbenennen.')
+    expect(wrapper.get('.ui-field__error').text()).toBe(
+      'Der Schlüssel „size“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.Lösung: Überzählige Einträge mit diesem Schlüssel entfernen oder umbenennen.',
+    )
     expect(wrapper.get('textarea').element.value).toBe(typed)
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('„size“'), '/meta')
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'meta',
+      expect.any(Symbol),
+      true,
+      'Meta',
+      expect.stringContaining('„size“'),
+      '/meta',
+    )
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
     await wrapper.get('textarea').setValue('{ "": 1, "": 2 }')
@@ -89,7 +114,14 @@ describe('field/Json reporting input it cannot turn into a value', () => {
   it('marks its field key while the input is not valid JSON and takes the mark back when it is', async () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     await wrapper.get('textarea').setValue('{ "a": ')
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('JSON'), '/meta')
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'meta',
+      expect.any(Symbol),
+      true,
+      'Meta',
+      expect.stringContaining('JSON'),
+      '/meta',
+    )
 
     await wrapper.get('textarea').setValue('{ "a": 2 }')
     expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta', expect.any(String), '/meta')
@@ -123,7 +155,14 @@ describe('field/Json reporting input it cannot turn into a value', () => {
   it('reports under the scope of the repeater or block it sits in instead of its own key', async () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta', scope: 'blocks:b1' })
     await wrapper.get('textarea').setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true, 'Meta', expect.any(String), 'blocks:b1/meta')
+    expect(markInvalid).toHaveBeenLastCalledWith(
+      'blocks:b1',
+      expect.any(Symbol),
+      true,
+      'Meta',
+      expect.any(String),
+      'blocks:b1/meta',
+    )
     wrapper.unmount()
   })
 

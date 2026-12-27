@@ -10,7 +10,7 @@ export interface SiteDescription {
   status: ComputedRef<SiteDescriptionStatus>
 }
 
-type Entry = { status: 'loading' } | { status: 'ready', text: string } | { status: 'failed' }
+type Entry = { status: 'loading' } | { status: 'ready'; text: string } | { status: 'failed' }
 
 export function siteDescriptionOf(doc: Pick<SettingsDocument, 'description'>): string {
   return typeof doc.description === 'string' ? doc.description.trim() : ''
@@ -38,7 +38,13 @@ export function useSiteDescription(locale: Ref<string>): SiteDescription {
     }
   }
 
-  watch(locale, (key) => { void load(key) }, { immediate: true })
+  watch(
+    locale,
+    (key) => {
+      void load(key)
+    },
+    { immediate: true },
+  )
 
   return {
     text: computed(() => {

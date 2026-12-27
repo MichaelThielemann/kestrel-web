@@ -5,11 +5,26 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { SaveConflict } from '../utils/save-conflict'
 import EditorConflictDialog from './EditorConflictDialog.vue'
 
-const conflict: SaveConflict = { kind: 'overlap', fields: ['title'], blocks: true, keep: {}, stored: { row: { id: 'p1', createdAt: 0, updatedAt: 1 }, values: {}, updatedAt: 1 } }
+const conflict: SaveConflict = {
+  kind: 'overlap',
+  fields: ['title'],
+  blocks: true,
+  keep: {},
+  stored: { row: { id: 'p1', createdAt: 0, updatedAt: 1 }, values: {}, updatedAt: 1 },
+}
 
 async function open(workingCopy: 'load' | undefined) {
   const wrapper = await mountSuspended(EditorConflictDialog, {
-    props: { conflict, fields: {}, values: {}, blocksField: 'body', busy: false, canRecreate: false, hasRevisions: true, ...(workingCopy ? { workingCopy } : {}) },
+    props: {
+      conflict,
+      fields: {},
+      values: {},
+      blocksField: 'body',
+      busy: false,
+      canRecreate: false,
+      hasRevisions: true,
+      ...(workingCopy ? { workingCopy } : {}),
+    },
     attachTo: document.body,
   })
   onTestFinished(() => wrapper.unmount())
@@ -18,13 +33,18 @@ async function open(workingCopy: 'load' | undefined) {
 }
 
 const text = () => document.querySelector('[role="dialog"]')?.textContent ?? ''
-const footer = () => [...document.querySelectorAll<HTMLButtonElement>('.conflict__footer button')].map((button) => button.textContent?.trim())
+const footer = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('.conflict__footer button')].map((button) =>
+    button.textContent?.trim(),
+  )
 
 describe('EditorConflictDialog loading a working copy whose blocks cannot be merged', () => {
   it('speaks of draft and working copy and offers only to cancel or to load', async () => {
     const wrapper = await open('load')
 
-    expect(text()).toContain(en['workingCopy.loadReplaces'].replace('{fields}', `${en['editor.conflictBlocks']}, Title`))
+    expect(text()).toContain(
+      en['workingCopy.loadReplaces'].replace('{fields}', `${en['editor.conflictBlocks']}, Title`),
+    )
     expect(text()).not.toContain(en['editor.conflictBlocksBody'])
     expect(text()).not.toContain(en['editor.conflictBlocksChoice'])
     expect(footer()).toEqual([en['common.cancel'], en['workingCopy.load']])

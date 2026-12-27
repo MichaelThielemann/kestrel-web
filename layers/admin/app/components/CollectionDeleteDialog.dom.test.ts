@@ -5,7 +5,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import CollectionDeleteDialog from './CollectionDeleteDialog.vue'
 
-const site = vi.hoisted((): { locales: string[], trash: boolean } => ({ locales: [], trash: false }))
+const site = vi.hoisted((): { locales: string[]; trash: boolean } => ({ locales: [], trash: false }))
 
 vi.mock('#kestrel-admin/composables/useCapabilities', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#kestrel-admin/composables/useCapabilities')>()
@@ -15,23 +15,56 @@ vi.mock('#kestrel-admin/composables/useCapabilities', async (importOriginal) => 
       const capabilities = actual.useCapabilities()
       return {
         ...capabilities,
-        hasVerb: (...args: Parameters<typeof capabilities.hasVerb>) => (site.trash && args[1] === 'trash') || args[1] === 'readAny' || capabilities.hasVerb(...args),
-        verbRoute: (type: string, _verb: string, params: { id: string }) => ({ method: 'GET', path: `/admin/${type}/${params.id}` }),
+        hasVerb: (...args: Parameters<typeof capabilities.hasVerb>) =>
+          (site.trash && args[1] === 'trash') || args[1] === 'readAny' || capabilities.hasVerb(...args),
+        verbRoute: (type: string, _verb: string, params: { id: string }) => ({
+          method: 'GET',
+          path: `/admin/${type}/${params.id}`,
+        }),
       }
     },
   }
 })
 
-vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => ({ path }: { path: string }) => Promise.resolve({ id: path.split('/').pop() }) }))
+vi.mock('#kestrel-admin/composables/useAdminApi', () => ({
+  useAdminApi:
+    () =>
+    ({ path }: { path: string }) =>
+      Promise.resolve({ id: path.split('/').pop() }),
+}))
 
-vi.mock('#kestrel-admin/composables/useContentLocales', () => ({ useContentLocales: () => ({ locales: { value: site.locales }, primary: { value: '' }, prefixPrimary: { value: false } }) }))
+vi.mock('#kestrel-admin/composables/useContentLocales', () => ({
+  useContentLocales: () => ({
+    locales: { value: site.locales },
+    primary: { value: '' },
+    prefixPrimary: { value: false },
+  }),
+}))
 
 type Entry = BatchDeleteReport['blocked'][number]
 
-const entry = (id: string, reasons: Partial<Entry> = {}): Entry => ({ id, links: [], children: [], mounts: [], other: false, others: [], ...reasons })
+const entry = (id: string, reasons: Partial<Entry> = {}): Entry => ({
+  id,
+  links: [],
+  children: [],
+  mounts: [],
+  other: false,
+  others: [],
+  ...reasons,
+})
 
 function reportOf(overrides: Partial<BatchDeleteReport>): BatchDeleteReport {
-  return { count: 1, blocked: [], broken: [], unknown: [], undecided: false, checked: true, verifiable: true, order: [], ...overrides }
+  return {
+    count: 1,
+    blocked: [],
+    broken: [],
+    unknown: [],
+    undecided: false,
+    checked: true,
+    verifiable: true,
+    order: [],
+    ...overrides,
+  }
 }
 
 const linked = (id: string, ...links: Entry['links']) => entry(id, { links })
@@ -39,20 +72,29 @@ const mounted = (id: string) => entry(id, { mounts: [{ collection: 'blog', type:
 const link = (id: string, type = 'pages') => ({ type, id, fields: ['body'] })
 
 const titleShown = () => document.body.querySelector('.ui-dialog__title')?.textContent
-const buttonsShown = () => Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())
+const buttonsShown = () =>
+  Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())
 
 describe('CollectionDeleteDialog', () => {
-  const offlineText = (n: number) => (n === 1 ? en['list.offline_one'] : en['list.offline_other']).replace('{n}', String(n))
+  const offlineText = (n: number) =>
+    (n === 1 ? en['list.offline_one'] : en['list.offline_other']).replace('{n}', String(n))
 
   const render = async (props: Record<string, unknown>) => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({}), ...props }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), ...props },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     return document.body.textContent ?? ''
   }
   const translation = { locale: 'de', others: ['en'], defaultLocale: 'de' }
 
   it('keeps the sentence to the delete of all languages without a publishing step too', async () => {
-    await render({ report: reportOf({ offline: 1, offlineLocales: ['en'], shownLive: false }), translation, canDeleteAll: true })
+    await render({
+      report: reportOf({ offline: 1, offlineLocales: ['en'], shownLive: false }),
+      translation,
+      canDeleteAll: true,
+    })
 
     const [only, all] = [...document.body.querySelectorAll('.collection-delete__choice')]
     expect(all?.textContent).toContain('(EN)')
@@ -60,7 +102,11 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('says of the translation button that the language goes offline when it is live', async () => {
-    await render({ report: reportOf({ offline: 1, offlineLocales: [], shownLive: true }), translation, canDeleteAll: true })
+    await render({
+      report: reportOf({ offline: 1, offlineLocales: [], shownLive: true }),
+      translation,
+      canDeleteAll: true,
+    })
 
     const [only] = [...document.body.querySelectorAll('.collection-delete__choice')]
     expect(only?.textContent).toContain(en['list.offlineTranslation'].replace('{locale}', 'DE'))
@@ -70,15 +116,20 @@ describe('CollectionDeleteDialog', () => {
     const facts = { chosen: 1, elsewhere: 0, copies: 1, copiesUnknown: 0, inTab: false }
     const withTrash = () => {
       site.trash = true
-      onTestFinished(() => { site.trash = false })
+      onTestFinished(() => {
+        site.trash = false
+      })
     }
-    const said = (key: 'list.copies.trashTranslation' | 'list.copiesLostTranslation') => en[key].replace('{locale}', 'DE')
+    const said = (key: 'list.copies.trashTranslation' | 'list.copiesLostTranslation') =>
+      en[key].replace('{locale}', 'DE')
     const choices = () => [...document.body.querySelectorAll('.collection-delete__choice')]
 
     it('says what happens to it', async () => {
       expect(await render({ report: reportOf({ copies: 1 }), facts })).toContain(en['list.copiesLost_single'])
       withTrash()
-      expect(await render({ collection: 'pages', report: reportOf({ copies: 1 }), facts })).toContain(en['list.copies.trash_single'])
+      expect(await render({ collection: 'pages', report: reportOf({ copies: 1 }), facts })).toContain(
+        en['list.copies.trash_single'],
+      )
     })
 
     it('warns of the loss beside the button it belongs to where the entry has several languages', async () => {
@@ -108,7 +159,12 @@ describe('CollectionDeleteDialog', () => {
 
     it('says it of the translation alone where the entry itself cannot go', async () => {
       withTrash()
-      await render({ collection: 'pages', report: reportOf({ copies: 0, shownCopy: true, blocked: [linked('a', link('p1'))] }), facts: { ...facts, copies: 0 }, translation })
+      await render({
+        collection: 'pages',
+        report: reportOf({ copies: 0, shownCopy: true, blocked: [linked('a', link('p1'))] }),
+        facts: { ...facts, copies: 0 },
+        translation,
+      })
       const [only, all] = choices()
       expect(only?.textContent).toContain(said('list.copies.trashTranslation'))
       expect(all?.textContent).not.toContain(en['list.copies.trash_single'])
@@ -116,7 +172,12 @@ describe('CollectionDeleteDialog', () => {
 
     it('says once that it is not known', async () => {
       withTrash()
-      const text = await render({ collection: 'pages', report: reportOf({ copies: 0, copiesUnknown: 1, shownCopy: false }), facts: { ...facts, copies: 0, copiesUnknown: 1 }, translation })
+      const text = await render({
+        collection: 'pages',
+        report: reportOf({ copies: 0, copiesUnknown: 1, shownCopy: false }),
+        facts: { ...facts, copies: 0, copiesUnknown: 1 },
+        translation,
+      })
       expect(text.split(en['list.copiesUnknown_single'])).toHaveLength(2)
       expect(choices()).toEqual([])
     })
@@ -124,15 +185,25 @@ describe('CollectionDeleteDialog', () => {
 
   it('speaks of no other languages where the site has one only', async () => {
     Object.assign(site, { locales: ['de'], trash: true })
-    onTestFinished(() => { Object.assign(site, { locales: [], trash: false }) })
+    onTestFinished(() => {
+      Object.assign(site, { locales: [], trash: false })
+    })
 
     expect(await render({ collection: 'pages', report: reportOf({}) })).toContain(en['list.trashSummaryOnly'])
   })
 
   it.each([
-    ['one named entry', { name: 'Start', report: reportOf({ count: 1 }) }, en['list.deleteTitleNamed'].replace('{name}', 'Start')],
+    [
+      'one named entry',
+      { name: 'Start', report: reportOf({ count: 1 }) },
+      en['list.deleteTitleNamed'].replace('{name}', 'Start'),
+    ],
     ['one entry without a name', { report: reportOf({ count: 1 }) }, en['list.deleteTitleOne']],
-    ['several entries', { name: 'Start', report: reportOf({ count: 3 }) }, en['list.deleteTitleMany'].replace('{n}', '3')],
+    [
+      'several entries',
+      { name: 'Start', report: reportOf({ count: 3 }) },
+      en['list.deleteTitleMany'].replace('{n}', '3'),
+    ],
     ['a delete still being checked', { report: null }, en['list.deleteTitlePending']],
   ])('asks in the title about %s', async (_case, props, title) => {
     await render(props)
@@ -150,7 +221,11 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('says that the only language that is there cannot go alone while others are begun, and that they go with the entry', async () => {
-    const text = await render({ translation: { locale: 'de', others: [], begun: ['en', 'fr'], defaultLocale: 'de' }, collection: 'pages', report: reportOf({}) })
+    const text = await render({
+      translation: { locale: 'de', others: [], begun: ['en', 'fr'], defaultLocale: 'de' },
+      collection: 'pages',
+      report: reportOf({}),
+    })
 
     expect(text).toContain(en['list.deleteOnlyPresentNote'].replaceAll('{locale}', 'DE').replace('{locales}', 'EN, FR'))
     expect(text).not.toContain(en['list.deleteLastTranslationNote'])
@@ -158,22 +233,39 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('counts and names a begun language with the ones deleted with the whole entry', async () => {
-    const text = await render({ translation: { locale: 'de', others: ['fr'], begun: ['en'], defaultLocale: 'de' }, collection: 'pages', report: reportOf({}), canDeleteAll: true })
+    const text = await render({
+      translation: { locale: 'de', others: ['fr'], begun: ['en'], defaultLocale: 'de' },
+      collection: 'pages',
+      report: reportOf({}),
+      canDeleteAll: true,
+    })
 
     expect(text).toContain(en['list.deleteTranslationIntro'].replace('{locale}', 'DE').replace('{n}', '3'))
     expect(text).toContain(en['list.deleteAllLocales'].replace('{locales}', 'DE, FR, EN'))
   })
 
-  it.each([['en', en, /in every language (it|they) ha|Either way it moves/], ['de', de, /vorhandenen Sprachen|kommt er in den Papierkorb/]] as const)('words the trash texts in %s so that begun languages are not left out', (_name, catalog, narrow) => {
-    for (const key of ['list.trashSummary', 'list.trashSummaryPlural', 'list.trashTranslationIntro'] as const) expect(catalog[key]).not.toMatch(narrow)
+  it.each([
+    ['en', en, /in every language (it|they) ha|Either way it moves/],
+    ['de', de, /vorhandenen Sprachen|kommt er in den Papierkorb/],
+  ] as const)('words the trash texts in %s so that begun languages are not left out', (_name, catalog, narrow) => {
+    for (const key of ['list.trashSummary', 'list.trashSummaryPlural', 'list.trashTranslationIntro'] as const)
+      expect(catalog[key]).not.toMatch(narrow)
     expect(catalog['list.deleteOnlyPresentNote'].match(/\{locale\}/g)).toHaveLength(2)
   })
 
   it('keeps the note about the only translation plain and speaks of no translations after it', async () => {
     site.trash = true
-    onTestFinished(() => { site.trash = false })
-    const text = await render({ translation: { locale: 'de', others: [], defaultLocale: 'de' }, collection: 'pages', report: reportOf({ offline: 1 }) })
-    const note = [...document.body.querySelectorAll('.ui-dialog__body p')].find((p) => p.textContent === en['list.deleteLastTranslationNote'])
+    onTestFinished(() => {
+      site.trash = false
+    })
+    const text = await render({
+      translation: { locale: 'de', others: [], defaultLocale: 'de' },
+      collection: 'pages',
+      report: reportOf({ offline: 1 }),
+    })
+    const note = [...document.body.querySelectorAll('.ui-dialog__body p')].find(
+      (p) => p.textContent === en['list.deleteLastTranslationNote'],
+    )
 
     expect(note?.closest('.ui-alert')).toBeNull()
     expect(text).toContain(en['list.trashSummaryOnly'])
@@ -204,9 +296,16 @@ describe('CollectionDeleteDialog', () => {
   it('says what holds for all before the reasons of the single entries', async () => {
     const facts = { chosen: 30, elsewhere: 0, inTab: true }
     const text = await render({
-      report: reportOf({ count: 25, blocked: [linked('a', link('x'))], checked: false, unverified: 20 }), facts, leftOut: [{ id: 'z', name: 'Unknown entry' }],
+      report: reportOf({ count: 25, blocked: [linked('a', link('x'))], checked: false, unverified: 20 }),
+      facts,
+      leftOut: [{ id: 'z', name: 'Unknown entry' }],
     })
-    const at = ['The references of 20 entries could not be checked.', en['list.runsInTab'], 'Unknown entry', 'One of the 30 selected entries cannot be deleted and stays.'].map((part) => text.indexOf(part))
+    const at = [
+      'The references of 20 entries could not be checked.',
+      en['list.runsInTab'],
+      'Unknown entry',
+      'One of the 30 selected entries cannot be deleted and stays.',
+    ].map((part) => text.indexOf(part))
     expect(at).not.toContain(-1)
     expect(at).toEqual([...at].sort((a, b) => a - b))
   })
@@ -298,11 +397,15 @@ describe('CollectionDeleteDialog', () => {
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
-    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(
+      en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'),
+    )
     expect(text).toContain(en['list.deleteReasonLink.fix'])
     expect(text).toContain(en['list.deleteReasonLink_one'].replace('{n}', '1'))
     expect(text).not.toContain(en['list.deleteSummaryIrreversible'])
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
+    expect(
+      Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim()),
+    ).toEqual([en['list.close']])
   })
 
   it('keeps the translation-only delete option when the whole record cannot be deleted', async () => {
@@ -335,33 +438,55 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     const choices = [...document.body.querySelectorAll('.collection-delete__choice')]
-    expect(choices.map((choice) => [choice.querySelector('button')?.textContent?.trim(), choice.querySelector('p')?.textContent])).toEqual([
+    expect(
+      choices.map((choice) => [
+        choice.querySelector('button')?.textContent?.trim(),
+        choice.querySelector('p')?.textContent,
+      ]),
+    ).toEqual([
       [en['list.deleteTranslationOnly'].replace('{locale}', 'EN'), en['list.deleteWorkflowTranslation']],
       [en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'), en['list.deleteWorkflowAll']],
     ])
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['common.cancel']])
+    expect(
+      Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim()),
+    ).toEqual([en['common.cancel']])
   })
 
-  it.each(['pages', 'blog'])('says deleting the only translation of a record of %s removes the entry', async (collection) => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection, report: reportOf({}), translation: { locale: 'en', others: [], defaultLocale: 'en' } },
-      attachTo: document.body,
-    })
-    onTestFinished(() => wrapper.unmount())
+  it.each(['pages', 'blog'])(
+    'says deleting the only translation of a record of %s removes the entry',
+    async (collection) => {
+      const wrapper = await mountSuspended(CollectionDeleteDialog, {
+        props: {
+          open: true,
+          collection,
+          report: reportOf({}),
+          translation: { locale: 'en', others: [], defaultLocale: 'en' },
+        },
+        attachTo: document.body,
+      })
+      onTestFinished(() => wrapper.unmount())
 
-    expect(document.body.textContent).toContain(en['list.deleteLastTranslationNote'])
-  })
+      expect(document.body.textContent).toContain(en['list.deleteLastTranslationNote'])
+    },
+  )
 
   it('keeps one gap between every part of the confirmation, the presence note included', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'blog', present: ['Ada'], report: reportOf({ checked: false, verifiable: true }) },
+      props: {
+        open: true,
+        collection: 'blog',
+        present: ['Ada'],
+        report: reportOf({ checked: false, verifiable: true }),
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
 
     const stack = document.body.querySelector('.ui-dialog__body > .ui-dialog__stack')
     expect(stack?.firstElementChild?.textContent).toContain('Also being edited by Ada.')
-    expect(stack?.querySelector('.ui-alert:not(.presence-note)')?.textContent).toContain(en['list.deleteRefsUnverified'])
+    expect(stack?.querySelector('.ui-alert:not(.presence-note)')?.textContent).toContain(
+      en['list.deleteRefsUnverified'],
+    )
   })
 
   it('still offers deleting all locales when the whole record can be deleted', async () => {
@@ -382,7 +507,11 @@ describe('CollectionDeleteDialog', () => {
 
   it('shows the sign-in notice instead of the unverified warning and blocks deleting while the session is expired', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ checked: false, verifiable: true, sessionExpired: true }), error: 'Delete failed' },
+      props: {
+        open: true,
+        report: reportOf({ checked: false, verifiable: true, sessionExpired: true }),
+        error: 'Delete failed',
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -394,7 +523,9 @@ describe('CollectionDeleteDialog', () => {
     expect(link?.getAttribute('href')).toBe('/admin/login')
     expect(link?.getAttribute('target')).toBe('_blank')
     expect(link?.getAttribute('rel')).toBe('noopener')
-    const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
+    const deleteButton = [...document.body.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === en['common.delete'],
+    )
     expect(deleteButton?.disabled).toBe(true)
   })
 
@@ -419,7 +550,9 @@ describe('CollectionDeleteDialog', () => {
 
   it('checks again on return once the short while is over, on focus and when the tab shows', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({}), sessionExpired: true },
       attachTo: document.body,
@@ -449,10 +582,16 @@ describe('CollectionDeleteDialog', () => {
     expect(warn?.classList.contains('ui-alert--warning')).toBe(true)
     const chips = Array.from(warn?.querySelectorAll('a.ui-reference-list__chip') ?? [])
     expect(chips).toHaveLength(5)
-    await vi.waitFor(() => expect(warn?.querySelector('a.ui-reference-list__chip')?.getAttribute('href')).toBe('/admin/pages/p0'))
-    expect(warn?.querySelector('.ui-reference-list__more')?.textContent).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
+    await vi.waitFor(() =>
+      expect(warn?.querySelector('a.ui-reference-list__chip')?.getAttribute('href')).toBe('/admin/pages/p0'),
+    )
+    expect(warn?.querySelector('.ui-reference-list__more')?.textContent).toBe(
+      en['refs.referencedByMore'].replace('{n}', '2'),
+    )
     expect(warn?.querySelectorAll('ul')).toHaveLength(1)
-    const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
+    const deleteButton = [...document.body.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === en['common.delete'],
+    )
     expect(deleteButton?.disabled).toBe(false)
   })
 
@@ -461,7 +600,9 @@ describe('CollectionDeleteDialog', () => {
     await render({ report: reportOf({ count: 3, broken: [...references, ...references] }) })
 
     const warn = document.body.querySelector('.delete-reasons')
-    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe(`7 entries refer to what is deleted. ${en['list.deleteUsedEffect']}`)
+    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe(
+      `7 entries refer to what is deleted. ${en['list.deleteUsedEffect']}`,
+    )
     expect(warn?.querySelectorAll('a')).toHaveLength(0)
     warn?.querySelector('details')?.setAttribute('open', '')
     await expect.poll(() => warn?.querySelectorAll('a').length).toBe(7)
@@ -469,7 +610,13 @@ describe('CollectionDeleteDialog', () => {
 
   it('says of one refused record which pages use it, without a delete button', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', collection: 'pages', conflicts: [{ id: 'b', refs: [link('p2'), link('p3')] }] },
+      props: {
+        open: true,
+        report: reportOf({}),
+        error: 'Delete failed (HTTP 409)',
+        collection: 'pages',
+        conflicts: [{ id: 'b', refs: [link('p2'), link('p3')] }],
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -487,9 +634,19 @@ describe('CollectionDeleteDialog', () => {
   it('turns into the result of a run over several, each record with its reason and pages, and retries those that can go through', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: {
-        open: true, report: reportOf({ count: 5 }), collection: 'pages', done: 3,
+        open: true,
+        report: reportOf({ count: 5 }),
+        collection: 'pages',
+        done: 3,
         failures: [
-          { id: 'a', name: 'Harbour', to: '/admin/pages/a', reason: { message: 'Other entries refer to it.' }, triable: false, refs: [link('p1')] },
+          {
+            id: 'a',
+            name: 'Harbour',
+            to: '/admin/pages/a',
+            reason: { message: 'Other entries refer to it.' },
+            triable: false,
+            refs: [link('p1')],
+          },
           { id: 'b', name: 'Quay', to: '/admin/pages/b', reason: { message: 'The server was busy.' }, triable: true },
         ],
       },
@@ -501,8 +658,14 @@ describe('CollectionDeleteDialog', () => {
     expect(body.querySelector('.ui-dialog__title')?.textContent).toBe('Delete: 2 of 5 with errors')
     expect(body.querySelector('.ui-dialog__content .ui-live-status')?.textContent).toBe('3 deleted, 2 with errors.')
     const rows = Array.from(body.querySelectorAll('.bulk-result__row'))
-    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual(['/admin/pages/b', '/admin/pages/a'])
-    expect(Array.from(rows[1]?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href'))).toEqual(['/admin/pages/a', '/admin/pages/p1'])
+    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual([
+      '/admin/pages/b',
+      '/admin/pages/a',
+    ])
+    expect(Array.from(rows[1]?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href'))).toEqual([
+      '/admin/pages/a',
+      '/admin/pages/p1',
+    ])
     const buttons = Array.from(body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button'))
     expect(buttons.map((b) => b.textContent?.trim())).toEqual([en['list.close'], en['common.retry']])
     buttons[1]?.click()
@@ -520,7 +683,9 @@ describe('CollectionDeleteDialog', () => {
     expect(text).not.toContain(en['list.deleteSummary'])
     expect(text).toContain(en['list.deleteBlockedTitle'])
     expect(text).toContain(en['field.mounts.label'])
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
+    expect(
+      Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim()),
+    ).toEqual([en['list.close']])
   })
 
   it('says how many of a batch it deletes when others refer to the rest', async () => {
@@ -543,13 +708,19 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('does not promise a broken link for unchecked references, for one entry or several', async () => {
-    const one = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ checked: false }) }, attachTo: document.body })
+    const one = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ checked: false }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => one.unmount())
     expect(document.body.textContent).toContain(en['list.deleteRefsUnverified'])
     expect(document.body.textContent).not.toContain('broken link')
     one.unmount()
 
-    const many = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ checked: false, count: 2 }) }, attachTo: document.body })
+    const many = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ checked: false, count: 2 }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => many.unmount())
     expect(document.body.textContent).toContain('The references of 2 entries could not be checked.')
     many.unmount()
@@ -595,8 +766,15 @@ describe('CollectionDeleteDialog', () => {
     })
     onTestFinished(() => wrapper.unmount())
     const rows = [...document.body.querySelectorAll('.delete-reasons__entry')]
-    expect(rows.map((row) => [...row.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason')))).toEqual([['link'], ['child']])
-    expect(rows.map((row) => row.querySelector('.delete-reasons__section a')?.getAttribute('href'))).toEqual(['/admin/pages/p1', '/admin/pages/c1'])
+    expect(
+      rows.map((row) =>
+        [...row.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason')),
+      ),
+    ).toEqual([['link'], ['child']])
+    expect(rows.map((row) => row.querySelector('.delete-reasons__section a')?.getAttribute('href'))).toEqual([
+      '/admin/pages/p1',
+      '/admin/pages/c1',
+    ])
   })
 
   it('keeps the delete button and names every reason when only some pages are blocked', async () => {
@@ -606,7 +784,9 @@ describe('CollectionDeleteDialog', () => {
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
-    const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason'))
+    const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) =>
+      section.getAttribute('data-reason'),
+    )
     expect(sections).toEqual(['mount', 'link', 'child'])
     expect(document.body.textContent).toContain('2 of the 3 selected entries cannot be deleted and stay.')
     expect(buttonsShown()).toContain(en['common.delete'])
@@ -623,37 +803,79 @@ describe('CollectionDeleteDialog', () => {
     expect(alerts.map((alert) => alert.textContent?.trim())).toEqual([en['list.deleteBlockedAll'].replace('{n}', '2')])
   })
 
-  it.each([[1, '1 entry refers to it.', '1 subpage.'], [7, '7 entries refer to it.', '7 subpages.']] as const)('names %i entries in the way between the cause and the fix, and announces only the cause with their number', async (n, links, children) => {
-    const refs = Array.from({ length: n }, (_, i) => link(`p${i}`))
-    await render({ collection: 'pages', report: reportOf({ blocked: [entry('a', { links: [...refs, ...refs], children: refs })] }) })
+  it.each([
+    [1, '1 entry refers to it.', '1 subpage.'],
+    [7, '7 entries refer to it.', '7 subpages.'],
+  ] as const)(
+    'names %i entries in the way between the cause and the fix, and announces only the cause with their number',
+    async (n, links, children) => {
+      const refs = Array.from({ length: n }, (_, i) => link(`p${i}`))
+      await render({
+        collection: 'pages',
+        report: reportOf({ blocked: [entry('a', { links: [...refs, ...refs], children: refs })] }),
+      })
 
-    const alerts = [...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')]
-    expect(alerts.map((alert) => alert.textContent?.trim())).toEqual([links, `The entry has ${children}`])
-    for (const [reason, fix] of [['link', en['list.deleteReasonLink.fix']], ['child', en['list.deleteReasonChild.fix']]] as const) {
-      const section = document.body.querySelector(`[data-reason="${reason}"]`)
-      const parts = [section?.querySelector('[role="alert"]'), section?.querySelector('.ui-reference-list'), section?.querySelector('.fix-line')]
-      expect(parts.map((part, i) => i === 0 || Boolean((parts[i - 1]?.compareDocumentPosition(part ?? document.body) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING))).toEqual([true, true, true])
-      expect(section?.querySelectorAll('a')).toHaveLength(Math.min(n, 5))
-      expect(section?.querySelector('.fix-line')?.textContent).toContain(fix)
-    }
-  })
+      const alerts = [...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')]
+      expect(alerts.map((alert) => alert.textContent?.trim())).toEqual([links, `The entry has ${children}`])
+      for (const [reason, fix] of [
+        ['link', en['list.deleteReasonLink.fix']],
+        ['child', en['list.deleteReasonChild.fix']],
+      ] as const) {
+        const section = document.body.querySelector(`[data-reason="${reason}"]`)
+        const parts = [
+          section?.querySelector('[role="alert"]'),
+          section?.querySelector('.ui-reference-list'),
+          section?.querySelector('.fix-line'),
+        ]
+        expect(
+          parts.map(
+            (part, i) =>
+              i === 0 ||
+              Boolean(
+                (parts[i - 1]?.compareDocumentPosition(part ?? document.body) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
+              ),
+          ),
+        ).toEqual([true, true, true])
+        expect(section?.querySelectorAll('a')).toHaveLength(Math.min(n, 5))
+        expect(section?.querySelector('.fix-line')?.textContent).toContain(fix)
+      }
+    },
+  )
 
   it('lists the entries in the way of a delete the server refused between the cause and the fix, and announces only the cause', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'b', refs: [link('p2'), link('p3')] }] },
+      props: {
+        open: true,
+        report: reportOf({}),
+        collection: 'pages',
+        conflicts: [{ id: 'b', refs: [link('p2'), link('p3')] }],
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
 
     const alert = document.body.querySelector('.ui-alert--warning')
-    expect([...alert?.querySelectorAll('.ui-message-lines__message, .collection-refused, .fix-line') ?? []].map((part) => [...part.classList].at(-1))).toEqual(['ui-message-lines__message', 'collection-refused', 'fix-line'])
-    expect([...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')].map((region) => region.textContent?.trim())).toEqual([en['list.deleteRefused']])
+    expect(
+      [...(alert?.querySelectorAll('.ui-message-lines__message, .collection-refused, .fix-line') ?? [])].map((part) =>
+        [...part.classList].at(-1),
+      ),
+    ).toEqual(['ui-message-lines__message', 'collection-refused', 'fix-line'])
+    expect(
+      [...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')].map((region) =>
+        region.textContent?.trim(),
+      ),
+    ).toEqual([en['list.deleteRefused']])
   })
 
   it('words the refusal of one page with a mount and another referrer in the singular', async () => {
     const mount = { type: 'settings', id: 'singleton', fields: ['mounts.blog'] }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'a', refs: [mount, link('p1')] }] },
+      props: {
+        open: true,
+        report: reportOf({}),
+        collection: 'pages',
+        conflicts: [{ id: 'a', refs: [mount, link('p1')] }],
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -667,27 +889,46 @@ describe('CollectionDeleteDialog', () => {
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
-    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
+    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(
+      en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'),
+    )
   })
 
   it('does not say that deleting the only translation removes a blocked entry', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ blocked: [linked('a', link('p1'))] }), translation: { locale: 'en', others: [], defaultLocale: 'en' } },
+      props: {
+        open: true,
+        collection: 'pages',
+        report: reportOf({ blocked: [linked('a', link('p1'))] }),
+        translation: { locale: 'en', others: [], defaultLocale: 'en' },
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     expect(document.body.textContent).not.toContain(en['list.deleteLastTranslationNote'])
   })
 
-  it.each([[1, 'Delete 1 entry?', 'list.deleteUndecided'], [3, 'Delete up to 3 entries?', 'list.deleteUndecidedPlural']] as const)('promises no number and says it is undecided without a refusal answer for %i', async (count, title, caution) => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count, undecided: true }) }, attachTo: document.body })
-    onTestFinished(() => wrapper.unmount())
-    expect(titleShown()).toBe(title)
-    expect(document.body.textContent).toContain(en[caution])
-  })
+  it.each([
+    [1, 'Delete 1 entry?', 'list.deleteUndecided'],
+    [3, 'Delete up to 3 entries?', 'list.deleteUndecidedPlural'],
+  ] as const)(
+    'promises no number and says it is undecided without a refusal answer for %i',
+    async (count, title, caution) => {
+      const wrapper = await mountSuspended(CollectionDeleteDialog, {
+        props: { open: true, report: reportOf({ count, undecided: true }) },
+        attachTo: document.body,
+      })
+      onTestFinished(() => wrapper.unmount())
+      expect(titleShown()).toBe(title)
+      expect(document.body.textContent).toContain(en[caution])
+    },
+  )
 
   it('says of the one entry that is left of several that its delete is undecided', async () => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 2, undecided: true, blocked: [linked('a', link('n', 'news'))] }) }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 2, undecided: true, blocked: [linked('a', link('n', 'news'))] }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     expect(titleShown()).toBe('Delete at most 1 entry?')
     expect(document.body.textContent).toContain(en['list.deleteUndecided'])
@@ -705,24 +946,37 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('names the number of addresses, the limit and the way out where a delete passes the limit', async () => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ blocked: [entry('a', { cascade: { cost: 1200, limit: 1000 } })] }) }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ blocked: [entry('a', { cascade: { cost: 1200, limit: 1000 } })] }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
-    expect(document.body.textContent).toContain('The delete affects 1,200 addresses (entries × languages), one step may affect 1,000.')
+    expect(document.body.textContent).toContain(
+      'The delete affects 1,200 addresses (entries × languages), one step may affect 1,000.',
+    )
     expect(document.body.textContent).toContain(en['list.deleteReasonCascade.fix'])
   })
 
-  it.each([['broken', 'list.deleteUsedUnnamed_one'], ['unknown', 'list.deleteRefsUndecided_one']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
+  it.each([
+    ['broken', 'list.deleteUsedUnnamed_one'],
+    ['unknown', 'list.deleteRefsUndecided_one'],
+  ] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ [kind]: [link('p1')] }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     expect(document.body.textContent).toContain(en[key].replace('{n}', '1'))
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
+    expect(
+      Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim()),
+    ).toContain(en['common.delete'])
   })
 
   it('names the entries that use the one, those nobody may read, and what happens to them', async () => {
-    const text = await render({ name: 'Hafen', report: reportOf({ broken: [link('p1')], brokenHidden: 2, consent: new Map([['a', { breakReferences: 3 }]]) }) })
+    const text = await render({
+      name: 'Hafen',
+      report: reportOf({ broken: [link('p1')], brokenHidden: 2, consent: new Map([['a', { breakReferences: 3 }]]) }),
+    })
 
     expect(text).toContain(en['list.deleteUsed_other'].replace('{n}', '3').replace('{name}', 'Hafen'))
     expect(text).toContain(en['list.deleteUsedEffect'])
@@ -732,25 +986,39 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('names how many of the counted entries are not listed because they lie below it or are mounted there', async () => {
-    const text = await render({ name: 'Hafen', report: reportOf({ broken: [link('p1')], brokenHidden: 1, brokenByPlace: 2 }) })
+    const text = await render({
+      name: 'Hafen',
+      report: reportOf({ broken: [link('p1')], brokenHidden: 1, brokenByPlace: 2 }),
+    })
 
     expect(text).toContain('4 entries refer to “Hafen”, 2 of them as subpages or a mount.')
   })
 
   it('says above the list and as a warning that the number changed, names it there too, and takes the focus off the delete button', async () => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, name: 'Hafen', report: reportOf({ broken: [link('p1')] }) }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, name: 'Hafen', report: reportOf({ broken: [link('p1')] }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
-    const byLabel = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].find((button) => button.textContent?.trim() === label)
+    const byLabel = (label: string) =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].find(
+        (button) => button.textContent?.trim() === label,
+      )
     byLabel(en['common.delete'])?.focus()
 
-    const changed = { message: 'Not deleted, because 2 instead of 1 entries refer to it by now.', fix: en['list.deleteChanged.fix'] }
+    const changed = {
+      message: 'Not deleted, because 2 instead of 1 entries refer to it by now.',
+      fix: en['list.deleteChanged.fix'],
+    }
     await wrapper.setProps({ report: reportOf({ brokenByPlace: 2 }), changed })
 
     await vi.waitFor(() => expect(document.activeElement).toBe(byLabel(en['common.cancel'])))
     const first = document.body.querySelector('.ui-dialog__stack')?.firstElementChild
     expect(first?.classList.contains('ui-alert--warning')).toBe(true)
     expect(first?.textContent).toContain(changed.message)
-    expect(document.body.querySelector('.delete-reasons')?.textContent).toContain(en['list.deleteUsedByPlaceOnly_other'].replace('{n}', '2'))
+    expect(document.body.querySelector('.delete-reasons')?.textContent).toContain(
+      en['list.deleteUsedByPlaceOnly_other'].replace('{n}', '2'),
+    )
 
     byLabel(en['common.delete'])?.focus()
     await wrapper.setProps({ changed: { ...changed } })
@@ -758,30 +1026,61 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('names which of several entries are in use, each with what uses it', async () => {
-    await render({ nameOf: (id: string) => (id === 'a' ? 'Hafen' : 'Laden'), report: reportOf({ count: 3, broken: [link('p1'), link('p2')], brokenHidden: 1, used: [{ id: 'a', refs: [link('p1')], hidden: 1 }, { id: 'b', refs: [link('p2')], hidden: 0 }] }) })
+    await render({
+      nameOf: (id: string) => (id === 'a' ? 'Hafen' : 'Laden'),
+      report: reportOf({
+        count: 3,
+        broken: [link('p1'), link('p2')],
+        brokenHidden: 1,
+        used: [
+          { id: 'a', refs: [link('p1')], hidden: 1 },
+          { id: 'b', refs: [link('p2')], hidden: 0 },
+        ],
+      }),
+    })
 
     const rows = [...document.body.querySelectorAll('.delete-reasons .collection-trash-rows__row')]
-    expect(rows.map((row) => row.querySelector('.ui-progress-row__title')?.textContent?.trim())).toEqual(['Hafen', 'Laden'])
+    expect(rows.map((row) => row.querySelector('.ui-progress-row__title')?.textContent?.trim())).toEqual([
+      'Hafen',
+      'Laden',
+    ])
     expect(rows.map((row) => row.querySelectorAll('a').length)).toEqual([1, 1])
     expect(rows[0]?.textContent).toContain(en['list.deleteUsedHidden_one'].replace('{n}', '1'))
   })
 
-  it.each(['pages', 'redirects'] as const)('says so where the addresses could not be checked: %s', async (addressesUnread) => {
-    const text = await render({ report: reportOf({ addressesUnread }) })
+  it.each(['pages', 'redirects'] as const)(
+    'says so where the addresses could not be checked: %s',
+    async (addressesUnread) => {
+      const text = await render({ report: reportOf({ addressesUnread }) })
 
-    expect(text).toContain(en[`list.deleteAddressesUnread.${addressesUnread}`])
-    expect(text).toContain(en['list.deleteRefsUnverified.fix'])
-  })
+      expect(text).toContain(en[`list.deleteAddressesUnread.${addressesUnread}`])
+      expect(text).toContain(en['list.deleteRefsUnverified.fix'])
+    },
+  )
 
   it('says that restoring repairs the places where there is a trash', async () => {
     site.trash = true
-    onTestFinished(() => { site.trash = false })
+    onTestFinished(() => {
+      site.trash = false
+    })
 
-    expect(await render({ collection: 'pages', report: reportOf({ broken: [link('p1')] }) })).toContain(en['list.deleteUsedRestore'])
+    expect(await render({ collection: 'pages', report: reportOf({ broken: [link('p1')] }) })).toContain(
+      en['list.deleteUsedRestore'],
+    )
   })
 
   it('names the pages that lose their address, the home page and the redirects that lead nowhere', async () => {
-    const text = await render({ report: reportOf({ losing: { total: 4, children: [{ type: 'pages', id: 'c1', fields: [] }], mounts: [{ collection: 'blog', type: 'settings' }] }, home: true, redirects: ['/alt'] }) })
+    const text = await render({
+      report: reportOf({
+        losing: {
+          total: 4,
+          children: [{ type: 'pages', id: 'c1', fields: [] }],
+          mounts: [{ collection: 'blog', type: 'settings' }],
+        },
+        home: true,
+        redirects: ['/alt'],
+      }),
+    })
 
     expect(text).toContain(en['list.deleteLosing_other'].replace('{n}', '4'))
     expect(text).toContain(en['list.deleteLosing.fix'])
@@ -803,7 +1102,12 @@ describe('CollectionDeleteDialog', () => {
     only.unmount()
 
     const mixed = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'a', refs: [mount, link('p1')] }] },
+      props: {
+        open: true,
+        report: reportOf({}),
+        collection: 'pages',
+        conflicts: [{ id: 'a', refs: [mount, link('p1')] }],
+      },
       attachTo: document.body,
     })
     onTestFinished(() => mixed.unmount())
@@ -832,7 +1136,13 @@ describe('CollectionDeleteDialog', () => {
 
   it('offers the sign-in link when a delete was refused because the session expired', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), error: en['error.sessionExpired'], errorTone: 'warning', sessionExpired: true },
+      props: {
+        open: true,
+        report: reportOf({}),
+        error: en['error.sessionExpired'],
+        errorTone: 'warning',
+        sessionExpired: true,
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -841,23 +1151,38 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).toContain(en['error.sessionExpired'])
   })
 
-  it.each([undefined, true])('limits a refusal to deleting all languages and disables that, keeping the translation delete (workflow: %s)', async (workflow) => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', workflow, report: reportOf({ blocked: [linked('a', link('p1'))] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
-      attachTo: document.body,
-    })
-    onTestFinished(() => wrapper.unmount())
-    const text = document.body.textContent ?? ''
-    expect(text).toContain(en['list.deleteAllBlocked'])
-    expect(text).not.toContain('Cannot be deleted')
-    const button = (label: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
-    expect(button(en['list.deleteAllLocales'].replace('{locales}', 'DE, EN'))?.disabled).toBe(true)
-    expect(button(en['list.deleteTranslationOnly'].replace('{locale}', 'DE'))?.disabled).toBe(false)
-  })
+  it.each([undefined, true])(
+    'limits a refusal to deleting all languages and disables that, keeping the translation delete (workflow: %s)',
+    async (workflow) => {
+      const wrapper = await mountSuspended(CollectionDeleteDialog, {
+        props: {
+          open: true,
+          collection: 'pages',
+          workflow,
+          report: reportOf({ blocked: [linked('a', link('p1'))] }),
+          translation: { locale: 'de', others: ['en'], defaultLocale: 'en' },
+        },
+        attachTo: document.body,
+      })
+      onTestFinished(() => wrapper.unmount())
+      const text = document.body.textContent ?? ''
+      expect(text).toContain(en['list.deleteAllBlocked'])
+      expect(text).not.toContain('Cannot be deleted')
+      const button = (label: string) =>
+        [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
+      expect(button(en['list.deleteAllLocales'].replace('{locales}', 'DE, EN'))?.disabled).toBe(true)
+      expect(button(en['list.deleteTranslationOnly'].replace('{locale}', 'DE'))?.disabled).toBe(false)
+    },
+  )
 
   it('limits the unchecked and the mounted warning to deleting all languages', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, collection: 'pages', report: reportOf({ checked: false, blocked: [mounted('a')] }), translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+      props: {
+        open: true,
+        collection: 'pages',
+        report: reportOf({ checked: false, blocked: [mounted('a')] }),
+        translation: { locale: 'de', others: ['en'], defaultLocale: 'en' },
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -868,14 +1193,21 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('calls the record of the translation dialog an entry in every collection', () => {
-    for (const key of ['list.deleteAllLocales', 'list.deleteTranslationIntro', 'list.deleteLastTranslationNote'] as const) {
+    for (const key of [
+      'list.deleteAllLocales',
+      'list.deleteTranslationIntro',
+      'list.deleteLastTranslationNote',
+    ] as const) {
       expect(en[key]).not.toMatch(/\bpage\b/i)
       expect(de[key]).not.toMatch(/Seite/)
     }
   })
 
   it('promises no number while the reference check is incomplete', async () => {
-    const several = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false }) }, attachTo: document.body })
+    const several = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 3, checked: false }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => several.unmount())
     expect(titleShown()).toBe('Delete up to 3 entries?')
     expect(buttonsShown()).toContain('Delete up to 3 entries')
@@ -890,7 +1222,10 @@ describe('CollectionDeleteDialog', () => {
   })
 
   it('keeps the number where the collection has no reference check at all', async () => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false, verifiable: false }) }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({ count: 3, checked: false, verifiable: false }) },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     expect(titleShown()).toBe('Delete 3 entries?')
   })
@@ -899,12 +1234,18 @@ describe('CollectionDeleteDialog', () => {
 describe('CollectionDeleteDialog: removing one translation that the server would refuse', () => {
   const translation = { locale: 'de', others: ['en'], defaultLocale: 'en' }
   const refused = [{ reason: 'live', step: 'workflow.guard', type: 'pages', locale: 'de', id: 'a' }]
-  const button = (label: string) => Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find((b) => b.textContent?.trim() === label)
+  const button = (label: string) =>
+    Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')).find(
+      (b) => b.textContent?.trim() === label,
+    )
   const only = en['list.deleteTranslationOnly'].replace('{locale}', 'DE')
   const live = en['translationRefusal.live'].replace('{locale}', 'DE')
 
   async function opened(props: Record<string, unknown>) {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, collection: 'pages', translation, report: reportOf({}), ...props }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, collection: 'pages', translation, report: reportOf({}), ...props },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     return wrapper
   }
@@ -913,27 +1254,43 @@ describe('CollectionDeleteDialog: removing one translation that the server would
     await opened({ report: reportOf({ translation: refused }) })
 
     expect(document.body.textContent).toContain(live)
-    expect(document.body.textContent).toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
+    expect(document.body.textContent).toContain(
+      en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'),
+    )
     expect(button(only)?.disabled).toBe(true)
     expect(button(en['list.deleteAllLocales'].replace('{locales}', 'DE, EN'))?.disabled).toBe(false)
   })
 
   it('does not call a language one of several when the answer says it is the only one', async () => {
-    await opened({ report: reportOf({ translation: [{ reason: 'lastTranslation', step: 'content.removeTranslation', type: 'pages', locale: 'de', id: 'a' }] }) })
+    await opened({
+      report: reportOf({
+        translation: [
+          { reason: 'lastTranslation', step: 'content.removeTranslation', type: 'pages', locale: 'de', id: 'a' },
+        ],
+      }),
+    })
 
     expect(document.body.textContent).toContain(en['translationRefusal.lastTranslation'].replace('{locale}', 'DE'))
-    expect(document.body.textContent).not.toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
+    expect(document.body.textContent).not.toContain(
+      en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'),
+    )
   })
 
   it.each([
     ['live', false, 'list.deleteWholeIrreversible'],
     ['lastTranslation', false, 'list.deleteWholeIrreversible'],
     ['live', true, 'list.deleteWholeIrreversible'],
-  ] as const)('says that deleting the whole entry is final beside its button, with %s and workflow %s', async (reason, workflow, key) => {
-    await opened({ workflow, report: reportOf({ translation: [{ reason, step: 's', type: 'pages', locale: 'de', id: 'a' }] }) })
+  ] as const)(
+    'says that deleting the whole entry is final beside its button, with %s and workflow %s',
+    async (reason, workflow, key) => {
+      await opened({
+        workflow,
+        report: reportOf({ translation: [{ reason, step: 's', type: 'pages', locale: 'de', id: 'a' }] }),
+      })
 
-    expect(document.body.textContent).toContain(en[key])
-  })
+      expect(document.body.textContent).toContain(en[key])
+    },
+  )
 
   it('says of both that neither can go, the whole entry in all languages', async () => {
     await opened({ report: reportOf({ translation: refused, blocked: [linked('a', link('p1'))] }) })
@@ -944,14 +1301,20 @@ describe('CollectionDeleteDialog: removing one translation that the server would
   it('titles the dialog as not deletable when only the translation could have gone', async () => {
     await opened({ name: 'Kontakt', canDeleteAll: false, report: reportOf({ translation: refused }) })
 
-    expect(document.body.querySelector('[role="dialog"] h2')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
+    expect(document.body.querySelector('[role="dialog"] h2')?.textContent).toBe(
+      en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'),
+    )
   })
 
   it('says a reason it does not know once', async () => {
-    await opened({ report: reportOf({ translation: [{ reason: 'somethingNew', step: 's', type: 'pages', locale: 'de' }] }) })
+    await opened({
+      report: reportOf({ translation: [{ reason: 'somethingNew', step: 's', type: 'pages', locale: 'de' }] }),
+    })
 
     expect(document.body.textContent).toContain(en['translationRefusal.other'].replace('{locale}', 'DE'))
-    expect(document.body.textContent).not.toContain(en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'))
+    expect(document.body.textContent).not.toContain(
+      en['list.translationRefusedIntro'].replace('{locale}', 'DE').replace('{n}', '2'),
+    )
   })
 
   it('offers only to close when neither the entry nor the translation can go', async () => {
@@ -959,7 +1322,9 @@ describe('CollectionDeleteDialog: removing one translation that the server would
 
     expect(document.body.textContent).toContain(live)
     expect(document.body.textContent).toContain(en['list.deleteAllBlocked'])
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
+    expect(
+      Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim()),
+    ).toEqual([en['list.close']])
   })
 
   it('offers the translation delete when the answer refuses nothing, whatever the editor knows of the status', async () => {

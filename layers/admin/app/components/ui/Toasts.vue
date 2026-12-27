@@ -63,19 +63,24 @@ function setReserve(px: number): void {
   else style.removeProperty(RESERVE_VAR)
 }
 
-function barsFromBelow(): { top: number, bottom: number }[] {
-  return [...document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')].flatMap((el) => {
-    const box = el.getBoundingClientRect()
-    const shifted = el.matches('[data-toast-clear]') ? reserve.value : 0
-    return el.closest('[aria-hidden="true"]') || box.height === 0 ? [] : [{ top: box.top + shifted, bottom: box.bottom + shifted }]
-  }).sort((a, b) => b.bottom - a.bottom)
+function barsFromBelow(): { top: number; bottom: number }[] {
+  return [...document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')]
+    .flatMap((el) => {
+      const box = el.getBoundingClientRect()
+      const shifted = el.matches('[data-toast-clear]') ? reserve.value : 0
+      return el.closest('[aria-hidden="true"]') || box.height === 0
+        ? []
+        : [{ top: box.top + shifted, bottom: box.bottom + shifted }]
+    })
+    .sort((a, b) => b.bottom - a.bottom)
 }
 
 function measureLift(): void {
   if (!import.meta.client) return
   const bottom = window.innerHeight
   let covered = 0
-  for (const bar of barsFromBelow()) if (bar.bottom >= bottom - covered - BAND_PX) covered = Math.max(covered, bottom - bar.top)
+  for (const bar of barsFromBelow())
+    if (bar.bottom >= bottom - covered - BAND_PX) covered = Math.max(covered, bottom - bar.top)
   lift.value = Math.min(covered, bottom / 2)
   const box = region.value?.getBoundingClientRect()
   const phone = window.matchMedia(PHONE).matches
@@ -126,11 +131,18 @@ function observePortal(target: string | HTMLElement): void {
   portalObserver?.disconnect()
   portalObserver = new MutationObserver(measureSoon)
   const portal = typeof target === 'string' ? document.querySelector(target) : target
-  for (const host of [portal, document.getElementById('admin-main')]) if (host) portalObserver.observe(host, { childList: true })
+  for (const host of [portal, document.getElementById('admin-main')])
+    if (host) portalObserver.observe(host, { childList: true })
 }
 
 const stopLift = watch(() => toasts.items.length, measureLift, { flush: 'post' })
-const stopPortal = watch(portalTarget, (target) => { if (import.meta.client) observePortal(target) }, { flush: 'post' })
+const stopPortal = watch(
+  portalTarget,
+  (target) => {
+    if (import.meta.client) observePortal(target)
+  },
+  { flush: 'post' },
+)
 let resizeObserver: ResizeObserver | null = null
 
 onMounted(() => {
@@ -174,7 +186,15 @@ onUnmounted(() => {
           <div v-if="toast.type === 'error' || toast.type === 'warning'">{{ spoken(toast) }}</div>
         </template>
       </div>
-      <div ref="region" class="ui-toasts" :class="{ 'ui-toasts--scrolls': scrolls }" role="region" :aria-label="t('toast.region')" :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined" @focusin="onRegionFocusIn">
+      <div
+        ref="region"
+        class="ui-toasts"
+        :class="{ 'ui-toasts--scrolls': scrolls }"
+        role="region"
+        :aria-label="t('toast.region')"
+        :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined"
+        @focusin="onRegionFocusIn"
+      >
         <TransitionGroup name="ui-toast" tag="div" class="ui-toasts__stack">
           <div
             v-for="toast in toasts.items"
@@ -188,11 +208,23 @@ onUnmounted(() => {
           >
             <KestrelUiIcon :name="noticeIcon[toast.type]" :size="16" class="ui-toast__icon" />
             <KestrelUiMessageLines class="ui-toast__msg" :text="toast.message" keep-names />
-            <button type="button" class="ui-toast__close" :aria-label="t('toast.dismiss')" @click="leave($event, () => toasts.dismiss(toast.id))">
+            <button
+              type="button"
+              class="ui-toast__close"
+              :aria-label="t('toast.dismiss')"
+              @click="leave($event, () => toasts.dismiss(toast.id))"
+            >
               <KestrelUiIcon name="x" :size="14" />
             </button>
             <div v-if="toast.action" class="ui-toast__footer">
-              <KestrelUiButton variant="ghost" size="sm" class="ui-toast__action" v-bind="toast.confirmed ? { icon: 'check' } : {}" @click="act($event, toast)">{{ toast.confirmed ? toast.action.done : toast.action.label }}</KestrelUiButton>
+              <KestrelUiButton
+                variant="ghost"
+                size="sm"
+                class="ui-toast__action"
+                v-bind="toast.confirmed ? { icon: 'check' } : {}"
+                @click="act($event, toast)"
+                >{{ toast.confirmed ? toast.action.done : toast.action.label }}</KestrelUiButton
+              >
             </div>
           </div>
         </TransitionGroup>
@@ -206,7 +238,9 @@ onUnmounted(() => {
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
-  .ui-toasts__live { @include mixins.sr-only; }
+  .ui-toasts__live {
+    @include mixins.sr-only;
+  }
 
   .ui-toasts {
     position: fixed;
@@ -220,7 +254,9 @@ onUnmounted(() => {
     overscroll-behavior: contain;
     pointer-events: none;
 
-    &--scrolls { pointer-events: auto; }
+    &--scrolls {
+      pointer-events: auto;
+    }
   }
 
   .ui-toasts__stack {
@@ -250,14 +286,30 @@ onUnmounted(() => {
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
 
-    &--success { --_tone: var(--k-success); }
-    &--error { --_tone: var(--k-danger); }
-    &--warning { --_tone: var(--k-warning-icon); }
-    &--info { --_tone: var(--k-info); }
+    &--success {
+      --_tone: var(--k-success);
+    }
+    &--error {
+      --_tone: var(--k-danger);
+    }
+    &--warning {
+      --_tone: var(--k-warning-icon);
+    }
+    &--info {
+      --_tone: var(--k-info);
+    }
 
-    &__icon { flex-shrink: 0; margin-block-start: var(--k-space-4); color: var(--_tone); }
+    &__icon {
+      flex-shrink: 0;
+      margin-block-start: var(--k-space-4);
+      color: var(--_tone);
+    }
 
-    &__msg { flex: 1 1 0; min-width: 0; padding-block: var(--k-space-2); }
+    &__msg {
+      flex: 1 1 0;
+      min-width: 0;
+      padding-block: var(--k-space-2);
+    }
 
     &__footer {
       display: flex;
@@ -284,8 +336,14 @@ onUnmounted(() => {
       color: var(--k-text-secondary);
       cursor: pointer;
 
-      @include mixins.hover { background: var(--ui-button-hover, var(--k-bg-subtle)); color: var(--k-text); }
-      &:active { background: var(--k-bg-active); color: var(--k-text); }
+      @include mixins.hover {
+        background: var(--ui-button-hover, var(--k-bg-subtle));
+        color: var(--k-text);
+      }
+      &:active {
+        background: var(--k-bg-active);
+        color: var(--k-text);
+      }
     }
   }
 

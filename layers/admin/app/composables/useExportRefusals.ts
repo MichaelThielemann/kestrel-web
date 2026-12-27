@@ -21,21 +21,33 @@ export function useExportRefusals(jobId: string, areaOf: (area: string) => strin
   const error = ref<DisplayText | null>(null)
   const foreign = ref(false)
   let disposed = false
-  onUnmounted(() => { disposed = true })
+  onUnmounted(() => {
+    disposed = true
+  })
 
   async function loadMore(): Promise<void> {
     if (loading.value || !deps.capabilities.has('readTransferExportReport')) return
     loading.value = true
     error.value = null
     try {
-      const page = await deps.api<TransferReportPage>(deps.capabilities.route('readTransferExportReport', { id: jobId }), { query: { outcome: 'failed', limit: PAGE, offset: items.value.length } })
+      const page = await deps.api<TransferReportPage>(
+        deps.capabilities.route('readTransferExportReport', { id: jobId }),
+        { query: { outcome: 'failed', limit: PAGE, offset: items.value.length } },
+      )
       if (disposed) return
       items.value = [...items.value, ...page.items]
       total.value = page.total
     } catch (e) {
       if (disposed) return
       foreign.value = apiErrorDetails(e)?.reason === 'creator'
-      error.value = foreign.value ? transferFailedDisplay(deps.t, e, deps.t('transfer.error.report'), transferRequestText('creator', deps.t, areaOf, 'export')) : apiErrorDisplay(deps.t, e, deps.t('transfer.error.report'))
+      error.value = foreign.value
+        ? transferFailedDisplay(
+            deps.t,
+            e,
+            deps.t('transfer.error.report'),
+            transferRequestText('creator', deps.t, areaOf, 'export'),
+          )
+        : apiErrorDisplay(deps.t, e, deps.t('transfer.error.report'))
     } finally {
       loading.value = false
     }

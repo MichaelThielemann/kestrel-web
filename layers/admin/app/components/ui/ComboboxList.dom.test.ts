@@ -20,16 +20,19 @@ describe('KestrelUiComboboxList', () => {
     ['empty', { options: [] }],
     ['failed', { options: [], loadFailed: true }],
     ['filled', {}],
-  ])('keeps a labelled listbox for the field to control when it is %s, with only options and groups inside', async (_state, props) => {
-    const wrapper = await mountList(props)
-    const list = wrapper.get('[role="listbox"]')
-    const input = wrapper.get('[role="combobox"]')
-    expect(input.attributes('aria-controls')).toBe(list.attributes('id'))
-    expect(list.attributes('aria-label')).toBeTruthy()
-    for (const child of list.element.children) expect(child.getAttribute('role')).toBe('group')
-    expect(list.find('.ui-combobox__note').exists()).toBe(false)
-    wrapper.unmount()
-  })
+  ])(
+    'keeps a labelled listbox for the field to control when it is %s, with only options and groups inside',
+    async (_state, props) => {
+      const wrapper = await mountList(props)
+      const list = wrapper.get('[role="listbox"]')
+      const input = wrapper.get('[role="combobox"]')
+      expect(input.attributes('aria-controls')).toBe(list.attributes('id'))
+      expect(list.attributes('aria-label')).toBeTruthy()
+      for (const child of list.element.children) expect(child.getAttribute('role')).toBe('group')
+      expect(list.find('.ui-combobox__note').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
 
   it('neither points at an option nor picks one on Enter while the options are hidden behind the loading note', async () => {
     const wrapper = await mountList({ loading: true })
@@ -95,7 +98,16 @@ describe('KestrelUiComboboxList', () => {
 
 describe('KestrelUiComboboxList with entries that cannot be chosen now', () => {
   it('marks them, picks none of them by click or key, and says why below the list', async () => {
-    const wrapper = await mountList({ multiple: true, chosen: ['b'], count: 1, limit: 'Limit reached.', options: [{ value: 'a', label: 'Alpha', disabled: true }, { value: 'b', label: 'Beta' }] })
+    const wrapper = await mountList({
+      multiple: true,
+      chosen: ['b'],
+      count: 1,
+      limit: 'Limit reached.',
+      options: [
+        { value: 'a', label: 'Alpha', disabled: true },
+        { value: 'b', label: 'Beta' },
+      ],
+    })
     const [alpha, beta] = wrapper.findAll('[role="option"]')
     expect([alpha?.attributes('aria-disabled'), beta?.attributes('aria-disabled')]).toEqual(['true', undefined])
     await alpha?.trigger('click')

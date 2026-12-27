@@ -9,7 +9,10 @@ describe('InsightsBootWarnings scrolled list', () => {
 
   it('says that there is more below, until its end', async () => {
     holdSystemManager(true)
-    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings: [{ code: 'host-warning', message: 'long' }] }, attachTo: document.body })
+    const wrapper = await mountSuspended(InsightsBootWarnings, {
+      props: { warnings: [{ code: 'host-warning', message: 'long' }] },
+      attachTo: document.body,
+    })
     const element = wrapper.get<HTMLElement>('.insights-warnings__scroll').element
     Object.defineProperty(element, 'scrollHeight', { configurable: true, value: 300 })
     Object.defineProperty(element, 'clientHeight', { configurable: true, value: 100 })

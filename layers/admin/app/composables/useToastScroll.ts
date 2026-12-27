@@ -9,13 +9,20 @@ const reveal = (toast: Element | null | undefined): void => {
  * Scrolls the stack of toasts in `region`, which starts at its end: to the `newest` one when it comes, unless the focus
  * is inside, and to the whole toast a key moves the focus into. `scrolls` is whether the stack is higher than its box.
  */
-export function useToastScroll(region: Ref<HTMLElement | null>, newest: () => number | undefined): { scrolls: Ref<boolean>, onFocusIn: (e: FocusEvent) => void } {
-  const stop = watch(newest, (id) => {
-    const box = region.value
-    if (id === undefined || !box) return
-    if (box.contains(document.activeElement)) reveal(document.activeElement?.closest('.ui-toast'))
-    else box.scrollTop = 0
-  }, { flush: 'post' })
+export function useToastScroll(
+  region: Ref<HTMLElement | null>,
+  newest: () => number | undefined,
+): { scrolls: Ref<boolean>; onFocusIn: (e: FocusEvent) => void } {
+  const stop = watch(
+    newest,
+    (id) => {
+      const box = region.value
+      if (id === undefined || !box) return
+      if (box.contains(document.activeElement)) reveal(document.activeElement?.closest('.ui-toast'))
+      else box.scrollTop = 0
+    },
+    { flush: 'post' },
+  )
   onUnmounted(stop)
 
   return {

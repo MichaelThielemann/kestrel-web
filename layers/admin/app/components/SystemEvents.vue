@@ -18,8 +18,12 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 const { t, lang } = useT()
 const { formatDateTime } = useAdminFormat()
 
-function relative(at: number | null): string { return at === null ? '—' : humanizeRelativeTime(at, lang.value) }
-function absolute(at: number | null): string | undefined { return at === null ? undefined : formatDateTime(at) }
+function relative(at: number | null): string {
+  return at === null ? '—' : humanizeRelativeTime(at, lang.value)
+}
+function absolute(at: number | null): string | undefined {
+  return at === null ? undefined : formatDateTime(at)
+}
 const deps = useActionDeps()
 const canRetryAll = computed(() => deps.capabilities.has('eventsRetryDead'))
 const canRetryOne = computed(() => deps.capabilities.has('eventsRetryOne'))
@@ -46,7 +50,9 @@ async function load(background = false) {
   try {
     const [s, d] = await Promise.all([
       deps.api<EventsQueueStatus>(deps.capabilities.route('eventsQueueStatus'), { background }),
-      canDead.value ? deps.api<{ items: DeadEvent[] }>(deps.capabilities.route('eventsDead'), { query: { limit: 100 }, background }) : Promise.resolve({ items: [] }),
+      canDead.value
+        ? deps.api<{ items: DeadEvent[] }>(deps.capabilities.route('eventsDead'), { query: { limit: 100 }, background })
+        : Promise.resolve({ items: [] }),
     ])
     status.value = s
     dead.value = d.items
@@ -70,7 +76,9 @@ const POLL_MS = 5000
 let pollId: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  pollId = setInterval(() => { void load(true) }, POLL_MS)
+  pollId = setInterval(() => {
+    void load(true)
+  }, POLL_MS)
 })
 onUnmounted(() => {
   if (pollId === null) return
@@ -100,7 +108,9 @@ async function retryAll() {
   const r = await runAction(eventsRetryAll, {
     deps,
     ops: {
-      setBusy: (on) => { retryAllBusy.value = on },
+      setBusy: (on) => {
+        retryAllBusy.value = on
+      },
       busy: () => retryAllBusy.value,
       setError: (message, tone) => {
         retryAllError.value = message
@@ -109,7 +119,9 @@ async function retryAll() {
     },
     refresh: reload,
     count: dead.value.length,
-    notice: (message) => { retryNotice.value = message },
+    notice: (message) => {
+      retryNotice.value = message
+    },
   })
   const unexpected = unexpectedText(t, r, t('events.retryFailed'))
   if (unexpected !== null) {
@@ -123,16 +135,22 @@ async function retryOne(event: DeadEvent) {
   retryNotice.value = null
   const r = await runAction(eventsRetryOne, {
     deps,
-    ops: { setBusy: (on) => { retryOneBusy.value = on ? event.id : null }, busy: () => retryOneBusy.value === event.id },
+    ops: {
+      setBusy: (on) => {
+        retryOneBusy.value = on ? event.id : null
+      },
+      busy: () => retryOneBusy.value === event.id,
+    },
     refresh: reload,
     id: event.id,
     event: event.name,
-    notice: (message) => { retryNotice.value = message },
+    notice: (message) => {
+      retryNotice.value = message
+    },
   })
   toastUnexpected(deps, r, t('events.retryFailed'))
   return r
 }
-
 </script>
 
 <template>
@@ -142,7 +160,18 @@ async function retryOne(event: DeadEvent) {
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('events.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else variant="error">
         <KestrelUiMessageLines :text="loadError ?? ''" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="events-retry" @click="reloadView">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            data-test="events-retry"
+            @click="reloadView"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
     </KestrelUiPanel>
 
@@ -150,18 +179,36 @@ async function retryOne(event: DeadEvent) {
       <KestrelUiPanel ref="panel" :title="t('events.queueTitle')" flush>
         <template #help>{{ t('events.atLeastOnce') }}</template>
         <template #status>
-          <KestrelUiBadge :variant="status.worker.running ? 'success' : 'warning'">{{ status.worker.running ? t('events.pillRunning') : t('events.pillStopped') }}</KestrelUiBadge>
+          <KestrelUiBadge :variant="status.worker.running ? 'success' : 'warning'">{{
+            status.worker.running ? t('events.pillRunning') : t('events.pillStopped')
+          }}</KestrelUiBadge>
         </template>
         <template #actions>
-          <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="refreshView">{{ t('events.refresh') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="refreshView">{{
+            t('events.refresh')
+          }}</KestrelUiButton>
         </template>
         <KestrelUiStatStrip :label="t('events.queueTitle')">
           <KestrelUiStat :label="t('events.pending')" :value="status.pending" />
           <KestrelUiStat :label="t('events.running')" :value="status.running" />
           <KestrelUiStat :label="t('events.dead')" :value="status.dead" />
           <KestrelUiStat :label="t('events.done24h')" :value="status.done24h" />
-          <KestrelUiStat :label="t('events.oldestPending')" :value="relative(status.oldestPendingAt)" :hint="absolute(status.oldestPendingAt)" plain />
-          <KestrelUiStat :label="t('events.worker')" :value="status.worker.running ? t('events.workerRunning') : t('events.workerStopped')" :hint="status.worker.lastTickAt === null ? undefined : t('events.lastTick', { at: relative(status.worker.lastTickAt) })" plain />
+          <KestrelUiStat
+            :label="t('events.oldestPending')"
+            :value="relative(status.oldestPendingAt)"
+            :hint="absolute(status.oldestPendingAt)"
+            plain
+          />
+          <KestrelUiStat
+            :label="t('events.worker')"
+            :value="status.worker.running ? t('events.workerRunning') : t('events.workerStopped')"
+            :hint="
+              status.worker.lastTickAt === null
+                ? undefined
+                : t('events.lastTick', { at: relative(status.worker.lastTickAt) })
+            "
+            plain
+          />
         </KestrelUiStatStrip>
       </KestrelUiPanel>
 
@@ -169,14 +216,26 @@ async function retryOne(event: DeadEvent) {
 
       <KestrelUiPanel v-if="canDead || canRetryAll" :title="t('events.dead')" :flush="canDead">
         <template #status>
-          <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{ status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone') }}</KestrelUiBadge>
+          <KestrelUiBadge :variant="status.dead > 0 ? 'danger' : 'success'">{{
+            status.dead > 0 ? t('events.pillFailed', { n: status.dead }) : t('events.pillNone')
+          }}</KestrelUiBadge>
         </template>
         <template v-if="canRetryAll" #actions>
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="rotate-cw" :disabled="dead.length === 0" :loading="retryAllBusy" @click="askRetryAll">
+          <KestrelUiButton
+            type="button"
+            variant="primary"
+            size="sm"
+            icon="rotate-cw"
+            :disabled="dead.length === 0"
+            :loading="retryAllBusy"
+            @click="askRetryAll"
+          >
             {{ t('events.retryAll') }}
           </KestrelUiButton>
         </template>
-        <KestrelUiAlert v-if="retryNotice" variant="warning" band><KestrelUiMessageLines :text="retryNotice" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="retryNotice" variant="warning" band
+          ><KestrelUiMessageLines :text="retryNotice"
+        /></KestrelUiAlert>
         <KestrelUiEmptyState v-if="canDead && dead.length === 0" icon="check" :title="t('events.noDead')" />
         <KestrelUiTableScroll v-else-if="canDead" :label="t('system.tabs.events')">
           <KestrelUiTable stack>
@@ -188,15 +247,26 @@ async function retryOne(event: DeadEvent) {
               <th scope="col">{{ t('events.colError') }}</th>
               <th scope="col" class="ui-table__col--nowrap">{{ t('events.colFailedAt') }}</th>
               <th scope="col" class="ui-table__col--nowrap">{{ t('events.colCreatedAt') }}</th>
-              <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+              <th class="ui-table__col--actions">
+                <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
+              </th>
             </template>
             <template #body>
               <tr v-for="event in dead" :key="event.id">
                 <td class="ui-table__cell--code"><KestrelUiBreakableText :text="event.name" /></td>
-                <td class="ui-table__cell--code"><KestrelUiBreakableText v-if="event.pipeline" :text="event.pipeline" /><KestrelUiEmptyText v-else as="span" /></td>
-                <td class="ui-table__cell--code ui-table__col--id"><KestrelUiEmptyText as="span" :value="event.runId" /></td>
+                <td class="ui-table__cell--code">
+                  <KestrelUiBreakableText v-if="event.pipeline" :text="event.pipeline" /><KestrelUiEmptyText
+                    v-else
+                    as="span"
+                  />
+                </td>
+                <td class="ui-table__cell--code ui-table__col--id">
+                  <KestrelUiEmptyText as="span" :value="event.runId" />
+                </td>
                 <td data-numeric>{{ event.attempts }}</td>
-                <td class="events__error ui-table__col--message"><KestrelUiFailureLines v-bind="deadFailure(t, event)" /></td>
+                <td class="events__error ui-table__col--message">
+                  <KestrelUiFailureLines v-bind="deadFailure(t, event)" />
+                </td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
                 <td class="ui-table__col--actions">
@@ -220,13 +290,31 @@ async function retryOne(event: DeadEvent) {
       </KestrelUiPanel>
     </template>
 
-    <KestrelUiDialog :open="confirmRetryAll" :title="t(pluralRule(lang, dead.length) === 'one' ? 'events.retryAllTitle_one' : 'events.retryAllTitle_other', { count: dead.length })" @update:open="(v) => { if (!v) confirmRetryAll = false }">
+    <KestrelUiDialog
+      :open="confirmRetryAll"
+      :title="
+        t(pluralRule(lang, dead.length) === 'one' ? 'events.retryAllTitle_one' : 'events.retryAllTitle_other', {
+          count: dead.length,
+        })
+      "
+      @update:open="
+        (v) => {
+          if (!v) confirmRetryAll = false
+        }
+      "
+    >
       <div class="ui-dialog__stack">
-        <KestrelUiAlert v-if="retryAllError" :variant="retryAllTone ?? 'error'"><KestrelUiMessageLines :text="retryAllError" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="retryAllError" :variant="retryAllTone ?? 'error'"
+          ><KestrelUiMessageLines :text="retryAllError"
+        /></KestrelUiAlert>
       </div>
       <template #footer>
         <KestrelUiDialogCancel :disabled="retryAllBusy" @cancel="confirmRetryAll = false" />
-        <KestrelUiButton variant="primary" :loading="retryAllBusy" @click="retryAll">{{ t(pluralRule(lang, dead.length) === 'one' ? 'events.retryAllAction_one' : 'events.retryAllAction_other', { count: dead.length }) }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :loading="retryAllBusy" @click="retryAll">{{
+          t(pluralRule(lang, dead.length) === 'one' ? 'events.retryAllAction_one' : 'events.retryAllAction_other', {
+            count: dead.length,
+          })
+        }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

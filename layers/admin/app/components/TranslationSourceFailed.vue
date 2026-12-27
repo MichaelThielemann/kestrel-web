@@ -10,6 +10,10 @@ const { t } = useT()
 <template>
   <KestrelUiAlert variant="warning" class="translation-source-failed">
     <KestrelUiMessageLines :text="text" />
-    <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('retry')">{{ t('editor.translationSourceRetry') }}</KestrelUiButton></template>
+    <template #actions
+      ><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('retry')">{{
+        t('editor.translationSourceRetry')
+      }}</KestrelUiButton></template
+    >
   </KestrelUiAlert>
 </template>

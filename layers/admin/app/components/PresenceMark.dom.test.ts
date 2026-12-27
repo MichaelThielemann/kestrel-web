@@ -10,7 +10,14 @@ const props = { names: ['Ada Lovelace', 'Grace', 'Alan'], label: 'Kontakt' }
 async function inRow() {
   const names = ref(['Ada'])
   const Row = defineComponent({
-    setup: () => () => h('table', [h('tbody', [h('tr', [h('td', [h('a', { href: '#edit' }, 'Kontakt'), h(PresenceMark, { names: names.value, label: 'Kontakt' })])])])]),
+    setup: () => () =>
+      h('table', [
+        h('tbody', [
+          h('tr', [
+            h('td', [h('a', { href: '#edit' }, 'Kontakt'), h(PresenceMark, { names: names.value, label: 'Kontakt' })]),
+          ]),
+        ]),
+      ]),
   })
   const wrapper = await mountSuspended(Row, { attachTo: document.body })
   return { wrapper, names }

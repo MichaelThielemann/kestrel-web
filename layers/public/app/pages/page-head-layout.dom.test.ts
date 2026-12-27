@@ -45,11 +45,27 @@ describe('the site page head under a layout that sets its own tags', () => {
 
   function serveAbout() {
     useRuntimeConfig().public.siteUrl = 'https://example.test'
-    unregisterAll.push(registerEndpoint('/api/site/about', { method: 'GET', handler: () => ({ id: 'p1', slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/about' } }) }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Muster & Co' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/about', {
+        method: 'GET',
+        handler: () => ({
+          id: 'p1',
+          slug: 'about',
+          title: 'About',
+          status: 'published',
+          body: [],
+          _locale: 'de',
+          _translations: { de: true },
+          _paths: { de: '/about' },
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Muster & Co' }) }),
+    )
   }
 
-  it('keeps the page\'s canonical link, og:url and og:site_name over the layout\'s', async () => {
+  it("keeps the page's canonical link, og:url and og:site_name over the layout's", async () => {
     serveAbout()
 
     const wrapper = await mountSuspended(SitePage, { route: '/about' })
@@ -61,7 +77,7 @@ describe('the site page head under a layout that sets its own tags', () => {
     wrapper.unmount()
   })
 
-  it('leaves a layout\'s tags in place when they carry the critical priority', async () => {
+  it("leaves a layout's tags in place when they carry the critical priority", async () => {
     layoutTags.priority = 'critical'
     serveAbout()
 

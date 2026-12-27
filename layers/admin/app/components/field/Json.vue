@@ -29,22 +29,31 @@ function refusalOf(text: string): string | null {
   if (roundsJsonNumbers(text)) return causeAndFix(t, t('validation.jsonRounded'), t('validation.jsonRounded.fix'))
   const repeated = repeatedJsonKey(text)
   if (repeated === undefined) return null
-  return causeAndFix(t, repeated === '' ? t('validation.jsonRepeatedEmpty') : t('validation.jsonRepeated', { key: excerptOf(repeated) }), t('validation.jsonRepeated.fix'))
+  return causeAndFix(
+    t,
+    repeated === '' ? t('validation.jsonRepeatedEmpty') : t('validation.jsonRepeated', { key: excerptOf(repeated) }),
+    t('validation.jsonRepeated.fix'),
+  )
 }
 
-const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => refusalOf(raw.value) ?? '', {
-  listed: true,
-  value: () => model.value,
-  read: () => (localError.value === null ? null : { draft: raw.value, text: raw.value }),
-  restore: (typed) => {
-    raw.value = typed
-    localError.value = refusalOf(typed)
+const report = useHeldInput<string>(
+  () => props.fieldKey,
+  () => props.name,
+  () => refusalOf(raw.value) ?? '',
+  {
+    listed: true,
+    value: () => model.value,
+    read: () => (localError.value === null ? null : { draft: raw.value, text: raw.value }),
+    restore: (typed) => {
+      raw.value = typed
+      localError.value = refusalOf(typed)
+    },
+    reset: () => {
+      raw.value = serialize(model.value)
+      localError.value = null
+    },
   },
-  reset: () => {
-    raw.value = serialize(model.value)
-    localError.value = null
-  },
-})
+)
 
 watch(model, (v, before) => {
   const current = tryParseJson(raw.value)

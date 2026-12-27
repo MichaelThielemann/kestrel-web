@@ -10,10 +10,29 @@ const sizes = [
   { name: 'column', width: 1200, fit: 'inside' as const },
 ]
 
-const item = (over: Partial<MediaItem> = {}, framing: { width: number | null, height: number | null } = { width: 800, height: 600 }): MediaItem => ({
-  id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-  alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null,
+const item = (
+  over: Partial<MediaItem> = {},
+  framing: { width: number | null; height: number | null } = { width: 800, height: 600 },
+): MediaItem => ({
+  id: 'f1',
+  filename: 'a.jpg',
+  folder: '',
+  contentType: 'image/jpeg',
+  size: 1,
+  path: '/media/f1/a.jpg',
+  available: true,
+  createdAt: 1,
+  updatedAt: 1,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
   framing: { updatedAt: null, focus: null, crops: {}, ratios: [], ...framing },
   ...over,
 })
@@ -42,7 +61,10 @@ describe('the size a picture needs', () => {
   })
 
   it('leaves a box that only scales the picture down out of the size a cover asks for', () => {
-    const both = [{ width: 800, height: 800, fit: 'inside' as const }, { width: 1200, height: 100, fit: 'cover' as const }]
+    const both = [
+      { width: 800, height: 800, fit: 'inside' as const },
+      { width: 1200, height: 100, fit: 'cover' as const },
+    ]
     expect(neededFor({ width: 1000, height: 2000 }, both)).toEqual({ width: 1200, height: 100 })
     expect(neededFor({ width: 300, height: 600 }, both)).toEqual({ width: 1200, height: 800 })
   })
@@ -59,13 +81,17 @@ describe('the size the fix names', () => {
   const sides = [100, 390, 400, 799, 1200, 1700, 2400]
 
   it('ends the hint of a picture that has it, whatever sizes the field names', () => {
-    const still = fields.flatMap((field) => sides.flatMap((width) => sides.flatMap((height) => {
-      const need = neededFor({ width, height }, field)
-      if (!need) return []
-      const ending = endingSize({ width, height }, field, need)
-      const chosen = { width: ending.width, height: ending.height ?? Math.round(height * ending.width / width) }
-      return neededFor(chosen, field) ? [{ field, width, height, ending }] : []
-    })))
+    const still = fields.flatMap((field) =>
+      sides.flatMap((width) =>
+        sides.flatMap((height) => {
+          const need = neededFor({ width, height }, field)
+          if (!need) return []
+          const ending = endingSize({ width, height }, field, need)
+          const chosen = { width: ending.width, height: ending.height ?? Math.round((height * ending.width) / width) }
+          return neededFor(chosen, field) ? [{ field, width, height, ending }] : []
+        }),
+      ),
+    )
     expect(still).toEqual([])
   })
 })
@@ -100,10 +126,29 @@ describe('a picture that is too small', () => {
 })
 
 describe('the picture fields of a block', () => {
-  const media = (accept: MediaAccept): FieldDef => ({ type: 'media', label: 'x', required: false, unique: false, options: { accept } })
+  const media = (accept: MediaAccept): FieldDef => ({
+    type: 'media',
+    label: 'x',
+    required: false,
+    unique: false,
+    options: { accept },
+  })
 
   it('counts the media fields that take pictures, those in repeater rows too', () => {
-    expect(pictureFieldCount({ image: media('image'), file: media(['application/pdf']), clip: media(['video/*']) })).toBe(1)
-    expect(pictureFieldCount({ image: media('image'), rows: { type: 'repeater', label: 'r', required: false, unique: false, options: { fields: { logo: media('any') } } } })).toBe(2)
+    expect(
+      pictureFieldCount({ image: media('image'), file: media(['application/pdf']), clip: media(['video/*']) }),
+    ).toBe(1)
+    expect(
+      pictureFieldCount({
+        image: media('image'),
+        rows: {
+          type: 'repeater',
+          label: 'r',
+          required: false,
+          unique: false,
+          options: { fields: { logo: media('any') } },
+        },
+      }),
+    ).toBe(2)
   })
 })

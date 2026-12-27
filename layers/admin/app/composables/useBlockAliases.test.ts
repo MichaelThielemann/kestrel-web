@@ -28,17 +28,25 @@ describe('useBlockAliases', () => {
     expect(harness({ body: json }).binding).toBeNull()
   })
 
-  it('reads the current locale\'s alias map from the blockAliases field', () => {
-    const { binding, locale } = harness({ body: json, blockAliases: json }, { blockAliases: { de: { a: 'Teaser' }, en: { b: 'Intro' } } })
+  it("reads the current locale's alias map from the blockAliases field", () => {
+    const { binding, locale } = harness(
+      { body: json, blockAliases: json },
+      { blockAliases: { de: { a: 'Teaser' }, en: { b: 'Intro' } } },
+    )
     expect(binding?.aliases.value).toEqual({ a: 'Teaser' })
     locale.value = 'en'
     expect(binding?.aliases.value).toEqual({ b: 'Intro' })
   })
 
-  it('writes only the current locale\'s map and keeps every other locale\'s aliases', () => {
-    const { binding, values, writes } = harness({ body: json, blockAliases: json }, { blockAliases: { en: { b: 'Intro' } } })
+  it("writes only the current locale's map and keeps every other locale's aliases", () => {
+    const { binding, values, writes } = harness(
+      { body: json, blockAliases: json },
+      { blockAliases: { en: { b: 'Intro' } } },
+    )
     binding?.setAliases({ a: 'Teaser' })
-    expect(writes).toEqual([{ name: 'blockAliases', value: { en: { b: 'Intro' }, de: { a: 'Teaser' } }, coalesceAs: 'content:aliases' }])
+    expect(writes).toEqual([
+      { name: 'blockAliases', value: { en: { b: 'Intro' }, de: { a: 'Teaser' } }, coalesceAs: 'content:aliases' },
+    ])
     expect(values.blockAliases).toEqual({ en: { b: 'Intro' }, de: { a: 'Teaser' } })
   })
 })

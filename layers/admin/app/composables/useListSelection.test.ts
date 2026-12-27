@@ -44,7 +44,12 @@ describe('useListSelection', () => {
   it('takes a whole list at once, with the shown row before what was read', () => {
     const rows = ref([row('a', 1), row('b', 1)])
     const { selected, entryOf, elsewhere, choose, clear } = useListSelection(rows, versionOf)
-    choose(new Map([['a', 5], ['c', 5]]))
+    choose(
+      new Map([
+        ['a', 5],
+        ['c', 5],
+      ]),
+    )
     expect([...selected]).toEqual(['a', 'c'])
     expect([entryOf('a'), entryOf('c'), elsewhere.value]).toEqual([1, 5, 1])
     clear()

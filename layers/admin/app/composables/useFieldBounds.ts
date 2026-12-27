@@ -4,9 +4,32 @@ import type { DocumentForm } from '../utils/document-references'
 import { asFieldDef } from '../utils/edit-form'
 import { formSpots, type FormSpot } from '../utils/form-spots'
 
-const OVER_LIMIT_KEYS: ReadonlySet<string> = new Set(['validation.overItems', 'validation.overFiles', 'validation.overChoices', 'validation.overEntries', 'validation.overLength'])
-const BELOW_KEYS: ReadonlySet<string> = new Set(['validation.minLength', 'validation.min', 'validation.underItems', 'validation.underFiles', 'validation.underChoices', 'validation.underEntries', 'validation.rule.noEmptyContent', 'validation.rule.email', 'validation.rule.url', 'validation.rule.pattern', 'validation.rule.patternRefused'])
-const OTHER_BOUND_KEYS: ReadonlySet<string> = new Set(['validation.addressTooLong', 'validation.max', 'validation.integer', 'validation.decimals'])
+const OVER_LIMIT_KEYS: ReadonlySet<string> = new Set([
+  'validation.overItems',
+  'validation.overFiles',
+  'validation.overChoices',
+  'validation.overEntries',
+  'validation.overLength',
+])
+const BELOW_KEYS: ReadonlySet<string> = new Set([
+  'validation.minLength',
+  'validation.min',
+  'validation.underItems',
+  'validation.underFiles',
+  'validation.underChoices',
+  'validation.underEntries',
+  'validation.rule.noEmptyContent',
+  'validation.rule.email',
+  'validation.rule.url',
+  'validation.rule.pattern',
+  'validation.rule.patternRefused',
+])
+const OTHER_BOUND_KEYS: ReadonlySet<string> = new Set([
+  'validation.addressTooLong',
+  'validation.max',
+  'validation.integer',
+  'validation.decimals',
+])
 
 /** Whether the value is a list or a text above its maximum, which the field itself shows with its counter. */
 export const isOverLimit = ({ key }: ValidationProblem): boolean => OVER_LIMIT_KEYS.has(key)
@@ -15,7 +38,8 @@ export const isOverLimit = ({ key }: ValidationProblem): boolean => OVER_LIMIT_K
 export const isBelow = ({ key }: ValidationProblem): boolean => BELOW_KEYS.has(key)
 
 /** Whether the value is outside a bound of its field, which the server refuses only in a write that carries it. */
-export const isOutOfBounds = (problem: ValidationProblem): boolean => isOverLimit(problem) || isBelow(problem) || OTHER_BOUND_KEYS.has(problem.key)
+export const isOutOfBounds = (problem: ValidationProblem): boolean =>
+  isOverLimit(problem) || isBelow(problem) || OTHER_BOUND_KEYS.has(problem.key)
 
 export interface BrokenSpot extends FormSpot {
   problem: ValidationProblem
@@ -26,10 +50,15 @@ export const spotProblems = ({ field, value, way, blockId }: FormSpot): Validati
   fieldProblems(asFieldDef(field), value, { entryField: blockId === undefined && way.length === 1 })
 
 function brokenSpots(form: DocumentForm): BrokenSpot[] {
-  return [...formSpots(form)].flatMap((spot) => spotProblems(spot).filter(isOutOfBounds).map((problem) => ({ ...spot, problem })))
+  return [...formSpots(form)].flatMap((spot) =>
+    spotProblems(spot)
+      .filter(isOutOfBounds)
+      .map((problem) => ({ ...spot, problem })),
+  )
 }
 
-const sameSpot = ({ blockId = '', way, value }: FormSpot) => JSON.stringify([blockId, way.filter((_, at) => at % 2 === 0), value])
+const sameSpot = ({ blockId = '', way, value }: FormSpot) =>
+  JSON.stringify([blockId, way.filter((_, at) => at % 2 === 0), value])
 
 /**
  * The values of a form outside the bounds of their fields. `saved` gives the stored document, whose values an editor did

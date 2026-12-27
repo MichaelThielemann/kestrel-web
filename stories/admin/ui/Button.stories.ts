@@ -1,53 +1,76 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Button from "#kestrel-admin/components/ui/Button.vue";
-import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Button from '#kestrel-admin/components/ui/Button.vue'
+import { forced, forcedOn, labelStyle, matrixStyle } from '../../support/states'
 
 const meta = {
-  title: "Admin/UI/Button",
+  title: 'Admin/UI/Button',
   component: Button,
-  args: { variant: "primary", size: "md", disabled: false, loading: false },
+  args: { variant: 'primary', size: 'md', disabled: false, loading: false },
   argTypes: {
-    variant: { control: "select", options: ["primary", "secondary", "ghost", "quiet", "danger", "danger-primary", "danger-ghost", "icon", "icon-danger", "bare"] },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg"] },
+    variant: {
+      control: 'select',
+      options: [
+        'primary',
+        'secondary',
+        'ghost',
+        'quiet',
+        'danger',
+        'danger-primary',
+        'danger-ghost',
+        'icon',
+        'icon-danger',
+        'bare',
+      ],
+    },
+    size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg'] },
   },
   render: (args) => ({
     components: { Button },
     setup: () => ({ args }),
     template: '<Button v-bind="args">Speichern</Button>',
   }),
-} satisfies Meta<typeof Button>;
+} satisfies Meta<typeof Button>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
-export const Hover: Story = { parameters: forced("hover") };
-export const Pressed: Story = { parameters: forced("active") };
-export const Focus: Story = { parameters: forced("focusVisible") };
-export const Loading: Story = { args: { loading: true } };
-export const Disabled: Story = { args: { disabled: true } };
+export const Normal: Story = {}
+export const Hover: Story = { parameters: forced('hover') }
+export const Pressed: Story = { parameters: forced('active') }
+export const Focus: Story = { parameters: forced('focusVisible') }
+export const Loading: Story = { args: { loading: true } }
+export const Disabled: Story = { args: { disabled: true } }
 export const Quiet: Story = {
-  args: { variant: "quiet", size: "sm" },
-  render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args">1280 px</Button>' }),
-};
-export const WithIcon: Story = { args: { icon: "plus" } };
+  args: { variant: 'quiet', size: 'sm' },
+  render: (args) => ({
+    components: { Button },
+    setup: () => ({ args }),
+    template: '<Button v-bind="args">1280 px</Button>',
+  }),
+}
+export const WithIcon: Story = { args: { icon: 'plus' } }
 export const LongLabel: Story = {
   args: { wrap: true },
   render: (args) => ({
     components: { Button },
     setup: () => ({ args }),
-    template: '<div style="max-width: 16rem"><Button v-bind="args">Alle ausgewählten Seiten in den Papierkorb verschieben und Weiterleitungen anlegen</Button></div>',
+    template:
+      '<div style="max-width: 16rem"><Button v-bind="args">Alle ausgewählten Seiten in den Papierkorb verschieben und Weiterleitungen anlegen</Button></div>',
   }),
-};
-export const AsLink: Story = { args: { to: "/admin/pages", variant: "secondary" } };
+}
+export const AsLink: Story = { args: { to: '/admin/pages', variant: 'secondary' } }
 export const IconOnly: Story = {
-  args: { variant: "icon", icon: "trash" },
-  render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args" aria-label="Löschen" />' }),
-};
-export const IconDanger: Story = { ...IconOnly, args: { variant: "icon-danger", icon: "trash" } };
+  args: { variant: 'icon', icon: 'trash' },
+  render: (args) => ({
+    components: { Button },
+    setup: () => ({ args }),
+    template: '<Button v-bind="args" aria-label="Löschen" />',
+  }),
+}
+export const IconDanger: Story = { ...IconOnly, args: { variant: 'icon-danger', icon: 'trash' } }
 
-const VARIANTS = ["primary", "secondary", "ghost", "danger", "danger-primary", "danger-ghost"] as const;
-const STATES = ["normal", "hover", "pressed", "focus", "loading", "disabled"] as const;
+const VARIANTS = ['primary', 'secondary', 'ghost', 'danger', 'danger-primary', 'danger-ghost'] as const
+const STATES = ['normal', 'hover', 'pressed', 'focus', 'loading', 'disabled'] as const
 
 export const Matrix: Story = {
   parameters: forcedOn({
@@ -75,10 +98,10 @@ export const Matrix: Story = {
         </template>
       </div>`,
   }),
-};
+}
 
-const ICON_SIZES = ["xs", "sm", "md", "lg"] as const;
-const ICON_STATES = ["normal", "hover", "pressed", "focus", "toggled", "toggled-hover", "disabled", "loading"] as const;
+const ICON_SIZES = ['xs', 'sm', 'md', 'lg'] as const
+const ICON_STATES = ['normal', 'hover', 'pressed', 'focus', 'toggled', 'toggled-hover', 'disabled', 'loading'] as const
 
 export const IconButtonMatrix: Story = {
   parameters: forcedOn({
@@ -110,16 +133,16 @@ export const IconButtonMatrix: Story = {
         </template>
       </div>`,
   }),
-};
+}
 
 export const SmallButtons: Story = {
-  args: { size: "sm" },
+  args: { size: 'sm' },
   render: (args) => ({
     components: { Button },
     setup: () => ({ args, variants: VARIANTS }),
     template: `<div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center"><Button v-for="variant in variants" :key="variant" v-bind="args" :variant="variant" icon="plus">{{ variant }}</Button><Button v-bind="args" variant="ghost" icon="x" aria-label="Schließen" /></div>`,
   }),
-};
+}
 
 export const Sizes: Story = {
   render: (args) => ({
@@ -127,4 +150,4 @@ export const Sizes: Story = {
     setup: () => ({ args }),
     template: `<div style="display: flex; gap: 0.75rem; align-items: center"><Button v-bind="args" size="sm">Klein</Button><Button v-bind="args" size="md">Standard</Button><Button v-bind="args" size="lg">Groß</Button></div>`,
   }),
-};
+}

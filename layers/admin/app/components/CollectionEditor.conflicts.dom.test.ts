@@ -82,7 +82,9 @@ function record(over: Partial<Document> = {}): Document {
 
 function held<T>() {
   let release: (value: T) => void = () => {}
-  const promise = new Promise<T>((resolve) => { release = resolve })
+  const promise = new Promise<T>((resolve) => {
+    release = resolve
+  })
   return { promise, release }
 }
 
@@ -91,7 +93,9 @@ function dialogText(): string {
 }
 
 function dialogButton(name: string): HTMLButtonElement {
-  const found = [...document.body.querySelectorAll('.ui-dialog__content button')].find((el) => el.textContent?.trim() === name)
+  const found = [...document.body.querySelectorAll('.ui-dialog__content button')].find(
+    (el) => el.textContent?.trim() === name,
+  )
   if (!(found instanceof HTMLButtonElement)) throw new Error(`expected a dialog button named ${name}`)
   return found
 }
@@ -103,22 +107,30 @@ afterEach(() => {
 
 function deletedMeanwhile(collection: string) {
   let deleted = false
-  unregisterAll.push(registerEndpoint(`/api/admin/${collection}/w1`, {
-    method: 'GET',
-    handler: (event) => {
-      if (!deleted) return record()
-      setResponseStatus(event, 404)
-      return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+  unregisterAll.push(
+    registerEndpoint(`/api/admin/${collection}/w1`, {
+      method: 'GET',
+      handler: (event) => {
+        if (!deleted) return record()
+        setResponseStatus(event, 404)
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint(`/api/${collection}/w1`, {
+      method: 'PATCH',
+      handler: (event) => {
+        setResponseStatus(event, 404)
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
+    }),
+  )
+  return {
+    remove: () => {
+      deleted = true
     },
-  }))
-  unregisterAll.push(registerEndpoint(`/api/${collection}/w1`, {
-    method: 'PATCH',
-    handler: (event) => {
-      setResponseStatus(event, 404)
-      return { error: 'not found', code: 'NOT_FOUND', retryable: false }
-    },
-  }))
-  return { remove: () => { deleted = true } }
+  }
 }
 
 async function mountEditor(collection: string) {
@@ -131,25 +143,29 @@ describe('SingletonEditor creating its deleted entry again', () => {
   async function deletedProfile(page: Component, props: Record<string, unknown>) {
     let gone = false
     const put = vi.fn()
-    unregisterAll.push(registerEndpoint('/api/profile', {
-      method: 'GET',
-      handler: (event) => {
-        if (!gone) return record()
-        setResponseStatus(event, 404)
-        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/profile', {
-      method: 'PUT',
-      handler: (event) => {
-        if (gone && getQuery(event).expectedUpdatedAt !== '0') {
-          setResponseStatus(event, 409)
-          return { error: 'stale', code: 'CONFLICT', details: { reason: 'stale' }, retryable: false }
-        }
-        put()
-        return record({ title: 'Rescued title', updatedAt: 2 })
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/profile', {
+        method: 'GET',
+        handler: (event) => {
+          if (!gone) return record()
+          setResponseStatus(event, 404)
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/profile', {
+        method: 'PUT',
+        handler: (event) => {
+          if (gone && getQuery(event).expectedUpdatedAt !== '0') {
+            setResponseStatus(event, 409)
+            return { error: 'stale', code: 'CONFLICT', details: { reason: 'stale' }, retryable: false }
+          }
+          put()
+          return record({ title: 'Rescued title', updatedAt: 2 })
+        },
+      }),
+    )
     const wrapper = await mountOnPage(page, props)
     await vi.waitFor(() => expect((wrapper.get('input').element as HTMLInputElement).value).toBe('Old title'))
     gone = true
@@ -176,7 +192,10 @@ describe('SingletonEditor creating its deleted entry again', () => {
     const other = { title: 'Stop the other upload?', text: '', confirm: 'Stop' }
     const Page = defineComponent({
       setup() {
-        useUnsavedGuard(() => true, () => other)
+        useUnsavedGuard(
+          () => true,
+          () => other,
+        )
         return () => h(SingletonEditor, { collection: 'profile', title: 'Profile' })
       },
     })
@@ -195,13 +214,15 @@ describe('CollectionEditor with a record deleted meanwhile', () => {
     const page = deletedMeanwhile('widgets')
     const answer = held<Document>()
     const posted = vi.fn()
-    unregisterAll.push(registerEndpoint('/api/widgets', {
-      method: 'POST',
-      handler: async (event) => {
-        posted(await readBody(event))
-        return answer.promise
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets', {
+        method: 'POST',
+        handler: async (event) => {
+          posted(await readBody(event))
+          return answer.promise
+        },
+      }),
+    )
     const wrapper = await mountEditor('widgets')
     page.remove()
 
@@ -222,14 +243,16 @@ describe('CollectionEditor with a record deleted meanwhile', () => {
   it('treats it as deleted when the stored version of the notice is asked for, not as a read to repeat', async () => {
     let changed = false
     let deleted = false
-    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', {
-      method: 'GET',
-      handler: (event) => {
-        if (!deleted) return record(changed ? { title: 'Theirs', updatedAt: 5 } : {})
-        setResponseStatus(event, 404)
-        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/widgets/w1', {
+        method: 'GET',
+        handler: (event) => {
+          if (!deleted) return record(changed ? { title: 'Theirs', updatedAt: 5 } : {})
+          setResponseStatus(event, 404)
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
     const wrapper = await mountEditor('widgets')
     await wrapper.get('[data-field-key="title"] input').setValue('Mine')
     changed = true
@@ -237,7 +260,9 @@ describe('CollectionEditor with a record deleted meanwhile', () => {
     await vi.waitFor(() => expect(wrapper.findComponent(EditorStoredChange).exists()).toBe(true))
     deleted = true
 
-    boundaryCast<{ $emit: (name: string) => void }>(wrapper.findComponent(EditorStoredChange).vm, 'json').$emit('reload')
+    boundaryCast<{ $emit: (name: string) => void }>(wrapper.findComponent(EditorStoredChange).vm, 'json').$emit(
+      'reload',
+    )
     await replyToQuestion(true)
 
     await vi.waitFor(() => expect(dialogText()).toContain(en['editor.conflictGoneTitle']))
@@ -249,13 +274,15 @@ describe('CollectionEditor with a record deleted meanwhile', () => {
   it('creates the record again when the form is saved after keeping on editing', async () => {
     const page = deletedMeanwhile('widgets')
     const posted = vi.fn()
-    unregisterAll.push(registerEndpoint('/api/widgets', {
-      method: 'POST',
-      handler: async (event) => {
-        posted(await readBody(event))
-        return record({ id: 'w2', title: 'Rescued title' })
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets', {
+        method: 'POST',
+        handler: async (event) => {
+          posted(await readBody(event))
+          return record({ id: 'w2', title: 'Rescued title' })
+        },
+      }),
+    )
     const wrapper = await mountEditor('widgets')
     page.remove()
 
@@ -289,17 +316,19 @@ describe('CollectionEditor with a field changed on both sides', () => {
     const second = held<Document>()
     let patches = 0
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => stored }))
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: (event) => {
-        patches++
-        if (patches === 1) {
-          setResponseStatus(event, 409)
-          return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
-        }
-        return second.promise
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          patches++
+          if (patches === 1) {
+            setResponseStatus(event, 409)
+            return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
+          }
+          return second.promise
+        },
+      }),
+    )
     const wrapper = await mountEditor('widgets')
     stored = record({ title: 'Their title', updatedAt: 5 })
 

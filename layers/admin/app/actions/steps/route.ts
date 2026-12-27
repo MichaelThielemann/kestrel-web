@@ -3,7 +3,9 @@ import { defineUiStep } from '../define'
 import type { UiStepName } from '../step-names'
 import type { Destination, NavigatePort, RefreshPort } from '../types'
 
-export function routeNavigate<I extends { navigate: NavigatePort }, R = unknown>(pick: (ctx: ActionContext<I, R>) => Destination | null): ActionStep<I, R> {
+export function routeNavigate<I extends { navigate: NavigatePort }, R = unknown>(
+  pick: (ctx: ActionContext<I, R>) => Destination | null,
+): ActionStep<I, R> {
   return defineUiStep<I, R>('route.navigate', async (ctx) => {
     const destination = pick(ctx)
     if (!destination) return
@@ -18,7 +20,10 @@ export function refreshStep<I extends { refresh?: RefreshPort }, R = unknown>(na
 }
 
 /** Reloads only where `there` says that something may have changed. */
-export function reloadWhen<I extends { refresh: RefreshPort }, R>(name: UiStepName, there: (ctx: ActionContext<I, R>) => boolean): ActionStep<I, R> {
+export function reloadWhen<I extends { refresh: RefreshPort }, R>(
+  name: UiStepName,
+  there: (ctx: ActionContext<I, R>) => boolean,
+): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
     if (there(ctx)) await ctx.input.refresh()
   })

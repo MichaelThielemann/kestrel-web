@@ -35,23 +35,60 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 </script>
 
 <template>
-  <component :is="variant === 'rows' ? UiRowList : 'ul'" class="ui-reference-list" :class="{ 'ui-reference-list--rows': variant === 'rows' }" v-bind="variant === 'rows' ? { plain: true } : {}" role="list">
+  <component
+    :is="variant === 'rows' ? UiRowList : 'ul'"
+    class="ui-reference-list"
+    :class="{ 'ui-reference-list--rows': variant === 'rows' }"
+    v-bind="variant === 'rows' ? { plain: true } : {}"
+    role="list"
+  >
     <li v-if="label" class="ui-reference-list__lead">{{ label }}</li>
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
-      <component :is="item.to ? NuxtLink : 'span'" v-bind="item.to ? { to: item.to } : {}" class="ui-reference-list__chip">
-        <KestrelUiIcon v-if="variant !== 'rows'" :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
-        <span class="ui-reference-list__text"><span class="ui-reference-list__label" :class="{ 'ui-reference-list__label--name': isName(item.label) }"><KestrelUiBreakableText :text="item.label" /></span><span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span></span>
-        <KestrelUiIcon v-if="variant === 'rows' && item.to" name="chevron-right" :size="16" class="ui-reference-list__arrow" />
+      <component
+        :is="item.to ? NuxtLink : 'span'"
+        v-bind="item.to ? { to: item.to } : {}"
+        class="ui-reference-list__chip"
+      >
+        <KestrelUiIcon
+          v-if="variant !== 'rows'"
+          :name="item.icon ?? 'file-text'"
+          :size="14"
+          class="ui-reference-list__icon"
+        />
+        <span class="ui-reference-list__text"
+          ><span class="ui-reference-list__label" :class="{ 'ui-reference-list__label--name': isName(item.label) }"
+            ><KestrelUiBreakableText :text="item.label" /></span
+          ><span v-if="item.detail" class="ui-reference-list__detail"
+            ><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span
+            >{{ item.detail }}</span
+          ></span
+        >
+        <KestrelUiIcon
+          v-if="variant === 'rows' && item.to"
+          name="chevron-right"
+          :size="16"
+          class="ui-reference-list__arrow"
+        />
       </component>
     </li>
     <li v-if="hidden > 0" class="ui-reference-list__more" :class="{ 'ui-reference-list__more--unfolds': unfolds }">
       <KestrelUiDisclosure v-if="unfolds" v-model:open="open" plain>
         <template #summary>{{ t('refs.referencedByMore', { n: hidden }) }}</template>
-        <KestrelUiReferenceList v-if="open" class="ui-reference-list__rest" :items="rest" :extra="extra" :variant="variant" />
+        <KestrelUiReferenceList
+          v-if="open"
+          class="ui-reference-list__rest"
+          :items="rest"
+          :extra="extra"
+          :variant="variant"
+        />
       </KestrelUiDisclosure>
       <KestrelUiTooltip v-else touch :disabled="rest.length === 0">
-        <span :tabindex="rest.length ? 0 : undefined" :class="{ 'ui-reference-list__more-tip': rest.length }">{{ t('refs.referencedByMore', { n: hidden }) }}</span>
-        <template #content>{{ rest.map((item) => (item.detail ? `${item.label} (${item.detail})` : item.label)).join(', ') }}</template>
+        <span :tabindex="rest.length ? 0 : undefined" :class="{ 'ui-reference-list__more-tip': rest.length }">{{
+          t('refs.referencedByMore', { n: hidden })
+        }}</span>
+        <template #content>{{
+          rest.map((item) => (item.detail ? `${item.label} (${item.detail})` : item.label)).join(', ')
+        }}</template>
       </KestrelUiTooltip>
     </li>
   </component>

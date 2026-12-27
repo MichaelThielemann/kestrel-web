@@ -39,15 +39,35 @@ function baseline(over: Partial<RestoreBaseline> = {}): RestoreBaseline {
 }
 
 function summary(id: string, createdAt: number): RevisionSummary {
-  return { id, collection: 'pages', documentId: 'p1', locale: 'de', parentId: null, createdAt, author: { id: 'u1', name: 'Anna' }, kind: 'save', label: null, status: 'published', live: true, bytes: 100, skipped: false }
+  return {
+    id,
+    collection: 'pages',
+    documentId: 'p1',
+    locale: 'de',
+    parentId: null,
+    createdAt,
+    author: { id: 'u1', name: 'Anna' },
+    kind: 'save',
+    label: null,
+    status: 'published',
+    live: true,
+    bytes: 100,
+    skipped: false,
+  }
 }
 
 function serveHistory(snapshot: Record<string, unknown> | null) {
   const older: RevisionDetail = { ...summary('r1', 1000), snapshot }
   unregisterAll.push(
-    registerEndpoint('/api/admin/pages/p1/revisions', { method: 'GET', handler: () => ({ items: [summary('r2', 2000), summary('r1', 1000)], total: 2, head: 'r2' }) }),
+    registerEndpoint('/api/admin/pages/p1/revisions', {
+      method: 'GET',
+      handler: () => ({ items: [summary('r2', 2000), summary('r1', 1000)], total: 2, head: 'r2' }),
+    }),
     registerEndpoint('/api/admin/pages/p1/revisions/r1', { method: 'GET', handler: () => older }),
-    registerEndpoint('/api/admin/pages/p1/revisions/r2', { method: 'GET', handler: () => ({ ...summary('r2', 2000), snapshot: SAVED }) }),
+    registerEndpoint('/api/admin/pages/p1/revisions/r2', {
+      method: 'GET',
+      handler: () => ({ ...summary('r2', 2000), snapshot: SAVED }),
+    }),
   )
 }
 
@@ -57,7 +77,12 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[] = [], intoCopy = false, dirty = false) {
+async function openConfirm(
+  over: Partial<RestoreBaseline> = {},
+  present: string[] = [],
+  intoCopy = false,
+  dirty = false,
+) {
   const action = en[intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction']
   const wrapper = await mountSuspended(PageHistory, {
     props: {
@@ -83,37 +108,53 @@ async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[
   await vi.waitFor(() => expect(document.querySelector('[data-revision="r1"]')).not.toBeNull())
   document.querySelector<HTMLElement>('[data-revision="r1"]')?.click()
   await vi.waitFor(() => expect(document.body.textContent).toContain(action))
-  const restore = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes(action) && !button.disabled)
+  const restore = [...document.querySelectorAll('button')].find(
+    (button) => button.textContent?.includes(action) && !button.disabled,
+  )
   await vi.waitFor(() => expect(restore).toBeDefined())
   restore?.click()
-  await vi.waitFor(() => expect(document.body.textContent).toContain(intoCopy ? en['workingCopy.loadRevisionExplainer'] : en['revisions.confirmTitle']))
+  await vi.waitFor(() =>
+    expect(document.body.textContent).toContain(
+      intoCopy ? en['workingCopy.loadRevisionExplainer'] : en['revisions.confirmTitle'],
+    ),
+  )
   return document.body.textContent ?? ''
 }
 
 const occurrences = (text: string, part: string) => text.split(part).length - 1
-const confirmButton = () => [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['revisions.restoreAction'])).at(-1)
+const confirmButton = () =>
+  [...document.querySelectorAll('button')]
+    .filter((button) => button.textContent?.includes(en['revisions.restoreAction']))
+    .at(-1)
 
 describe('PageHistory loading a version into the editor', () => {
   it('keeps the calm button for a draft version, which takes nothing offline there', async () => {
     serveHistory({ ...SAVED, status: 'draft' })
     await openConfirm({}, [], true)
-    const load = [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['workingCopy.loadRevision'])).at(-1)
+    const load = [...document.querySelectorAll('button')]
+      .filter((button) => button.textContent?.includes(en['workingCopy.loadRevision']))
+      .at(-1)
     expect(load?.className).toContain('ui-button--primary')
     expect(load?.className).not.toContain('danger')
   })
 })
 
 describe('PageHistory replacing unsaved changes with a version', () => {
-  it.each([true, false])('offers to keep editing first and marks the loss in red (into the editor: %s)', async (intoCopy) => {
-    serveHistory({ ...SAVED, status: 'draft' })
-    await openConfirm({}, [], intoCopy, true)
-    const action = en[intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction']
-    const buttons = [...document.querySelectorAll('button')]
-    const keep = buttons.find((button) => button.textContent?.trim() === en['ask.changes.keep'])
+  it.each([true, false])(
+    'offers to keep editing first and marks the loss in red (into the editor: %s)',
+    async (intoCopy) => {
+      serveHistory({ ...SAVED, status: 'draft' })
+      await openConfirm({}, [], intoCopy, true)
+      const action = en[intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction']
+      const buttons = [...document.querySelectorAll('button')]
+      const keep = buttons.find((button) => button.textContent?.trim() === en['ask.changes.keep'])
 
-    await vi.waitFor(() => expect(document.activeElement).toBe(keep))
-    expect(buttons.filter((button) => button.textContent?.includes(action)).at(-1)?.className).toContain('ui-button--danger-primary')
-  })
+      await vi.waitFor(() => expect(document.activeElement).toBe(keep))
+      expect(buttons.filter((button) => button.textContent?.includes(action)).at(-1)?.className).toContain(
+        'ui-button--danger-primary',
+      )
+    },
+  )
 })
 
 describe('PageHistory restore confirmation', () => {
@@ -130,7 +171,12 @@ describe('PageHistory restore confirmation', () => {
   })
 
   it('names the one block the restore shows again and the one it hides, in the singular', async () => {
-    const hero = (id: string, heading: string, hidden = false) => ({ id, type: 'hero', props: { heading }, ...(hidden ? { hidden: true } : {}) })
+    const hero = (id: string, heading: string, hidden = false) => ({
+      id,
+      type: 'hero',
+      props: { heading },
+      ...(hidden ? { hidden: true } : {}),
+    })
     const saved = { ...SAVED, body: [hero('h1', 'Welcome'), hero('h2', 'Old offer', true)] }
     serveHistory({ ...saved, body: [hero('h1', 'Welcome', true), hero('h2', 'Old offer')] })
     await openConfirm({ savedValues: saved })
@@ -138,13 +184,22 @@ describe('PageHistory restore confirmation', () => {
     const lines = [...document.querySelectorAll('.page-history-consequences > li')]
     const shown = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlockShown']))
     const hidden = lines.find((line) => line.textContent?.startsWith(en['revisions.consequenceBlockHidden']))
-    expect([...(shown?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent)).toEqual(['Hero – Old offer'])
-    expect([...(hidden?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent)).toEqual(['Hero – Welcome'])
+    expect(
+      [...(shown?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent),
+    ).toEqual(['Hero – Old offer'])
+    expect(
+      [...(hidden?.querySelectorAll('.page-history-consequences__blocks li') ?? [])].map((item) => item.textContent),
+    ).toEqual(['Hero – Welcome'])
   })
 
   it('names several blocks in the plural, each with its full name', async () => {
     const long = 'Summer party for every tenant of the quarter with a programme on Saturday and Sunday'
-    const hero = (id: string, heading: string, hidden = false) => ({ id, type: 'hero', props: { heading }, ...(hidden ? { hidden: true } : {}) })
+    const hero = (id: string, heading: string, hidden = false) => ({
+      id,
+      type: 'hero',
+      props: { heading },
+      ...(hidden ? { hidden: true } : {}),
+    })
     const saved = { ...SAVED, body: [hero('h1', long, true), hero('h2', 'Old offer', true)] }
     serveHistory({ ...saved, body: [hero('h1', long), hero('h2', 'Old offer')] })
     await openConfirm({ savedValues: saved })
@@ -205,17 +260,30 @@ describe('PageHistory restore confirmation', () => {
 
   it('shows a refusal once as a warning, withdraws the promises and disables the restore', async () => {
     serveHistory({ ...SAVED, status: 'draft', slug: 'old-team' })
-    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 409)
-        const message = '/old-team (de) is taken by pages "Other"'
-        return { error: `site: ${message}`, code: 'CONFLICT', retryable: false, details: { fields: [{ field: 'slug', message, reason: 'taken', path: '/old-team', locale: 'de' }], conflicts: [{ path: '/old-team', locale: 'de', type: 'pages', id: 'p2', label: 'Other' }] } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 409)
+          const message = '/old-team (de) is taken by pages "Other"'
+          return {
+            error: `site: ${message}`,
+            code: 'CONFLICT',
+            retryable: false,
+            details: {
+              fields: [{ field: 'slug', message, reason: 'taken', path: '/old-team', locale: 'de' }],
+              conflicts: [{ path: '/old-team', locale: 'de', type: 'pages', id: 'p2', label: 'Other' }],
+            },
+          }
+        },
+      }),
+    )
     await openConfirm()
     confirmButton()?.click()
-    const taken = en['field.slug.taken'].replace('{path}', '/old-team').replace('{locale}', 'DE').replace('{label}', 'Other')
+    const taken = en['field.slug.taken']
+      .replace('{path}', '/old-team')
+      .replace('{locale}', 'DE')
+      .replace('{label}', 'Other')
     await vi.waitFor(() => expect(document.body.textContent).toContain(taken))
 
     const text = document.body.textContent ?? ''
@@ -233,32 +301,55 @@ describe('PageHistory restore confirmation', () => {
   it('names the way into a row the site refuses by the labels of its fields', async () => {
     const fields = schema.collections.find((entry) => entry.name === 'pages')?.fields
     if (!fields) throw new Error('the schema has no pages')
-    const field = (type: string, label: string, rows?: Record<string, SerializedField>): SerializedField => boundaryCast<SerializedField>({ type, label, required: false, unique: false, ...(rows ? { options: { fields: rows } } : {}) }, 'json')
+    const field = (type: string, label: string, rows?: Record<string, SerializedField>): SerializedField =>
+      boundaryCast<SerializedField>(
+        { type, label, required: false, unique: false, ...(rows ? { options: { fields: rows } } : {}) },
+        'json',
+      )
     fields.links = field('repeater', 'References', { label: field('text', 'Caption') })
-    onTestFinished(() => { delete fields.links })
+    onTestFinished(() => {
+      delete fields.links
+    })
     serveHistory({ ...SAVED, status: 'draft', links: [{ label: 'a' }, { label: 'Longer than allowed' }] })
-    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 400)
-        return { error: 'pages.links: invalid', code: 'VALIDATION', retryable: false, step: 'validate.check:pages.links', details: { problems: [{ path: '/1/label', message: 'must NOT have more than 12 characters' }] } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 400)
+          return {
+            error: 'pages.links: invalid',
+            code: 'VALIDATION',
+            retryable: false,
+            step: 'validate.check:pages.links',
+            details: { problems: [{ path: '/1/label', message: 'must NOT have more than 12 characters' }] },
+          }
+        },
+      }),
+    )
     await openConfirm()
     confirmButton()?.click()
 
-    await vi.waitFor(() => expect(document.querySelector('.ui-alert--warning')?.textContent).toContain('References › Row 2 › Caption:'))
+    await vi.waitFor(() =>
+      expect(document.querySelector('.ui-alert--warning')?.textContent).toContain('References › Row 2 › Caption:'),
+    )
   })
 
   it('keeps the restore enabled and the consequences shown when only a concurrent claim of the address failed it', async () => {
     serveHistory({ ...SAVED, status: 'draft' })
-    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 409)
-        return { error: 'site: a path was claimed concurrently; save again', code: 'CONFLICT', retryable: false, details: { reason: 'claimed-concurrently' } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 409)
+          return {
+            error: 'site: a path was claimed concurrently; save again',
+            code: 'CONFLICT',
+            retryable: false,
+            details: { reason: 'claimed-concurrently' },
+          }
+        },
+      }),
+    )
     await openConfirm()
     confirmButton()?.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['revisions.pathClaimed']))
@@ -272,7 +363,10 @@ describe('PageHistory restore confirmation', () => {
     serveHistory({ ...SAVED, slug: 'old-team' })
     await openConfirm()
 
-    expect([...document.querySelectorAll('.page-history-consequences__path')].map((path) => path.textContent)).toEqual(['/team', '/old-team'])
+    expect([...document.querySelectorAll('.page-history-consequences__path')].map((path) => path.textContent)).toEqual([
+      '/team',
+      '/old-team',
+    ])
   })
 })
 
@@ -280,7 +374,21 @@ describe('PageHistory for an account that does not see when the entry was last s
   it('locks the restore with its reason before anything is asked', async () => {
     serveHistory({ ...SAVED })
     const wrapper = await mountSuspended(PageHistory, {
-      props: { open: true, collection: 'pages', id: 'p1', locale: 'de', canLabel: false, canRestore: true, dirty: false, values: SAVED, restoreBaseline: baseline(), fieldKeys: FIELD_KEYS, fieldLabels: {}, blocksField: 'body', expectedUpdatedAt: null },
+      props: {
+        open: true,
+        collection: 'pages',
+        id: 'p1',
+        locale: 'de',
+        canLabel: false,
+        canRestore: true,
+        dirty: false,
+        values: SAVED,
+        restoreBaseline: baseline(),
+        fieldKeys: FIELD_KEYS,
+        fieldLabels: {},
+        blocksField: 'body',
+        expectedUpdatedAt: null,
+      },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -301,18 +409,40 @@ describe('PageHistory whose load failed', () => {
 
   async function opened() {
     const wrapper = await mountSuspended(PageHistory, {
-      props: { open: true, collection: 'pages', id: 'p1', locale: 'de', canLabel: false, canRestore: true, dirty: false, values: SAVED, restoreBaseline: baseline(), fieldKeys: FIELD_KEYS, fieldLabels: {}, blocksField: 'body', expectedUpdatedAt: 1 },
+      props: {
+        open: true,
+        collection: 'pages',
+        id: 'p1',
+        locale: 'de',
+        canLabel: false,
+        canRestore: true,
+        dirty: false,
+        values: SAVED,
+        restoreBaseline: baseline(),
+        fieldKeys: FIELD_KEYS,
+        fieldLabels: {},
+        blocksField: 'body',
+        expectedUpdatedAt: 1,
+      },
     })
     onTestFinished(() => wrapper.unmount())
     return wrapper
   }
 
-  const retryButton = () => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')].find((button) => button.textContent?.trim() === en['common.retry'])
+  const retryButton = () =>
+    [...document.body.querySelectorAll<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')].find(
+      (button) => button.textContent?.trim() === en['common.retry'],
+    )
 
   it('offers to read the versions again, and shows them once it can', async () => {
     let failing = true
     serveHistory(SAVED)
-    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions', { method: 'GET', handler: fail(() => failing, { items: [summary('r2', 2000)], total: 1, head: 'r2' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1/revisions', {
+        method: 'GET',
+        handler: fail(() => failing, { items: [summary('r2', 2000)], total: 1, head: 'r2' }),
+      }),
+    )
     await opened()
     await vi.waitFor(() => expect(retryButton()).toBeDefined())
 
@@ -326,7 +456,12 @@ describe('PageHistory whose load failed', () => {
   it('offers to read the compared version again, and compares once it can', async () => {
     let failing = true
     serveHistory(SAVED)
-    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1', { method: 'GET', handler: fail(() => failing, { ...summary('r1', 1000), snapshot: SAVED }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/pages/p1/revisions/r1', {
+        method: 'GET',
+        handler: fail(() => failing, { ...summary('r1', 1000), snapshot: SAVED }),
+      }),
+    )
     const wrapper = await opened()
     await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
     boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r1')
@@ -347,11 +482,22 @@ describe('PageHistory whose load failed', () => {
   ])('keeps the focus on the retry button when %s cannot be read a second time', async (_name, path, compares) => {
     let asked = 0
     serveHistory(SAVED)
-    unregisterAll.push(registerEndpoint(path, { method: 'GET', handler: (event) => { asked += 1; return fail(() => true, null)(event) } }))
+    unregisterAll.push(
+      registerEndpoint(path, {
+        method: 'GET',
+        handler: (event) => {
+          asked += 1
+          return fail(() => true, null)(event)
+        },
+      }),
+    )
     const wrapper = await opened()
     if (compares) {
       await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
-      boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r1')
+      boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit(
+        'compareTo',
+        'r1',
+      )
     }
     await vi.waitFor(() => expect(retryButton()).toBeDefined())
     const retry = retryButton()
@@ -370,17 +516,27 @@ describe('PageHistory whose load failed', () => {
     ['the compared version', '/api/admin/pages/p1/revisions/r1', true],
   ])('keeps the English text of the server from an editor when %s cannot be read', async (_name, path, compares) => {
     serveHistory(SAVED)
-    unregisterAll.push(registerEndpoint(path, { method: 'GET', handler: (event) => {
-      setResponseStatus(event, 400)
-      return { error: 'revisions/default: cursor is not a number', code: 'VALIDATION', retryable: false }
-    } }))
+    unregisterAll.push(
+      registerEndpoint(path, {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 400)
+          return { error: 'revisions/default: cursor is not a number', code: 'VALIDATION', retryable: false }
+        },
+      }),
+    )
     const wrapper = await opened()
     if (compares) {
       await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
-      boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r1')
+      boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit(
+        'compareTo',
+        'r1',
+      )
     }
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['reason.details.editor']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['reason.details.editor']),
+    )
     expect(document.body.textContent).not.toContain('cursor is not a number')
   })
 })

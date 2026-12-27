@@ -6,7 +6,9 @@ import Dialog from './ui/Dialog.vue'
 import Popover from './ui/Popover.vue'
 import RenderFailureList from './RenderFailureList.vue'
 
-afterEach(() => { document.body.innerHTML = '' })
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 
 async function marks(selector: string): Promise<[boolean, boolean]> {
   await vi.waitFor(() => expect(document.body.querySelector(selector)).toBeTruthy())
@@ -23,7 +25,8 @@ async function marks(selector: string): Promise<[boolean, boolean]> {
   return [await at(0), await at(200)]
 }
 
-const hosted = (render: () => ReturnType<typeof h>) => mountSuspended(defineComponent({ setup: () => render }), { attachTo: document.body })
+const hosted = (render: () => ReturnType<typeof h>) =>
+  mountSuspended(defineComponent({ setup: () => render }), { attachTo: document.body })
 
 describe('a scrolling window says that there is more below, until its end', () => {
   it('in every dialog', async () => {
@@ -33,19 +36,27 @@ describe('a scrolling window says that there is more below, until its end', () =
   })
 
   it('in a popover', async () => {
-    const wrapper = await hosted(() => h(Popover, { open: true }, { trigger: () => h('button', 'Open'), default: () => h('p', 'long') }))
+    const wrapper = await hosted(() =>
+      h(Popover, { open: true }, { trigger: () => h('button', 'Open'), default: () => h('p', 'long') }),
+    )
     expect(await marks('.ui-popover')).toEqual([true, false])
     wrapper.unmount()
   })
 
   it('in the details of the block picker', async () => {
-    const wrapper = await mountSuspended(BlockPickerDetails, { props: { type: { name: 'hero', label: 'Hero', fields: {}, slots: [] }, lang: 'en' }, attachTo: document.body })
+    const wrapper = await mountSuspended(BlockPickerDetails, {
+      props: { type: { name: 'hero', label: 'Hero', fields: {}, slots: [] }, lang: 'en' },
+      attachTo: document.body,
+    })
     expect(await marks('.block-picker-details')).toEqual([true, false])
     wrapper.unmount()
   })
 
   it('in the list of failed blocks', async () => {
-    const wrapper = await mountSuspended(RenderFailureList, { props: { failure: { rows: [{ key: 'page', cause: 'Error in the code.' }] } }, attachTo: document.body })
+    const wrapper = await mountSuspended(RenderFailureList, {
+      props: { failure: { rows: [{ key: 'page', cause: 'Error in the code.' }] } },
+      attachTo: document.body,
+    })
     expect(await marks('.render-failure__list')).toEqual([true, false])
     wrapper.unmount()
   })

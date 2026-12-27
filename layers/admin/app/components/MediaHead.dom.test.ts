@@ -4,7 +4,9 @@ import { en } from '#kestrel-admin/i18n/en'
 import MediaHead from './MediaHead.vue'
 
 async function mountHead(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended(MediaHead, { props: { title: 'Media', canUpload: true, canCreateFolder: true, ...props } })
+  const wrapper = await mountSuspended(MediaHead, {
+    props: { title: 'Media', canUpload: true, canCreateFolder: true, ...props },
+  })
   onTestFinished(() => wrapper.unmount())
   return wrapper
 }
@@ -36,8 +38,14 @@ describe('MediaHead', () => {
   it('keeps the trash entry at its place, switched off, while the library could not be loaded', async () => {
     const wrapper = await mountHead({ disabled: true, trashCount: null, trashTo: '/admin/media?trash=1' })
 
-    const actions = wrapper.findAll('[data-test="media-trash-entry"], [data-test="media-new-folder"], [data-test="media-upload"]')
-    expect(actions.map((action) => action.attributes('data-test'))).toEqual(['media-trash-entry', 'media-new-folder', 'media-upload'])
+    const actions = wrapper.findAll(
+      '[data-test="media-trash-entry"], [data-test="media-new-folder"], [data-test="media-upload"]',
+    )
+    expect(actions.map((action) => action.attributes('data-test'))).toEqual([
+      'media-trash-entry',
+      'media-new-folder',
+      'media-upload',
+    ])
     expect(wrapper.get('[data-test="media-trash-entry"]').attributes('aria-disabled')).toBe('true')
     expect(wrapper.get('[data-test="media-trash-entry"]').text()).toBe(en['media.trash.title'])
   })

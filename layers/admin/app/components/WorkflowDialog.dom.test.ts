@@ -9,7 +9,10 @@ import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 async function open(request: WorkflowDialogRequest, extra: Record<string, unknown> = {}) {
-  const wrapper = await mountSuspended(WorkflowDialog, { props: { request, busy: false, dirty: false, ...extra }, attachTo: document.body })
+  const wrapper = await mountSuspended(WorkflowDialog, {
+    props: { request, busy: false, dirty: false, ...extra },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await nextTick()
   return wrapper
@@ -22,7 +25,9 @@ describe('WorkflowDialog', () => {
   it('names the entry the step is run on', async () => {
     await open({ kind: 'run', action: 'Unpublish', comment: 'none' }, { name: 'Summer party' })
 
-    expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(en['workflow.runTitleOf'].replace('{action}', 'Unpublish').replace('{name}', 'Summer party'))
+    expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(
+      en['workflow.runTitleOf'].replace('{action}', 'Unpublish').replace('{name}', 'Summer party'),
+    )
   })
 
   it.each([
@@ -31,7 +36,9 @@ describe('WorkflowDialog', () => {
   ])('%s', async (_title, takesOffline) => {
     await open({ kind: 'run', action: 'Unpublish', comment: 'optional', ...(takesOffline ? { takesOffline } : {}) })
 
-    expect(document.querySelector('.ui-dialog__content')?.textContent?.includes(en['workflow.goesOffline'])).toBe(takesOffline)
+    expect(document.querySelector('.ui-dialog__content')?.textContent?.includes(en['workflow.goesOffline'])).toBe(
+      takesOffline,
+    )
   })
 
   it('asks for a comment before it runs a step and sends it as it was typed', async () => {
@@ -87,7 +94,10 @@ describe('WorkflowDialog', () => {
   })
 
   it('says in one notice that the unsaved changes go into the working copy', async () => {
-    await open({ kind: 'run', action: 'Unpublish', comment: 'none', savesToCopy: true, keepsCopy: true }, { dirty: true })
+    await open(
+      { kind: 'run', action: 'Unpublish', comment: 'none', savesToCopy: true, keepsCopy: true },
+      { dirty: true },
+    )
     expect(document.body.textContent).toContain(en['workflow.saveToCopyFirst'])
     expect(document.body.textContent).not.toContain(en['workflow.copyKept'])
     expect(document.body.textContent).not.toContain(en['workflow.saveFirst'])
@@ -121,7 +131,16 @@ describe('WorkflowDialog', () => {
   })
 
   it('names why the input could not be saved and runs the step only without it', async () => {
-    const wrapper = await open({ kind: 'run', action: 'Unpublish', comment: 'none', keepsCopy: true, refused: { text: 'Title is missing.', tone: 'warning' } }, { dirty: true })
+    const wrapper = await open(
+      {
+        kind: 'run',
+        action: 'Unpublish',
+        comment: 'none',
+        keepsCopy: true,
+        refused: { text: 'Title is missing.', tone: 'warning' },
+      },
+      { dirty: true },
+    )
     expect(document.body.textContent).toContain('Title is missing.')
     expect(document.body.textContent).toContain(en['workflow.inputLost'])
     expect(button('Unpublish')).toBeUndefined()
@@ -135,7 +154,9 @@ describe('WorkflowDialog', () => {
   it('names the time zone and refuses to schedule without a time', async () => {
     const wrapper = await open({ kind: 'schedule', action: 'Publish', comment: 'none' })
 
-    expect(document.body.textContent).toContain(en['workflow.scheduleZone'].replace('{zone}', Intl.DateTimeFormat().resolvedOptions().timeZone))
+    expect(document.body.textContent).toContain(
+      en['workflow.scheduleZone'].replace('{zone}', Intl.DateTimeFormat().resolvedOptions().timeZone),
+    )
     button(en['workflow.scheduleConfirm'])?.click()
     await nextTick()
     expect(wrapper.emitted('schedule')).toBeUndefined()
@@ -209,7 +230,10 @@ describe('WorkflowDialog', () => {
   })
 
   it('says why a planned step would not go live as it is, with what to do, and still plans it', async () => {
-    await open({ kind: 'schedule', action: 'Publish', comment: 'none' }, { blocked: { cause: 'Would not go live as it is.', fix: 'Fill in the fields.' } })
+    await open(
+      { kind: 'schedule', action: 'Publish', comment: 'none' },
+      { blocked: { cause: 'Would not go live as it is.', fix: 'Fill in the fields.' } },
+    )
 
     const alert = document.querySelector('.ui-dialog__content [role="status"], .ui-dialog__content [role="alert"]')
     expect(alert?.textContent).toContain('Would not go live as it is.')
@@ -220,7 +244,11 @@ describe('WorkflowDialog', () => {
 
 describe('WorkflowDialog and leaving', () => {
   it('asks before a navigation drops a typed comment', async () => {
-    const wrapper = await mountOnPage(WorkflowDialog, { request: { kind: 'run', action: 'Approve', comment: 'optional' }, busy: false, dirty: false })
+    const wrapper = await mountOnPage(WorkflowDialog, {
+      request: { kind: 'run', action: 'Approve', comment: 'optional' },
+      busy: false,
+      dirty: false,
+    })
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content textarea')).not.toBeNull())
     expect(tabCloseWarns()).toBe(false)
     const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!

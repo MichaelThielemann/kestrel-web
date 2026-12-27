@@ -6,7 +6,9 @@ function isUnresolved(reference) {
 }
 
 function declaresInScript(scopeManager, name) {
-  return scopeManager.scopes.some((scope) => (scope.type === 'module' || scope.type === 'global') && (scope.set.get(name)?.defs.length ?? 0) > 0)
+  return scopeManager.scopes.some(
+    (scope) => (scope.type === 'module' || scope.type === 'global') && (scope.set.get(name)?.defs.length ?? 0) > 0,
+  )
 }
 
 function keyName(key) {
@@ -15,22 +17,39 @@ function keyName(key) {
 }
 
 function memberNames(members) {
-  return members.flatMap((member) => (member.type === 'TSPropertySignature' || member.type === 'TSMethodSignature' ? [keyName(member.key)] : [])).filter((name) => name !== undefined)
+  return members
+    .flatMap((member) =>
+      member.type === 'TSPropertySignature' || member.type === 'TSMethodSignature' ? [keyName(member.key)] : [],
+    )
+    .filter((name) => name !== undefined)
 }
 
 function declaredTypeMembers(program, name) {
   for (const statement of program.body) {
-    const declaration = statement.type === 'ExportNamedDeclaration' && statement.declaration ? statement.declaration : statement
-    if (declaration.type === 'TSInterfaceDeclaration' && declaration.id.name === name) return memberNames(declaration.body.body)
-    if (declaration.type === 'TSTypeAliasDeclaration' && declaration.id.name === name && declaration.typeAnnotation.type === 'TSTypeLiteral') return memberNames(declaration.typeAnnotation.members)
+    const declaration =
+      statement.type === 'ExportNamedDeclaration' && statement.declaration ? statement.declaration : statement
+    if (declaration.type === 'TSInterfaceDeclaration' && declaration.id.name === name)
+      return memberNames(declaration.body.body)
+    if (
+      declaration.type === 'TSTypeAliasDeclaration' &&
+      declaration.id.name === name &&
+      declaration.typeAnnotation.type === 'TSTypeLiteral'
+    )
+      return memberNames(declaration.typeAnnotation.members)
   }
   return undefined
 }
 
 function propNamesOf(call, sourceCode) {
   const [runtime] = call.arguments
-  if (runtime?.type === 'ObjectExpression') return runtime.properties.flatMap((property) => (property.type === 'Property' ? [keyName(property.key)] : [])).filter((name) => name !== undefined)
-  if (runtime?.type === 'ArrayExpression') return runtime.elements.flatMap((element) => (element?.type === 'Literal' && typeof element.value === 'string' ? [element.value] : []))
+  if (runtime?.type === 'ObjectExpression')
+    return runtime.properties
+      .flatMap((property) => (property.type === 'Property' ? [keyName(property.key)] : []))
+      .filter((name) => name !== undefined)
+  if (runtime?.type === 'ArrayExpression')
+    return runtime.elements.flatMap((element) =>
+      element?.type === 'Literal' && typeof element.value === 'string' ? [element.value] : [],
+    )
   const typeArgument = (call.typeArguments ?? call.typeParameters)?.params[0]
   if (typeArgument === undefined) return []
   if (typeArgument.type === 'TSTypeLiteral') return memberNames(typeArgument.members)
@@ -42,7 +61,10 @@ function propNamesOf(call, sourceCode) {
   const tsNode = services?.esTreeNodeToTSNodeMap?.get(typeArgument)
   if (services?.program === undefined || tsNode === undefined) return []
   const checker = services.program.getTypeChecker()
-  return checker.getTypeFromTypeNode(tsNode).getProperties().map((property) => property.name)
+  return checker
+    .getTypeFromTypeNode(tsNode)
+    .getProperties()
+    .map((property) => property.name)
 }
 
 /**
@@ -81,12 +103,14 @@ export function explicitLayerImportsPlugin(root) {
 
       const visitor = {
         CallExpression(node) {
-          if (node.callee.type === 'Identifier' && node.callee.name === 'defineProps') for (const name of propNamesOf(node, sourceCode)) props.add(name)
+          if (node.callee.type === 'Identifier' && node.callee.name === 'defineProps')
+            for (const name of propNamesOf(node, sourceCode)) props.add(name)
         },
         'Program:exit'() {
           for (const scope of sourceCode.scopeManager.scopes) {
             for (const reference of scope.references) {
-              if (reference.isValueReference !== false && isUnresolved(reference)) report(reference.identifier, reference.identifier.name)
+              if (reference.isValueReference !== false && isUnresolved(reference))
+                report(reference.identifier, reference.identifier.name)
             }
           }
         },
@@ -99,7 +123,12 @@ export function explicitLayerImportsPlugin(root) {
         {
           VExpressionContainer(node) {
             for (const reference of node.references) {
-              if (reference.variable === null && !props.has(reference.id.name) && !declaresInScript(sourceCode.scopeManager, reference.id.name)) report(reference.id, reference.id.name)
+              if (
+                reference.variable === null &&
+                !props.has(reference.id.name) &&
+                !declaresInScript(sourceCode.scopeManager, reference.id.name)
+              )
+                report(reference.id, reference.id.name)
             }
           },
         },

@@ -4,5 +4,5 @@
  * It is not the whole required rule: a field type may ask for more, as a required date range asks for both ends.
  */
 export function isEmptyValue(value: unknown): boolean {
-  return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+  return value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
 }

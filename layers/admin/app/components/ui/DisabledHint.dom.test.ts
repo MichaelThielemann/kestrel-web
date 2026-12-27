@@ -14,7 +14,11 @@ describe('KestrelUiDisabledHint', () => {
   })
 
   it('gives a disabled control a tab stop that names the reason in a tooltip', async () => {
-    const wrapper = await mountSuspended(DisabledHint, { props: { reason: 'Nothing changed' }, slots: { default: button }, attachTo: document.body })
+    const wrapper = await mountSuspended(DisabledHint, {
+      props: { reason: 'Nothing changed' },
+      slots: { default: button },
+      attachTo: document.body,
+    })
     const hint = wrapper.get('.ui-disabled-hint')
 
     expect(hint.attributes('tabindex')).toBe('0')
@@ -24,7 +28,10 @@ describe('KestrelUiDisabledHint', () => {
   })
 
   it('takes the tab stop its surroundings give it, for a list with one tab stop', async () => {
-    const wrapper = await mountSuspended(DisabledHint, { props: { reason: 'Nothing changed', tabindex: -1 }, slots: { default: button } })
+    const wrapper = await mountSuspended(DisabledHint, {
+      props: { reason: 'Nothing changed', tabindex: -1 },
+      slots: { default: button },
+    })
     expect(wrapper.get('.ui-disabled-hint').attributes('tabindex')).toBe('-1')
     await wrapper.setProps({ reason: undefined })
     expect(wrapper.get('.ui-disabled-hint').attributes('tabindex')).toBeUndefined()

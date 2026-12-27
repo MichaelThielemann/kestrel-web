@@ -36,8 +36,11 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
   const duplicating = ref(false)
   const duplicatingId = ref<string>()
   const def = computed(() => findCollection(schema.value, collection()))
-  const canDuplicate = computed(() =>
-    def.value?.mode === 'multi' && deps.capabilities.hasVerb(collection(), 'create') && deps.capabilities.hasVerb(collection(), 'readAny'),
+  const canDuplicate = computed(
+    () =>
+      def.value?.mode === 'multi' &&
+      deps.capabilities.hasVerb(collection(), 'create') &&
+      deps.capabilities.hasVerb(collection(), 'readAny'),
   )
 
   async function duplicate(id: string): Promise<boolean> {
@@ -69,8 +72,12 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
         },
         busy: () => duplicating.value,
       },
-      onGone: () => { gone = true },
-      navigate: async (destination) => { if (destination.kind === 'path') await navigateTo(destination.to) },
+      onGone: () => {
+        gone = true
+      },
+      navigate: async (destination) => {
+        if (destination.kind === 'path') await navigateTo(destination.to)
+      },
       bypassGuard: () => options.bypassGuard?.(),
       to: (copyId) => `/admin/${current.name}/${copyId}${current.translatable ? `?locale=${locale}` : ''}`,
     })

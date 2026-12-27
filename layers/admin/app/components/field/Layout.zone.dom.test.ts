@@ -19,7 +19,11 @@ function field(definition: Record<string, unknown>): FieldDef {
 const starts = field({ type: 'datetime', label: 'Starts', options: { zoneField: 'zone' } })
 const zone = (required = false) => field({ type: 'timeZone', label: 'Zone', required })
 
-function mountLayout(fields: Record<string, FieldDef>, values: Record<string, unknown>, errors: Record<string, string> = {}) {
+function mountLayout(
+  fields: Record<string, FieldDef>,
+  values: Record<string, unknown>,
+  errors: Record<string, string> = {},
+) {
   return mountSuspended(Layout, { attachTo: document.body, props: { fields, values, errors, locale: 'en' } })
 }
 
@@ -42,9 +46,21 @@ describe('a date field with a zoneField', () => {
   it('names the site time zone in the help of the dates that read it, a repeater row included, and only beside a zone field', async () => {
     const siteZone = en['field.datetime.zone_hint'].replace('{zone}', SITE_ZONE)
     const deadline = field({ type: 'datetime', label: 'Deadline', hint: 'Last day to answer' })
-    const dates = field({ type: 'repeater', label: 'Dates', options: { fields: { day: field({ type: 'datetime', label: 'Day' }) } } })
+    const dates = field({
+      type: 'repeater',
+      label: 'Dates',
+      options: { fields: { day: field({ type: 'datetime', label: 'Day' }) } },
+    })
     const values = { starts: NOON_UTC, zone: null, deadline: NOON_UTC, dates: [{ day: NOON_UTC }] }
-    const helps = (wrapper: Awaited<ReturnType<typeof mountLayout>>) => Object.fromEntries(['starts', 'deadline', 'day'].map((name) => [name, wrapper.find(`[data-field-key="${name}"] .ui-field__hint`).exists() ? wrapper.get(`[data-field-key="${name}"] .ui-field__hint`).text() : '']))
+    const helps = (wrapper: Awaited<ReturnType<typeof mountLayout>>) =>
+      Object.fromEntries(
+        ['starts', 'deadline', 'day'].map((name) => [
+          name,
+          wrapper.find(`[data-field-key="${name}"] .ui-field__hint`).exists()
+            ? wrapper.get(`[data-field-key="${name}"] .ui-field__hint`).text()
+            : '',
+        ]),
+      )
     const zoned = await mountLayout({ starts, zone: zone(), deadline, dates }, values)
     expect(helps(zoned)).toEqual({ starts: '', deadline: `Last day to answer. ${siteZone}`, day: siteZone })
     zoned.unmount()
@@ -54,7 +70,10 @@ describe('a date field with a zoneField', () => {
   })
 
   it('leaves no empty row where the zone field stands in the layout, at the top level and in a group', async () => {
-    const rows = [{ kind: 'row' as const, fields: ['starts'], tracks: [1] }, { kind: 'row' as const, fields: ['zone'], tracks: [1] }]
+    const rows = [
+      { kind: 'row' as const, fields: ['starts'], tracks: [1] },
+      { kind: 'row' as const, fields: ['zone'], tracks: [1] },
+    ]
     const fields = { starts, zone: zone() }
     const values = { starts: NOON_UTC, zone: null }
     for (const layout of [rows, [{ kind: 'group' as const, label: 'Date', rows }]]) {
@@ -123,7 +142,12 @@ describe('a date field with a zoneField', () => {
     const wrapper = await mountLayout({ starts, zone: zone() }, { starts: winter, zone: null })
     const offsetOfNewYork = (): string | undefined => {
       const options: unknown = wrapper.getComponent(DateZone).getComponent(UiCombobox).props('options')
-      const found: unknown = Array.isArray(options) ? options.find((option: unknown) => typeof option === 'object' && option !== null && Reflect.get(option, 'value') === 'America/New_York') : undefined
+      const found: unknown = Array.isArray(options)
+        ? options.find(
+            (option: unknown) =>
+              typeof option === 'object' && option !== null && Reflect.get(option, 'value') === 'America/New_York',
+          )
+        : undefined
       const detail: unknown = typeof found === 'object' && found !== null ? Reflect.get(found, 'detail') : undefined
       return typeof detail === 'string' ? detail : undefined
     }
@@ -156,9 +180,16 @@ describe('a date field with a zoneField', () => {
     expect(picker.props('timeZone')).toBe('UTC')
     expect(picker.props('readonly')).toBe(true)
     expect(picker.props('disabled')).toBe(false)
-    expect(wrapper.findAll('.ui-field__label').map((label) => label.text()).some((text) => text.includes('(UTC)'))).toBe(true)
+    expect(
+      wrapper
+        .findAll('.ui-field__label')
+        .map((label) => label.text())
+        .some((text) => text.includes('(UTC)')),
+    ).toBe(true)
     expect(wrapper.findAll('.ui-field__warning')).toHaveLength(1)
-    expect(wrapper.findComponent(DateZone).get('.ui-field__warning').text()).toBe('The stored point in time is kept; choose the time zone first.')
+    expect(wrapper.findComponent(DateZone).get('.ui-field__warning').text()).toBe(
+      'The stored point in time is kept; choose the time zone first.',
+    )
     wrapper.unmount()
   })
 
@@ -181,7 +212,10 @@ describe('a date field with a zoneField', () => {
 
   it('applies one zone to both ends of a date range and offers none in mode time', async () => {
     const range = field({ type: 'dateRange', label: 'Period', options: { zoneField: 'zone' } })
-    const wrapper = await mountLayout({ period: range, zone: zone() }, { period: { from: NOON_UTC, to: NOON_UTC + 3_600_000 }, zone: 'Asia/Tokyo' })
+    const wrapper = await mountLayout(
+      { period: range, zone: zone() },
+      { period: { from: NOON_UTC, to: NOON_UTC + 3_600_000 }, zone: 'Asia/Tokyo' },
+    )
     expect(wrapper.getComponent(UiDateRangePicker).props('timeZone')).toBe('Asia/Tokyo')
     expect(wrapper.findAll('.ui-field-cell')).toHaveLength(2)
     wrapper.unmount()

@@ -14,7 +14,7 @@ export interface MarkedDocument {
   rowErrors: RowErrors
   blockErrors: BlockErrors
   /** The input the fields and rows hold without a value, which stands for whatever else is wrong at its place. */
-  held: readonly { pointer: string, cause: string }[]
+  held: readonly { pointer: string; cause: string }[]
   /** The same for a field of the block `id`; `path` leads into its rows. */
   heldCause: (id: string, field: string, path: readonly string[]) => string | undefined
   values: Record<string, unknown>
@@ -24,8 +24,13 @@ export interface MarkedDocument {
 }
 
 function fieldMarks({ errors, blocksField, schema }: MarkedDocument, lang: string, t: Translate): FormMark[] {
-  return Object.entries(errors).filter(([, cause]) => cause).map(([name, cause]) =>
-    ({ pointer: `/${name}`, cause, label: name === blocksField ? t('editor.conflictBlocks') : fieldLabel(t, lang, name, schema.fields[name]) }))
+  return Object.entries(errors)
+    .filter(([, cause]) => cause)
+    .map(([name, cause]) => ({
+      pointer: `/${name}`,
+      cause,
+      label: name === blocksField ? t('editor.conflictBlocks') : fieldLabel(t, lang, name, schema.fields[name]),
+    }))
 }
 
 function blockMarks({ blockErrors, heldCause, values, blocksField, schema }: MarkedDocument): FormMark[] {
@@ -36,8 +41,11 @@ function blockMarks({ blockErrors, heldCause, values, blocksField, schema }: Mar
     const fields = schema.blocks.find((def) => def.name === type)?.fields
     return marks.map((mark) => {
       if (mark.field === undefined || mark.alias) return { pointer: block, cause: mark.message }
-      const rows = fields?.[mark.field]?.type === 'repeater' ? mark.path ?? [] : []
-      return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause: heldCause(id, mark.field, mark.path ?? []) ?? mark.message }
+      const rows = fields?.[mark.field]?.type === 'repeater' ? (mark.path ?? []) : []
+      return {
+        pointer: [block, 'props', mark.field, ...rows].join('/'),
+        cause: heldCause(id, mark.field, mark.path ?? []) ?? mark.message,
+      }
     })
   })
 }
@@ -46,7 +54,8 @@ function blockMarks({ blockErrors, heldCause, values, blocksField, schema }: Mar
 export const markedBlocks = (marks: BlockErrors): Set<string> => new Set(marks.keys())
 
 /** What `of` makes of the marks of each block, by the id of the block. */
-export const perBlock = <T>(marks: BlockErrors, of: (list: BlockMarks, id: string) => T): Map<string, T> => new Map([...marks].map(([id, list]) => [id, of(list, id)] as const))
+export const perBlock = <T>(marks: BlockErrors, of: (list: BlockMarks, id: string) => T): Map<string, T> =>
+  new Map([...marks].map(([id, list]) => [id, of(list, id)] as const))
 
 /** `marks` with `list` in place of what block `id` had; an empty one takes its marks away. */
 export function withBlockMarks(marks: BlockErrors, id: string, list: BlockMarks): BlockErrors {
@@ -70,14 +79,28 @@ function followedRows(field: string, marks: BlockMarks, before: unknown, after: 
   const rows: RowErrorMap = {}
   for (const { path, message } of marks) if (path?.length) insert(rows, path, message)
   followRowErrors(rows, before, after)
-  return rowProblems('', rows).map(({ pointer, cause }) => ({ field, message: cause, path: pointer.split('/').slice(1) }))
+  return rowProblems('', rows).map(({ pointer, cause }) => ({
+    field,
+    message: cause,
+    path: pointer.split('/').slice(1),
+  }))
 }
 
 function followed(marks: BlockMarks, was: BlockRow | undefined, now: BlockRow): BlockMarks {
   const [before, after] = [was?.props ?? {}, now.props ?? {}]
   const kept = marks.filter(({ field, alias }) => alias || (field !== undefined && same(before[field], after[field])))
   const edited = new Set(marks.filter((mark) => !kept.includes(mark)).flatMap(({ field }) => field ?? []))
-  return [...kept, ...[...edited].flatMap((field) => followedRows(field, marks.filter((mark) => mark.field === field), before[field], after[field]))]
+  return [
+    ...kept,
+    ...[...edited].flatMap((field) =>
+      followedRows(
+        field,
+        marks.filter((mark) => mark.field === field),
+        before[field],
+        after[field],
+      ),
+    ),
+  ]
 }
 
 /**
@@ -85,13 +108,29 @@ function followed(marks: BlockMarks, was: BlockRow | undefined, now: BlockRow): 
  * and goes with a value that changed, a block that changed as a whole or one that is gone. `empty` gives the marks of a
  * changed block that ask for a value, for the values it has now.
  */
-export function followBlockMarks(marks: BlockErrors, before: BlockRow[], after: BlockRow[], isGap: (message: string) => boolean, empty: (id: string, marks: BlockMarks) => BlockMarks): BlockErrors {
+export function followBlockMarks(
+  marks: BlockErrors,
+  before: BlockRow[],
+  after: BlockRow[],
+  isGap: (message: string) => boolean,
+  empty: (id: string, marks: BlockMarks) => BlockMarks,
+): BlockErrors {
   const next: BlockErrors = new Map()
   for (const [id, list] of marks) {
     const now = findInTree(after, id)?.block
     if (!now) continue
     const was = findInTree(before, id)?.block
-    const left = was && same([was.props, was.hidden], [now.props, now.hidden]) ? list : [...followed(list.filter((mark) => !isGap(mark.message)), was, now), ...empty(id, list)]
+    const left =
+      was && same([was.props, was.hidden], [now.props, now.hidden])
+        ? list
+        : [
+            ...followed(
+              list.filter((mark) => !isGap(mark.message)),
+              was,
+              now,
+            ),
+            ...empty(id, list),
+          ]
     if (left.length) next.set(id, left)
   }
   return next

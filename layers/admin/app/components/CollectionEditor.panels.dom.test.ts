@@ -102,13 +102,18 @@ function stored(body: unknown[]): Document {
 
 async function mountSingle(collection: string, body: unknown[] = [first, second]) {
   unregisterAll.push(registerEndpoint(`/api/admin/${collection}`, { method: 'GET', handler: () => stored(body) }))
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'single', actions: false }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection, id: 'single', actions: false },
+    attachTo: document.body,
+  })
   await vi.waitFor(() => expect(wrapper.find('[data-block-id="b1"] .block-tree__node-label').exists()).toBe(true))
   return wrapper
 }
 
-const order = (wrapper: Awaited<ReturnType<typeof mountSingle>>) => wrapper.findAll('.editor3__tree [data-block-id]').map((node) => node.attributes('data-block-id'))
-const visible = (wrapper: Awaited<ReturnType<typeof mountSingle>>, selector: string) => !(wrapper.get(selector).attributes('style') ?? '').includes('display: none')
+const order = (wrapper: Awaited<ReturnType<typeof mountSingle>>) =>
+  wrapper.findAll('.editor3__tree [data-block-id]').map((node) => node.attributes('data-block-id'))
+const visible = (wrapper: Awaited<ReturnType<typeof mountSingle>>, selector: string) =>
+  !(wrapper.get(selector).attributes('style') ?? '').includes('display: none')
 
 describe('block editor panels', () => {
   it('names the selected block in the inspector and moves, duplicates and removes it from there', async () => {
@@ -125,7 +130,9 @@ describe('block editor panels', () => {
     await wrapper.get(`.block-fields-toolbar [aria-label="${en['blocks.inspectorDuplicate']}"]`).trigger('click')
     expect(order(wrapper)).toHaveLength(3)
 
-    const remove = wrapper.findAll('.block-fields-toolbar button').find((button) => button.text() === en['blocks.menuRemove'])
+    const remove = wrapper
+      .findAll('.block-fields-toolbar button')
+      .find((button) => button.text() === en['blocks.menuRemove'])
     await remove!.trigger('click')
     expect(order(wrapper)).toHaveLength(2)
   })
@@ -141,11 +148,15 @@ describe('block editor panels', () => {
     expect(order(wrapper)).toEqual(['b2', 'b1'])
     expect(document.activeElement).toBe(arrow)
 
-    const remove = wrapper.findAll('.block-fields-toolbar button').find((button) => button.text() === en['blocks.menuRemove'])!
+    const remove = wrapper
+      .findAll('.block-fields-toolbar button')
+      .find((button) => button.text() === en['blocks.menuRemove'])!
     const button = remove.element
     if (button instanceof HTMLElement) button.focus()
     await remove.trigger('click')
-    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[data-block-id="b2"] .block-tree__node-label').element))
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(wrapper.get('[data-block-id="b2"] .block-tree__node-label').element),
+    )
     wrapper.unmount()
   })
 
@@ -160,7 +171,9 @@ describe('block editor panels', () => {
     const wrapper = await mountSingle('readHome')
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     expect(wrapper.find(`.block-fields button[aria-label="${en['blocks.inspectorHide']}"]`).exists()).toBe(false)
-    const shown = wrapper.findAll('.block-fields input[readonly]').map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
+    const shown = wrapper
+      .findAll('.block-fields input[readonly]')
+      .map((input) => (input.element instanceof HTMLInputElement ? input.element.value : ''))
     expect(shown).toContain(en['switch.on'])
   })
 
@@ -183,7 +196,9 @@ describe('block editor panels', () => {
     expect(visible(wrapper, '.editor3__tree')).toBe(false)
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.block-fields__title').element))
 
-    const back = wrapper.findAll('.editor3__switch button').find((button) => button.text() === en['blocks.viewStructure'])
+    const back = wrapper
+      .findAll('.editor3__switch button')
+      .find((button) => button.text() === en['blocks.viewStructure'])
     await back!.trigger('click')
     expect(visible(wrapper, '.editor3__tree')).toBe(true)
     expect(visible(wrapper, '.editor3__fields')).toBe(false)
@@ -193,7 +208,10 @@ describe('block editor panels', () => {
     phone = true
     const wrapper = await mountSingle('readHome')
     await vi.waitFor(() => expect(wrapper.find('.editor3__switch').exists()).toBe(true))
-    expect(wrapper.findAll('.editor3__switch button').map((button) => button.text())).toEqual([en['blocks.viewStructure'], en['blocks.viewFieldsReadOnly']])
+    expect(wrapper.findAll('.editor3__switch button').map((button) => button.text())).toEqual([
+      en['blocks.viewStructure'],
+      en['blocks.viewFieldsReadOnly'],
+    ])
   })
 
   it('keeps the fields of the selected block in view when the viewport narrows to phone width', async () => {

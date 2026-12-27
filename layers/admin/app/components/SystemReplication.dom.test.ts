@@ -41,7 +41,9 @@ async function enterTime(wrapper: VueWrapper, iso: string) {
 
 function findDialogButton(label: string): Promise<HTMLButtonElement> {
   return vi.waitFor(() => {
-    const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === label)
+    const button = [...document.querySelectorAll('.ui-dialog__content button')].find(
+      (candidate) => candidate.textContent?.trim() === label,
+    )
     if (!(button instanceof HTMLButtonElement)) throw new Error(`the dialog button "${label}" is not open yet`)
     return button
   })
@@ -63,10 +65,12 @@ describe('SystemReplication', () => {
   it('lists the restore points when the caller has replicationPoints', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/points', {
-      method: 'GET',
-      handler: () => [{ kind: 'snapshot', key: 's1', generation: 3, at: Date.now() }],
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/points', {
+        method: 'GET',
+        handler: () => [{ kind: 'snapshot', key: 's1', generation: 3, at: Date.now() }],
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication)
@@ -79,7 +83,10 @@ describe('SystemReplication', () => {
   })
 
   it('shows the status stats without an error when the caller lacks replicationPoints', async () => {
-    const splitSchema: AdminSchema = { ...schema, capabilities: { replicationStatus: { method: 'GET', path: '/admin/replication/status' } } }
+    const splitSchema: AdminSchema = {
+      ...schema,
+      capabilities: { replicationStatus: { method: 'GET', path: '/admin/replication/status' } },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => splitSchema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
     await useSchema().load()
@@ -119,7 +126,10 @@ describe('SystemReplication', () => {
   })
 
   it('shows the replication note as a warning, and no warning without one', async () => {
-    let current: ReplicationStatusWithNote = { ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z; the last one failed: 503' }
+    let current: ReplicationStatusWithNote = {
+      ...status,
+      note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z; the last one failed: 503',
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => current }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
@@ -141,9 +151,12 @@ describe('SystemReplication', () => {
   })
 
   it('shows a note about an empty first start as a warning with the same title as the overview, never as information', async () => {
-    const note = 'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'
+    const note =
+      'replication/sqlite: the replica under replica/gen/ held no snapshot at start, so the database started empty; that is expected on a first start'
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note }) }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     await useSchema().load()
 
@@ -157,7 +170,11 @@ describe('SystemReplication', () => {
   })
 
   it('shows one warning for a staged restore and a note, the staged restore line above the note', async () => {
-    const staged: ReplicationStatusWithNote = { ...status, pendingRestore: '/data/kestrel.db.restore', note: 'replication/sqlite: a restore is prepared' }
+    const staged: ReplicationStatusWithNote = {
+      ...status,
+      pendingRestore: '/data/kestrel.db.restore',
+      note: 'replication/sqlite: a restore is prepared',
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => staged }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
@@ -175,12 +192,20 @@ describe('SystemReplication', () => {
 
   it('shows each coded note with its own translated summary in one warning, the server text behind its details', async () => {
     const notes = [
-      { code: 'empty-start', text: 'replication/sqlite: the replica held no snapshot at start, so the database started empty' },
+      {
+        code: 'empty-start',
+        text: 'replication/sqlite: the replica held no snapshot at start, so the database started empty',
+      },
       { code: 'sync-behind', text: 'replication/sqlite: no sync has succeeded for 3 intervals' },
       { code: 'disk-on-fire', text: 'replication/sqlite: a hint this admin does not know' },
     ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: notes.map((n) => n.text).join('; '), notes }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, note: notes.map((n) => n.text).join('; '), notes }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     await useSchema().load()
 
@@ -203,13 +228,21 @@ describe('SystemReplication', () => {
     const generation = '20261223T104816Z-ab'
     const text = `the backup holds the data of 2026-03-04T05:06:07.000Z; run kestrel restore --generation ${generation} of kestrel-ops; retention keeps it at least until 2026-03-07T00:00:00.000Z`
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: text, notes: [{ code: 'replica-unused', text }] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, note: text, notes: [{ code: 'replica-unused', text }] }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication)
     const alert = wrapper.get('.replication__note')
-    expect(alert.findAll('dt').map((term) => term.text())).toEqual([en['replication.generation'], en['replication.note.keptUntil']])
+    expect(alert.findAll('dt').map((term) => term.text())).toEqual([
+      en['replication.generation'],
+      en['replication.note.keptUntil'],
+    ])
     expect(alert.attributes('role')).toBe('note')
     expect(wrapper.get('.replication__announce[role="status"]').text()).toBe(en['replication.errorTitle_one'])
     expect(alert.get('dd code').text()).toBe(generation)
@@ -217,27 +250,46 @@ describe('SystemReplication', () => {
     expect(guide.attributes('open')).toBeUndefined()
     expect(guide.get('summary').text()).toBe(en['replication.note.guide'])
     expect(guide.get('h3').text()).toBe(en['replication.replicaUnused.title'])
-    expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([en['replication.note.sameDisk'], en['replication.note.ephemeralDisk']])
+    expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([
+      en['replication.note.sameDisk'],
+      en['replication.note.ephemeralDisk'],
+    ])
     expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([5, 3])
     expect(alert.get('ol li .replication-command').text()).toBe(`kestrel restore --generation ${generation}`)
     expect(guide.text().indexOf(en['replication.replicaUnused.loses'])).toBeGreaterThanOrEqual(0)
-    expect(guide.text().indexOf(en['replication.replicaUnused.loses'])).toBeLessThan(guide.text().indexOf(en['replication.note.sameDisk']))
+    expect(guide.text().indexOf(en['replication.replicaUnused.loses'])).toBeLessThan(
+      guide.text().indexOf(en['replication.note.sameDisk']),
+    )
     expect(alert.text().split(en['replication.replicaUnused.loses'])).toHaveLength(2)
     expect(alert.text()).toContain(en['replication.note.untilRestart'])
     expect(guide.text()).not.toContain(en['replication.note.untilRestart'])
-    expect(alert.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(expect.arrayContaining([
-      en['replication.note.copy'].replace('{name}', en['replication.generation']),
-      en['replication.note.copy'].replace('{name}', en['replication.note.commandFor'].replace('{title}', en['replication.replicaUnused.title'])),
-    ]))
+    expect(alert.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(
+      expect.arrayContaining([
+        en['replication.note.copy'].replace('{name}', en['replication.generation']),
+        en['replication.note.copy'].replace(
+          '{name}',
+          en['replication.note.commandFor'].replace('{title}', en['replication.replicaUnused.title']),
+        ),
+      ]),
+    )
     wrapper.unmount()
   })
 
   it('shows a lost instance lock in an error box above a box with the warnings, each titled for its tone', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
-      method: 'GET',
-      handler: () => ({ ...status, note: 'b; a', notes: [{ code: 'database-size', text: 'a' }, { code: 'lock-lost', text: 'b' }] }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({
+          ...status,
+          note: 'b; a',
+          notes: [
+            { code: 'database-size', text: 'a' },
+            { code: 'lock-lost', text: 'b' },
+          ],
+        }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     await useSchema().load()
 
@@ -255,28 +307,45 @@ describe('SystemReplication', () => {
 
   it('shows the staged restore line alone when there is no note', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, pendingRestore: '/data/kestrel.db.restore', note: null }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, pendingRestore: '/data/kestrel.db.restore', note: null }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication)
 
     expect(wrapper.findAll('.ui-alert--warning')).toHaveLength(1)
-    expect(wrapper.get('.ui-alert--warning').text()).toBe(`${en['replication.noteTitle_one']}${en['replication.pendingRestore'].replace('{file}', '/data/kestrel.db.restore').replace('{command}', 'kestrel restore --at <time>')}`)
+    expect(wrapper.get('.ui-alert--warning').text()).toBe(
+      `${en['replication.noteTitle_one']}${en['replication.pendingRestore'].replace('{file}', '/data/kestrel.db.restore').replace('{command}', 'kestrel restore --at <time>')}`,
+    )
     expect(wrapper.get('.ui-alert--warning code.replication-command').text()).toBe('kestrel restore --at <time>')
     wrapper.unmount()
   })
 
   it('still shows the status and its note when only the restore points fail to load', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z' }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/points', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = 500
-        return { error: 'store unreachable', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({
+          ...status,
+          note: 'replication/sqlite: no sync has succeeded since 2026-09-19T09:00:00.000Z',
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/points', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 500
+          return { error: 'store unreachable', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication)
@@ -288,31 +357,34 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
-  it.each(['status', 'points'] as const)('offers to try again where the %s could not be loaded, and shows them once it can', async (part) => {
-    let failing = true
-    const answer = <T>(value: T, of: 'status' | 'points') => ({
-      method: 'GET' as const,
-      handler: (event: { node: { res: { statusCode: number } } }) => {
-        if (!failing || part !== of) return value
-        event.node.res.statusCode = 500
-        return { error: 'store unreachable', code: 'INTERNAL', retryable: false }
-      },
-    })
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', answer(status, 'status')))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/points', answer([], 'points')))
-    await useSchema().load()
+  it.each(['status', 'points'] as const)(
+    'offers to try again where the %s could not be loaded, and shows them once it can',
+    async (part) => {
+      let failing = true
+      const answer = <T>(value: T, of: 'status' | 'points') => ({
+        method: 'GET' as const,
+        handler: (event: { node: { res: { statusCode: number } } }) => {
+          if (!failing || part !== of) return value
+          event.node.res.statusCode = 500
+          return { error: 'store unreachable', code: 'INTERNAL', retryable: false }
+        },
+      })
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/status', answer(status, 'status')))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/points', answer([], 'points')))
+      await useSchema().load()
 
-    const wrapper = await mountSuspended(SystemReplication)
-    const retry = wrapper.get('.ui-alert--error .ui-alert__actions button')
-    expect(retry.text()).toBe(en['common.retry'])
-    failing = false
-    await retry.trigger('click')
+      const wrapper = await mountSuspended(SystemReplication)
+      const retry = wrapper.get('.ui-alert--error .ui-alert__actions button')
+      expect(retry.text()).toBe(en['common.retry'])
+      failing = false
+      await retry.trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
-    expect(wrapper.text()).toContain(en['replication.noPoints'])
-    wrapper.unmount()
-  })
+      await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+      expect(wrapper.text()).toContain(en['replication.noPoints'])
+      wrapper.unmount()
+    },
+  )
 
   it('restores to no time from before while the typed date does not exist', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -353,8 +425,12 @@ describe('SystemReplication', () => {
 
     expect(wrapper.text()).toContain(en['replication.restoreEffect'])
     expect(wrapper.text()).toContain(en['replication.restoreScope'])
-    await wrapper.get(`button[aria-label="${en['field.helpFor'].replace('{name}', en['replication.restoreTitle'])}"]`).trigger('click')
-    await vi.waitFor(() => expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHintScope']))
+    await wrapper
+      .get(`button[aria-label="${en['field.helpFor'].replace('{name}', en['replication.restoreTitle'])}"]`)
+      .trigger('click')
+    await vi.waitFor(() =>
+      expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHintScope']),
+    )
     expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHint'])
     wrapper.unmount()
   })
@@ -393,12 +469,19 @@ describe('SystemReplication', () => {
 
   it('leaves the staged-restore line out while the result of the restore it came from is shown, and words the result without a time when there is none', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, pendingRestore: 'db.snap', note: null }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: () => ({ ...status, pendingRestore: 'db.snap', note: null }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
-      method: 'POST',
-      handler: () => ({ generation: '3', at: null, file: 'db.snap', restartRequired: true }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/restore', {
+        method: 'POST',
+        handler: () => ({ generation: '3', at: null, file: 'db.snap', restartRequired: true }),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
@@ -420,10 +503,17 @@ describe('SystemReplication', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
-      method: 'POST',
-      handler: () => ({ generation: '3', at: Date.UTC(2026, 8, 19, 9, 0, 0), file: 'db.snap', restartRequired: true }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/restore', {
+        method: 'POST',
+        handler: () => ({
+          generation: '3',
+          at: Date.UTC(2026, 8, 19, 9, 0, 0),
+          file: 'db.snap',
+          restartRequired: true,
+        }),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
@@ -437,7 +527,9 @@ describe('SystemReplication', () => {
     const success = wrapper.find('.ui-alert--success')
     expect(success.attributes('tabindex')).toBe('-1')
     expect(success.text()).toContain('On the same disk, restart the server to apply it')
-    expect(success.text()).toContain('On an ephemeral disk a restart does not apply it; run this instead: kestrel restore --at 2026-09-19T09:00:00Z')
+    expect(success.text()).toContain(
+      'On an ephemeral disk a restart does not apply it; run this instead: kestrel restore --at 2026-09-19T09:00:00Z',
+    )
     expect(success.findAll('code.replication-code').map((code) => code.text())).toEqual(['3', 'db.snap'])
     expect(success.get('code.replication-command').text()).toBe('kestrel restore --at 2026-09-19T09:00:00Z')
     await vi.waitFor(() => expect(document.activeElement).toBe(success.element))
@@ -473,12 +565,18 @@ describe('SystemReplication', () => {
       if (!el) throw new Error('the confirmation is not open yet')
       return el
     })
-    const zone = new Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(new Date(2026, 8, 19, 9)).find((part) => part.type === 'timeZoneName')?.value
+    const zone = new Intl.DateTimeFormat('en', { timeZoneName: 'short' })
+      .formatToParts(new Date(2026, 8, 19, 9))
+      .find((part) => part.type === 'timeZoneName')?.value
     expect(zone).toBeTruthy()
     expect(dialog.textContent).toContain(`9:00:00 AM ${zone}`)
     expect(dialog.textContent).toContain(en['replication.restoreScope'])
-    expect(dialog.textContent).toContain('On the same disk, a restart of the server applies the restore; on an ephemeral disk a restart does not')
-    expect(dialog.textContent).toContain(`kestrel restore --at ${new Date(2026, 8, 19, 9).toISOString().replace('.000Z', 'Z')}`)
+    expect(dialog.textContent).toContain(
+      'On the same disk, a restart of the server applies the restore; on an ephemeral disk a restart does not',
+    )
+    expect(dialog.textContent).toContain(
+      `kestrel restore --at ${new Date(2026, 8, 19, 9).toISOString().replace('.000Z', 'Z')}`,
+    )
     wrapper.unmount()
   })
 
@@ -500,13 +598,15 @@ describe('SystemReplication', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
-      method: 'POST',
-      handler: async (event) => {
-        bodies.push(boundaryCast<unknown>(await readBody(event), 'json'))
-        return { generation: '3', at: 0, file: 'db.snap', restartRequired: true }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/restore', {
+        method: 'POST',
+        handler: async (event) => {
+          bodies.push(boundaryCast<unknown>(await readBody(event), 'json'))
+          return { generation: '3', at: 0, file: 'db.snap', restartRequired: true }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
@@ -531,26 +631,30 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
-  it('restores a table row to that row\'s point in time, not to the newest state of its generation', async () => {
+  it("restores a table row to that row's point in time, not to the newest state of its generation", async () => {
     const snapshotAt = Date.UTC(2026, 8, 19, 8, 0, 0)
     const walAt = Date.UTC(2026, 8, 19, 8, 30, 0)
     const bodies: unknown[] = []
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/points', {
-      method: 'GET',
-      handler: () => [
-        { kind: 'snapshot', key: 's1', generation: '3', at: snapshotAt },
-        { kind: 'wal', key: 'w1', generation: '3', at: walAt },
-      ],
-    }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/restore', {
-      method: 'POST',
-      handler: async (event) => {
-        bodies.push(boundaryCast<unknown>(await readBody(event), 'json'))
-        return { generation: '3', at: snapshotAt, file: 'db.snap', restartRequired: true }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/points', {
+        method: 'GET',
+        handler: () => [
+          { kind: 'snapshot', key: 's1', generation: '3', at: snapshotAt },
+          { kind: 'wal', key: 'w1', generation: '3', at: walAt },
+        ],
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/restore', {
+        method: 'POST',
+        handler: async (event) => {
+          bodies.push(boundaryCast<unknown>(await readBody(event), 'json'))
+          return { generation: '3', at: snapshotAt, file: 'db.snap', restartRequired: true }
+        },
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
@@ -569,7 +673,12 @@ describe('SystemReplication', () => {
     const at = Date.UTC(2026, 8, 19, 9, 0, 0, 5)
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [{ kind: 'snapshot', key: 's1', generation: '3', at }] }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/points', {
+        method: 'GET',
+        handler: () => [{ kind: 'snapshot', key: 's1', generation: '3', at }],
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
@@ -587,13 +696,17 @@ describe('SystemReplication', () => {
   it('puts the focus on the panel when a retry ends in a replication that is not there', async () => {
     let answer = 500
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/replication/status', {
-      method: 'GET',
-      handler: (event) => {
-        event.node.res.statusCode = answer
-        return answer === 404 ? { error: 'not found', code: 'NOT_FOUND', retryable: false } : { error: 'down', code: 'INTERNAL', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/replication/status', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = answer
+          return answer === 404
+            ? { error: 'not found', code: 'NOT_FOUND', retryable: false }
+            : { error: 'down', code: 'INTERNAL', retryable: false }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
     await useSchema().load()
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
@@ -611,13 +724,19 @@ describe('SystemReplication', () => {
   describe('a snapshot that would take the place of a newer generation', () => {
     const at = Date.UTC(2026, 8, 19, 9, 45, 0)
     const listedAt = Date.UTC(2026, 8, 19, 10, 0, 0)
-    const newer = (generation: string, origin = 'other-process') => ({ replicaChecked: true, listedAt, generation, at, origin })
+    const newer = (generation: string, origin = 'other-process') => ({
+      replicaChecked: true,
+      listedAt,
+      generation,
+      at,
+      origin,
+    })
     const none = { replicaChecked: true, listedAt, generation: null }
 
     interface Answers {
       status?: object
       later?: () => unknown
-      refusals?: { generation: string, at: number, origin: string }[]
+      refusals?: { generation: string; at: number; origin: string }[]
     }
 
     async function ask({ status: fields = {}, later, refusals = [] }: Answers) {
@@ -625,15 +744,30 @@ describe('SystemReplication', () => {
       let reads = 0
       const pending = [...refusals]
       unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => (reads++ > 0 && later !== undefined ? later() : { ...status, ...fields }) }))
+      unregisterAll.push(
+        registerEndpoint('/api/admin/replication/status', {
+          method: 'GET',
+          handler: () => (reads++ > 0 && later !== undefined ? later() : { ...status, ...fields }),
+        }),
+      )
       unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/snapshot', { method: 'POST', handler: async (event) => {
-        sent.push(await readBody(event))
-        const details = pending.shift()
-        if (details === undefined) return { generation: '4', bytes: 10 }
-        event.node.res.statusCode = 409
-        return { error: 'the replica holds a newer generation', code: 'NEWER_GENERATION', retryable: false, details }
-      } }))
+      unregisterAll.push(
+        registerEndpoint('/api/admin/replication/snapshot', {
+          method: 'POST',
+          handler: async (event) => {
+            sent.push(await readBody(event))
+            const details = pending.shift()
+            if (details === undefined) return { generation: '4', bytes: 10 }
+            event.node.res.statusCode = 409
+            return {
+              error: 'the replica holds a newer generation',
+              code: 'NEWER_GENERATION',
+              retryable: false,
+              details,
+            }
+          },
+        }),
+      )
       await useSchema().load()
       const wrapper = await mountSuspended(SystemReplication)
       await wrapper.get('button.ui-button--primary').trigger('click')
@@ -644,32 +778,38 @@ describe('SystemReplication', () => {
 
     async function findUnlockedConfirm(): Promise<HTMLButtonElement> {
       await vi.waitFor(() => expect(dialogText()).toContain(en['replication.snapshotArrived']))
-      return vi.waitFor(async () => {
-        const button = await findDialogButton(en['replication.snapshotNow'])
-        expect(button.disabled).toBe(false)
-        return button
-      }, { timeout: 3000 })
+      return vi.waitFor(
+        async () => {
+          const button = await findDialogButton(en['replication.snapshotNow'])
+          expect(button.disabled).toBe(false)
+          return button
+        },
+        { timeout: 3000 },
+      )
     }
 
     it.each([
       ['other-process', 'replication.snapshotNewer.other-process', 'replication.snapshotCondition.other-process'],
       ['placed-restore', 'replication.snapshotNewer.placed-restore', 'replication.snapshotCondition.placed-restore'],
       ['something-later', 'replication.snapshotNewer.unknown', 'replication.snapshotCondition.unknown'],
-    ] as const)('asks first about a newer generation of origin %s, with its time, and sends its name once confirmed', async (origin, lead, condition) => {
-      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9', origin) } })
-      const confirm = await findDialogButton(en['replication.snapshotNow'])
+    ] as const)(
+      'asks first about a newer generation of origin %s, with its time, and sends its name once confirmed',
+      async (origin, lead, condition) => {
+        const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9', origin) } })
+        const confirm = await findDialogButton(en['replication.snapshotNow'])
 
-      expect(dialogText()).toContain(en['replication.snapshotConfirmTitle'])
-      expect(dialogText()).toContain(en[lead].split('{at}')[0])
-      expect(dialogText()).toContain('2026')
-      expect(dialogText()).not.toContain('{at}')
-      expect(dialogText()).toContain(en['replication.snapshotEffect'])
-      expect(dialogText()).toContain(en[condition])
-      expect(sent).toEqual([])
-      confirm.click()
-      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }]))
-      wrapper.unmount()
-    })
+        expect(dialogText()).toContain(en['replication.snapshotConfirmTitle'])
+        expect(dialogText()).toContain(en[lead].split('{at}')[0])
+        expect(dialogText()).toContain('2026')
+        expect(dialogText()).not.toContain('{at}')
+        expect(dialogText()).toContain(en['replication.snapshotEffect'])
+        expect(dialogText()).toContain(en[condition])
+        expect(sent).toEqual([])
+        confirm.click()
+        await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }]))
+        wrapper.unmount()
+      },
+    )
 
     it('takes none when the question is cancelled', async () => {
       const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') } })
@@ -682,7 +822,10 @@ describe('SystemReplication', () => {
     })
 
     it('asks about a generation that came while the page was open', async () => {
-      const { wrapper, sent } = await ask({ status: { newerGeneration: none }, later: () => ({ ...status, newerGeneration: newer('g9') }) })
+      const { wrapper, sent } = await ask({
+        status: { newerGeneration: none },
+        later: () => ({ ...status, newerGeneration: newer('g9') }),
+      })
 
       await findDialogButton(en['replication.snapshotNow'])
       expect(sent).toEqual([])
@@ -693,7 +836,9 @@ describe('SystemReplication', () => {
       ['there is no newer generation', none],
       ['the replica was not checked', { replicaChecked: false, reason: 'listing-slow' }],
     ])('asks nothing and sends null when %s, also with a note about another writer', async (_, newerGeneration) => {
-      const { wrapper, sent } = await ask({ status: { newerGeneration, note: 'x', notes: [{ code: 'restore-elsewhere', text: 'x' }] } })
+      const { wrapper, sent } = await ask({
+        status: { newerGeneration, note: 'x', notes: [{ code: 'restore-elsewhere', text: 'x' }] },
+      })
 
       await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: null }]))
       expect(document.querySelector('.ui-dialog__content')).toBeNull()
@@ -701,31 +846,44 @@ describe('SystemReplication', () => {
     })
 
     it('asks with the facts of a refusal, shows no error and sends the newer name once confirmed', async () => {
-      const { wrapper, sent } = await ask({ status: { newerGeneration: none }, refusals: [{ generation: 'g11', at, origin: 'placed-restore' }] })
+      const { wrapper, sent } = await ask({
+        status: { newerGeneration: none },
+        refusals: [{ generation: 'g11', at, origin: 'placed-restore' }],
+      })
       const confirm = await findUnlockedConfirm()
 
       expect(dialogText()).toContain(en['replication.snapshotCondition.placed-restore'])
       expect(document.body.textContent).not.toContain(en['replication.snapshotFailed'])
       confirm.click()
-      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: null }, { expectedNewerGeneration: 'g11' }]))
+      await vi.waitFor(() =>
+        expect(sent).toEqual([{ expectedNewerGeneration: null }, { expectedNewerGeneration: 'g11' }]),
+      )
       await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).toBeNull())
       wrapper.unmount()
     })
 
     it('keeps asking when yet another generation refuses the confirmed one', async () => {
-      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') }, refusals: [{ generation: 'g12', at, origin: 'placed-restore' }] })
+      const { wrapper, sent } = await ask({
+        status: { newerGeneration: newer('g9') },
+        refusals: [{ generation: 'g12', at, origin: 'placed-restore' }],
+      })
 
       const confirm = await findDialogButton(en['replication.snapshotNow'])
       expect(dialogText()).not.toContain(en['replication.snapshotArrived'])
       confirm.click()
       const again = await findUnlockedConfirm()
       again.click()
-      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }, { expectedNewerGeneration: 'g12' }]))
+      await vi.waitFor(() =>
+        expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }, { expectedNewerGeneration: 'g12' }]),
+      )
       wrapper.unmount()
     })
 
     it('lets quick clicks confirm nothing that came with a refusal, and puts the focus on cancel', async () => {
-      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') }, refusals: [{ generation: 'g12', at, origin: 'other-process' }] })
+      const { wrapper, sent } = await ask({
+        status: { newerGeneration: newer('g9') },
+        refusals: [{ generation: 'g12', at, origin: 'other-process' }],
+      })
       const confirm = await findDialogButton(en['replication.snapshotNow'])
 
       confirm.click()
@@ -751,9 +909,11 @@ describe('SystemReplication', () => {
     })
 
     it('takes no snapshot and shows the load error when the status cannot be read again', async () => {
-      const { wrapper, sent } = await ask({ later: () => {
-        throw new Error('down')
-      } })
+      const { wrapper, sent } = await ask({
+        later: () => {
+          throw new Error('down')
+        },
+      })
 
       await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
       expect(wrapper.get('.ui-alert--error').text()).toContain(en['replication.loadError'])

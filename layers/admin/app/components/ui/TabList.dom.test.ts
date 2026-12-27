@@ -17,7 +17,9 @@ async function mountTabs(props: Record<string, unknown> = {}, slots: Record<stri
       modelValue: 'focus',
       idPrefix: 'tiles',
       label: 'Tiles',
-      'onUpdate:modelValue': (value: string) => { void wrapper.setProps({ modelValue: value }) },
+      'onUpdate:modelValue': (value: string) => {
+        void wrapper.setProps({ modelValue: value })
+      },
       ...props,
     },
     slots,
@@ -25,7 +27,8 @@ async function mountTabs(props: Record<string, unknown> = {}, slots: Record<stri
   return wrapper
 }
 
-const press = (el: Element | null | undefined, key: string) => el?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+const press = (el: Element | null | undefined, key: string) =>
+  el?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
 const selected = () => document.querySelector('[role="tab"][aria-selected="true"]')
 
 describe('KestrelUiTabList', () => {
@@ -71,11 +74,19 @@ describe('KestrelUiTabList', () => {
   })
 
   it('names each tile tab by the content of its slot', async () => {
-    const wrapper = await mountTabs({ orientation: 'vertical', variant: 'tiles' }, {
-      tab: ({ tab, selected: on }: { tab: { id: string, label: string }, selected: boolean }) => h('span', { class: 'tile' }, `${tab.label} ${on ? 'chosen' : 'other'}`),
-    })
+    const wrapper = await mountTabs(
+      { orientation: 'vertical', variant: 'tiles' },
+      {
+        tab: ({ tab, selected: on }: { tab: { id: string; label: string }; selected: boolean }) =>
+          h('span', { class: 'tile' }, `${tab.label} ${on ? 'chosen' : 'other'}`),
+      },
+    )
 
-    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Focus chosen', 'Wide other', 'Square other'])
+    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual([
+      'Focus chosen',
+      'Wide other',
+      'Square other',
+    ])
     expect(wrapper.get('[role="tab"]').attributes('aria-controls')).toBe('tiles-panel-focus')
     wrapper.unmount()
   })
@@ -84,7 +95,9 @@ describe('KestrelUiTabList', () => {
     const wrapper = await mountTabs({ variant: 'segmented' })
     const calls: string[] = []
     const original = HTMLElement.prototype.scrollIntoView
-    HTMLElement.prototype.scrollIntoView = function scrollIntoView() { calls.push(this.id) }
+    HTMLElement.prototype.scrollIntoView = function scrollIntoView() {
+      calls.push(this.id)
+    }
     try {
       document.getElementById('tiles-tab-wide')?.focus()
       expect(calls).toEqual(['tiles-tab-wide'])
@@ -131,7 +144,12 @@ describe('KestrelUiTabList', () => {
       Object.defineProperty(list, key, { configurable: true, get: () => geometry[key] })
     }
     const scrolled: number[] = []
-    Object.defineProperty(list, 'scrollBy', { configurable: true, value: (options: ScrollToOptions) => { scrolled.push(options.left ?? 0) } })
+    Object.defineProperty(list, 'scrollBy', {
+      configurable: true,
+      value: (options: ScrollToOptions) => {
+        scrolled.push(options.left ?? 0)
+      },
+    })
     list.dispatchEvent(new Event('scroll'))
     await nextTick()
 
@@ -151,13 +169,39 @@ describe('KestrelUiTabList', () => {
     wrapper.unmount()
   })
   describe('the selected tab', () => {
-    const TAB_BOXES: Record<string, [number, number]> = { 'tiles-tab-focus': [0, 60], 'tiles-tab-wide': [60, 120], 'tiles-tab-square': [120, 180] }
+    const TAB_BOXES: Record<string, [number, number]> = {
+      'tiles-tab-focus': [0, 60],
+      'tiles-tab-wide': [60, 120],
+      'tiles-tab-square': [120, 180],
+    }
     const scrolled = new WeakMap<Element, number>()
     const listScroll: number[] = []
     const patched = ['scrollLeft', 'getBoundingClientRect', 'scrollIntoView'] as const
-    const originals = new Map(patched.map((name) => [name, Object.getOwnPropertyDescriptor(name === 'scrollLeft' ? Element.prototype : name === 'scrollIntoView' ? HTMLElement.prototype : Element.prototype, name)]))
+    const originals = new Map(
+      patched.map((name) => [
+        name,
+        Object.getOwnPropertyDescriptor(
+          name === 'scrollLeft'
+            ? Element.prototype
+            : name === 'scrollIntoView'
+              ? HTMLElement.prototype
+              : Element.prototype,
+          name,
+        ),
+      ]),
+    )
     const rect = (left: number, right: number): DOMRect => {
-      const box: DOMRect = { left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) }
+      const box: DOMRect = {
+        left,
+        right,
+        top: 0,
+        bottom: 40,
+        width: right - left,
+        height: 40,
+        x: left,
+        y: 0,
+        toJSON: () => ({}),
+      }
       return box
     }
 
@@ -175,7 +219,9 @@ describe('KestrelUiTabList', () => {
       let pageScrolls = 0
       Object.defineProperty(Element.prototype, 'scrollLeft', {
         configurable: true,
-        get(this: Element) { return scrolled.get(this) ?? 0 },
+        get(this: Element) {
+          return scrolled.get(this) ?? 0
+        },
         set(this: Element, value: number) {
           scrolled.set(this, value)
           if (this.getAttribute('role') === 'tablist') listScroll.push(value)
@@ -190,7 +236,12 @@ describe('KestrelUiTabList', () => {
           return box ? rect(box[0] - offset, box[1] - offset) : rect(0, 0)
         },
       })
-      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value() { pageScrolls += 1 } })
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        configurable: true,
+        value() {
+          pageScrolls += 1
+        },
+      })
       const before = [window.scrollX, window.scrollY]
 
       const wrapper = await mountTabs({ variant: 'segmented', modelValue: 'square' })
@@ -214,7 +265,9 @@ describe('KestrelUiTabList', () => {
     const wrapper = await mountTabs({ variant: 'segmented' })
     const list = document.querySelector<HTMLElement>('.ui-tabs')!
     const calls: ScrollToOptions[] = []
-    list.scrollBy = (options?: ScrollToOptions | number) => { if (typeof options === 'object') calls.push(options) }
+    list.scrollBy = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object') calls.push(options)
+    }
     list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40)
     document.getElementById('tiles-tab-square')!.getBoundingClientRect = () => new DOMRect(180, 0, 80, 40)
 
@@ -243,7 +296,11 @@ describe('KestrelUiTabList', () => {
   it('keeps a name of its own in an element that can cut it with an ellipsis', async () => {
     const wrapper = await mountTabs({ variant: 'segmented' })
 
-    expect(wrapper.findAll('[role="tab"] > .ui-tabs__text').map((text) => text.text())).toEqual(['Focus', 'Wide', 'Square'])
+    expect(wrapper.findAll('[role="tab"] > .ui-tabs__text').map((text) => text.text())).toEqual([
+      'Focus',
+      'Wide',
+      'Square',
+    ])
     wrapper.unmount()
   })
 
@@ -251,7 +308,9 @@ describe('KestrelUiTabList', () => {
     const wrapper = await mountTabs({ variant: 'segmented' })
     const list = document.querySelector<HTMLElement>('.ui-tabs')!
     const calls: ScrollToOptions[] = []
-    list.scrollBy = (options?: ScrollToOptions | number) => { if (typeof options === 'object') calls.push(options) }
+    list.scrollBy = (options?: ScrollToOptions | number) => {
+      if (typeof options === 'object') calls.push(options)
+    }
     list.style.scrollPaddingLeft = '48px'
     list.style.scrollPaddingRight = '48px'
     list.getBoundingClientRect = () => new DOMRect(0, 0, 174, 40)
@@ -268,16 +327,25 @@ describe('KestrelUiTabList', () => {
   it('brings the selected tab into view again when the list changes its size', async () => {
     const resized: (() => void)[] = []
     const observed: Element[] = []
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(callback: () => void) { resized.push(callback) }
-      observe(element: Element) { observed.push(element) }
-      disconnect() {}
-    })
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback)
+        }
+        observe(element: Element) {
+          observed.push(element)
+        }
+        disconnect() {}
+      },
+    )
     try {
       const wrapper = await mountTabs({ variant: 'segmented' })
       const list = document.querySelector<HTMLElement>('.ui-tabs')!
       const calls: ScrollToOptions[] = []
-      list.scrollBy = (options?: ScrollToOptions | number) => { if (typeof options === 'object') calls.push(options) }
+      list.scrollBy = (options?: ScrollToOptions | number) => {
+        if (typeof options === 'object') calls.push(options)
+      }
       list.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40)
       document.getElementById('tiles-tab-focus')!.getBoundingClientRect = () => new DOMRect(180, 0, 60, 40)
 
@@ -294,7 +362,12 @@ describe('KestrelUiTabList', () => {
 
 describe('KestrelUiTabList with a marked tab', () => {
   it('shows an icon and reads the text of the mark as part of the tab name, on that tab only', async () => {
-    const wrapper = await mountTabs({ tabs: [{ id: 'focus', label: 'Focus' }, { id: 'wide', label: 'Wide', mark: 'Action needed' }] })
+    const wrapper = await mountTabs({
+      tabs: [
+        { id: 'focus', label: 'Focus' },
+        { id: 'wide', label: 'Wide', mark: 'Action needed' },
+      ],
+    })
     const [plain, marked] = wrapper.findAll('[role="tab"]')
     expect(marked?.find('.ui-badge svg').exists()).toBe(true)
     expect(marked?.text()).toContain('Action needed')
@@ -305,13 +378,29 @@ describe('KestrelUiTabList with a marked tab', () => {
 
 describe('KestrelUiTabList with a marked tab out of view', () => {
   it('shows the mark on the arrow of the side the tab is on', async () => {
-    const wrapper = await mountTabs({ variant: 'segmented', tabs: [{ id: 'focus', label: 'Focus' }, { id: 'wide', label: 'Wide', mark: 'Action needed', markTone: 'danger' }] })
+    const wrapper = await mountTabs({
+      variant: 'segmented',
+      tabs: [
+        { id: 'focus', label: 'Focus' },
+        { id: 'wide', label: 'Wide', mark: 'Action needed', markTone: 'danger' },
+      ],
+    })
     const list = document.querySelector<HTMLElement>('.ui-tabs')!
     const geometry = { clientWidth: 100, scrollWidth: 300, scrollLeft: 0 }
     for (const key of ['clientWidth', 'scrollWidth', 'scrollLeft'] as const) {
       Object.defineProperty(list, key, { configurable: true, get: () => geometry[key] })
     }
-    const box = (left: number, right: number): DOMRect => ({ left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) })
+    const box = (left: number, right: number): DOMRect => ({
+      left,
+      right,
+      top: 0,
+      bottom: 40,
+      width: right - left,
+      height: 40,
+      x: left,
+      y: 0,
+      toJSON: () => ({}),
+    })
     let at = 200
     list.getBoundingClientRect = () => box(0, 100)
     list.querySelector<HTMLElement>('.ui-tabs__mark')!.getBoundingClientRect = () => box(at, at + 20)

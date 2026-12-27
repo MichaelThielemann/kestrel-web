@@ -17,10 +17,24 @@ const { t } = useT()
 <template>
   <KestrelUiDisclosure class="field-source">
     <template #summary>{{ t('translationSource.summary', { locale: locale.toUpperCase() }) }}</template>
-    <KestrelUiEmptyText v-if="empty" class="field-source__empty">{{ t('translationSource.empty', { locale: locale.toUpperCase() }) }}</KestrelUiEmptyText>
+    <KestrelUiEmptyText v-if="empty" class="field-source__empty">{{
+      t('translationSource.empty', { locale: locale.toUpperCase() })
+    }}</KestrelUiEmptyText>
     <template v-else>
-      <p class="field-source__text" :lang="locale" tabindex="0" role="region" :aria-label="t('translationSource.region', { field: name, locale: locale.toUpperCase() })">{{ text }}</p>
-      <KestrelUiDisabledHint v-if="canCopy" :reason="same ? t('translationSource.same') : undefined" class="field-source__copy">
+      <p
+        class="field-source__text"
+        :lang="locale"
+        tabindex="0"
+        role="region"
+        :aria-label="t('translationSource.region', { field: name, locale: locale.toUpperCase() })"
+      >
+        {{ text }}
+      </p>
+      <KestrelUiDisabledHint
+        v-if="canCopy"
+        :reason="same ? t('translationSource.same') : undefined"
+        class="field-source__copy"
+      >
         <KestrelUiButton
           type="button"
           variant="secondary"
@@ -29,7 +43,8 @@ const { t } = useT()
           wrap
           :disabled="same || locked"
           @click="emit('copy')"
-        >{{ t('translationSource.copy', { field: name.replaceAll('-', '\u2011') }) }}</KestrelUiButton>
+          >{{ t('translationSource.copy', { field: name.replaceAll('-', '\u2011') }) }}</KestrelUiButton
+        >
       </KestrelUiDisabledHint>
     </template>
   </KestrelUiDisclosure>

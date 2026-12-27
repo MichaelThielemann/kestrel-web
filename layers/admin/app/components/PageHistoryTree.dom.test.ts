@@ -23,7 +23,12 @@ function revision(id: string, parentId: string | null, extra: Partial<RevisionSu
   }
 }
 
-const ITEMS = [revision('d', 'a', { kind: 'restore' }), revision('c', 'b'), revision('b', 'a', { live: true }), revision('a', null)]
+const ITEMS = [
+  revision('d', 'a', { kind: 'restore' }),
+  revision('c', 'b'),
+  revision('b', 'a', { live: true }),
+  revision('a', null),
+]
 
 function accessibleText(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
@@ -41,12 +46,18 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('PageHistoryTree', () => {
   it('names the branch beside the time, and beside the author in a narrow window, where the pills need the line', async () => {
-    const lines = (wrapper: Awaited<ReturnType<typeof mountTree>>) => ['.history-tree__line-1', '.history-tree__line-2'].map((line) => wrapper.get(line).text().includes('Branch 1'))
+    const lines = (wrapper: Awaited<ReturnType<typeof mountTree>>) =>
+      ['.history-tree__line-1', '.history-tree__line-2'].map((line) => wrapper.get(line).text().includes('Branch 1'))
     const wide = await mountTree()
     expect(lines(wide)).toEqual([true, false])
     wide.unmount()
 
-    vi.stubGlobal('matchMedia', (media: string) => ({ matches: media === '(max-width: 30rem)', media, addEventListener: () => {}, removeEventListener: () => {} }))
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: media === '(max-width: 30rem)',
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
     const narrow = await mountTree()
     expect(lines(narrow)).toEqual([false, true])
     expect(narrow.get('.history-tree__line-2').text()).toMatch(/^admin · Branch 1/)
@@ -132,8 +143,17 @@ describe('PageHistoryTree', () => {
 
   it('marks a version with the status pills of the lists', async () => {
     const wrapper = await mountTree()
-    const pill = (text: string) => wrapper.findAll('.ui-badge').find((badge) => badge.text() === text)?.attributes('data-variant')
-    expect([pill('Current'), pill('Published'), pill('Branch point'), pill('Restored')]).toEqual(['info', 'success', 'muted', 'muted'])
+    const pill = (text: string) =>
+      wrapper
+        .findAll('.ui-badge')
+        .find((badge) => badge.text() === text)
+        ?.attributes('data-variant')
+    expect([pill('Current'), pill('Published'), pill('Branch point'), pill('Restored')]).toEqual([
+      'info',
+      'success',
+      'muted',
+      'muted',
+    ])
     wrapper.unmount()
   })
 
@@ -150,11 +170,23 @@ describe('PageHistoryTree', () => {
 
   it('gives two side branches that reuse a lane their own number and colour', async () => {
     const items = [
-      revision('a8', 'a6'), revision('a7', 'a5'), revision('a6', 'a4'), revision('a5', 'a4'),
-      revision('a4', 'a3'), revision('a3', 'a1'), revision('a2', 'a1'), revision('a1', null),
+      revision('a8', 'a6'),
+      revision('a7', 'a5'),
+      revision('a6', 'a4'),
+      revision('a5', 'a4'),
+      revision('a4', 'a3'),
+      revision('a3', 'a1'),
+      revision('a2', 'a1'),
+      revision('a1', null),
     ]
     const wrapper = await mountSuspended(PageHistoryTree, {
-      props: { layout: layoutRevisions(items, 'a8'), selectedId: 'a8', hasMore: false, loadingMore: false, busy: false },
+      props: {
+        layout: layoutRevisions(items, 'a8'),
+        selectedId: 'a8',
+        hasMore: false,
+        loadingMore: false,
+        busy: false,
+      },
     })
     const options = wrapper.findAll('[role="option"]')
 

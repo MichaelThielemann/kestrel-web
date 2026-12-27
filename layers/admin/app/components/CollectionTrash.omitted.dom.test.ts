@@ -11,26 +11,77 @@ import CollectionTrash from './CollectionTrash.vue'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { fixOf, messageOf } from '../utils/display-text'
 
-const pages = boundaryCast<AdminCollection>({
-  name: 'pages', mode: 'multi', workflow: { field: 'status', live: 'published', draft: 'draft' },
-  fields: { title: { type: 'text', label: 'Title' }, size: { type: 'number', label: 'Size' }, status: { type: 'enum', label: 'Status', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } } },
-  capabilities: {
-    trash: { method: 'GET', path: '/admin/pages/trash' },
-    restoreFromTrash: { method: 'POST', path: '/admin/pages/trash/:entry/restore' },
-    restoreTranslationFromTrash: { method: 'POST', path: '/admin/pages/trash/:entry/restore-translation' },
-    readAny: { method: 'GET', path: '/admin/pages/:id' },
+const pages = boundaryCast<AdminCollection>(
+  {
+    name: 'pages',
+    mode: 'multi',
+    workflow: { field: 'status', live: 'published', draft: 'draft' },
+    fields: {
+      title: { type: 'text', label: 'Title' },
+      size: { type: 'number', label: 'Size' },
+      status: {
+        type: 'enum',
+        label: 'Status',
+        options: {
+          choices: [
+            { value: 'draft', label: 'Draft' },
+            { value: 'published', label: 'Published' },
+          ],
+        },
+      },
+    },
+    capabilities: {
+      trash: { method: 'GET', path: '/admin/pages/trash' },
+      restoreFromTrash: { method: 'POST', path: '/admin/pages/trash/:entry/restore' },
+      restoreTranslationFromTrash: { method: 'POST', path: '/admin/pages/trash/:entry/restore-translation' },
+      readAny: { method: 'GET', path: '/admin/pages/:id' },
+    },
   },
-}, 'json')
-const schema = boundaryCast<AdminSchema>({ locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false }, collections: [pages], features: [], capabilities: {} }, 'json')
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), clear: () => {}, refresh: () => Promise.resolve('ok') }))
+  'json',
+)
+const schema = boundaryCast<AdminSchema>(
+  {
+    locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false },
+    collections: [pages],
+    features: [],
+    capabilities: {},
+  },
+  'json',
+)
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+  refresh: () => Promise.resolve('ok'),
+}))
 
 type Answer = Record<string, unknown> & { refused?: true }
 
-const text = (key: keyof typeof en, params: Record<string, string | number> = {}) => Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
-const entry = (id: string, title: string, over: Partial<CollectionTrashItem> = {}) => boundaryCast<CollectionTrashItem>({
-  id, type: 'pages', documentId: `d-${id}`, kind: 'document', locale: 'en', fields: { title, status: 'draft' }, deletedAt: Date.now() - 1000, deletedBy: null, expiresAt: Date.now() + 1e9, translations: [], ...over,
-}, 'json')
-const asks = (...omit: { field: string, path?: string, reason: string }[]): Answer => ({ refused: true, reason: omit[0]?.reason, omit })
+const text = (key: keyof typeof en, params: Record<string, string | number> = {}) =>
+  Object.entries(params).reduce<string>((s, [k, v]) => s.replace(`{${k}}`, String(v)), en[key])
+const entry = (id: string, title: string, over: Partial<CollectionTrashItem> = {}) =>
+  boundaryCast<CollectionTrashItem>(
+    {
+      id,
+      type: 'pages',
+      documentId: `d-${id}`,
+      kind: 'document',
+      locale: 'en',
+      fields: { title, status: 'draft' },
+      deletedAt: Date.now() - 1000,
+      deletedBy: null,
+      expiresAt: Date.now() + 1e9,
+      translations: [],
+      ...over,
+    },
+    'json',
+  )
+const asks = (...omit: { field: string; path?: string; reason: string }[]): Answer => ({
+  refused: true,
+  reason: omit[0]?.reason,
+  omit,
+})
 const NO_TEASER = { field: 'teaser', reason: 'no-field' }
 const NO_NOTE = { field: 'note', reason: 'no-field' }
 
@@ -41,27 +92,36 @@ const unregister: (() => void)[] = []
 const mounted: VueWrapper[] = []
 
 function restores(id: string, route: 'restore' | 'restore-translation') {
-  unregister.push(registerEndpoint(`/api/admin/pages/trash/${id}/${route}`, {
-    method: 'POST',
-    handler: (event) => {
-      sent.push({ id, ...getQuery(event) })
-      const { refused, ...answer } = answers[id]?.shift() ?? {}
-      if (refused) {
-        setResponseStatus(event, 409)
-        return { error: 'cannot come back', code: 'CONFLICT', retryable: false, details: answer }
-      }
-      items = items.filter((row) => row.id !== id)
-      return { id: `d-${id}`, updatedAt: 10, ...answer }
-    },
-  }))
+  unregister.push(
+    registerEndpoint(`/api/admin/pages/trash/${id}/${route}`, {
+      method: 'POST',
+      handler: (event) => {
+        sent.push({ id, ...getQuery(event) })
+        const { refused, ...answer } = answers[id]?.shift() ?? {}
+        if (refused) {
+          setResponseStatus(event, 409)
+          return { error: 'cannot come back', code: 'CONFLICT', retryable: false, details: answer }
+        }
+        items = items.filter((row) => row.id !== id)
+        return { id: `d-${id}`, updatedAt: 10, ...answer }
+      },
+    }),
+  )
 }
 
 beforeEach(() => {
   sent = []
   answers = {}
   useToast().clear()
-  unregister.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: () => ({ items, total: items.length, recordsActor: false }) }))
-  unregister.push(registerEndpoint('/api/admin/pages/d-e1', { method: 'GET', handler: () => ({ id: 'd-e1', updatedAt: 20 }) }))
+  unregister.push(
+    registerEndpoint('/api/admin/pages/trash', {
+      method: 'GET',
+      handler: () => ({ items, total: items.length, recordsActor: false }),
+    }),
+  )
+  unregister.push(
+    registerEndpoint('/api/admin/pages/d-e1', { method: 'GET', handler: () => ({ id: 'd-e1', updatedAt: 20 }) }),
+  )
   for (const id of ['e1', 'e2']) restores(id, 'restore')
   restores('e1-de', 'restore-translation')
 })
@@ -72,28 +132,49 @@ afterEach(() => {
 })
 
 async function restoreOf(...titles: string[]) {
-  const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: pages }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionTrash, {
+    props: { collection: 'pages', plural: 'Pages', schema: pages },
+    attachTo: document.body,
+  })
   mounted.push(wrapper)
   await vi.waitFor(() => expect(wrapper.text()).toContain(titles[0] ?? items[0]?.fields.title))
-  if (titles.length === 1) await wrapper.get(`[aria-label="${text('trash.restoreItem', { name: titles[0] ?? '' })}"]`).trigger('click')
+  if (titles.length === 1)
+    await wrapper.get(`[aria-label="${text('trash.restoreItem', { name: titles[0] ?? '' })}"]`).trigger('click')
   else if (titles.length > 1) {
     for (const box of wrapper.findAll('tbody input[type="checkbox"]')) await box.setValue(true)
-    await wrapper.findAll('button').find((button) => button.text() === en['trash.restore'])?.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['trash.restore'])
+      ?.trigger('click')
   }
   return wrapper
 }
 
 const dialog = () => document.querySelector('[role="dialog"]')
-const button = (label: string) => [...dialog()?.querySelectorAll('button') ?? []].find((candidate) => candidate.textContent?.trim() === label)
-const asked = (...said: string[]) => vi.waitFor(() => { for (const part of said) expect(dialog()?.textContent).toContain(part) })
+const button = (label: string) =>
+  [...(dialog()?.querySelectorAll('button') ?? [])].find((candidate) => candidate.textContent?.trim() === label)
+const asked = (...said: string[]) =>
+  vi.waitFor(() => {
+    for (const part of said) expect(dialog()?.textContent).toContain(part)
+  })
 
 describe('an entry of the trash of which parts cannot come back', () => {
   it('asks with the fields it would lose, sends exactly these, and asks about the public page on its own', async () => {
     items = [entry('e1', 'Home')]
-    answers.e1 = [asks(NO_TEASER, { field: 'size', reason: 'value-mismatch' }), { refused: true, reason: 'confirm' }, { status: 'published' }]
+    answers.e1 = [
+      asks(NO_TEASER, { field: 'size', reason: 'value-mismatch' }),
+      { refused: true, reason: 'confirm' },
+      { status: 'published' },
+    ]
     await restoreOf('Home')
 
-    await asked(text('trash.restoreDialog.titleNamed', { name: 'Home' }), en['trash.omit.warn'], text('trash.omitted.no-field', { places: 'Teaser' }), text('trash.omitted.value-mismatch', { places: 'Size' }), `${en['trash.omit.fix']} ${en['trash.omit.enterFix']}`)
+    await asked(
+      text('trash.restoreDialog.titleNamed', { name: 'Home' }),
+      en['trash.omit.warn'],
+      text('trash.omitted.no-field', { places: 'Teaser' }),
+      text('trash.omitted.value-mismatch', { places: 'Size' }),
+      `${en['trash.omit.fix']} ${en['trash.omit.enterFix']}`,
+    )
     expect(dialog()?.querySelector('[role="alert"]')?.textContent).toContain('Teaser')
     expect(dialog()?.textContent).not.toContain(en['trash.restoreDialog.status'])
     expect(button(en['trash.omit.confirm'])?.className).toContain('ui-button--danger-primary')
@@ -104,7 +185,11 @@ describe('an entry of the trash of which parts cannot come back', () => {
     button(en['trash.restore'])?.click()
 
     await vi.waitFor(() => expect(sent).toHaveLength(3))
-    expect(sent).toEqual([{ id: 'e1' }, { id: 'e1', omitFields: 'teaser,size' }, { id: 'e1', omitFields: 'teaser,size', confirmed: 'true' }])
+    expect(sent).toEqual([
+      { id: 'e1' },
+      { id: 'e1', omitFields: 'teaser,size' },
+      { id: 'e1', omitFields: 'teaser,size', confirmed: 'true' },
+    ])
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
@@ -193,11 +278,18 @@ describe('an entry of the trash of which parts cannot come back', () => {
     items = [entry('e1', 'Home', { translations: [{ id: 'e1-de', locale: 'de' }] })]
     answers['e1-de'] = [asks(NO_NOTE)]
     await restoreOf('Home')
-    await asked(text('trash.restoreDialog.titleNamed', { name: 'Home (DE)' }), en['trash.omit.warnTranslation'], text('trash.omitted.no-field', { places: 'Note' }), text('trash.restoreDialog.alreadyNamed', { name: 'Home' }))
+    await asked(
+      text('trash.restoreDialog.titleNamed', { name: 'Home (DE)' }),
+      en['trash.omit.warnTranslation'],
+      text('trash.omitted.no-field', { places: 'Note' }),
+      text('trash.restoreDialog.alreadyNamed', { name: 'Home' }),
+    )
     button(en['trash.omit.confirm'])?.click()
 
     await vi.waitFor(() => expect(sent.at(-1)).toEqual({ id: 'e1-de', omitFields: 'note', expectedUpdatedAt: '20' }))
-    await vi.waitFor(() => expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([en['trash.restored']]))
+    await vi.waitFor(() =>
+      expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([en['trash.restored']]),
+    )
   })
 
   it('shows the value a translation loses once the trash lists it on its own', async () => {
@@ -217,7 +309,12 @@ describe('an entry of the trash of which parts cannot come back', () => {
     expect(button(en['common.cancel'])).toBeUndefined()
     button(en['trash.omit.leave'])?.click()
 
-    await asked(en['trash.keptReasons'], en['trash.refusal.omit'], text('trash.omitted.no-field', { places: 'Note' }), en['trash.refusal.omit.fix'])
+    await asked(
+      en['trash.keptReasons'],
+      en['trash.refusal.omit'],
+      text('trash.omitted.no-field', { places: 'Note' }),
+      en['trash.refusal.omit.fix'],
+    )
   })
 
   it('names a state the site no longer has and the one the entry has now', async () => {
@@ -225,7 +322,11 @@ describe('an entry of the trash of which parts cannot come back', () => {
     answers.e1 = [{ status: 'draft', _replaced: [{ locale: 'en', path: '/status', value: 'legal', written: 'draft' }] }]
     await restoreOf('Home')
 
-    const choices = text('trash.replaced.choice', { field: 'Status', value: 'Legal', written: en['editorStatus.word.draft'] })
+    const choices = text('trash.replaced.choice', {
+      field: 'Status',
+      value: 'Legal',
+      written: en['editorStatus.word.draft'],
+    })
     await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
     const [toast] = useToast().items
     expect(messageOf(toast?.message ?? '')).toContain(text('trash.replaced', { choices }))

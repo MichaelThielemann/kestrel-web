@@ -35,40 +35,42 @@ function sizeLabel(size: { width: number; height?: number }): string {
     :aria-label="t('blocks.pickerDetailsFor', { type: blockLabel })"
   >
     <div class="block-picker-details__content">
-    <p v-if="details.description" class="block-picker-details__desc">{{ details.description }}</p>
+      <p v-if="details.description" class="block-picker-details__desc">{{ details.description }}</p>
 
-    <section class="block-picker-details__section">
-      <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsSlots') }}</h3>
-      <KestrelUiEmptyText v-if="!details.slots.length" class="block-picker-details__empty">{{ t('blocks.pickerDetailsNoSlots') }}</KestrelUiEmptyText>
-      <ul v-else class="block-picker-details__slots">
-        <li v-for="slot in details.slots" :key="slot">{{ details.slotLabels[slot] ?? t('blocks.slotDefault') }}</li>
-      </ul>
-    </section>
+      <section class="block-picker-details__section">
+        <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsSlots') }}</h3>
+        <KestrelUiEmptyText v-if="!details.slots.length" class="block-picker-details__empty">{{
+          t('blocks.pickerDetailsNoSlots')
+        }}</KestrelUiEmptyText>
+        <ul v-else class="block-picker-details__slots">
+          <li v-for="slot in details.slots" :key="slot">{{ details.slotLabels[slot] ?? t('blocks.slotDefault') }}</li>
+        </ul>
+      </section>
 
-    <section v-if="details.fields.length" class="block-picker-details__section">
-      <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsFields') }}</h3>
-      <KestrelUiTable :sticky="false" plain>
-        <template #head>
-          <th scope="col">{{ t('blocks.pickerDetailsFieldName') }}</th>
-          <th scope="col">{{ t('blocks.pickerDetailsFieldType') }}</th>
-          <th scope="col">{{ t('blocks.pickerDetailsFieldRequired') }}</th>
-        </template>
-        <template #body>
-          <tr v-for="field in details.fields" :key="field.key">
-            <td>{{ field.label }}</td>
-            <td>{{ fieldTypeLabel(field.type, t) }}</td>
-            <td>{{ field.required ? t('blocks.pickerDetailsFieldRequired') : '' }}</td>
-          </tr>
-        </template>
-      </KestrelUiTable>
-    </section>
+      <section v-if="details.fields.length" class="block-picker-details__section">
+        <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsFields') }}</h3>
+        <KestrelUiTable :sticky="false" plain>
+          <template #head>
+            <th scope="col">{{ t('blocks.pickerDetailsFieldName') }}</th>
+            <th scope="col">{{ t('blocks.pickerDetailsFieldType') }}</th>
+            <th scope="col">{{ t('blocks.pickerDetailsFieldRequired') }}</th>
+          </template>
+          <template #body>
+            <tr v-for="field in details.fields" :key="field.key">
+              <td>{{ field.label }}</td>
+              <td>{{ fieldTypeLabel(field.type, t) }}</td>
+              <td>{{ field.required ? t('blocks.pickerDetailsFieldRequired') : '' }}</td>
+            </tr>
+          </template>
+        </KestrelUiTable>
+      </section>
 
-    <section v-if="details.imageSizes.length" class="block-picker-details__section">
-      <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsImageSizes') }}</h3>
-      <ul class="block-picker-details__slots">
-        <li v-for="size in details.imageSizes" :key="size.name">{{ sizeLabel(size) }}</li>
-      </ul>
-    </section>
+      <section v-if="details.imageSizes.length" class="block-picker-details__section">
+        <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsImageSizes') }}</h3>
+        <ul class="block-picker-details__slots">
+          <li v-for="size in details.imageSizes" :key="size.name">{{ sizeLabel(size) }}</li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>

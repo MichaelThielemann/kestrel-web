@@ -1,5 +1,11 @@
 import type { InsightsConfigVariable, InsightsManifest } from '#kestrel-admin/types/api'
-import { configValueText, isConfigRedacted, configVariableMatches, effectiveConfigStatus, sortedModules } from '#kestrel-admin/utils/insights-format'
+import {
+  configValueText,
+  isConfigRedacted,
+  configVariableMatches,
+  effectiveConfigStatus,
+  sortedModules,
+} from '#kestrel-admin/utils/insights-format'
 
 /** How a variable stands: a required value is missing, the default applies, or nothing needs doing. */
 export type ConfigCategory = 'notOk' | 'default' | 'ok'
@@ -22,12 +28,17 @@ export function configCategory(v: InsightsConfigVariable): ConfigCategory {
 
 /** Every variable of every module with its category, required values that are missing first, then active defaults, then the rest; each group by module and path. */
 export function configRows(manifest: InsightsManifest): ConfigRow[] {
-  const rows = sortedModules(manifest).flatMap((m) => m.config.variables.map((variable) => ({ module: m.name, variable, category: configCategory(variable) })))
+  const rows = sortedModules(manifest).flatMap((m) =>
+    m.config.variables.map((variable) => ({ module: m.name, variable, category: configCategory(variable) })),
+  )
   return rows.sort((a, b) => CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category])
 }
 
 export function configNotOkCount(manifest: InsightsManifest): number {
-  return manifest.modules.reduce((sum, m) => sum + m.config.variables.filter((v) => configCategory(v) === 'notOk').length, 0)
+  return manifest.modules.reduce(
+    (sum, m) => sum + m.config.variables.filter((v) => configCategory(v) === 'notOk').length,
+    0,
+  )
 }
 
 export function configCounts(rows: readonly ConfigRow[]): Record<ConfigFilter, number> {
@@ -50,5 +61,7 @@ export function configSetText(v: InsightsConfigVariable): string | null {
 
 /** Whether the default column has something to show: the value in effect while the default applies, the declared default otherwise. */
 export function configHasDefault(v: InsightsConfigVariable): boolean {
-  return effectiveConfigStatus(v) === 'default' ? v.value !== undefined || v.default !== undefined || isConfigRedacted(v) : v.default !== undefined
+  return effectiveConfigStatus(v) === 'default'
+    ? v.value !== undefined || v.default !== undefined || isConfigRedacted(v)
+    : v.default !== undefined
 }

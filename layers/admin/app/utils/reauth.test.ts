@@ -3,7 +3,9 @@ import { makeReauthInterceptor, reauthTarget, schemaStaleAfter } from './reauth'
 
 describe('reauthTarget', () => {
   it('redirects to login on a 401 from a kestrel route', () => {
-    expect(reauthTarget({ status: 401, url: '/api/users', currentPath: '/admin/users' })).toBe('/admin/login?redirect=%2Fadmin%2Fusers')
+    expect(reauthTarget({ status: 401, url: '/api/users', currentPath: '/admin/users' })).toBe(
+      '/admin/login?redirect=%2Fadmin%2Fusers',
+    )
   })
 
   it('ignores a 401 from the login route itself', () => {
@@ -38,7 +40,7 @@ describe('schemaStaleAfter', () => {
 })
 
 describe('makeReauthInterceptor', () => {
-  function fakeDeps(options: { navigated?: boolean | undefined, unsaved?: boolean } = {}) {
+  function fakeDeps(options: { navigated?: boolean | undefined; unsaved?: boolean } = {}) {
     const resets: number[] = []
     const navigations: string[] = []
     const refreshes: number[] = []
@@ -46,8 +48,15 @@ describe('makeReauthInterceptor', () => {
     const navigated = 'navigated' in options ? options.navigated : true
     const interceptor = makeReauthInterceptor({
       currentPath: () => '/admin/users',
-      reset: () => { resets.push(1); order.push('reset') },
-      navigate: (to) => { navigations.push(to); order.push('navigate'); return Promise.resolve(navigated) },
+      reset: () => {
+        resets.push(1)
+        order.push('reset')
+      },
+      navigate: (to) => {
+        navigations.push(to)
+        order.push('navigate')
+        return Promise.resolve(navigated)
+      },
       refreshSchema: () => refreshes.push(1),
       ...(options.unsaved === undefined ? {} : { hasUnsavedChanges: () => options.unsaved === true }),
     })
@@ -81,7 +90,10 @@ describe('makeReauthInterceptor', () => {
     const interceptor = makeReauthInterceptor({
       currentPath: () => '/admin/pages/new?locale=de',
       reset: () => {},
-      navigate: (to) => { navigations.push(to); return Promise.resolve(true) },
+      navigate: (to) => {
+        navigations.push(to)
+        return Promise.resolve(true)
+      },
       refreshSchema: () => {},
       idleMinutes: () => 15,
     })

@@ -28,24 +28,29 @@ export interface DialogLayer {
  */
 export function useDialogLayer(open: () => boolean, session: boolean, focus: () => void): DialogLayer {
   const layer = ref(0)
-  const raise = () => { layer.value += 1 }
+  const raise = () => {
+    layer.value += 1
+  }
   const leave = () => {
     drop(sessionDialogs, raise)
     drop(openedOver, focus)
   }
-  watch(open, (isOpen) => {
-    if (!isOpen) return leave()
-    if (session) {
-      drop(sessionDialogs, raise)
-      if (sessionDialogs.length === 0) openedOver.length = 0
-      sessionDialogs.push(raise)
-      raise()
-    }
-    else if (sessionDialogs.length > 0) {
-      openedOver.push(focus)
-      void nextTick(raiseSessionDialogs)
-    }
-  }, { immediate: true, flush: 'sync' })
+  watch(
+    open,
+    (isOpen) => {
+      if (!isOpen) return leave()
+      if (session) {
+        drop(sessionDialogs, raise)
+        if (sessionDialogs.length === 0) openedOver.length = 0
+        sessionDialogs.push(raise)
+        raise()
+      } else if (sessionDialogs.length > 0) {
+        openedOver.push(focus)
+        void nextTick(raiseSessionDialogs)
+      }
+    },
+    { immediate: true, flush: 'sync' },
+  )
   onScopeDispose(leave)
 
   function focusOpenedOver(): boolean {

@@ -6,8 +6,25 @@ import InsightsFailures from './InsightsFailures.vue'
 import { holdSystemManager } from '../utils/reason-text'
 
 const failures: InsightsRecentFailure[] = [
-  { at: 1757603500000, runId: 'r-2', pipeline: 'login', trigger: { kind: 'http', name: 'POST /login' }, status: 401, ms: 41, code: 'UNAUTHENTICATED', step: 'authn.login', message: 'invalid credentials' },
-  { at: 1757603300000, runId: 'r-1', pipeline: 'listPages', trigger: { kind: 'cron', name: '0 3 * * *' }, status: 429, ms: 1 },
+  {
+    at: 1757603500000,
+    runId: 'r-2',
+    pipeline: 'login',
+    trigger: { kind: 'http', name: 'POST /login' },
+    status: 401,
+    ms: 41,
+    code: 'UNAUTHENTICATED',
+    step: 'authn.login',
+    message: 'invalid credentials',
+  },
+  {
+    at: 1757603300000,
+    runId: 'r-1',
+    pipeline: 'listPages',
+    trigger: { kind: 'cron', name: '0 3 * * *' },
+    status: 429,
+    ms: 1,
+  },
 ]
 
 beforeEach(() => holdSystemManager(true))
@@ -25,7 +42,16 @@ describe('InsightsFailures', () => {
     expect(cells[2]!.attributes('title')).toBeUndefined()
     expect(cells[3]!.text()).toBe('401')
     expect(cells[3]!.attributes('data-numeric')).toBeDefined()
-    expect(wrapper.findAll('thead th').map((head) => head.attributes('data-numeric') !== undefined)).toEqual([false, false, false, true, false, false, false, false])
+    expect(wrapper.findAll('thead th').map((head) => head.attributes('data-numeric') !== undefined)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
     expect(cells[0]!.get('time').attributes('tabindex')).toBe('0')
     expect(cells[4]!.text()).toBe('UNAUTHENTICATED')
     expect(cells[5]!.text()).toBe('authn.login')
@@ -51,7 +77,9 @@ describe('InsightsFailures', () => {
   })
 
   it('words the reason of a failure above the text of the server', async () => {
-    const wrapper = await mountSuspended(InsightsFailures, { props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }] } })
+    const wrapper = await mountSuspended(InsightsFailures, {
+      props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }] },
+    })
 
     const cell = wrapper.findAll('tbody tr td')[6]!
     expect(cell.text()).toContain(en['reason.storage.storage-full'])
@@ -61,7 +89,14 @@ describe('InsightsFailures', () => {
 
   it('shows who may not manage the system the reason and whom to ask, never the text of the server', async () => {
     holdSystemManager(false)
-    const wrapper = await mountSuspended(InsightsFailures, { props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }, { ...failures[0]!, runId: 'r2', message: 'secret text' }] } })
+    const wrapper = await mountSuspended(InsightsFailures, {
+      props: {
+        failures: [
+          { ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' },
+          { ...failures[0]!, runId: 'r2', message: 'secret text' },
+        ],
+      },
+    })
 
     const cells = wrapper.findAll('tbody tr').map((row) => row.findAll('td')[6]!)
     expect(cells[0]!.text()).toContain(en['reason.storage.storage-full'])
@@ -73,7 +108,9 @@ describe('InsightsFailures', () => {
   })
 
   it('holds cause, fix and server message in one box, which a card lays beside its label', async () => {
-    const wrapper = await mountSuspended(InsightsFailures, { props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }] } })
+    const wrapper = await mountSuspended(InsightsFailures, {
+      props: { failures: [{ ...failures[0]!, step: 'blobstore.put', reason: 'storage-full', message: 'put failed' }] },
+    })
 
     const cell = wrapper.findAll('tbody tr td')[6]!
     expect(cell.element.children).toHaveLength(1)

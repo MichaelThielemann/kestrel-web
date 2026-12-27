@@ -8,7 +8,12 @@ import { clearInsightsState } from '#kestrel-admin/composables/useInsights'
 import InsightsPage from './index.vue'
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } } })),
+  schema: computed<AdminSchema>(() => ({
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } },
+  })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -50,13 +55,22 @@ describe('the insights page opened directly', () => {
     const app = useNuxtApp()
     const before = app.isHydrating
     app.isHydrating = true
-    onTestFinished(() => { app.isHydrating = before })
+    onTestFinished(() => {
+      app.isHydrating = before
+    })
     let release = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    onTestFinished(registerEndpoint('/api/admin/insights/manifest', { method: 'GET', handler: async () => {
-      await gate
-      return { core: { version: '7.0.0' }, modules: [], pipelines: [], triggers: [], warnings: [] }
-    } }))
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    onTestFinished(
+      registerEndpoint('/api/admin/insights/manifest', {
+        method: 'GET',
+        handler: async () => {
+          await gate
+          return { core: { version: '7.0.0' }, modules: [], pipelines: [], triggers: [], warnings: [] }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(InsightsPage, { route: '/admin/insights', attachTo: document.body })
     onTestFinished(() => wrapper.unmount())

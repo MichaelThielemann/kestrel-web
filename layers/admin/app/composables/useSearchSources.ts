@@ -3,7 +3,13 @@ import { readPages } from '../utils/list-reader'
 import { computed, onUnmounted, shallowRef, watch, type Ref } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { selectEntries, SEARCH_MAX_LISTED, SEARCH_PER_GROUP, type SearchEntry, type SearchSelection } from '../utils/admin-search'
+import {
+  selectEntries,
+  SEARCH_MAX_LISTED,
+  SEARCH_PER_GROUP,
+  type SearchEntry,
+  type SearchSelection,
+} from '../utils/admin-search'
 import { titleKeyOf } from '../utils/record-title'
 import { sharedRecordList, type ListedRecord } from '../utils/record-lists'
 import { fileInLibrary, folderOrigin } from '../utils/library'
@@ -23,7 +29,10 @@ import { useT } from '#kestrel-admin/composables/useT'
 const MEDIA_DELAY_MS = 250
 
 /** A source that could not be searched: its name as the admin shows it and what its request threw. */
-export interface SearchFailure { name: string; error: unknown }
+export interface SearchFailure {
+  name: string
+  error: unknown
+}
 
 type Source = { status: 'loading' | 'done' | 'failed'; entries: SearchEntry[]; truncated: boolean; error?: unknown }
 
@@ -43,15 +52,27 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
   const { t, lang } = useT()
 
   const pluralOf = (c: AdminCollection) => resolveLocalized(c.label?.plural, lang.value) ?? humanizeFieldName(c.name)
-  const singularOf = (c: AdminCollection) => resolveLocalized(c.label?.singular, lang.value) ?? humanizeFieldName(c.name)
+  const singularOf = (c: AdminCollection) =>
+    resolveLocalized(c.label?.singular, lang.value) ?? humanizeFieldName(c.name)
 
   const railCollections = useRailCollections()
   const sections = computed<SearchEntry[]>(() => {
     const group = t('search.groupSections')
-    const entry = (key: string, label: string, to: string, detail?: string): SearchEntry => ({ key: `section:${key}`, group, label, to, ...(detail ? { detail } : {}) })
+    const entry = (key: string, label: string, to: string, detail?: string): SearchEntry => ({
+      key: `section:${key}`,
+      group,
+      label,
+      to,
+      ...(detail ? { detail } : {}),
+    })
     const system = visibleTabs.value.map((id) => {
       const collection = isSystemFeatureTab(id) ? undefined : collections.value.find((c) => c.name === id)
-      return entry(`system:${id}`, collection === undefined ? t(`system.tabs.${id}`) : singularOf(collection), `/admin/system?tab=${encodeURIComponent(id)}`, t('nav.system'))
+      return entry(
+        `system:${id}`,
+        collection === undefined ? t(`system.tabs.${id}`) : singularOf(collection),
+        `/admin/system?tab=${encodeURIComponent(id)}`,
+        t('nav.system'),
+      )
     })
     return [
       entry('dashboard', t('nav.dashboard'), '/admin'),
@@ -62,13 +83,22 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
     ]
   })
 
-  const searchable = computed(() => collections.value.filter((c) => c.mode === 'multi' && c.nav !== false && capabilities.hasVerb(c.name, 'listAll')))
+  const searchable = computed(() =>
+    collections.value.filter((c) => c.mode === 'multi' && c.nav !== false && capabilities.hasVerb(c.name, 'listAll')),
+  )
   const documents = shallowRef<Record<string, Source>>({})
   let generation = 0
 
-  function pathLine(collection: AdminCollection, path: string, slug: string, title: string, live: boolean): Partial<SearchEntry> {
+  function pathLine(
+    collection: AdminCollection,
+    path: string,
+    slug: string,
+    title: string,
+    live: boolean,
+  ): Partial<SearchEntry> {
     if (path) return { detail: path, ...(slug ? { alias: slug } : {}) }
-    if (collection.routed) return { note: live ? t('tree.noPath') : t('search.notPublished'), ...(slug ? { alias: slug } : {}) }
+    if (collection.routed)
+      return { note: live ? t('tree.noPath') : t('search.notPublished'), ...(slug ? { alias: slug } : {}) }
     return slug && slug !== title ? { detail: slug } : {}
   }
 
@@ -83,7 +113,9 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
       const hint = statusHint(collection, record, lang.value, t)
       const line = pathLine(collection, path, slug, title, hint === undefined)
       const status = collection.workflow === undefined ? undefined : record[collection.workflow.field]
-      const draft = collection.workflow !== undefined && (status === undefined || status === '' || status === collection.workflow.draft)
+      const draft =
+        collection.workflow !== undefined &&
+        (status === undefined || status === '' || status === collection.workflow.draft)
       return {
         key: `document:${collection.name}:${record.id}`,
         group,
@@ -96,9 +128,16 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
   }
 
   async function listPages(collection: AdminCollection, locale: string | undefined): Promise<ListedRecord[]> {
-    const keep = [...new Set(['id', 'slug', '_paths', titleKeyOf(collection.fields), collection.workflow?.field].filter((key): key is string => key !== undefined))]
+    const keep = [
+      ...new Set(
+        ['id', 'slug', '_paths', titleKeyOf(collection.fields), collection.workflow?.field].filter(
+          (key): key is string => key !== undefined,
+        ),
+      ),
+    ]
     const read = await readPages<ListedRecord>(api, {
-      route: capabilities.verbRoute(collection.name, 'listAll'), maxLimit: capabilities.verbMaxLimit(collection.name, 'listAll'),
+      route: capabilities.verbRoute(collection.name, 'listAll'),
+      maxLimit: capabilities.verbMaxLimit(collection.name, 'listAll'),
       query: { sort: '-updatedAt', ...(locale ? { locale } : {}) },
       keep: (doc) => {
         const record: ListedRecord = { id: doc.id }
@@ -120,14 +159,27 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
         if (mine === generation) documents.value = { ...documents.value, [name]: source }
       }
       settle({ status: 'loading', entries: [], truncated: false })
-      sharedRecordList(JSON.stringify(['admin-search', name, locale]), () => listPages(collection, locale)).records.then(
-        (records) => settle({ status: 'done', entries: entriesOf(collection, records, locale), truncated: records.length >= SEARCH_MAX_LISTED }),
+      sharedRecordList(JSON.stringify(['admin-search', name, locale]), () =>
+        listPages(collection, locale),
+      ).records.then(
+        (records) =>
+          settle({
+            status: 'done',
+            entries: entriesOf(collection, records, locale),
+            truncated: records.length >= SEARCH_MAX_LISTED,
+          }),
         (error: unknown) => settle({ status: 'failed', entries: [], truncated: false, error }),
       )
     }
   }
 
-  const media = shallowRef<{ query: string; status: 'loading' | 'done' | 'failed'; entries: SearchEntry[]; capped: boolean; error?: unknown } | null>(null)
+  const media = shallowRef<{
+    query: string
+    status: 'loading' | 'done' | 'failed'
+    entries: SearchEntry[]
+    capped: boolean
+    error?: unknown
+  } | null>(null)
   let mediaTimer: ReturnType<typeof setTimeout> | null = null
   let mediaRun = 0
 
@@ -140,7 +192,9 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
     const mine = ++mediaRun
     media.value = { query: text, status: 'loading', entries: [], capped: false }
     try {
-      const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { q: text, limit: SEARCH_PER_GROUP + 1, sort: mediaOrder(), locale: primary.value } })
+      const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
+        query: { q: text, limit: SEARCH_PER_GROUP + 1, sort: mediaOrder(), locale: primary.value },
+      })
       if (mine !== mediaRun) return
       const group = t('media.title')
       const entries = page.items.slice(0, SEARCH_PER_GROUP).map((file): SearchEntry => ({
@@ -179,16 +233,20 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
     loadDocuments()
   }
 
-  const stopOpen = watch(open, (isOpen) => {
-    generation++
-    documentsRequested = false
-    documents.value = {}
-    if (!isOpen) {
-      clearMediaTimer()
-      mediaRun++
-      media.value = null
-    }
-  }, { immediate: true })
+  const stopOpen = watch(
+    open,
+    (isOpen) => {
+      generation++
+      documentsRequested = false
+      documents.value = {}
+      if (!isOpen) {
+        clearMediaTimer()
+        mediaRun++
+        media.value = null
+      }
+    },
+    { immediate: true },
+  )
   const stopQuery = watch([query, open], () => {
     ensureDocuments()
     scheduleMedia()
@@ -211,16 +269,28 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
     if (media.value === null || media.value.query !== text) return own
     const files = media.value.entries
     const split = own.entries.findIndex((entry) => entry.key.startsWith('section:'))
-    const entries = split === -1 ? [...own.entries, ...files] : [...own.entries.slice(0, split), ...files, ...own.entries.slice(split)]
+    const entries =
+      split === -1
+        ? [...own.entries, ...files]
+        : [...own.entries.slice(0, split), ...files, ...own.entries.slice(split)]
     return { entries, capped: own.capped || media.value.capped }
   })
 
-  const loading = computed(() => Object.values(documents.value).some((source) => source.status === 'loading') || media.value?.status === 'loading')
+  const loading = computed(
+    () =>
+      Object.values(documents.value).some((source) => source.status === 'loading') || media.value?.status === 'loading',
+  )
   const failed = computed<SearchFailure[]>(() => [
-    ...searchable.value.flatMap((c) => (documents.value[c.name]?.status === 'failed' ? [{ name: pluralOf(c), error: documents.value[c.name]?.error }] : [])),
+    ...searchable.value.flatMap((c) =>
+      documents.value[c.name]?.status === 'failed'
+        ? [{ name: pluralOf(c), error: documents.value[c.name]?.error }]
+        : [],
+    ),
     ...(media.value?.status === 'failed' ? [{ name: t('media.title'), error: media.value.error }] : []),
   ])
-  const truncated = computed(() => searchable.value.filter((c) => documents.value[c.name]?.truncated === true).map(pluralOf))
+  const truncated = computed(() =>
+    searchable.value.filter((c) => documents.value[c.name]?.truncated === true).map(pluralOf),
+  )
 
   function retry() {
     loadDocuments(searchable.value.filter((c) => documents.value[c.name]?.status === 'failed').map((c) => c.name))

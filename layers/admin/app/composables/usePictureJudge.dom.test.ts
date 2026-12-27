@@ -11,14 +11,33 @@ const { loads } = vi.hoisted(() => {
 })
 
 vi.mock('../utils/media-src', async (actual) => ({
-  ...await actual<typeof import('../utils/media-src')>(),
-  loadImageSize: () => new Promise((resolve) => { loads.push(() => resolve({ width: 10, height: 10 })) }),
+  ...(await actual<typeof import('../utils/media-src')>()),
+  loadImageSize: () =>
+    new Promise((resolve) => {
+      loads.push(() => resolve({ width: 10, height: 10 }))
+    }),
 }))
 
 const unmeasured = (id: string): MediaItem => ({
-  id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}.jpg`, available: true,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-  alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null,
+  id,
+  filename: `${id}.jpg`,
+  folder: '',
+  contentType: 'image/jpeg',
+  size: 1,
+  path: `/media/${id}.jpg`,
+  available: true,
+  createdAt: 1,
+  updatedAt: 1,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
   framing: { updatedAt: null, focus: null, crops: {}, width: null, height: null, ratios: [] },
 })
 
@@ -26,7 +45,10 @@ describe('usePictureJudge', () => {
   it('reads at most three originals at a time and the rest one after another', async () => {
     const Host = defineComponent({
       setup() {
-        usePictureJudge(() => [{ width: 100, fit: 'inside' }], () => true).see(['a', 'b', 'c', 'd', 'e'].map(unmeasured))
+        usePictureJudge(
+          () => [{ width: 100, fit: 'inside' }],
+          () => true,
+        ).see(['a', 'b', 'c', 'd', 'e'].map(unmeasured))
         return () => h('div')
       },
     })

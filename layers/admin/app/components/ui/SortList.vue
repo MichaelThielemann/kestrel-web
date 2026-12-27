@@ -11,20 +11,34 @@ export interface SortListItem {
   label: string
 }
 
-const props = withDefaults(defineProps<{
-  items: readonly SortListItem[]
-  label: string
-  disabled?: boolean
-  removable?: boolean
-  reorderable?: boolean
-  numbered?: boolean
-  warnings?: readonly string[]
-  warningLabels?: Readonly<Record<string, string>>
-  marks?: Readonly<Record<string, 'error' | 'warning'>>
-  describedBy?: string
-  invalid?: boolean
-  framed?: boolean
-}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], warningLabels: () => ({}), marks: () => ({}), describedBy: undefined, invalid: false, framed: false })
+const props = withDefaults(
+  defineProps<{
+    items: readonly SortListItem[]
+    label: string
+    disabled?: boolean
+    removable?: boolean
+    reorderable?: boolean
+    numbered?: boolean
+    warnings?: readonly string[]
+    warningLabels?: Readonly<Record<string, string>>
+    marks?: Readonly<Record<string, 'error' | 'warning'>>
+    describedBy?: string
+    invalid?: boolean
+    framed?: boolean
+  }>(),
+  {
+    disabled: false,
+    removable: false,
+    reorderable: true,
+    numbered: false,
+    warnings: () => [],
+    warningLabels: () => ({}),
+    marks: () => ({}),
+    describedBy: undefined,
+    invalid: false,
+    framed: false,
+  },
+)
 
 const emit = defineEmits<{
   move: [from: number, to: number]
@@ -36,13 +50,15 @@ const { t } = useT()
 const hintId = `${useId()}-sort-hint`
 const listRef = ref<HTMLElement | null>(null)
 const rootRef = ref<HTMLElement | null>(null)
-const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE =
+  'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
 function focusAfterList() {
   const root = rootRef.value
   if (!root) return
-  const after = [...(root.parentElement?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
-    .find((el) => !root.contains(el) && (root.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+  const after = [...(root.parentElement?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].find(
+    (el) => !root.contains(el) && (root.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+  )
   const target = after ?? root
   target.focus()
 }
@@ -50,7 +66,9 @@ const live = ref('')
 
 function announce(text: string) {
   live.value = ''
-  void nextTick(() => { live.value = text })
+  void nextTick(() => {
+    live.value = text
+  })
 }
 
 const say = (key: string, label: string, pos: number) => {
@@ -68,7 +86,9 @@ function focusIn(key: string, control: string) {
 const { order, liftedKey, onGripKeydown, onGripBlur } = useKeyboardLift<string>({
   keys: () => props.items.map((item) => item.key),
   disabled: () => !!props.disabled,
-  say: (message, key, at) => { say(`sortList.${message}`, props.items.find((item) => item.key === key)?.label ?? key, at) },
+  say: (message, key, at) => {
+    say(`sortList.${message}`, props.items.find((item) => item.key === key)?.label ?? key, at)
+  },
   commit: (from, to) => emit('move', from, to),
   focusGrip: (key) => focusIn(key, 'grip'),
 })
@@ -98,7 +118,9 @@ function onRemove(key: string) {
   announce(t('sortList.removed', { label }))
   void nextTick(() => {
     const next = props.items[Math.min(index, props.items.length - 1)]
-    const row = next && [...(listRef.value?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.key === next.key)
+    const row =
+      next &&
+      [...(listRef.value?.children ?? [])].find((el) => el instanceof HTMLElement && el.dataset.key === next.key)
     const safe = row?.querySelector<HTMLElement>('[data-sort="grip"], [data-sort="up"]')
     if (safe) safe.focus()
     else {
@@ -108,12 +130,13 @@ function onRemove(key: string) {
   })
 }
 
-const { listEl, dragIndex, showsGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
-  disabled: () => !!props.disabled || liftedKey.value !== undefined,
-  count: () => props.items.length,
-  commit,
-  keys: () => props.items.map((item) => item.key),
-})
+const { listEl, dragIndex, showsGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } =
+  useBlockPointerDrag({
+    disabled: () => !!props.disabled || liftedKey.value !== undefined,
+    count: () => props.items.length,
+    commit,
+    keys: () => props.items.map((item) => item.key),
+  })
 
 const setList = (el: unknown) => {
   const node = el instanceof HTMLElement ? el : null
@@ -123,8 +146,21 @@ const setList = (el: unknown) => {
 </script>
 
 <template>
-  <div ref="rootRef" class="ui-sort-list" :class="{ 'ui-sort-list--empty': !shown.length, 'ui-sort-list--marked': framed }" tabindex="-1">
-    <ul v-show="shown.length" :ref="setList" class="ui-sort-list__rows" role="list" :aria-label="label" :aria-describedby="describedBy" :aria-invalid="invalid ? 'true' : undefined">
+  <div
+    ref="rootRef"
+    class="ui-sort-list"
+    :class="{ 'ui-sort-list--empty': !shown.length, 'ui-sort-list--marked': framed }"
+    tabindex="-1"
+  >
+    <ul
+      v-show="shown.length"
+      :ref="setList"
+      class="ui-sort-list__rows"
+      role="list"
+      :aria-label="label"
+      :aria-describedby="describedBy"
+      :aria-invalid="invalid ? 'true' : undefined"
+    >
       <UiSortRow
         v-for="(item, i) in shown"
         :key="item.key"

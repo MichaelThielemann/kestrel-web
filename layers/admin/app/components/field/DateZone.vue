@@ -32,19 +32,35 @@ const shown = computed(() => {
 
 const warning = computed(() => {
   if (model.value == null || model.value === '') {
-    if (viewOnly.value || !props.required && props.siteZone !== null) return undefined
+    if (viewOnly.value || (!props.required && props.siteZone !== null)) return undefined
     return props.keeps === true ? t('field.zone.keptUntilChosen') : t('field.zone.chooseFirst')
   }
   if (typeof model.value !== 'string' || isKnownZone(model.value)) return undefined
   const zone = zoneLabel(model.value)
-  return props.siteZone === null ? t('field.zone.unknownNoSite', { zone }) : t('field.zone.unknownFallback', { zone, site: zoneLabel(props.siteZone) })
+  return props.siteZone === null
+    ? t('field.zone.unknownNoSite', { zone })
+    : t('field.zone.unknownFallback', { zone, site: zoneLabel(props.siteZone) })
 })
 </script>
 
 <template>
-  <UiField class="field-date-zone" :label="label" :hint="viewOnly ? undefined : hint" :warning="warning" :error="error" :required="required">
+  <UiField
+    class="field-date-zone"
+    :label="label"
+    :hint="viewOnly ? undefined : hint"
+    :warning="warning"
+    :error="error"
+    :required="required"
+  >
     <template #default="f">
-      <output v-if="viewOnly" :id="f.id" class="field-date-zone__readonly" tabindex="0" :aria-describedby="f['aria-describedby']"><UiBreakableText :text="shown" /></output>
+      <output
+        v-if="viewOnly"
+        :id="f.id"
+        class="field-date-zone__readonly"
+        tabindex="0"
+        :aria-describedby="f['aria-describedby']"
+        ><UiBreakableText :text="shown"
+      /></output>
       <ZonePicker
         v-else
         v-model="model"

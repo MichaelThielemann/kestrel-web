@@ -1,18 +1,53 @@
 import { describe, expect, it } from 'vitest'
 import type { InsightsConfigVariable, InsightsManifest, InsightsModule } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
-import { configCategory, configCounts, configHasDefault, configNotOkCount, configRowMatches, configRows, configSetText } from './insights-config'
+import {
+  configCategory,
+  configCounts,
+  configHasDefault,
+  configNotOkCount,
+  configRowMatches,
+  configRows,
+  configSetText,
+} from './insights-config'
 
 function variable(patch: Partial<InsightsConfigVariable> = {}): InsightsConfigVariable {
   return { path: 'a', type: 'string', required: false, secret: false, set: true, ...patch }
 }
 
 function moduleWith(name: string, variables: InsightsConfigVariable[]): InsightsModule {
-  return boundaryCast<InsightsModule>({ name, use: name, version: null, provides: [], requires: [], optional: [], emits: [], config: { schema: {}, variables }, steps: [], eventHook: false, atomicScope: false }, 'json')
+  return boundaryCast<InsightsModule>(
+    {
+      name,
+      use: name,
+      version: null,
+      provides: [],
+      requires: [],
+      optional: [],
+      emits: [],
+      config: { schema: {}, variables },
+      steps: [],
+      eventHook: false,
+      atomicScope: false,
+    },
+    'json',
+  )
 }
 
 function manifestOf(...modules: InsightsModule[]): InsightsManifest {
-  return boundaryCast<InsightsManifest>({ generatedAt: 0, core: { version: '1' }, contracts: [], modules, steps: [], pipelines: [], triggers: { http: [], events: [], crons: [] }, warnings: [] }, 'json')
+  return boundaryCast<InsightsManifest>(
+    {
+      generatedAt: 0,
+      core: { version: '1' },
+      contracts: [],
+      modules,
+      steps: [],
+      pipelines: [],
+      triggers: { http: [], events: [], crons: [] },
+      warnings: [],
+    },
+    'json',
+  )
 }
 
 describe('configCategory', () => {
@@ -34,12 +69,23 @@ describe('configCategory', () => {
 
 describe('configRows', () => {
   const manifest = manifestOf(
-    moduleWith('b', [variable({ path: 'ok', status: 'set' }), variable({ path: 'gone', required: true, set: false, status: 'missing' })]),
-    moduleWith('a', [variable({ path: 'dflt', set: false, status: 'default', default: 1 }), variable({ path: 'gone2', required: true, set: false, status: 'missing' })]),
+    moduleWith('b', [
+      variable({ path: 'ok', status: 'set' }),
+      variable({ path: 'gone', required: true, set: false, status: 'missing' }),
+    ]),
+    moduleWith('a', [
+      variable({ path: 'dflt', set: false, status: 'default', default: 1 }),
+      variable({ path: 'gone2', required: true, set: false, status: 'missing' }),
+    ]),
   )
 
   it('puts missing required values first, then active defaults, then the rest, each group by module', () => {
-    expect(configRows(manifest).map((r) => `${r.module}.${r.variable.path}`)).toEqual(['a.gone2', 'b.gone', 'a.dflt', 'b.ok'])
+    expect(configRows(manifest).map((r) => `${r.module}.${r.variable.path}`)).toEqual([
+      'a.gone2',
+      'b.gone',
+      'a.dflt',
+      'b.ok',
+    ])
   })
 
   it('counts every category and the missing required values of a manifest', () => {

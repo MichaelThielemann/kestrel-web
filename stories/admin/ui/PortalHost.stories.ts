@@ -1,16 +1,16 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { ref } from "vue";
-import PortalHost from "#kestrel-admin/components/ui/PortalHost.vue";
-import Popover from "#kestrel-admin/components/ui/Popover.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import PortalHost from '#kestrel-admin/components/ui/PortalHost.vue'
+import Popover from '#kestrel-admin/components/ui/Popover.vue'
 
 const meta = {
-  title: "Admin/UI/PortalHost",
+  title: 'Admin/UI/PortalHost',
   component: PortalHost,
   render: () => ({
     components: { Popover },
     setup() {
-      const open = ref(true);
-      return { open };
+      const open = ref(true)
+      return { open }
     },
     template: `
       <div style="padding: 6rem 4rem; max-width: 36rem">
@@ -23,9 +23,9 @@ const meta = {
         </Popover>
       </div>`,
   }),
-} satisfies Meta<typeof PortalHost>;
+} satisfies Meta<typeof PortalHost>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const PortaledPopover: Story = {};
+export const PortaledPopover: Story = {}

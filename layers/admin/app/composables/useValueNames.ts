@@ -33,7 +33,9 @@ export function useValueNames(): ValueNames {
     let answer: Read = 'unavailable'
     if (capabilities.hasVerb(collection, 'readAny')) {
       try {
-        answer = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), { query: { locale: primary.value } })
+        answer = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), {
+          query: { locale: primary.value },
+        })
       } catch (e) {
         if (apiErrorStatus(e) === 404 || apiErrorCode(e) === 'NOT_FOUND') answer = 'missing'
       }
@@ -49,15 +51,20 @@ export function useValueNames(): ValueNames {
 
   return (id, collection, labelField) => {
     if (collection === undefined) {
-      once(id, () => { files.value = new Set([...files.value, id]) })
+      once(id, () => {
+        files.value = new Set([...files.value, id])
+      })
       const name = fileNames.value.get(id)
       return name === undefined ? { state: stateOf(id) } : { name, state: 'found' }
     }
-    const label = labelField ?? titleKeyOf(collections.value.find((entry) => entry.name === collection)?.fields ?? {}) ?? 'title'
+    const label =
+      labelField ?? titleKeyOf(collections.value.find((entry) => entry.name === collection)?.fields ?? {}) ?? 'title'
     const listed = listedRecord(id)
     const record = listed !== undefined && label in listed ? listed : records.value.get(`${collection}/${id}`)
     if (record === undefined) {
-      once(`${collection}/${id}`, () => { void read(`${collection}/${id}`, id, collection) })
+      once(`${collection}/${id}`, () => {
+        void read(`${collection}/${id}`, id, collection)
+      })
       return { state: 'pending' }
     }
     if (record === 'missing' || record === 'unavailable') return { state: record }

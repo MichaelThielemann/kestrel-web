@@ -4,7 +4,14 @@ import type { UploadRef } from '../composables/useUploadOutcomes'
 import type { OutcomeWords } from '../utils/api-failure'
 import type { RefusedWrite } from '../utils/gap-notice'
 import type { GapGroup, GapSchema, MarkedPlace } from '../utils/gap-places'
-import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
+import type {
+  ApiErrorDetails,
+  Document,
+  EventRelayStatus,
+  DeleteRefusal,
+  TranslationRefusal,
+  ReferenceTo,
+} from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Feature } from '#kestrel/pipelines'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -63,9 +70,7 @@ export type ConfirmPort = (question: Question) => Promise<boolean>
 
 export type QueryValue = string | number | null | undefined | (string | number | null | undefined)[]
 
-export type Destination =
-  | { kind: 'path', to: string }
-  | { kind: 'query', query: Record<string, QueryValue> }
+export type Destination = { kind: 'path'; to: string } | { kind: 'query'; query: Record<string, QueryValue> }
 
 export type NavigatePort = (destination: Destination) => Promise<unknown>
 
@@ -86,7 +91,9 @@ export interface ActionDeps {
   keepsPreviousAddress?: () => boolean
 }
 
-export interface WithDeps { deps: ActionDeps }
+export interface WithDeps {
+  deps: ActionDeps
+}
 
 export interface BusyPort {
   setBusy: (on: boolean) => void
@@ -102,7 +109,7 @@ export interface EditFormPort {
   replacing?: () => () => void
   /** The files still uploading when the write starts, which the stored record therefore lacks. */
   uploadsLeft?: () => readonly UploadRef[]
-  sayUploadsLeft?: (how: { published: boolean, merged: boolean }) => void
+  sayUploadsLeft?: (how: { published: boolean; merged: boolean }) => void
   collection: string
   id: string
   mode: 'multi' | 'single'
@@ -116,7 +123,7 @@ export interface EditFormPort {
   /** The label of a field in the admin's language, to name it in a message. */
   fieldLabel?: (name: string) => string
   /** The locale being edited and the locales of the content, to tell a schema problem of this locale from one of another. */
-  locales?: () => { locale: string, locales: readonly string[] }
+  locales?: () => { locale: string; locales: readonly string[] }
   dirtyKeys: () => string[]
   bodyFor: (keys: string[]) => Record<string, unknown>
   /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy. */

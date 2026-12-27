@@ -12,10 +12,25 @@ import EditorConflictDialog from './EditorConflictDialog.vue'
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
   const statusField: SerializedField = {
-    type: 'choice', required: false, unique: false, localized: true, label: 'Status',
-    options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] },
+    type: 'choice',
+    required: false,
+    unique: false,
+    localized: true,
+    label: 'Status',
+    options: {
+      choices: [
+        { value: 'draft', label: 'draft' },
+        { value: 'published', label: 'published' },
+      ],
+    },
   }
-  const teaserField: SerializedField = { type: 'text', required: false, unique: false, localized: true, label: 'Teaser' }
+  const teaserField: SerializedField = {
+    type: 'text',
+    required: false,
+    unique: false,
+    localized: true,
+    label: 'Teaser',
+  }
   const posts: AdminSchema['collections'][number] = {
     name: 'posts',
     mode: 'multi',
@@ -31,7 +46,10 @@ const { schema } = vi.hoisted(() => {
     nav: true,
     placement: 'rail',
     fields: { title: titleField, teaser: teaserField, status: statusField },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['teaser'], tracks: [1] }],
+    fieldLayout: [
+      { kind: 'row', fields: ['title'], tracks: [1] },
+      { kind: 'row', fields: ['teaser'], tracks: [1] },
+    ],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     capabilities: {
       readAny: { method: 'GET', path: '/admin/posts/:id' },
@@ -60,7 +78,15 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 function record(over: Partial<Document> = {}): Document {
-  return { id: 'p1', title: 'Old title', status: 'published', createdAt: 0, updatedAt: 1, _translations: { en: true }, ...over }
+  return {
+    id: 'p1',
+    title: 'Old title',
+    status: 'published',
+    createdAt: 0,
+    updatedAt: 1,
+    _translations: { en: true },
+    ...over,
+  }
 }
 
 const unregisterAll: (() => void)[] = []
@@ -73,8 +99,8 @@ type H3Event = Parameters<typeof getQuery>[0]
 
 interface Server {
   page: Document
-  copy: { snapshot: Fields, updatedAt: number, baseUpdatedAt: number } | null
-  writes: { kind: 'update' | 'copy' | 'apply' | 'discard', body: Fields }[]
+  copy: { snapshot: Fields; updatedAt: number; baseUpdatedAt: number } | null
+  writes: { kind: 'update' | 'copy' | 'apply' | 'discard'; body: Fields }[]
   refusals: number
   clock: number
 }
@@ -86,7 +112,17 @@ function refuse(server: Server, event: H3Event, details: Fields) {
 }
 
 function copyView(server: Server) {
-  return server.copy === null ? null : { collection: 'posts', documentId: 'p1', locale: 'en', ...server.copy, bytes: 10, baseRevisionId: null, mine: true }
+  return server.copy === null
+    ? null
+    : {
+        collection: 'posts',
+        documentId: 'p1',
+        locale: 'en',
+        ...server.copy,
+        bytes: 10,
+        baseRevisionId: null,
+        mine: true,
+      }
 }
 
 function serve(initial: Partial<Server> = {}): Server {
@@ -94,54 +130,72 @@ function serve(initial: Partial<Server> = {}): Server {
   const expected = (event: H3Event) => Number(getQuery(event).expectedUpdatedAt)
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => server.page }))
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => copyView(server) }))
-  unregisterAll.push(registerEndpoint('/api/posts/p1', {
-    method: 'PATCH',
-    handler: async (event) => {
-      const body = await readBody<Fields>(event)
-      const { locale: _locale, ...fields } = body
-      const statusOnly = Object.keys(fields).join() === 'status' && fields.status !== 'published'
-      if (server.page.status === 'published' && !statusOnly) return refuse(server, event, { reason: 'workingCopy' })
-      if (expected(event) !== server.page.updatedAt) return refuse(server, event, { reason: 'stale', updatedAt: server.page.updatedAt })
-      server.writes.push({ kind: 'update', body: fields })
-      if (Object.keys(fields).join() !== 'status' && Number(getQuery(event).copyUpdatedAt) === server.copy?.updatedAt) server.copy = null
-      server.page = boundaryCast<Document>({ ...server.page, ...fields, updatedAt: ++server.clock }, 'json')
-      return server.page
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', {
-    method: 'PUT',
-    handler: async (event) => {
-      const body = await readBody<Fields>(event)
-      const current = server.copy?.updatedAt ?? server.page.updatedAt
-      if (expected(event) !== current) return refuse(server, event, { reason: 'stale', updatedAt: current })
-      server.writes.push({ kind: 'copy', body })
-      server.copy = { snapshot: body, updatedAt: ++server.clock, baseUpdatedAt: server.page.updatedAt ?? 0 }
-      return copyView(server)
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', {
-    method: 'POST',
-    handler: () => {
-      server.writes.push({ kind: 'apply', body: {} })
-      server.page = boundaryCast<Document>({ ...server.page, ...server.copy?.snapshot, updatedAt: ++server.clock }, 'json')
-      server.copy = null
-      return server.page
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', {
-    method: 'DELETE',
-    handler: () => {
-      server.writes.push({ kind: 'discard', body: {} })
-      server.copy = null
-      return {}
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => copyView(server) }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/posts/p1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        const body = await readBody<Fields>(event)
+        const { locale: _locale, ...fields } = body
+        const statusOnly = Object.keys(fields).join() === 'status' && fields.status !== 'published'
+        if (server.page.status === 'published' && !statusOnly) return refuse(server, event, { reason: 'workingCopy' })
+        if (expected(event) !== server.page.updatedAt)
+          return refuse(server, event, { reason: 'stale', updatedAt: server.page.updatedAt })
+        server.writes.push({ kind: 'update', body: fields })
+        if (Object.keys(fields).join() !== 'status' && Number(getQuery(event).copyUpdatedAt) === server.copy?.updatedAt)
+          server.copy = null
+        server.page = boundaryCast<Document>({ ...server.page, ...fields, updatedAt: ++server.clock }, 'json')
+        return server.page
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy', {
+      method: 'PUT',
+      handler: async (event) => {
+        const body = await readBody<Fields>(event)
+        const current = server.copy?.updatedAt ?? server.page.updatedAt
+        if (expected(event) !== current) return refuse(server, event, { reason: 'stale', updatedAt: current })
+        server.writes.push({ kind: 'copy', body })
+        server.copy = { snapshot: body, updatedAt: ++server.clock, baseUpdatedAt: server.page.updatedAt ?? 0 }
+        return copyView(server)
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy/apply', {
+      method: 'POST',
+      handler: () => {
+        server.writes.push({ kind: 'apply', body: {} })
+        server.page = boundaryCast<Document>(
+          { ...server.page, ...server.copy?.snapshot, updatedAt: ++server.clock },
+          'json',
+        )
+        server.copy = null
+        return server.page
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/admin/posts/p1/working-copy', {
+      method: 'DELETE',
+      handler: () => {
+        server.writes.push({ kind: 'discard', body: {} })
+        server.copy = null
+        return {}
+      },
+    }),
+  )
   return server
 }
 
 async function open() {
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'posts', id: 'p1' },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
   const field = (name: string) => wrapper.get<HTMLInputElement>(`[data-field-key="${name}"] input`)
@@ -244,7 +298,7 @@ describe('CollectionEditor keeps the kind of saving in step with the entry', () 
 
   const published = (over: Partial<Document> = {}) => record({ teaser: 'Their teaser', updatedAt: 50, ...over })
 
-  it('takes another person\'s teaser into the working copy when a save finds the entry live', async () => {
+  it("takes another person's teaser into the working copy when a save finds the entry live", async () => {
     const server = serve({ page: record({ status: 'draft', teaser: 'Old teaser' }) })
     const { editor, type, shown, teaser } = await open()
     await type('Mine')
@@ -287,9 +341,14 @@ describe('CollectionEditor keeps the kind of saving in step with the entry', () 
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
     expect(shown()).toBe('Mine')
     expect(server.writes).toEqual([])
-    const dialog = boundaryCast<{ $emit: (event: 'resolve', mine: string[], mineBlocks: string[]) => void }>(wrapper.getComponent(EditorConflictDialog).vm, 'json')
+    const dialog = boundaryCast<{ $emit: (event: 'resolve', mine: string[], mineBlocks: string[]) => void }>(
+      wrapper.getComponent(EditorConflictDialog).vm,
+      'json',
+    )
     dialog.$emit('resolve', ['title'], [])
-    await vi.waitFor(() => expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'Their teaser' } }]))
+    await vi.waitFor(() =>
+      expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'Their teaser' } }]),
+    )
   })
 
   it('keeps a step to redo when another person publishes the entry', async () => {
@@ -312,25 +371,31 @@ describe('CollectionEditor keeps the kind of saving in step with the entry', () 
     expect(server.writes).toMatchObject([{ kind: 'copy', body: { title: 'Mine', teaser: 'My teaser' } }])
   })
 
-  it.each([['without', null], ['with', liveCopy('Copy title')]])('keeps a step to redo and asks before saving when another person takes the entry offline, %s a working copy', async (_, copy) => {
-    const server = serve({ page: record({ teaser: 'Old teaser' }), copy })
-    const { wrapper, editor, type, typeTeaser, teaser } = await open()
-    await type('Mine')
-    await typeTeaser('My teaser')
-    editor.undo()
-    await vi.waitFor(() => expect(teaser()).toBe('Old teaser'))
+  it.each([
+    ['without', null],
+    ['with', liveCopy('Copy title')],
+  ])(
+    'keeps a step to redo and asks before saving when another person takes the entry offline, %s a working copy',
+    async (_, copy) => {
+      const server = serve({ page: record({ teaser: 'Old teaser' }), copy })
+      const { wrapper, editor, type, typeTeaser, teaser } = await open()
+      await type('Mine')
+      await typeTeaser('My teaser')
+      editor.undo()
+      await vi.waitFor(() => expect(teaser()).toBe('Old teaser'))
 
-    server.page = record({ teaser: 'Old teaser', status: 'draft', updatedAt: 50 })
-    await editor.checkFreshness()
+      server.page = record({ teaser: 'Old teaser', status: 'draft', updatedAt: 50 })
+      await editor.checkFreshness()
 
-    expect(editor.canRedo).toBe(true)
-    expect(editor.writesWorkingCopy).toBe(false)
-    editor.redo()
-    await vi.waitFor(() => expect(teaser()).toBe('My teaser'))
-    expect(await editor.save()).toBe(false)
-    expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true)
-    expect(server.writes).toEqual([])
-  })
+      expect(editor.canRedo).toBe(true)
+      expect(editor.writesWorkingCopy).toBe(false)
+      editor.redo()
+      await vi.waitFor(() => expect(teaser()).toBe('My teaser'))
+      expect(await editor.save()).toBe(false)
+      expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true)
+      expect(server.writes).toEqual([])
+    },
+  )
 
   it('keeps input typed before a step that was made outside the form and reads the entry again', async () => {
     const server = serve()
@@ -354,7 +419,9 @@ describe('CollectionEditor keeps the kind of saving in step with the entry', () 
     let finish = () => {}
     const step = editor.holdSaves(async () => {
       server.page = record({ status: 'draft', updatedAt: 50 })
-      await new Promise<void>((resolve) => { finish = resolve })
+      await new Promise<void>((resolve) => {
+        finish = resolve
+      })
       await editor.sync()
     })
 

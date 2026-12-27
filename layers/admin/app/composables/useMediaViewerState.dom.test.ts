@@ -9,18 +9,33 @@ import { useMediaViewerState } from './useMediaViewerState'
 
 const outcome = vi.hoisted(() => ({ ok: true }))
 
-vi.mock('#kestrel-core/app/utils/actions', async (importOriginal) => ({ ...(await importOriginal<object>()), runAction: () => Promise.resolve({ ok: outcome.ok }) }))
-vi.mock('#kestrel-admin/actions/steps/notify', async (importOriginal) => ({ ...(await importOriginal<object>()), toastUnexpected: () => {} }))
+vi.mock('#kestrel-core/app/utils/actions', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  runAction: () => Promise.resolve({ ok: outcome.ok }),
+}))
+vi.mock('#kestrel-admin/actions/steps/notify', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  toastUnexpected: () => {},
+}))
 vi.mock('#kestrel-admin/composables/useContentLocales', () => ({ useContentLocales: () => ({ primary: ref('en') }) }))
 vi.mock('./useMediaSettle', () => ({ useMediaSettle: () => {} }))
 
 function setup() {
   const success = vi.fn()
-  const deps = boundaryCast<ActionDeps>({ t: (key: string) => key, toast: { success, error: vi.fn(), info: vi.fn() } }, 'host')
+  const deps = boundaryCast<ActionDeps>(
+    { t: (key: string) => key, toast: { success, error: vi.fn(), info: vi.fn() } },
+    'host',
+  )
   const ops = boundaryCast<BusyPort>({}, 'host')
   const refresh = () => Promise.resolve()
   const state = useMediaViewerState({
-    deps, ops, refresh, texts: useMediaTextSave({ deps, ops, refresh }), opError: ref(null), opErrorTone: ref(null), saveFailed: () => 'failed',
+    deps,
+    ops,
+    refresh,
+    texts: useMediaTextSave({ deps, ops, refresh }),
+    opError: ref(null),
+    opErrorTone: ref(null),
+    saveFailed: () => 'failed',
   })
   state.openViewer(boundaryCast<MediaItem>({ id: 'm1' }, 'json'))
   return { state, success }

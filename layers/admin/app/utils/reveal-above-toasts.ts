@@ -84,7 +84,10 @@ export async function revealAboveToasts(target: HTMLElement): Promise<void> {
   if (toastTop === null) return
   const scroller = scrollParent(target) ?? document.scrollingElement
   if (!(scroller instanceof HTMLElement)) return
-  const covered = Math.min(Math.ceil(rect.bottom + TOAST_GAP_PX - toastTop), Math.floor(rect.top - Math.max(0, scroller.getBoundingClientRect().top)))
+  const covered = Math.min(
+    Math.ceil(rect.bottom + TOAST_GAP_PX - toastTop),
+    Math.floor(rect.top - Math.max(0, scroller.getBoundingClientRect().top)),
+  )
   if (covered <= 0) return
   const room = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
   if (room < covered) addRoomUntilToastsLeave(scroller, covered - room)

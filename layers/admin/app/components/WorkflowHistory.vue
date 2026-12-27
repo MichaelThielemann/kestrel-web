@@ -16,11 +16,19 @@ const props = defineProps<{
 
 const { t, lang } = useT()
 const { formatMoment } = useAdminFormat()
-const history = useWorkflowHistory(computed(() => props.collection), props.id, () => props.locale)
+const history = useWorkflowHistory(
+  computed(() => props.collection),
+  props.id,
+  () => props.locale,
+)
 
-watch(() => [props.open, props.locale] as const, ([open]) => {
-  if (open) void history.reload()
-}, { immediate: true })
+watch(
+  () => [props.open, props.locale] as const,
+  ([open]) => {
+    if (open) void history.reload()
+  },
+  { immediate: true },
+)
 
 const failure = computed<DisplayText>(() => {
   const id = history.errorId.value
@@ -33,7 +41,9 @@ const state = (value: string) => stateLabel(props.collection, value, t, lang.val
 function byline(item: HistoryItem): string {
   const when = formatMoment(item.at)
   if (item.actor.id === null && item.actor.name === SCHEDULE_AUTHOR) {
-    return item.scheduledBy?.name ? t('workflow.historyBySchedule', { name: item.scheduledBy.name, when }) : t('workflow.historyByScheduleAnonymous', { when })
+    return item.scheduledBy?.name
+      ? t('workflow.historyBySchedule', { name: item.scheduledBy.name, when })
+      : t('workflow.historyByScheduleAnonymous', { when })
   }
   return t('workflow.historyBy', { name: item.actor.name ?? t('revisions.deletedAuthor'), when })
 }
@@ -41,24 +51,55 @@ function byline(item: HistoryItem): string {
 
 <template>
   <div class="workflow-history">
-    <p v-if="history.loading.value && history.items.value.length === 0 && !history.failed.value" class="workflow-history__muted" role="status">{{ t('workflow.historyLoading') }}</p>
+    <p
+      v-if="history.loading.value && history.items.value.length === 0 && !history.failed.value"
+      class="workflow-history__muted"
+      role="status"
+    >
+      {{ t('workflow.historyLoading') }}
+    </p>
     <KestrelUiAlert v-if="history.failed.value" variant="error">
       <KestrelUiMessageLines :text="failure" />
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="history.loading.value" @click="history.reload">{{ t('workflow.historyRetry') }}</KestrelUiButton></template>
+      <template #actions
+        ><KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="rotate-cw"
+          :loading="history.loading.value"
+          @click="history.reload"
+          >{{ t('workflow.historyRetry') }}</KestrelUiButton
+        ></template
+      >
     </KestrelUiAlert>
-    <KestrelUiEmptyState v-else-if="history.items.value.length === 0 && !history.loading.value" icon="history" :title="t('workflow.historyEmpty')" :description="t('workflow.historyEmptyHint')" />
+    <KestrelUiEmptyState
+      v-else-if="history.items.value.length === 0 && !history.loading.value"
+      icon="history"
+      :title="t('workflow.historyEmpty')"
+      :description="t('workflow.historyEmptyHint')"
+    />
     <template v-if="history.items.value.length > 0">
       <KestrelUiRowList ordered class="workflow-history__list" :aria-label="t('workflow.historyLabel')">
         <li v-for="item in history.items.value" :key="item.id" class="workflow-history__item">
           <p class="workflow-history__step">
             <strong>{{ transitionLabel(collection, item.transition, t, lang) }}</strong>
-            <span class="workflow-history__states">{{ t('workflow.historyStep', { from: state(item.from), to: state(item.to) }) }}</span>
+            <span class="workflow-history__states">{{
+              t('workflow.historyStep', { from: state(item.from), to: state(item.to) })
+            }}</span>
           </p>
           <p class="workflow-history__by">{{ byline(item) }}</p>
           <p v-if="item.comment" class="workflow-history__comment">{{ item.comment }}</p>
         </li>
       </KestrelUiRowList>
-      <KestrelUiButton v-if="history.hasMore.value" type="button" variant="secondary" size="sm" :loading="history.loading.value" @click="history.loadMore">{{ t('workflow.historyMore') }}</KestrelUiButton>
+      <KestrelUiButton
+        v-if="history.hasMore.value"
+        type="button"
+        variant="secondary"
+        size="sm"
+        :loading="history.loading.value"
+        @click="history.loadMore"
+        >{{ t('workflow.historyMore') }}</KestrelUiButton
+      >
     </template>
   </div>
 </template>

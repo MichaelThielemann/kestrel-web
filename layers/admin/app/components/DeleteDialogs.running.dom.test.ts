@@ -9,7 +9,8 @@ import CollectionTrashDialog from './CollectionTrashDialog.vue'
 import MediaDeleteDialog from './MediaDeleteDialog.vue'
 
 const title = () => document.body.querySelector('.ui-dialog__title')?.textContent
-const primary = () => Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).at(-1)?.textContent?.trim()
+const primary = () =>
+  Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).at(-1)?.textContent?.trim()
 
 async function asksThenRuns(wrapper: VueWrapper, running: () => Promise<void>): Promise<void> {
   onTestFinished(() => wrapper.unmount())
@@ -25,15 +26,53 @@ async function asksThenRuns(wrapper: VueWrapper, running: () => Promise<void>): 
 
 describe('a delete dialog while it deletes', () => {
   it('keeps the entry in the title', async () => {
-    const report = { count: 1, blocked: [], broken: [], unknown: [], undecided: false, checked: true, verifiable: true, order: [] }
-    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, name: 'Summer party', report }, attachTo: document.body })
+    const report = {
+      count: 1,
+      blocked: [],
+      broken: [],
+      unknown: [],
+      undecided: false,
+      checked: true,
+      verifiable: true,
+      order: [],
+    }
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, name: 'Summer party', report },
+      attachTo: document.body,
+    })
 
     await asksThenRuns(wrapper, () => wrapper.setProps({ busy: true }))
   })
 
   it('keeps the entry in the title when it deletes from the trash', async () => {
-    const state: TrashDialogState = { mode: 'purge', rows: [{ id: 'a', name: 'Summer party', locales: [] }], total: 1, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, undeclared: null, replaced: null, emptyNote: false, startFailure: null, finished: false, checking: false, unverified: false, used: [], offered: false, more: null }
-    const wrapper = await mountSuspended(CollectionTrashDialog, { props: { state, busy: false }, attachTo: document.body })
+    const state: TrashDialogState = {
+      mode: 'purge',
+      rows: [{ id: 'a', name: 'Summer party', locales: [] }],
+      total: 1,
+      attempted: 0,
+      restored: 0,
+      offline: null,
+      progress: null,
+      stoppable: false,
+      outcome: null,
+      problems: [],
+      gaps: null,
+      unoffered: null,
+      undeclared: null,
+      replaced: null,
+      emptyNote: false,
+      startFailure: null,
+      finished: false,
+      checking: false,
+      unverified: false,
+      used: [],
+      offered: false,
+      more: null,
+    }
+    const wrapper = await mountSuspended(CollectionTrashDialog, {
+      props: { state, busy: false },
+      attachTo: document.body,
+    })
 
     await asksThenRuns(wrapper, () => wrapper.setProps({ busy: true }))
   })

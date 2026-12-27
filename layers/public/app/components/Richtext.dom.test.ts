@@ -12,7 +12,9 @@ describe('KestrelRichtext', () => {
   })
 
   it('drops a script element and an inline event handler', async () => {
-    const wrapper = await mountSuspended(KestrelRichtext, { props: { html: '<p>hi</p><script>alert(1)</script><img src="x" onerror="alert(1)">' } })
+    const wrapper = await mountSuspended(KestrelRichtext, {
+      props: { html: '<p>hi</p><script>alert(1)</script><img src="x" onerror="alert(1)">' },
+    })
 
     const root = wrapper.get('div')
     expect(root.find('script').exists()).toBe(false)
@@ -32,7 +34,9 @@ describe('KestrelRichtext', () => {
   })
 
   it('shows the text of a link that leads nowhere, without a link and without the id behind it', async () => {
-    const wrapper = await mountSuspended(KestrelRichtext, { props: { html: '<p>See <a href="#" data-kestrel-broken="pages:p1">the <b>plan</b></a>.</p>' } })
+    const wrapper = await mountSuspended(KestrelRichtext, {
+      props: { html: '<p>See <a href="#" data-kestrel-broken="pages:p1">the <b>plan</b></a>.</p>' },
+    })
 
     expect(wrapper.get('div').element.innerHTML).toBe('<p>See the <b>plan</b>.</p>')
   })
@@ -53,7 +57,10 @@ describe('KestrelRichtext', () => {
   })
 
   it('passes a class through to its div', async () => {
-    const wrapper = await mountSuspended(KestrelRichtext, { props: { html: '<p>hi</p>' }, attrs: { class: 'block-prose' } })
+    const wrapper = await mountSuspended(KestrelRichtext, {
+      props: { html: '<p>hi</p>' },
+      attrs: { class: 'block-prose' },
+    })
 
     expect(wrapper.get('div').classes()).toContain('block-prose')
   })

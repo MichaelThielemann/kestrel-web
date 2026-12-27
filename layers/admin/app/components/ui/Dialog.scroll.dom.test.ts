@@ -6,7 +6,9 @@ import Dialog from './Dialog.vue'
 const observers: FakeResizeObserver[] = []
 
 class FakeResizeObserver implements ResizeObserver {
-  constructor(readonly callback: ResizeObserverCallback) { observers.push(this) }
+  constructor(readonly callback: ResizeObserverCallback) {
+    observers.push(this)
+  }
   observe() {}
   unobserve() {}
   disconnect() {}

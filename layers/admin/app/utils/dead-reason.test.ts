@@ -24,7 +24,13 @@ describe('deadFailure', () => {
   })
 
   it('leaves a row without a worded reason as its text', () => {
-    expect(deadFailure(t, { reason: 'failed', error: 'status 500' })).toEqual({ cause: 'reason.seeServerMessage', server: 'status 500' })
-    expect(deadFailure(t, { reason: 'crashed', error: 'x', failure: { reason: 'storage-full' } })).toEqual({ cause: 'events.reasonCrashed', server: null })
+    expect(deadFailure(t, { reason: 'failed', error: 'status 500' })).toEqual({
+      cause: 'reason.seeServerMessage',
+      server: 'status 500',
+    })
+    expect(deadFailure(t, { reason: 'crashed', error: 'x', failure: { reason: 'storage-full' } })).toEqual({
+      cause: 'events.reasonCrashed',
+      server: null,
+    })
   })
 })

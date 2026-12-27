@@ -14,17 +14,35 @@ async function open(index: number): Promise<void> {
   await nextTick()
   root.value?.querySelector<HTMLElement>(`[data-fold="${index}"]`)?.focus()
 }
-watch(() => props.ops, () => {
-  opened.value = new Set()
-})
+watch(
+  () => props.ops,
+  () => {
+    opened.value = new Set()
+  },
+)
 </script>
 
 <template>
   <p ref="root" class="history-words" data-sets-width>
     <template v-for="(run, index) in runs" :key="index">
-      <template v-if="run.kind === 'added' || run.kind === 'removed'"><template v-for="edges in [splitEdges(run.text)]" :key="edges.core">{{ edges.lead }}<ins v-if="run.kind === 'added' && edges.core" class="history-words__added"><span class="history-words__sr">{{ t('revisions.wordAddedStart') }}</span>{{ edges.core }}<span class="history-words__sr">{{ t('revisions.wordEnd') }}</span></ins><del v-else-if="run.kind === 'removed' && edges.core" class="history-words__removed"><span class="history-words__sr">{{ t('revisions.wordRemovedStart') }}</span>{{ edges.core }}<span class="history-words__sr">{{ t('revisions.wordEnd') }}</span></del>{{ edges.trail }}</template></template>
+      <template v-if="run.kind === 'added' || run.kind === 'removed'"
+        ><template v-for="edges in [splitEdges(run.text)]" :key="edges.core"
+          >{{ edges.lead
+          }}<ins v-if="run.kind === 'added' && edges.core" class="history-words__added"
+            ><span class="history-words__sr">{{ t('revisions.wordAddedStart') }}</span
+            >{{ edges.core }}<span class="history-words__sr">{{ t('revisions.wordEnd') }}</span></ins
+          ><del v-else-if="run.kind === 'removed' && edges.core" class="history-words__removed"
+            ><span class="history-words__sr">{{ t('revisions.wordRemovedStart') }}</span
+            >{{ edges.core }}<span class="history-words__sr">{{ t('revisions.wordEnd') }}</span></del
+          >{{ edges.trail }}</template
+        ></template
+      >
       <template v-else-if="run.kind === 'folded' && !opened.has(index)">
-        <KestrelUiButton variant="secondary" size="sm" wrap class="history-words__fold" @click="open(index)">{{ t(pluralRule(lang, run.words) === 'one' ? 'revisions.wordsFolded_one' : 'revisions.wordsFolded', { n: run.words }) }}</KestrelUiButton>
+        <KestrelUiButton variant="secondary" size="sm" wrap class="history-words__fold" @click="open(index)">{{
+          t(pluralRule(lang, run.words) === 'one' ? 'revisions.wordsFolded_one' : 'revisions.wordsFolded', {
+            n: run.words,
+          })
+        }}</KestrelUiButton>
       </template>
       <span v-else-if="run.kind === 'folded'" :data-fold="index" tabindex="-1">{{ run.text }}</span>
       <template v-else>{{ run.text }}</template>

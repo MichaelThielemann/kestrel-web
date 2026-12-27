@@ -1,4 +1,12 @@
-import type { InsightsConfigVariable, InsightsManifest, InsightsModule, InsightsPipeline, InsightsPipelineStats, InsightsStats, InsightsStep } from '#kestrel-admin/types/api'
+import type {
+  InsightsConfigVariable,
+  InsightsManifest,
+  InsightsModule,
+  InsightsPipeline,
+  InsightsPipelineStats,
+  InsightsStats,
+  InsightsStep,
+} from '#kestrel-admin/types/api'
 
 export type InsightsConfigStatus = 'set' | 'default' | 'missing'
 
@@ -89,7 +97,9 @@ export function formatUptime(ms: number, lang: string): string {
 export function moduleConfigSummary(m: InsightsModule): { set: number; total: number; missingRequired: string[] } {
   const variables = m.config.variables
   const set = variables.filter((v) => v.set).length
-  const missingRequired = variables.filter((v) => v.required && effectiveConfigStatus(v) === 'missing').map((v) => v.path)
+  const missingRequired = variables
+    .filter((v) => v.required && effectiveConfigStatus(v) === 'missing')
+    .map((v) => v.path)
   return { set, total: variables.length, missingRequired }
 }
 
@@ -97,12 +107,21 @@ export function pipelinesUsingModule(manifest: InsightsManifest, moduleName: str
   return manifest.pipelines.filter((p) => p.steps.some((s) => s.module === moduleName))
 }
 
-export interface InsightsTriggerRef { kind: 'http' | 'event' | 'cron'; label: string }
+export interface InsightsTriggerRef {
+  kind: 'http' | 'event' | 'cron'
+  label: string
+}
 
 export function triggersOf(manifest: InsightsManifest, pipeline: string): InsightsTriggerRef[] {
-  const http = manifest.triggers.http.filter((t) => t.pipeline === pipeline).map((t) => ({ kind: 'http' as const, label: `${t.method} ${t.path}` }))
-  const events = manifest.triggers.events.filter((t) => t.pipeline === pipeline).map((t) => ({ kind: 'event' as const, label: t.event }))
-  const crons = manifest.triggers.crons.filter((t) => t.pipeline === pipeline).map((t) => ({ kind: 'cron' as const, label: t.expression }))
+  const http = manifest.triggers.http
+    .filter((t) => t.pipeline === pipeline)
+    .map((t) => ({ kind: 'http' as const, label: `${t.method} ${t.path}` }))
+  const events = manifest.triggers.events
+    .filter((t) => t.pipeline === pipeline)
+    .map((t) => ({ kind: 'event' as const, label: t.event }))
+  const crons = manifest.triggers.crons
+    .filter((t) => t.pipeline === pipeline)
+    .map((t) => ({ kind: 'cron' as const, label: t.expression }))
   return [...http, ...events, ...crons]
 }
 

@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { canDeleteTargets, canMoveTargets, canRenameTarget } from './media-capabilities'
 
-const allow = { canDeleteFile: true, canDeleteFolder: true, canRenameFile: true, canMoveFile: true, canRenameFolder: true }
-const none = { canDeleteFile: false, canDeleteFolder: false, canRenameFile: false, canMoveFile: false, canRenameFolder: false }
+const allow = {
+  canDeleteFile: true,
+  canDeleteFolder: true,
+  canRenameFile: true,
+  canMoveFile: true,
+  canRenameFolder: true,
+}
+const none = {
+  canDeleteFile: false,
+  canDeleteFolder: false,
+  canRenameFile: false,
+  canMoveFile: false,
+  canRenameFolder: false,
+}
 
 describe('canDeleteTargets', () => {
   it('allows a file-only batch with only the file capability', () => {

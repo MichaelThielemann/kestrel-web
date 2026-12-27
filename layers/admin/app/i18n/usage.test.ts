@@ -23,15 +23,19 @@ function sourceFiles(dir: string): string[] {
   return out
 }
 
-const sources = SCANNED.flatMap((dir) => sourceFiles(join(ROOT, dir))).map((file) => ({ file, text: readFileSync(file, 'utf8') }))
+const sources = SCANNED.flatMap((dir) => sourceFiles(join(ROOT, dir))).map((file) => ({
+  file,
+  text: readFileSync(file, 'utf8'),
+}))
 
 const T_CALL = /(?:^|[^\w.])(?:\$t|t|deps\.t|ctx\.t|[\w]+\.t)\(\s*(['"])([^'"\n]+)\1/g
 
-function calledKeys(): Array<{ file: string, key: string }> {
-  const found: Array<{ file: string, key: string }> = []
+function calledKeys(): Array<{ file: string; key: string }> {
+  const found: Array<{ file: string; key: string }> = []
   for (const { file, text } of sources) {
     for (const match of text.matchAll(T_CALL)) found.push({ file, key: match[2]! })
-    for (const match of text.matchAll(/\btranslate\(\s*[\w.$]+\s*,\s*(['"])([^'"\n]+)\1/g)) found.push({ file, key: match[2]! })
+    for (const match of text.matchAll(/\btranslate\(\s*[\w.$]+\s*,\s*(['"])([^'"\n]+)\1/g))
+      found.push({ file, key: match[2]! })
   }
   return found.filter(({ key }) => KEY_SHAPE.test(key))
 }
@@ -39,13 +43,16 @@ function calledKeys(): Array<{ file: string, key: string }> {
 const QUOTED = /(['"`])([A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_-]+)+)\1/g
 const TEMPLATE = /`([^`\n]*\$\{[^`\n]*)`/g
 
-function literals(): { exact: Set<string>, templates: RegExp[] } {
+function literals(): { exact: Set<string>; templates: RegExp[] } {
   const exact = new Set<string>()
   const templates: RegExp[] = []
   for (const { text } of sources) {
     for (const match of text.matchAll(QUOTED)) exact.add(match[2]!)
     for (const match of text.matchAll(TEMPLATE)) {
-      const pattern = match[1]!.split(/\$\{[^}]*\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[A-Za-z0-9._-]+')
+      const pattern = match[1]!
+        .split(/\$\{[^}]*\}/)
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('[A-Za-z0-9._-]+')
       if (/^[a-z][A-Za-z0-9]*\\\./.test(pattern)) templates.push(new RegExp(`^${pattern}$`))
     }
   }
@@ -62,7 +69,9 @@ function referenced(key: string, exact: Set<string>, templates: RegExp[]): boole
 
 describe('admin catalogue usage', () => {
   it('has a catalogue entry for every literal key passed to t()', () => {
-    const missing = calledKeys().filter(({ key }) => !(key in en)).map(({ file, key }) => `${file.slice(ROOT.length)}: ${key}`)
+    const missing = calledKeys()
+      .filter(({ key }) => !(key in en))
+      .map(({ file, key }) => `${file.slice(ROOT.length)}: ${key}`)
     expect(missing).toEqual([])
   })
 

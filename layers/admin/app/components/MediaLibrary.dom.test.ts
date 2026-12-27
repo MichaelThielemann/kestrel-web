@@ -31,17 +31,32 @@ mockNuxtImport('useSchema', () => () => ({
 
 const uploadControl = vi.hoisted(() => {
   const state: {
-    deliver: ((value: { id: string, contentType?: string }) => void) | null
+    deliver: ((value: { id: string; contentType?: string }) => void) | null
     fail: ((error: unknown) => void) | null
     signals: AbortSignal[]
   } = { deliver: null, fail: null, signals: [] }
-  const transport = (_route: ApiRoute, _body: FormData, options?: { onProgress?: (progress: { loaded: number, total: number, percent: number }) => void, signal?: AbortSignal }) => {
+  const transport = (
+    _route: ApiRoute,
+    _body: FormData,
+    options?: {
+      onProgress?: (progress: { loaded: number; total: number; percent: number }) => void
+      signal?: AbortSignal
+    },
+  ) => {
     const onProgress = options?.onProgress
     onProgress?.({ loaded: 5, total: 10, percent: 50 })
-    return new Promise<{ id: string, contentType?: string }>((resolve, reject) => {
+    return new Promise<{ id: string; contentType?: string }>((resolve, reject) => {
       if (options?.signal) {
         state.signals.push(options.signal)
-        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Upload aborted'), { status: 0, name: 'ApiError', data: { error: 'Upload aborted', code: 'ABORTED' } })))
+        options.signal.addEventListener('abort', () =>
+          reject(
+            Object.assign(new Error('Upload aborted'), {
+              status: 0,
+              name: 'ApiError',
+              data: { error: 'Upload aborted', code: 'ABORTED' },
+            }),
+          ),
+        )
       }
       state.deliver = (value) => {
         onProgress?.({ loaded: 10, total: 10, percent: 100 })
@@ -50,16 +65,28 @@ const uploadControl = vi.hoisted(() => {
       state.fail = (error) => reject(error)
     })
   }
-  const reset = () => { state.deliver = null; state.fail = null; state.signals = [] }
+  const reset = () => {
+    state.deliver = null
+    state.fail = null
+    state.signals = []
+  }
   return { state, transport, reset }
 })
 
 mockNuxtImport('useUploadTransport', () => () => uploadControl.transport)
 
 const { navigateCalls } = vi.hoisted(() => ({ navigateCalls: [] as unknown[] }))
-mockNuxtImport('navigateTo', () => (to: unknown) => { navigateCalls.push(to); return Promise.resolve() })
+mockNuxtImport('navigateTo', () => (to: unknown) => {
+  navigateCalls.push(to)
+  return Promise.resolve()
+})
 
-const unauthenticated = () => Object.assign(new Error('unauthenticated'), { status: 401, name: 'ApiError', data: { error: 'unauthenticated', code: 'UNAUTHENTICATED', retryable: false } })
+const unauthenticated = () =>
+  Object.assign(new Error('unauthenticated'), {
+    status: 401,
+    name: 'ApiError',
+    data: { error: 'unauthenticated', code: 'UNAUTHENTICATED', retryable: false },
+  })
 
 function selectFile(input: HTMLInputElement, file: File) {
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
@@ -73,8 +100,13 @@ async function confirmUpload(wrapper: VueWrapper, file: File | File[]) {
   input.dispatchEvent(new Event('change'))
   await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
   const dialog = document.body.querySelector('.ui-dialog__content')
-  const label = files.length === 1 ? en['media.upload.confirmOne'] : en['media.upload.confirmCount'].replace('{n}', String(files.length))
-  const confirmButton = Array.from(dialog?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim() === label)
+  const label =
+    files.length === 1
+      ? en['media.upload.confirmOne']
+      : en['media.upload.confirmCount'].replace('{n}', String(files.length))
+  const confirmButton = Array.from(dialog?.querySelectorAll('button') ?? []).find(
+    (b) => b.textContent?.trim() === label,
+  )
   if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
   confirmButton.click()
   await nextTick()
@@ -83,13 +115,34 @@ async function confirmUpload(wrapper: VueWrapper, file: File | File[]) {
 
 function listedPdf(id: string, filename: string) {
   return {
-    id, filename, folder: '', contentType: 'application/pdf', size: 1, key: id, checksum: null, path: `/media/${id}/${filename}`,
-    status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    id,
+    filename,
+    folder: '',
+    contentType: 'application/pdf',
+    size: 1,
+    key: id,
+    checksum: null,
+    path: `/media/${id}/${filename}`,
+    status: 'ready',
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
   }
 }
 
-const busyFailure = () => Object.assign(new Error('busy'), { status: 503, name: 'ApiError', data: { error: 'busy', code: 'UNAVAILABLE', retryable: true } })
+const busyFailure = () =>
+  Object.assign(new Error('busy'), {
+    status: 503,
+    name: 'ApiError',
+    data: { error: 'busy', code: 'UNAVAILABLE', retryable: true },
+  })
 
 type ListingRequest = 'folders' | 'files'
 
@@ -99,16 +152,24 @@ function heldListing(files: () => unknown[]) {
   async function reply<T>(request: ListingRequest, answer: T): Promise<T> {
     if (holdNext[request]) {
       holdNext[request] = false
-      const failed = await new Promise<boolean>((resolve) => { waiting[request].push(resolve) })
+      const failed = await new Promise<boolean>((resolve) => {
+        waiting[request].push(resolve)
+      })
       if (failed) throw new Error('listing unavailable')
     }
     return answer
   }
   return {
-    hold: (request: ListingRequest) => { holdNext[request] = true },
+    hold: (request: ListingRequest) => {
+      holdNext[request] = true
+    },
     held: (request: ListingRequest) => waiting[request].length,
-    release: (request: ListingRequest) => { waiting[request].shift()?.(false) },
-    fail: (request: ListingRequest) => { waiting[request].shift()?.(true) },
+    release: (request: ListingRequest) => {
+      waiting[request].shift()?.(false)
+    },
+    fail: (request: ListingRequest) => {
+      waiting[request].shift()?.(true)
+    },
     folders: () => reply('folders', []),
     files: () => {
       const items = files()
@@ -140,12 +201,17 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => wrapper.unmount())
 
     const fileInput = wrapper.get('input[type="file"]')
-    selectFile(boundaryCast<HTMLInputElement>(fileInput.element, 'dom'), new File(['x'.repeat(10)], 'photo.jpg', { type: 'image/jpeg' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(fileInput.element, 'dom'),
+      new File(['x'.repeat(10)], 'photo.jpg', { type: 'image/jpeg' }),
+    )
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
     const dialog = document.body.querySelector('.ui-dialog__content')
     if (!dialog) throw new Error('expected the upload dialog to render')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
     if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await nextTick()
@@ -160,7 +226,9 @@ describe('MediaLibrary upload status', () => {
     expect(progressbar.attributes('aria-valuemax')).toBe('100')
 
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Done: 1 of 1'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Done: 1 of 1'),
+    )
     expect(wrapper.find('.media-upload-tile [role="progressbar"]').exists()).toBe(false)
   })
 
@@ -173,22 +241,29 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => wrapper.unmount())
 
     const fileInput = wrapper.get('input[type="file"]')
-    selectFile(boundaryCast<HTMLInputElement>(fileInput.element, 'dom'), new File(['x'], 'bad.exe', { type: 'application/octet-stream' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(fileInput.element, 'dom'),
+      new File(['x'], 'bad.exe', { type: 'application/octet-stream' }),
+    )
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
     const dialog = document.body.querySelector('.ui-dialog__content')
     if (!dialog) throw new Error('expected the upload dialog to render')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
     if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await nextTick()
 
     await vi.waitFor(() => expect(uploadControl.state.fail).not.toBeNull())
-    uploadControl.state.fail?.(Object.assign(new Error('type application/octet-stream is not allowed'), {
-      status: 415,
-      name: 'ApiError',
-      data: { error: 'type application/octet-stream is not allowed', code: 'UNSUPPORTED', retryable: false },
-    }))
+    uploadControl.state.fail?.(
+      Object.assign(new Error('type application/octet-stream is not allowed'), {
+        status: 415,
+        name: 'ApiError',
+        data: { error: 'type application/octet-stream is not allowed', code: 'UNSUPPORTED', retryable: false },
+      }),
+    )
 
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__failed').exists()).toBe(true))
     expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1\u00a0skipped')
@@ -205,12 +280,28 @@ describe('MediaLibrary upload status', () => {
 
   it('keeps upload tiles out of the selection: no checkbox, no tab stop, and Space, Delete and Ctrl+A on them do nothing', async () => {
     const listed = {
-      id: 'f1', filename: 'listed.pdf', folder: '', contentType: 'application/pdf', size: 1, path: '/media/f1/listed.pdf', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      id: 'f1',
+      filename: 'listed.pdf',
+      folder: '',
+      contentType: 'application/pdf',
+      size: 1,
+      path: '/media/f1/listed.pdf',
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [listed], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [listed], total: 1 }) }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     uploadControl.reset()
 
@@ -220,7 +311,13 @@ describe('MediaLibrary upload status', () => {
 
     await confirmUpload(wrapper, new File(['x'], 'bad.exe', { type: 'application/octet-stream' }))
     await vi.waitFor(() => expect(uploadControl.state.fail).not.toBeNull())
-    uploadControl.state.fail?.(Object.assign(new Error('not allowed'), { status: 415, name: 'ApiError', data: { error: 'not allowed', code: 'UNSUPPORTED', retryable: false } }))
+    uploadControl.state.fail?.(
+      Object.assign(new Error('not allowed'), {
+        status: 415,
+        name: 'ApiError',
+        data: { error: 'not allowed', code: 'UNSUPPORTED', retryable: false },
+      }),
+    )
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile__failed').exists()).toBe(true))
 
     const tile = wrapper.get('.media-upload-tile')
@@ -236,7 +333,9 @@ describe('MediaLibrary upload status', () => {
     await press({ key: 'a', ctrlKey: true })
     expect(wrapper.find('[data-test="media-selection-bar"]').exists()).toBe(false)
 
-    await wrapper.get(`input[aria-label="${en['media.selection.selectItem'].replace('{name}', 'listed.pdf')}"]`).setValue(true)
+    await wrapper
+      .get(`input[aria-label="${en['media.selection.selectItem'].replace('{name}', 'listed.pdf')}"]`)
+      .setValue(true)
     await press({ key: 'Delete' })
     await press({ key: ' ' })
     await press({ key: 'Backspace' })
@@ -249,35 +348,56 @@ describe('MediaLibrary upload status', () => {
     let uploaded = false
     let idsCalls = 0
     const withVariantCounts = (pending: number) => ({
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, key: 'f1', checksum: null,
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [],
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      key: 'f1',
+      checksum: null,
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
       variantCounts: { done: 5 - pending, pending, error: 0, failed: 0 },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids === 'string') {
-          idsCalls++
-          return { items: [withVariantCounts(idsCalls === 1 ? 3 : 0)], total: 1 }
-        }
-        if (uploaded) return { items: [withVariantCounts(idsCalls === 0 ? 3 : 0)], total: 1 }
-        return { items: [], total: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids === 'string') {
+            idsCalls++
+            return { items: [withVariantCounts(idsCalls === 1 ? 3 : 0)], total: 1 }
+          }
+          if (uploaded) return { items: [withVariantCounts(idsCalls === 0 ? 3 : 0)], total: 1 }
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     const fileInput = wrapper.get('input[type="file"]')
-    selectFile(boundaryCast<HTMLInputElement>(fileInput.element, 'dom'), new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(fileInput.element, 'dom'),
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+    )
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
     const dialog = document.body.querySelector('.ui-dialog__content')
     if (!dialog) throw new Error('expected the upload dialog to render')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
     if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await nextTick()
@@ -296,41 +416,70 @@ describe('MediaLibrary upload status', () => {
     let idsCalls = 0
     let uploaded = false
     let releaseListing: () => void = () => {}
-    const listingHeld = new Promise<void>((resolve) => { releaseListing = resolve })
+    const listingHeld = new Promise<void>((resolve) => {
+      releaseListing = resolve
+    })
     onTestFinished(() => releaseListing())
     const uploadedItem = (available: boolean): MediaItem => ({
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, path: '/media/f1/photo.jpg', available,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 1, pending: 2, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      path: '/media/f1/photo.jpg',
+      available,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 1, pending: 2, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: async (event) => {
-        if (typeof getQuery(event).ids !== 'string') {
-          if (uploaded) await listingHeld
-          return { items: [], total: 0 }
-        }
-        idsCalls++
-        return { items: [uploadedItem(idsCalls > 2)], total: 1 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          if (typeof getQuery(event).ids !== 'string') {
+            if (uploaded) await listingHeld
+            return { items: [], total: 0 }
+          }
+          idsCalls++
+          return { items: [uploadedItem(idsCalls > 2)], total: 1 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     uploadControl.reset()
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    selectFile(boundaryCast<HTMLInputElement>(wrapper.get('input[type="file"]').element, 'dom'), new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(wrapper.get('input[type="file"]').element, 'dom'),
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+    )
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
-    const confirmButton = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
-    if (!(confirmButton instanceof HTMLElement)) throw new Error('expected the upload dialog to render a confirm button')
+    const confirmButton = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
+    if (!(confirmButton instanceof HTMLElement))
+      throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await vi.waitFor(() => expect(uploadControl.state.deliver).not.toBeNull())
     uploaded = true
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-tile__processing').text()).toBe(en['media.tile.processing']))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-tile__processing').text()).toBe(en['media.tile.processing']),
+    )
     expect(wrapper.find('.media-upload-tile .media-variant-chip').exists()).toBe(false)
     await vi.waitFor(() => expect(idsCalls).toBeGreaterThan(0))
     expect(wrapper.find('.media-upload-tile__processing').exists()).toBe(true)
@@ -345,35 +494,56 @@ describe('MediaLibrary upload status', () => {
     let uploaded = false
     let idsCalls = 0
     const withVariantCounts = (pending: number) => ({
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, key: 'f1', checksum: null,
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [],
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      key: 'f1',
+      checksum: null,
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
       variantCounts: { done: 5 - pending, pending, error: 0, failed: 0 },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids === 'string') {
-          idsCalls++
-          return { items: [withVariantCounts(idsCalls === 1 ? 3 : 0)], total: 1 }
-        }
-        if (uploaded) return { items: [withVariantCounts(idsCalls === 0 ? 3 : 0)], total: 1 }
-        return { items: [], total: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids === 'string') {
+            idsCalls++
+            return { items: [withVariantCounts(idsCalls === 1 ? 3 : 0)], total: 1 }
+          }
+          if (uploaded) return { items: [withVariantCounts(idsCalls === 0 ? 3 : 0)], total: 1 }
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     const fileInput = wrapper.get('input[type="file"]')
-    selectFile(boundaryCast<HTMLInputElement>(fileInput.element, 'dom'), new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(fileInput.element, 'dom'),
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+    )
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
     const dialog = document.body.querySelector('.ui-dialog__content')
     if (!dialog) throw new Error('expected the upload dialog to render')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
     if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await nextTick()
@@ -382,7 +552,9 @@ describe('MediaLibrary upload status', () => {
     uploaded = true
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Variants ready: photo.jpg'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Variants ready: photo.jpg'),
+    )
   })
 
   it('announces the variant result through the library once the finished panel is closed', async () => {
@@ -390,24 +562,40 @@ describe('MediaLibrary upload status', () => {
     let uploaded = false
     let idsCalls = 0
     const withVariantCounts = (pending: number) => ({
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, key: 'f1', checksum: null,
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [],
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      key: 'f1',
+      checksum: null,
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
       variantCounts: { done: 5 - pending, pending, error: 0, failed: 0 },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids === 'string') {
-          idsCalls++
-          return { items: [withVariantCounts(idsCalls === 1 ? 3 : 0)], total: 1 }
-        }
-        if (uploaded) return { items: [withVariantCounts(idsCalls === 0 ? 3 : 0)], total: 1 }
-        return { items: [], total: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids === 'string') {
+            idsCalls++
+            return { items: [withVariantCounts(idsCalls === 1 ? 3 : 0)], total: 1 }
+          }
+          if (uploaded) return { items: [withVariantCounts(idsCalls === 0 ? 3 : 0)], total: 1 }
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     uploadControl.reset()
 
@@ -419,12 +607,19 @@ describe('MediaLibrary upload status', () => {
     uploaded = true
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
 
-    const close = () => wrapper.get('.media-upload-panel').findAll('button').find((b) => b.text() === en['common.close'])
+    const close = () =>
+      wrapper
+        .get('.media-upload-panel')
+        .findAll('button')
+        .find((b) => b.text() === en['common.close'])
     await vi.waitFor(() => expect(close()).toBeDefined())
     await close()?.trigger('click')
     expect(wrapper.find('.media-upload-panel').exists()).toBe(false)
 
-    const announced = () => wrapper.findAll('[role="status"], [aria-live]').filter((region) => region.text().includes('Variants ready: photo.jpg'))
+    const announced = () =>
+      wrapper
+        .findAll('[role="status"], [aria-live]')
+        .filter((region) => region.text().includes('Variants ready: photo.jpg'))
     await vi.waitFor(() => expect(announced()).toHaveLength(1))
   })
 
@@ -434,23 +629,40 @@ describe('MediaLibrary upload status', () => {
     let closed = false
     let idsCallsAfterClose = 0
     const withVariantCounts = (pending: number) => ({
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, key: 'f1', checksum: null,
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [], available: true,
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      key: 'f1',
+      checksum: null,
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      available: true,
       variantCounts: { done: 5 - pending, pending, error: 0, failed: 0 },
     })
     const pendingNow = () => (closed && idsCallsAfterClose > 1 ? 0 : 3)
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        if (typeof getQuery(event).ids === 'string') {
-          if (closed) idsCallsAfterClose++
-          return { items: [withVariantCounts(pendingNow())], total: 1 }
-        }
-        return uploaded ? { items: [withVariantCounts(pendingNow())], total: 1 } : { items: [], total: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          if (typeof getQuery(event).ids === 'string') {
+            if (closed) idsCallsAfterClose++
+            return { items: [withVariantCounts(pendingNow())], total: 1 }
+          }
+          return uploaded ? { items: [withVariantCounts(pendingNow())], total: 1 } : { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     uploadControl.reset()
 
@@ -462,12 +674,17 @@ describe('MediaLibrary upload status', () => {
     uploaded = true
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel .ui-progress-row__status').text()).toBe('Generating variants (2 of 5)'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel .ui-progress-row__status').text()).toBe('Generating variants (2 of 5)'),
+    )
     expect(wrapper.get('.media-upload-panel__summary').text()).toContain('Generating variants (0 of 1 file)')
     expect(wrapper.get('.media-upload-panel__summary').text()).toContain('1 of 1 uploaded')
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] .media-variant-chip').exists()).toBe(true))
 
-    const close = wrapper.get('.media-upload-panel').findAll('button').find((b) => b.text() === en['common.close'])
+    const close = wrapper
+      .get('.media-upload-panel')
+      .findAll('button')
+      .find((b) => b.text() === en['common.close'])
     expect(close?.attributes('disabled')).toBeUndefined()
     closed = true
     await close?.trigger('click')
@@ -481,36 +698,62 @@ describe('MediaLibrary upload status', () => {
 
   it('does not bring a finished upload back as a stuck processing tile after navigating to another folder', async () => {
     let uploaded = false
-    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'sub', count: 0 }] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        if (query.folder === 'sub') return { items: [], total: 0 }
-        if (uploaded) {
-          return {
-            items: [{
-              id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, key: 'f1', checksum: null,
-              status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-              alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
-            }],
-            total: 1,
+    unregisterAll.push(
+      registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'sub', count: 0 }] }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          if (query.folder === 'sub') return { items: [], total: 0 }
+          if (uploaded) {
+            return {
+              items: [
+                {
+                  id: 'f1',
+                  filename: 'photo.jpg',
+                  folder: '',
+                  contentType: 'image/jpeg',
+                  size: 10,
+                  key: 'f1',
+                  checksum: null,
+                  status: 'ready',
+                  createdAt: 1,
+                  updatedAt: 1,
+                  provenance: { origin: 'human' },
+                  width: null,
+                  height: null,
+                  alt: null,
+                  title: null,
+                  description: null,
+                  variants: [],
+                  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+                },
+              ],
+              total: 1,
+            }
           }
-        }
-        return { items: [], total: 0 }
-      },
-    }))
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     const fileInput = wrapper.get('input[type="file"]')
-    selectFile(boundaryCast<HTMLInputElement>(fileInput.element, 'dom'), new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(fileInput.element, 'dom'),
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+    )
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
     const dialog = document.body.querySelector('.ui-dialog__content')
     if (!dialog) throw new Error('expected the upload dialog to render')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
     if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await nextTick()
@@ -538,11 +781,16 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => wrapper.unmount())
 
     const fileInput = wrapper.get('input[type="file"]')
-    selectFile(boundaryCast<HTMLInputElement>(fileInput.element, 'dom'), new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+    selectFile(
+      boundaryCast<HTMLInputElement>(fileInput.element, 'dom'),
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+    )
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
     const dialog = document.body.querySelector('.ui-dialog__content')
     if (!dialog) throw new Error('expected the upload dialog to render')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.upload.confirmOne'])
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['media.upload.confirmOne'],
+    )
     if (!confirmButton) throw new Error('expected the upload dialog to render a confirm button')
     confirmButton.click()
     await nextTick()
@@ -550,10 +798,15 @@ describe('MediaLibrary upload status', () => {
     await vi.waitFor(() => expect(uploadControl.state.deliver).not.toBeNull())
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'application/pdf' })
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain(en['media.upload.done']))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain(en['media.upload.done']),
+    )
     expect(wrapper.findAll('[aria-live]').filter((region) => region.text().includes('photo.jpg'))).toHaveLength(0)
 
-    const close = wrapper.get('.media-upload-panel').findAll('button').find((b) => b.text() === en['common.close'])
+    const close = wrapper
+      .get('.media-upload-panel')
+      .findAll('button')
+      .find((b) => b.text() === en['common.close'])
     if (!close) throw new Error('expected the finished panel to offer Close')
     await close.trigger('click')
     expect(wrapper.find('.media-upload-panel').exists()).toBe(false)
@@ -596,7 +849,10 @@ describe('MediaLibrary upload status', () => {
     await confirmUpload(wrapper, new File(['x'], 'second.pdf', { type: 'application/pdf' }))
     await vi.waitFor(() => expect(wrapper.findAll('.media-upload-panel__list > li')).toHaveLength(2))
 
-    const cancel = wrapper.get('.media-upload-panel').findAll('button').find((b) => b.text() === en['common.cancel'])
+    const cancel = wrapper
+      .get('.media-upload-panel')
+      .findAll('button')
+      .find((b) => b.text() === en['common.cancel'])
     if (!cancel) throw new Error('expected the running panel to offer Cancel')
     await cancel.trigger('click')
 
@@ -620,7 +876,13 @@ describe('MediaLibrary upload status', () => {
 
     await confirmUpload(wrapper, new File(['x'], 'flaky.pdf', { type: 'application/pdf' }))
     await vi.waitFor(() => expect(uploadControl.state.signals).toHaveLength(1))
-    uploadControl.state.fail?.(Object.assign(new Error('busy'), { status: 503, name: 'ApiError', data: { error: 'busy', code: 'UNAVAILABLE', retryable: true } }))
+    uploadControl.state.fail?.(
+      Object.assign(new Error('busy'), {
+        status: 503,
+        name: 'ApiError',
+        data: { error: 'busy', code: 'UNAVAILABLE', retryable: true },
+      }),
+    )
 
     const retry = '.media-upload-panel [aria-label="Retry flaky.pdf"]'
     await vi.waitFor(() => expect(wrapper.find(retry).exists()).toBe(true))
@@ -632,7 +894,9 @@ describe('MediaLibrary upload status', () => {
     expect(document.activeElement).not.toBe(document.body)
     expect(document.activeElement).toBe(wrapper.get('.media-upload-panel__list > li').element)
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'application/pdf' })
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Done: 1 of 1'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('Done: 1 of 1'),
+    )
   })
 
   it('keeps a run stopped by an expired session on the page, without a refresh that would sign the user out', async () => {
@@ -651,12 +915,19 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => wrapper.unmount())
     navigateCalls.length = 0
 
-    await confirmUpload(wrapper, [new File(['x'], 'first.pdf', { type: 'application/pdf' }), new File(['x'], 'second.pdf', { type: 'application/pdf' })])
+    await confirmUpload(wrapper, [
+      new File(['x'], 'first.pdf', { type: 'application/pdf' }),
+      new File(['x'], 'second.pdf', { type: 'application/pdf' }),
+    ])
     await vi.waitFor(() => expect(uploadControl.state.signals).toHaveLength(1))
     expired = true
     uploadControl.state.fail?.(unauthenticated())
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('No file uploaded\u00a0· 2\u00a0failed'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain(
+        'No file uploaded\u00a0· 2\u00a0failed',
+      ),
+    )
     await new Promise((resolve) => setTimeout(resolve, 100))
 
     expect(navigateCalls).toEqual([])
@@ -668,24 +939,40 @@ describe('MediaLibrary upload status', () => {
     schema.features = ['images']
     let expired = false
     const photo = {
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10, key: 'f1', checksum: null,
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [],
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      key: 'f1',
+      checksum: null,
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
       variantCounts: { done: 1, pending: 4, error: 0, failed: 0 },
     }
     let idsCalls = 0
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        if (typeof getQuery(event).ids === 'string') idsCalls++
-        if (expired) {
-          setResponseStatus(event, 401)
-          return { error: 'unauthenticated', code: 'UNAUTHENTICATED' }
-        }
-        return typeof getQuery(event).ids === 'string' ? { items: [photo], total: 1 } : { items: [], total: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          if (typeof getQuery(event).ids === 'string') idsCalls++
+          if (expired) {
+            setResponseStatus(event, 401)
+            return { error: 'unauthenticated', code: 'UNAUTHENTICATED' }
+          }
+          return typeof getQuery(event).ids === 'string' ? { items: [photo], total: 1 } : { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     uploadControl.reset()
 
@@ -693,7 +980,10 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => wrapper.unmount())
     navigateCalls.length = 0
 
-    await confirmUpload(wrapper, [new File(['x'], 'photo.jpg', { type: 'image/jpeg' }), new File(['x'], 'second.pdf', { type: 'application/pdf' })])
+    await confirmUpload(wrapper, [
+      new File(['x'], 'photo.jpg', { type: 'image/jpeg' }),
+      new File(['x'], 'second.pdf', { type: 'application/pdf' }),
+    ])
     await vi.waitFor(() => expect(uploadControl.state.signals).toHaveLength(1))
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'image/jpeg' })
     await vi.waitFor(() => expect(idsCalls).toBe(1))
@@ -701,7 +991,11 @@ describe('MediaLibrary upload status', () => {
     expired = true
     uploadControl.state.fail?.(unauthenticated())
 
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain('1 of 2 uploaded, 1\u00a0failed'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-upload-panel [aria-live="polite"]').text()).toContain(
+        '1 of 2 uploaded, 1\u00a0failed',
+      ),
+    )
     await new Promise((resolve) => setTimeout(resolve, 2500))
 
     expect(navigateCalls).toEqual([])
@@ -712,12 +1006,33 @@ describe('MediaLibrary upload status', () => {
   it('keeps keyboard focus on the grid tile when its file is retried, then moves it to the listed file once the upload succeeds', async () => {
     let uploaded = false
     const listed = {
-      id: 'f1', filename: 'flaky.pdf', folder: '', contentType: 'application/pdf', size: 1, key: 'f1', checksum: null, path: '/media/f1/flaky.pdf',
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      id: 'f1',
+      filename: 'flaky.pdf',
+      folder: '',
+      contentType: 'application/pdf',
+      size: 1,
+      key: 'f1',
+      checksum: null,
+      path: '/media/f1/flaky.pdf',
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => (uploaded ? { items: [listed], total: 1 } : { items: [], total: 0 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: () => (uploaded ? { items: [listed], total: 1 } : { items: [], total: 0 }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     uploadControl.reset()
 
@@ -726,7 +1041,13 @@ describe('MediaLibrary upload status', () => {
 
     await confirmUpload(wrapper, new File(['x'], 'flaky.pdf', { type: 'application/pdf' }))
     await vi.waitFor(() => expect(uploadControl.state.signals).toHaveLength(1))
-    uploadControl.state.fail?.(Object.assign(new Error('busy'), { status: 503, name: 'ApiError', data: { error: 'busy', code: 'UNAVAILABLE', retryable: true } }))
+    uploadControl.state.fail?.(
+      Object.assign(new Error('busy'), {
+        status: 503,
+        name: 'ApiError',
+        data: { error: 'busy', code: 'UNAVAILABLE', retryable: true },
+      }),
+    )
 
     const retry = '.media-upload-tile [aria-label="Retry flaky.pdf"]'
     await vi.waitFor(() => expect(wrapper.find(retry).exists()).toBe(true))
@@ -879,12 +1200,30 @@ describe('MediaLibrary upload status', () => {
   it('counts the uploaded files in the toolbar before the library refreshes, without counting them twice afterwards', async () => {
     let listed: unknown[] = []
     const pdf = (id: string, filename: string) => ({
-      id, filename, folder: '', contentType: 'application/pdf', size: 1, key: id, checksum: null, path: `/media/${id}/${filename}`,
-      status: 'ready', createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      id,
+      filename,
+      folder: '',
+      contentType: 'application/pdf',
+      size: 1,
+      key: id,
+      checksum: null,
+      path: `/media/${id}/${filename}`,
+      status: 'ready',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: listed, total: listed.length }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: listed, total: listed.length }) }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     uploadControl.reset()
 
@@ -892,7 +1231,10 @@ describe('MediaLibrary upload status', () => {
     onTestFinished(() => wrapper.unmount())
     expect(wrapper.get('.media-toolbar__count').text()).toBe('0 files')
 
-    await confirmUpload(wrapper, [new File(['x'], 'one.pdf', { type: 'application/pdf' }), new File(['x'], 'two.pdf', { type: 'application/pdf' })])
+    await confirmUpload(wrapper, [
+      new File(['x'], 'one.pdf', { type: 'application/pdf' }),
+      new File(['x'], 'two.pdf', { type: 'application/pdf' }),
+    ])
     await vi.waitFor(() => expect(uploadControl.state.signals).toHaveLength(1))
     uploadControl.state.deliver?.({ id: 'f1', contentType: 'application/pdf' })
     await vi.waitFor(() => expect(uploadControl.state.signals).toHaveLength(2))
@@ -940,23 +1282,38 @@ describe('MediaLibrary pick-mode availability polling', () => {
     schema.features = ['images']
     let idsCalls = 0
     const withAvailability = (available: boolean) => ({
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10,
-      path: '/media/f1/photo.jpg', available, createdAt: 1, updatedAt: 1, provenance: { origin: 'human' },
-      width: null, height: null, alt: null, title: null, description: null, variants: [],
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      path: '/media/f1/photo.jpg',
+      available,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
       variantCounts: { done: 0, pending: 1, error: 0, failed: 0 },
     })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids === 'string') {
-          idsCalls++
-          return { items: [withAvailability(idsCalls > 1)], total: 1 }
-        }
-        return { items: [withAvailability(false)], total: 1 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids === 'string') {
+            idsCalls++
+            return { items: [withAvailability(idsCalls > 1)], total: 1 }
+          }
+          return { items: [withAvailability(false)], total: 1 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
@@ -972,13 +1329,28 @@ describe('MediaLibrary pick-mode availability polling', () => {
   it('shows and announces that variants are being generated while no upload panel is open', async () => {
     schema.features = ['images']
     const pending = {
-      id: 'f1', filename: 'photo.jpg', folder: '', contentType: 'image/jpeg', size: 10,
-      path: '/media/f1/photo.jpg', available: false, createdAt: 1, updatedAt: 1, provenance: { origin: 'human' },
-      width: null, height: null, alt: null, title: null, description: null, variants: [],
+      id: 'f1',
+      filename: 'photo.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      path: '/media/f1/photo.jpg',
+      available: false,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
       variantCounts: { done: 0, pending: 1, error: 0, failed: 0 },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [pending], total: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [pending], total: 1 }) }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
@@ -986,7 +1358,9 @@ describe('MediaLibrary pick-mode availability polling', () => {
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     expect(wrapper.find('.media-upload-panel').exists()).toBe(false)
-    const regions = wrapper.findAll('[role="status"], [aria-live]').filter((region) => region.text().includes(en['media.upload.processing']))
+    const regions = wrapper
+      .findAll('[role="status"], [aria-live]')
+      .filter((region) => region.text().includes(en['media.upload.processing']))
     expect(regions).toHaveLength(1)
   })
 })
@@ -1006,20 +1380,25 @@ describe('MediaLibrary with images still being rendered', () => {
   })
 
   async function library(count: number) {
-    const items = Array.from({ length: count }, (_, i) => ({ ...pickItem(`p${i}`, `p${i}.jpg`, '', true), variantCounts: { done: 7, pending: 6, error: 0, failed: 0 } }))
+    const items = Array.from({ length: count }, (_, i) => ({
+      ...pickItem(`p${i}`, `p${i}.jpg`, '', true),
+      variantCounts: { done: 7, pending: 6, error: 0, failed: 0 },
+    }))
     const polled: string[][] = []
     const polledAt: number[] = []
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const ids = getQuery(event).ids
-        if (typeof ids !== 'string') return { items, total: items.length }
-        polled.push(ids.split(','))
-        polledAt.push(Date.now())
-        return { items: items.filter((item) => ids.split(',').includes(item.id)), total: items.length }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const ids = getQuery(event).ids
+          if (typeof ids !== 'string') return { items, total: items.length }
+          polled.push(ids.split(','))
+          polledAt.push(Date.now())
+          return { items: items.filter((item) => ids.split(',').includes(item.id)), total: items.length }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -1045,9 +1424,26 @@ describe('MediaLibrary with images still being rendered', () => {
 
 function pickItem(id: string, filename: string, folder: string, available: boolean): MediaItem {
   return {
-    id, filename, folder, contentType: 'image/jpeg', size: 10, path: `/media/${id}/${filename}`, available,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 0, pending: available ? 0 : 1, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename,
+    folder,
+    contentType: 'image/jpeg',
+    size: 10,
+    path: `/media/${id}/${filename}`,
+    available,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: available ? 0 : 1, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
@@ -1074,20 +1470,33 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
   })
 
   function serve(listing: Record<string, MediaItem[]>, byId: (id: string) => MediaItem | undefined) {
-    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => Object.keys(listing).filter((f) => f !== '').map((folder) => ({ folder, count: listing[folder]?.length ?? 0 })) }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids === 'string') {
-          idsQueries.push(query.ids)
-          const items = query.ids.split(',').map(byId).filter((item): item is MediaItem => item !== undefined)
+    unregisterAll.push(
+      registerEndpoint('/api/media/folders', {
+        method: 'GET',
+        handler: () =>
+          Object.keys(listing)
+            .filter((f) => f !== '')
+            .map((folder) => ({ folder, count: listing[folder]?.length ?? 0 })),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids === 'string') {
+            idsQueries.push(query.ids)
+            const items = query.ids
+              .split(',')
+              .map(byId)
+              .filter((item): item is MediaItem => item !== undefined)
+            return { items, total: items.length }
+          }
+          const items = listing[typeof query.folder === 'string' ? query.folder : ''] ?? []
           return { items, total: items.length }
-        }
-        const items = listing[typeof query.folder === 'string' ? query.folder : ''] ?? []
-        return { items, total: items.length }
-      },
-    }))
+        },
+      }),
+    )
   }
 
   it('confirms a new pick next to a stored unavailable file in the same folder, and lets the stored tile be deselected', async () => {
@@ -1095,7 +1504,10 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     const f2 = pickItem('f2', 'new.jpg', '', true)
     serve({ '': [f1, f2] }, (id) => ({ f1, f2 })[id])
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true, initialSelected: ['f1'] }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true, initialSelected: ['f1'] },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -1120,7 +1532,10 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     const f2 = pickItem('f2', 'new.jpg', '', true)
     serve({ '': [f2], sub: [f1] }, (id) => ({ f1, f2 })[id])
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true, initialSelected: ['f1'] }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true, initialSelected: ['f1'] },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -1138,7 +1553,10 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     const f2Fresh = pickItem('f2', 'late.jpg', '', false)
     serve({ '': [f1, f2Listed] }, (id) => ({ f1, f2: f2Fresh })[id])
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true, initialSelected: ['f1'] }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true, initialSelected: ['f1'] },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -1166,9 +1584,14 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     let f2Available = false
     const f1 = pickItem('f1', 'stored.jpg', '', true)
     const f2Listed = pickItem('f2', 'late.jpg', 'sub', true)
-    serve({ '': [f1], sub: [f2Listed] }, (id) => (id === 'f2' ? pickItem('f2', 'late.jpg', 'sub', f2Available) : id === 'f1' ? f1 : undefined))
+    serve({ '': [f1], sub: [f2Listed] }, (id) =>
+      id === 'f2' ? pickItem('f2', 'late.jpg', 'sub', f2Available) : id === 'f1' ? f1 : undefined,
+    )
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true, initialSelected: ['f1'] }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true, initialSelected: ['f1'] },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="folder-sub"]').exists()).toBe(true))
@@ -1194,21 +1617,31 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     const f2 = pickItem('f2', 'first.jpg', '', true)
     const f3 = pickItem('f3', 'second.jpg', '', true)
     let release: () => void = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: async (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids !== 'string') return { items: [f2, f3], total: 2 }
-        idsQueries.push(query.ids)
-        if (idsQueries.length === 1) await gate
-        const items = query.ids.split(',').map((id) => ({ f2, f3 })[id]).filter((item): item is MediaItem => item !== undefined)
-        return { items, total: items.length }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids !== 'string') return { items: [f2, f3], total: 2 }
+          idsQueries.push(query.ids)
+          if (idsQueries.length === 1) await gate
+          const items = query.ids
+            .split(',')
+            .map((id) => ({ f2, f3 })[id])
+            .filter((item): item is MediaItem => item !== undefined)
+          return { items, total: items.length }
+        },
+      }),
+    )
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
@@ -1227,20 +1660,27 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
   it('sends one check per confirm and keeps "Use" busy while it runs', async () => {
     const f2 = pickItem('f2', 'new.jpg', '', true)
     let release: () => void = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: async (event) => {
-        const query = getQuery(event)
-        if (typeof query.ids !== 'string') return { items: [f2], total: 1 }
-        idsQueries.push(query.ids)
-        await gate
-        return { items: [f2], total: 1 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          const query = getQuery(event)
+          if (typeof query.ids !== 'string') return { items: [f2], total: 1 }
+          idsQueries.push(query.ids)
+          await gate
+          return { items: [f2], total: 1 }
+        },
+      }),
+    )
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, multiple: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -1281,9 +1721,26 @@ describe('MediaLibrary type filter', () => {
 
   function mixedItem(id: string, filename: string, contentType: string): MediaItem {
     return {
-      id, filename, folder: '', contentType, size: 10, path: `/media/${id}/${filename}`, available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id,
+      filename,
+      folder: '',
+      contentType,
+      size: 10,
+      path: `/media/${id}/${filename}`,
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
   }
 
@@ -1293,14 +1750,16 @@ describe('MediaLibrary type filter', () => {
     const doc = mixedItem('doc1', 'sheet.pdf', 'application/pdf')
     const all = [image, video, doc]
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const type = getQuery(event).type
-        const items = typeof type === 'string' ? all.filter((i) => i.contentType.startsWith(`${type}/`)) : all
-        return { items, total: items.length }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const type = getQuery(event).type
+          const items = typeof type === 'string' ? all.filter((i) => i.contentType.startsWith(`${type}/`)) : all
+          return { items, total: items.length }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -1324,7 +1783,10 @@ describe('MediaLibrary type filter', () => {
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [image], total: 1 }) }))
 
-    const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true, accept: 'image' }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { pick: true, accept: 'image' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-img1"]').exists()).toBe(true))
@@ -1337,14 +1799,16 @@ describe('MediaLibrary type filter', () => {
     const video = mixedItem('vid1', 'clip.mp4', 'video/mp4')
     const all = [image, video]
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const type = getQuery(event).type
-        const items = typeof type === 'string' ? all.filter((i) => i.contentType.startsWith(`${type}/`)) : all
-        return { items, total: items.length }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const type = getQuery(event).type
+          const items = typeof type === 'string' ? all.filter((i) => i.contentType.startsWith(`${type}/`)) : all
+          return { items, total: items.length }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -1357,19 +1821,23 @@ describe('MediaLibrary type filter', () => {
     if (!videosButton) throw new Error('expected a "Videos" filter button')
     await videosButton.trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.videoCount'].replace('{n}', '1')))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.media-toolbar__count').text()).toBe(en['mediaToolbar.videoCount'].replace('{n}', '1')),
+    )
   })
 })
 
 describe('media components do not branch on the delivery mode', () => {
-  it('never reads has(\'eventsQueue\')', async () => {
+  it("never reads has('eventsQueue')", async () => {
     const fs = await import('node:fs/promises')
     const path = await import('node:path')
     const dir = path.resolve(import.meta.dirname, '.')
     const composablesDir = path.resolve(dir, '../composables')
     const files = [
       ...(await fs.readdir(dir)).filter((f) => /^Media.*\.vue$/.test(f)).map((f) => path.join(dir, f)),
-      ...(await fs.readdir(composablesDir)).filter((f) => /^use(Media|Upload|Variant).*\.ts$/.test(f) && !f.endsWith('.test.ts')).map((f) => path.join(composablesDir, f)),
+      ...(await fs.readdir(composablesDir))
+        .filter((f) => /^use(Media|Upload|Variant).*\.ts$/.test(f) && !f.endsWith('.test.ts'))
+        .map((f) => path.join(composablesDir, f)),
     ]
     for (const file of files) {
       const content = await fs.readFile(file, 'utf-8')
@@ -1409,7 +1877,9 @@ describe('MediaLibrary viewer delete flow', () => {
       alt: null,
       title: null,
       description: null,
-      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
       variants: [],
     }
     let deleteCalls = 0
@@ -1418,9 +1888,19 @@ describe('MediaLibrary viewer delete flow', () => {
     const noFiles: ListPage<MediaItem> = { items: [], total: 0 }
 
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => (deleteCalls > 0 ? noFiles : oneFile) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', { method: 'GET', handler: () => (deleteCalls > 0 ? noFiles : oneFile) }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
-    unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'DELETE', handler: () => { deleteCalls++; return {} } }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/f1', {
+        method: 'DELETE',
+        handler: () => {
+          deleteCalls++
+          return {}
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -1431,14 +1911,18 @@ describe('MediaLibrary viewer delete flow', () => {
     await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')).toBeTruthy())
     const viewerContent = document.body.querySelector('.ui-dialog__content--xl')
     if (!viewerContent) throw new Error('expected the viewer dialog to render')
-    const deleteButton = Array.from(viewerContent.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.delete'])
+    const deleteButton = Array.from(viewerContent.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['common.delete'],
+    )
     if (!deleteButton) throw new Error('expected the viewer to render a delete button')
     deleteButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content--nested')).toBeTruthy())
     const confirmDialog = document.body.querySelector('.ui-dialog__content--nested')
     if (!confirmDialog) throw new Error('expected the delete confirmation dialog to render')
-    const confirmButton = Array.from(confirmDialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['trash.purge'])
+    const confirmButton = Array.from(confirmDialog.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === en['trash.purge'],
+    )
     if (!confirmButton) throw new Error('expected the delete confirmation dialog to render a confirm button')
     confirmButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
@@ -1453,7 +1937,10 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
   const fullCapabilities = { ...schema.capabilities }
 
   beforeEach(async () => {
-    schema.capabilities = { ...fullCapabilities, mediaReferrers: { method: 'GET', path: '/admin/references/to/media/:id' } }
+    schema.capabilities = {
+      ...fullCapabilities,
+      mediaReferrers: { method: 'GET', path: '/admin/references/to/media/:id' },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
   })
@@ -1483,15 +1970,30 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
       alt: null,
       title: null,
       description: null,
-      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
       variants: [],
     }
     let deleteCalls = 0
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [file], total: 1 }) }))
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => ({ referrers: [{ type: 'pages', fields: ['body'], id: 'p1', via: 'body' }] }) }))
-    unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'DELETE', handler: () => { deleteCalls++; return {} } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/references/to/media/f1', {
+        method: 'GET',
+        handler: () => ({ referrers: [{ type: 'pages', fields: ['body'], id: 'p1', via: 'body' }] }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media/f1', {
+        method: 'DELETE',
+        handler: () => {
+          deleteCalls++
+          return {}
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -1500,7 +2002,9 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
     await wrapper.get('[data-test="file-f1"]').trigger('dblclick')
     await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')).toBeTruthy())
     const viewerContent = document.body.querySelector('.ui-dialog__content--xl')
-    const deleteButton = Array.from(viewerContent?.querySelectorAll('button') ?? []).find((b) => b.textContent?.trim() === en['common.delete'])
+    const deleteButton = Array.from(viewerContent?.querySelectorAll('button') ?? []).find(
+      (b) => b.textContent?.trim() === en['common.delete'],
+    )
     if (!deleteButton) throw new Error('expected the viewer to render a delete button')
     deleteButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
@@ -1549,7 +2053,9 @@ describe('MediaLibrary read-only capabilities', () => {
       alt: null,
       title: null,
       description: null,
-      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
       variants: [],
     }
     const emptyFolders: MediaFolder[] = []
@@ -1600,11 +2106,37 @@ describe('MediaLibrary viewer on an upload whose variants finish after the listi
 
   function webp(state: 'pending' | 'done'): MediaItem {
     return {
-      id: 'f1', filename: 'photo.webp', folder: '', contentType: 'image/webp', size: 10, path: '/media/f1/photo.webp', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800, alt: null, title: null, description: null,
-      variants: [{ size: 'large', width: 1200, height: 800, format: 'webp', bytes: 10, state, path: '/media/f1/variants/large.webp', crop: null }],
+      id: 'f1',
+      filename: 'photo.webp',
+      folder: '',
+      contentType: 'image/webp',
+      size: 10,
+      path: '/media/f1/photo.webp',
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: 1200,
+      height: 800,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [
+        {
+          size: 'large',
+          width: 1200,
+          height: 800,
+          format: 'webp',
+          bytes: 10,
+          state,
+          path: '/media/f1/variants/large.webp',
+          crop: null,
+        },
+      ],
       variantCounts: { done: state === 'done' ? 1 : 0, pending: state === 'pending' ? 1 : 0, error: 0, failed: 0 },
-      focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: [] },
+      focus: null,
+      framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: [] },
     }
   }
 
@@ -1612,16 +2144,18 @@ describe('MediaLibrary viewer on an upload whose variants finish after the listi
     let uploaded = false
     let idsCalls = 0
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        if (typeof getQuery(event).ids === 'string') {
-          idsCalls++
-          return { items: [webp('done')], total: 1 }
-        }
-        return uploaded ? { items: [webp('pending')], total: 1 } : { items: [], total: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          if (typeof getQuery(event).ids === 'string') {
+            idsCalls++
+            return { items: [webp('done')], total: 1 }
+          }
+          return uploaded ? { items: [webp('pending')], total: 1 } : { items: [], total: 0 }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
@@ -1638,7 +2172,10 @@ describe('MediaLibrary viewer on an upload whose variants finish after the listi
     await wrapper.get('[data-test="file-f1"]').trigger('dblclick')
     await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')).toBeTruthy())
 
-    const cropButton = () => Array.from(document.body.querySelectorAll('.media-viewer button')).find((b) => b.textContent?.trim() === en['mediaCrop.open'])
+    const cropButton = () =>
+      Array.from(document.body.querySelectorAll('.media-viewer button')).find(
+        (b) => b.textContent?.trim() === en['mediaCrop.open'],
+      )
     await vi.waitFor(() => expect(cropButton()).toBeTruthy())
     expect(idsCalls).toBeGreaterThan(callsBeforeOpening)
   })
@@ -1653,8 +2190,20 @@ describe('MediaLibrary viewer without the images feature', () => {
 
   it('opens a file whose answer has no variant counts', async () => {
     const plain = {
-      id: 'f1', filename: 'notes.jpg', folder: '', contentType: 'image/jpeg', size: 10, path: '/media/f1/notes.jpg',
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, width: 1200, height: 800, alt: null, title: null, description: null,
+      id: 'f1',
+      filename: 'notes.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 10,
+      path: '/media/f1/notes.jpg',
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      width: 1200,
+      height: 800,
+      alt: null,
+      title: null,
+      description: null,
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [plain], total: 1 }) }))
@@ -1667,7 +2216,9 @@ describe('MediaLibrary viewer without the images feature', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await wrapper.get('[data-test="file-f1"]').trigger('dblclick')
 
-    await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')?.textContent).toContain('1200\u00a0×\u00a0800'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.media-viewer')?.textContent).toContain('1200\u00a0×\u00a0800'),
+    )
     expect(errors).not.toHaveBeenCalled()
   })
 })

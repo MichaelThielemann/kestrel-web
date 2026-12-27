@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
-import { clearTextSuggestionProviders, registerTextSuggestionProvider, TextSuggestionError, type SuggestionRequest, type TextSuggestionProvider } from '../utils/text-suggestions'
+import {
+  clearTextSuggestionProviders,
+  registerTextSuggestionProvider,
+  TextSuggestionError,
+  type SuggestionRequest,
+  type TextSuggestionProvider,
+} from '../utils/text-suggestions'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { metaOf } from '../utils/media-meta'
 import MediaViewer from './MediaViewer.vue'
@@ -27,27 +33,50 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (_route: { method: string, path: string }, opts?: { query?: Record<string, unknown> }) =>
-  Promise.resolve({ ...file('f1'), alt: `de ${String(opts?.query?.locale)}`, title: null, description: null }))
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (_route: { method: string; path: string }, opts?: { query?: Record<string, unknown> }) =>
+    Promise.resolve({ ...file('f1'), alt: `de ${String(opts?.query?.locale)}`, title: null, description: null }),
+)
 
 function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id, filename: `${id}.png`, folder: '', contentType: 'image/png', size: 1024, path: `/media/${id}/${id}.png`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 10, height: 10,
-    alt: null, title: null, description: null,
-    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: `${id}.png`,
+    folder: '',
+    contentType: 'image/png',
+    size: 1024,
+    path: `/media/${id}/${id}.png`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 10,
+    height: 10,
+    alt: null,
+    title: null,
+    description: null,
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     variants: [],
     ...over,
   }
 }
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
-const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(document.body.querySelectorAll<T>(selector))
+const qa = <T extends Element = HTMLElement>(selector: string) =>
+  Array.from(document.body.querySelectorAll<T>(selector))
 const altInput = () => q<HTMLTextAreaElement>('#media-viewer-alt') ?? undefined
 const descriptionInput = () => q<HTMLTextAreaElement>('#media-viewer-description')
-const click = async (selector: string) => { q<HTMLButtonElement>(selector)?.click(); await nextTick() }
+const click = async (selector: string) => {
+  q<HTMLButtonElement>(selector)?.click()
+  await nextTick()
+}
 const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
-const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
+const localeButton = (label: string) =>
+  qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
 
 async function type(input: HTMLInputElement | HTMLTextAreaElement | null | undefined, value: string) {
   if (!input) throw new Error('input not found')
@@ -56,21 +85,39 @@ async function type(input: HTMLInputElement | HTMLTextAreaElement | null | undef
   await nextTick()
 }
 
-interface Pending { request: SuggestionRequest, resolve: (texts: Partial<Record<'alt' | 'title' | 'description', string>>) => void, reject: (error: unknown) => void }
+interface Pending {
+  request: SuggestionRequest
+  resolve: (texts: Partial<Record<'alt' | 'title' | 'description', string>>) => void
+  reject: (error: unknown) => void
+}
 
 function fakeProvider(over: Partial<TextSuggestionProvider> = {}) {
   const calls: Pending[] = []
   const provider: TextSuggestionProvider = {
-    id: 'fake', tool: 'Fake tool', model: 'fake-1', locales: ['en'], contentTypes: ['image/*'],
-    suggest: (request) => new Promise((resolve, reject) => { calls.push({ request, resolve, reject }) }),
+    id: 'fake',
+    tool: 'Fake tool',
+    model: 'fake-1',
+    locales: ['en'],
+    contentTypes: ['image/*'],
+    suggest: (request) =>
+      new Promise((resolve, reject) => {
+        calls.push({ request, resolve, reject })
+      }),
     ...over,
   }
   registerTextSuggestionProvider(provider)
   return calls
 }
 
-const props = (f: MediaItem, over: Record<string, unknown> = {}) => ({ open: true, file: f, canSave: true, canDelete: false, ...over })
-const mountViewer = (f: MediaItem = file('f1')) => mountSuspended(MediaViewer, { props: props(f), attachTo: document.body })
+const props = (f: MediaItem, over: Record<string, unknown> = {}) => ({
+  open: true,
+  file: f,
+  canSave: true,
+  canDelete: false,
+  ...over,
+})
+const mountViewer = (f: MediaItem = file('f1')) =>
+  mountSuspended(MediaViewer, { props: props(f), attachTo: document.body })
 const last = (calls: Pending[]) => calls[calls.length - 1]
 
 describe('MediaViewer text suggestions', () => {
@@ -114,7 +161,10 @@ describe('MediaViewer text suggestions', () => {
       wrapper.unmount()
       clearTextSuggestionProviders()
       fakeProvider()
-      const readOnly = await mountSuspended(MediaViewer, { props: props(file('f1'), { canSave: false }), attachTo: document.body })
+      const readOnly = await mountSuspended(MediaViewer, {
+        props: props(file('f1'), { canSave: false }),
+        attachTo: document.body,
+      })
       expect(q('[data-test="media-suggest"]')).toBeNull()
       readOnly.unmount()
     })
@@ -154,7 +204,11 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(q('[data-test="suggest-confirm-go"]')).not.toBeNull())
       await click('[data-test="suggest-confirm-go"]')
       await vi.waitFor(() => expect(calls).toHaveLength(1))
-      expect(calls[0]?.request).toMatchObject({ locale: 'en', fields: ['alt', 'description'], file: { id: 'f1', contentType: 'image/png', url: '/media/f1/f1.png' } })
+      expect(calls[0]?.request).toMatchObject({
+        locale: 'en',
+        fields: ['alt', 'description'],
+        file: { id: 'f1', contentType: 'image/png', url: '/media/f1/f1.png' },
+      })
 
       calls[0]?.request.onProgress({ loaded: 250, total: 1000 })
       await nextTick()
@@ -203,7 +257,10 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
 
       expect(descriptionInput()?.value).toBe('A small boat is tied to a wooden pier.')
-      expect(qa('[data-origin="ai"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.ai'], en['mediaSuggest.origin.ai']])
+      expect(qa('[data-origin="ai"]').map((badge) => badge.textContent?.trim())).toEqual([
+        en['mediaSuggest.origin.ai'],
+        en['mediaSuggest.origin.ai'],
+      ])
       expect(q('[data-test="suggest-note"]')?.textContent).toContain(en['mediaSuggest.note'])
       expect(q('[data-test="suggest-note"]')?.classList.contains('ui-alert--info')).toBe(true)
       expect(saveButton()?.getAttribute('aria-disabled')).toBeNull()
@@ -219,18 +276,27 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
 
       await type(descriptionInput(), 'A small red boat is tied to a wooden pier.')
-      expect(qa('[data-origin="mixed"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.mixed']])
+      expect(qa('[data-origin="mixed"]').map((badge) => badge.textContent?.trim())).toEqual([
+        en['mediaSuggest.origin.mixed'],
+      ])
       saveButton()?.click()
       await nextTick()
 
-      expect(wrapper.emitted('save')).toEqual([[{
-        meta: {
-          locale: 'en',
-          fields: { alt: 'A boat at the pier', description: 'A small red boat is tied to a wooden pier.' },
-          base: metaOf(file('f1')),
-          origins: { alt: { kind: 'ai', tool: 'Fake tool', model: 'fake-1' }, description: { kind: 'mixed', tool: 'Fake tool', model: 'fake-1' } },
-        },
-      }]])
+      expect(wrapper.emitted('save')).toEqual([
+        [
+          {
+            meta: {
+              locale: 'en',
+              fields: { alt: 'A boat at the pier', description: 'A small red boat is tied to a wooden pier.' },
+              base: metaOf(file('f1')),
+              origins: {
+                alt: { kind: 'ai', tool: 'Fake tool', model: 'fake-1' },
+                description: { kind: 'mixed', tool: 'Fake tool', model: 'fake-1' },
+              },
+            },
+          },
+        ],
+      ])
       wrapper.unmount()
     })
 
@@ -253,7 +319,12 @@ describe('MediaViewer text suggestions', () => {
       expect(q('[data-test="suggest-offer"]')).toBeNull()
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({ meta: { fields: { alt: 'A boat at the pier', description: 'A small boat.' }, origins: { alt: { kind: 'ai' }, description: { kind: 'ai' } } } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({
+        meta: {
+          fields: { alt: 'A boat at the pier', description: 'A small boat.' },
+          origins: { alt: { kind: 'ai' }, description: { kind: 'ai' } },
+        },
+      })
       wrapper.unmount()
     })
 
@@ -286,9 +357,21 @@ describe('MediaViewer text suggestions', () => {
     })
 
     it.each([
-      ['storage', new TextSuggestionError('storage'), `${en['mediaSuggest.failure.storage']}Fix: ${en['mediaSuggest.failure.storage.fix']}`],
-      ['unsupported', new TextSuggestionError('unsupported'), `${en['mediaSuggest.failure.unsupported']}Fix: ${en['mediaSuggest.failure.unsupported.fix']}`],
-      ['memory', new TextSuggestionError('memory'), `${en['mediaSuggest.failure.memory']}Fix: ${en['mediaSuggest.failure.memory.fix']}`],
+      [
+        'storage',
+        new TextSuggestionError('storage'),
+        `${en['mediaSuggest.failure.storage']}Fix: ${en['mediaSuggest.failure.storage.fix']}`,
+      ],
+      [
+        'unsupported',
+        new TextSuggestionError('unsupported'),
+        `${en['mediaSuggest.failure.unsupported']}Fix: ${en['mediaSuggest.failure.unsupported.fix']}`,
+      ],
+      [
+        'memory',
+        new TextSuggestionError('memory'),
+        `${en['mediaSuggest.failure.memory']}Fix: ${en['mediaSuggest.failure.memory.fix']}`,
+      ],
     ])('shows %s as an expected refusal in a warning without an error id', async (_name, error, text) => {
       const calls = fakeProvider()
       const wrapper = await mountViewer()
@@ -329,13 +412,15 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(q('[data-test="suggest-failed"]')).not.toBeNull())
       const alert = q('[data-test="suggest-failed"]')
       expect(alert?.classList.contains('ui-alert--error')).toBe(true)
-      expect(alert?.textContent?.trim()).toBe(`${en['mediaSuggest.failure.unavailable']}Fix: ${en['mediaSuggest.failure.unavailable.fix']}`)
+      expect(alert?.textContent?.trim()).toBe(
+        `${en['mediaSuggest.failure.unavailable']}Fix: ${en['mediaSuggest.failure.unavailable.fix']}`,
+      )
       expect(alert?.textContent).not.toContain('0x12')
       expect(error).toHaveBeenCalled()
       wrapper.unmount()
     })
 
-    it('names the error id of a failed request of the provider\'s route', async () => {
+    it("names the error id of a failed request of the provider's route", async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const calls = fakeProvider()
       const wrapper = await mountViewer()
@@ -387,7 +472,9 @@ describe('MediaViewer text suggestions', () => {
       calls[0]?.request.onProgress({ loaded: 700 * 1024, stage: 'download' })
       await nextTick()
       expect(q('[data-test="suggest-loading"] [role="progressbar"]')?.hasAttribute('aria-valuenow')).toBe(false)
-      expect(q('[data-test="suggest-loading"] [role="progressbar"]')?.classList.contains('ui-progress--indeterminate')).toBe(true)
+      expect(
+        q('[data-test="suggest-loading"] [role="progressbar"]')?.classList.contains('ui-progress--indeterminate'),
+      ).toBe(true)
 
       calls[0]?.request.onProgress({ loaded: 0, stage: 'suggest' })
       await nextTick()
@@ -454,7 +541,13 @@ describe('MediaViewer text suggestions', () => {
 
       await click('[data-test="suggest-accept"]')
       await vi.waitFor(() => expect(active()?.tagName).toBe('TEXTAREA'))
-      await vi.waitFor(() => expect(qa('[role="status"]').map((e) => e.textContent).join(' ')).toContain(en['mediaSuggest.announce.accepted']))
+      await vi.waitFor(() =>
+        expect(
+          qa('[role="status"]')
+            .map((e) => e.textContent)
+            .join(' '),
+        ).toContain(en['mediaSuggest.announce.accepted']),
+      )
       wrapper.unmount()
     })
 
@@ -464,7 +557,13 @@ describe('MediaViewer text suggestions', () => {
       await click('[data-test="suggest-request"]')
       await vi.waitFor(() => expect(calls).toHaveLength(1))
       calls[0]?.resolve({ alt: 'A boat' })
-      await vi.waitFor(() => expect(qa('.ui-live-status').map((e) => e.textContent).join(' ')).toContain(en['mediaSuggest.announce.filled']))
+      await vi.waitFor(() =>
+        expect(
+          qa('.ui-live-status')
+            .map((e) => e.textContent)
+            .join(' '),
+        ).toContain(en['mediaSuggest.announce.filled']),
+      )
       expect(q('.ui-live-status')?.getAttribute('aria-live')).toBe('polite')
       wrapper.unmount()
     })
@@ -503,7 +602,11 @@ describe('MediaViewer text suggestions', () => {
   })
 
   describe('a text the server already marks', () => {
-    const marked = () => file('f1', { alt: 'A boat', textOrigin: { alt: { kind: 'ai', tool: 'Earlier tool', model: 'earlier-1' }, description: null, title: null } })
+    const marked = () =>
+      file('f1', {
+        alt: 'A boat',
+        textOrigin: { alt: { kind: 'ai', tool: 'Earlier tool', model: 'earlier-1' }, description: null, title: null },
+      })
 
     it('shows the mark without any provider and sends nothing for an unchanged text', async () => {
       const wrapper = await mountViewer(marked())
@@ -511,12 +614,17 @@ describe('MediaViewer text suggestions', () => {
       await type(descriptionInput(), 'Written by hand')
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { description: 'Written by hand' }, base: metaOf(marked()) } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+        meta: { locale: 'en', fields: { description: 'Written by hand' }, base: metaOf(marked()) },
+      })
       wrapper.unmount()
     })
 
     it('shows the mark in a viewer that cannot save', async () => {
-      const readOnly = await mountSuspended(MediaViewer, { props: props(marked(), { canSave: false }), attachTo: document.body })
+      const readOnly = await mountSuspended(MediaViewer, {
+        props: props(marked(), { canSave: false }),
+        attachTo: document.body,
+      })
       expect(qa('[data-origin="ai"]').map((badge) => badge.textContent?.trim())).toEqual([en['mediaSuggest.origin.ai']])
       expect(q('[data-test="media-suggest"]')).toBeNull()
       readOnly.unmount()
@@ -530,7 +638,9 @@ describe('MediaViewer text suggestions', () => {
       await type(altInput(), 'A boat at sunrise')
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(plain) } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+        meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(plain) },
+      })
       wrapper.unmount()
     })
 
@@ -540,7 +650,14 @@ describe('MediaViewer text suggestions', () => {
       expect(qa('[data-origin="mixed"]')).toHaveLength(1)
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(marked()), origins: { alt: { kind: 'mixed', tool: 'Earlier tool', model: 'earlier-1' } } } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
+        meta: {
+          locale: 'en',
+          fields: { alt: 'A boat at sunrise' },
+          base: metaOf(marked()),
+          origins: { alt: { kind: 'mixed', tool: 'Earlier tool', model: 'earlier-1' } },
+        },
+      })
       wrapper.unmount()
 
       schema.mediaTextOrigin = false
@@ -548,7 +665,9 @@ describe('MediaViewer text suggestions', () => {
       await type(altInput(), 'A boat at sunrise')
       saveButton()?.click()
       await nextTick()
-      expect(old.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(marked()) } })
+      expect(old.emitted('save')?.[0]?.[0]).toEqual({
+        meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(marked()) },
+      })
       old.unmount()
     })
   })

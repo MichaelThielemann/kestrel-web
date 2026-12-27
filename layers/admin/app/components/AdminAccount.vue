@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import {
-  DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+  DropdownMenuPortal,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuItem,
 } from 'reka-ui'
 import type { ComponentPublicInstance } from 'vue'
@@ -36,14 +42,24 @@ const displayName = computed(() => visibleName(username.value) || t('account.nam
 const headName = ref<HTMLElement | null>(null)
 const headTruncated = useTruncated(headName, () => displayName.value)
 const initials = computed(() => avatarInitials(username.value))
-const accountCollections = computed(() => collections.value.filter((c) => c.mode === 'single' && c.nav !== false && c.placement === 'account' && capabilities.hasVerb(c.name, 'get')))
+const accountCollections = computed(() =>
+  collections.value.filter(
+    (c) => c.mode === 'single' && c.nav !== false && c.placement === 'account' && capabilities.hasVerb(c.name, 'get'),
+  ),
+)
 
 const changePasswordOpen = ref(false)
 const sessionsOpen = ref(false)
 
-function selectLang(value: unknown) { lang.value = boundaryCast<string>(value, 'dom') }
-function signOut() { void logout() }
-function entry(label: string, icon: IconSpec) { return { label, value: label, icon } }
+function selectLang(value: unknown) {
+  lang.value = boundaryCast<string>(value, 'dom')
+}
+function signOut() {
+  void logout()
+}
+function entry(label: string, icon: IconSpec) {
+  return { label, value: label, icon }
+}
 
 defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 </script>
@@ -94,22 +110,39 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
         <DropdownMenuSeparator class="ui-menu__sep" />
 
-        <DropdownMenuItem class="ui-menu__item" :aria-label="theme === 'dark' ? t('a11y.toLight') : t('a11y.toDark')" @select.prevent="toggleTheme">
-          <UiMenuItemBody :item="entry(theme === 'dark' ? t('theme.light') : t('theme.dark'), theme === 'dark' ? 'sun' : 'moon')" />
+        <DropdownMenuItem
+          class="ui-menu__item"
+          :aria-label="theme === 'dark' ? t('a11y.toLight') : t('a11y.toDark')"
+          @select.prevent="toggleTheme"
+        >
+          <UiMenuItemBody
+            :item="entry(theme === 'dark' ? t('theme.light') : t('theme.dark'), theme === 'dark' ? 'sun' : 'moon')"
+          />
         </DropdownMenuItem>
 
         <DropdownMenuSeparator class="ui-menu__sep" />
 
-        <DropdownMenuItem v-if="capabilities.has('changePassword')" class="ui-menu__item" @select="changePasswordOpen = true">
+        <DropdownMenuItem
+          v-if="capabilities.has('changePassword')"
+          class="ui-menu__item"
+          @select="changePasswordOpen = true"
+        >
           <UiMenuItemBody :item="entry(t('account.password.menu'), 'lock')" />
         </DropdownMenuItem>
 
-        <DropdownMenuItem v-if="capabilities.has('listOwnSessions')" class="ui-menu__item" @select="sessionsOpen = true">
+        <DropdownMenuItem
+          v-if="capabilities.has('listOwnSessions')"
+          class="ui-menu__item"
+          @select="sessionsOpen = true"
+        >
           <UiMenuItemBody :item="entry(t('account.sessions.menu'), 'monitor')" />
         </DropdownMenuItem>
 
         <template v-if="accountCollections.length">
-          <DropdownMenuSeparator v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions')" class="ui-menu__sep" />
+          <DropdownMenuSeparator
+            v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions')"
+            class="ui-menu__sep"
+          />
           <DropdownMenuLabel class="admin-account__group-label">{{ t('account.collections') }}</DropdownMenuLabel>
           <DropdownMenuItem
             v-for="c in accountCollections"
@@ -121,7 +154,10 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
           </DropdownMenuItem>
         </template>
 
-        <DropdownMenuSeparator v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions') || accountCollections.length" class="ui-menu__sep" />
+        <DropdownMenuSeparator
+          v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions') || accountCollections.length"
+          class="ui-menu__sep"
+        />
         <DropdownMenuItem class="ui-menu__item ui-menu__item--danger" @select="signOut">
           <UiMenuItemBody :item="entry(t('nav.signOut'), 'log-out')" />
         </DropdownMenuItem>
@@ -155,7 +191,9 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     }
 
     &[aria-expanded='true'] .admin-account__avatar {
-      box-shadow: 0 0 0 2px var(--k-bg-surface), 0 0 0 4px var(--k-accent);
+      box-shadow:
+        0 0 0 2px var(--k-bg-surface),
+        0 0 0 4px var(--k-accent);
     }
   }
 

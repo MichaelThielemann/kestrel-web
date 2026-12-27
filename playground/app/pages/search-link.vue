@@ -11,7 +11,7 @@ function typed(event: Event): void {
   <main id="site-main" lang="de" tabindex="-1">
     <h1>Suche mit Link</h1>
     <label for="search-link">Suchbegriff</label>
-    <input id="search-link" :value="query" type="search" autocomplete="off" @input="typed">
+    <input id="search-link" :value="query" type="search" autocomplete="off" @input="typed" />
     <ul>
       <li v-for="hit in hits" :key="hit.url">
         <NuxtLink :to="hit.url" :prefetch="false">

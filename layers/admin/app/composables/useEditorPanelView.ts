@@ -20,7 +20,11 @@ export function useEditorPanelView(selectedId: Ref<string | null>) {
   return {
     isPhone,
     view,
-    showFields: () => { view.value = 'fields' },
-    showStructure: () => { view.value = 'structure' },
+    showFields: () => {
+      view.value = 'fields'
+    },
+    showStructure: () => {
+      view.value = 'structure'
+    },
   }
 }

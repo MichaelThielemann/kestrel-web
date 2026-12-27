@@ -10,7 +10,11 @@ export function useAwaitedChange(names: () => readonly string[]): ComputedRef<st
   return computed(() => {
     const written = form?.writtenKeys?.value
     if (!form || !written || names().some((name) => written.includes(name))) return undefined
-    const labels = [...new Set(names())].map((name) => (name === form.blocksField.value ? t('removal.after.blocks') : t('removal.after.field', { field: fieldLabel(t, lang.value, name, form.fields.value[name]) })))
+    const labels = [...new Set(names())].map((name) =>
+      name === form.blocksField.value
+        ? t('removal.after.blocks')
+        : t('removal.after.field', { field: fieldLabel(t, lang.value, name, form.fields.value[name]) }),
+    )
     return new Intl.ListFormat(lang.value, { type: 'disjunction' }).format(labels)
   })
 }

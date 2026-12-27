@@ -16,9 +16,16 @@ const PAGE = 100
 /** What jobs corrected in the entries they wrote. */
 export function useRestoredCorrections(): {
   /** The notice for `entries` of `job`, named as `origin` knows them, or shorter where links to all of them stand beside it; `null` without one. */
-  noticeOf: (job: BulkJob, entries: CorrectedEntries['items'], origin: JobOrigin | undefined, linked?: boolean) => FailureParts | null
+  noticeOf: (
+    job: BulkJob,
+    entries: CorrectedEntries['items'],
+    origin: JobOrigin | undefined,
+    linked?: boolean,
+  ) => FailureParts | null
   /** Reads every corrected entry of a job, how many restored ones need a look and which entries it restored. */
-  read: (job: BulkJob) => Promise<{ entries: CorrectedEntries['items'], notes: RestoreNotes, restored: RestoredEntry[] }>
+  read: (
+    job: BulkJob,
+  ) => Promise<{ entries: CorrectedEntries['items']; notes: RestoreNotes; restored: RestoredEntry[] }>
 } {
   const api = useAdminApi()
   const capabilities = useCapabilities()
@@ -27,16 +34,29 @@ export function useRestoredCorrections(): {
   const { t, lang } = useT()
 
   return {
-    noticeOf: (job, entries, origin, linked) => restoredCorrections(t, lang.value, entries, (id) => origin?.names[id], { fields: findCollection(schema.value, job.collection)?.fields ?? {}, blocks: blocks.value }, t(job.action === 'restore' ? 'corrections.restoreLead' : 'corrections.lead'), linked),
+    noticeOf: (job, entries, origin, linked) =>
+      restoredCorrections(
+        t,
+        lang.value,
+        entries,
+        (id) => origin?.names[id],
+        { fields: findCollection(schema.value, job.collection)?.fields ?? {}, blocks: blocks.value },
+        t(job.action === 'restore' ? 'corrections.restoreLead' : 'corrections.lead'),
+        linked,
+      ),
     async read(job) {
       const found: CorrectedEntries['items'][number][] = []
       const restored: RestoredEntry[] = []
       for (let offset = 0; ; offset += PAGE) {
-        const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: PAGE, offset }, background: true })
+        const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), {
+          query: { limit: PAGE, offset },
+          background: true,
+        })
         const { items, total } = correctedEntriesOf(page)
         found.push(...items)
         restored.push(...(page.restored?.items ?? []))
-        if (offset + PAGE >= Math.max(total, page.restored?.total ?? 0)) return { entries: found, notes: restoreNotes(page), restored }
+        if (offset + PAGE >= Math.max(total, page.restored?.total ?? 0))
+          return { entries: found, notes: restoreNotes(page), restored }
       }
     },
   }

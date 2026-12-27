@@ -16,7 +16,7 @@ const { schema, calls, answers, config } = vi.hoisted(() => {
     features: [],
     capabilities: { sessionTimes: { method: 'GET', path: '/me/session' } },
   }
-  const calls: { path: string, background: boolean }[] = []
+  const calls: { path: string; background: boolean }[] = []
   const answers: { next: () => Promise<unknown> } = { next: () => Promise.resolve(null) }
   const config = { activity: 'interaction' }
   return { schema, calls, answers, config }
@@ -36,7 +36,10 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { 
   return answers.next()
 })
 
-mockNuxtImport('useRuntimeConfig', () => () => ({ public: { kestrelSessionActivity: config.activity }, app: { baseURL: '/' } }))
+mockNuxtImport('useRuntimeConfig', () => () => ({
+  public: { kestrelSessionActivity: config.activity },
+  app: { baseURL: '/' },
+}))
 
 const CAPABILITIES = schema.capabilities
 
@@ -58,7 +61,11 @@ async function mountProbe(options: { dirty?: boolean } = {}) {
   let idle: ReturnType<typeof useIdleSession> | undefined
   const Probe = defineComponent({
     setup() {
-      if (options.dirty) useUnsavedGuard(() => true, () => ({ title: 'Discard?', text: '', confirm: 'Discard' }))
+      if (options.dirty)
+        useUnsavedGuard(
+          () => true,
+          () => ({ title: 'Discard?', text: '', confirm: 'Discard' }),
+        )
       idle = useIdleSession()
       return () => h('div')
     },
@@ -199,7 +206,10 @@ describe('useIdleSession', () => {
     await vi.advanceTimersByTimeAsync(30_000)
     document.dispatchEvent(new Event('focusin'))
     await vi.advanceTimersByTimeAsync(0)
-    expect(calls).toEqual([{ path: '/me/session', background: false }, { path: '/me/session', background: false }])
+    expect(calls).toEqual([
+      { path: '/me/session', background: false },
+      { path: '/me/session', background: false },
+    ])
     wrapper.unmount()
   })
 

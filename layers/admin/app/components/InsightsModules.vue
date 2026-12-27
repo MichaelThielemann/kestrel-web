@@ -16,11 +16,13 @@ const configSummaries = computed(() => new Map(modules.value.map((m) => [m.name,
 const filtered = computed(() => {
   const q = filter.value.trim().toLowerCase()
   if (!q) return modules.value
-  return modules.value.filter((m) =>
-    m.name.toLowerCase().includes(q)
-    || m.use.toLowerCase().includes(q)
-    || m.provides.some((c) => c.toLowerCase().includes(q))
-    || m.requires.some((c) => c.toLowerCase().includes(q)))
+  return modules.value.filter(
+    (m) =>
+      m.name.toLowerCase().includes(q) ||
+      m.use.toLowerCase().includes(q) ||
+      m.provides.some((c) => c.toLowerCase().includes(q)) ||
+      m.requires.some((c) => c.toLowerCase().includes(q)),
+  )
 })
 </script>
 
@@ -30,7 +32,12 @@ const filtered = computed(() => {
       v-model="filter"
       :label="t('insights.filterLabel')"
       :placeholder="t('insights.modulesSearchPlaceholder')"
-      :count="t(`insights.moduleListCount_${pluralRule(lang, modules.length)}`, { shown: filtered.length, total: modules.length })"
+      :count="
+        t(`insights.moduleListCount_${pluralRule(lang, modules.length)}`, {
+          shown: filtered.length,
+          total: modules.length,
+        })
+      "
     />
 
     <KestrelUiEmptyState v-if="filtered.length === 0" icon="search" :title="t('insights.noModules')" />
@@ -48,7 +55,9 @@ const filtered = computed(() => {
         </template>
         <template #body>
           <tr v-for="m in filtered" :key="m.name">
-            <td><NuxtLink :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink></td>
+            <td>
+              <NuxtLink :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink>
+            </td>
             <td><KestrelUiEmptyText as="span" :value="m.version" /></td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
@@ -68,12 +77,20 @@ const filtered = computed(() => {
             <td data-numeric>{{ m.steps.length }}</td>
             <td>
               <span>{{ configSummaries.get(m.name)?.set }} / {{ configSummaries.get(m.name)?.total }}</span>
-              <KestrelUiBadge v-if="configSummaries.get(m.name)?.missingRequired.length" variant="outline" tone="warning" wrap class="insights-badge">
+              <KestrelUiBadge
+                v-if="configSummaries.get(m.name)?.missingRequired.length"
+                variant="outline"
+                tone="warning"
+                wrap
+                class="insights-badge"
+              >
                 {{ t('insights.configMissing', { names: configSummaries.get(m.name)?.missingRequired.join(', ') }) }}
               </KestrelUiBadge>
             </td>
             <td>
-              <KestrelUiBadge v-if="m.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
+              <KestrelUiBadge v-if="m.eventHook" variant="outline" tone="accent" class="insights-badge">{{
+                t('insights.eventHookBadge')
+              }}</KestrelUiBadge>
               <KestrelUiEmptyText v-else as="span" />
             </td>
           </tr>

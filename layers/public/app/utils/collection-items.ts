@@ -1,4 +1,9 @@
-import { DATA_FORMAT_VERSION, type DataFile, type DataItem, type DataValue } from '@michaelthielemann/kestrel-delivery-static/data-format'
+import {
+  DATA_FORMAT_VERSION,
+  type DataFile,
+  type DataItem,
+  type DataValue,
+} from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
 
 function isItem(value: unknown): value is DataItem {
@@ -46,20 +51,30 @@ export async function readEntries(read: ReadPart, count: number, again = false):
     const wanted = Math.min(Math.max(1, first.files), Math.max(1, Math.ceil(count / Math.max(1, first.items.length))))
     const rest = await Promise.all(Array.from({ length: wanted - 1 }, (_, index) => read(index + 2, renew)))
     const parts = [first, ...rest].filter((part): part is DataFile => part?.revision === first.revision)
-    if (parts.length === wanted) return { items: parts.flatMap((part) => part.items), complete: wanted >= first.files, total: first.total, revision: first.revision }
+    if (parts.length === wanted)
+      return {
+        items: parts.flatMap((part) => part.items),
+        complete: wanted >= first.files,
+        total: first.total,
+        revision: first.revision,
+      }
   }
   throw new Error('the data files of the collection changed twice while they were read')
 }
 
-const BLOCK_TAG = /^<\/?(?:address|blockquote|br|dd|div|dl|dt|figcaption|figure|h[1-6]|hr|li|ol|p|pre|table|td|th|tr|ul)\b/i
-const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' ' }
+const BLOCK_TAG =
+  /^<\/?(?:address|blockquote|br|dd|div|dl|dt|figcaption|figure|h[1-6]|hr|li|ol|p|pre|table|td|th|tr|ul)\b/i
+const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
 function decoded(text: string): string {
-  return text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{2,6}));/gi, (entity, decimal?: string, hex?: string, name?: string) => {
-    if (name !== undefined) return ENTITIES[name.toLowerCase()] ?? entity
-    const code = decimal === undefined ? Number.parseInt(hex ?? '', 16) : Number(decimal)
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity
-  })
+  return text.replace(
+    /&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]{2,6}));/gi,
+    (entity, decimal?: string, hex?: string, name?: string) => {
+      if (name !== undefined) return ENTITIES[name.toLowerCase()] ?? entity
+      const code = decimal === undefined ? Number.parseInt(hex ?? '', 16) : Number(decimal)
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity
+    },
+  )
 }
 
 /** The text of a rich text value without its markup; paragraphs, list items and line breaks are parted by a space. */
@@ -75,13 +90,19 @@ export function richtextToText(html: string): string {
     if (BLOCK_TAG.test(html.slice(open, open + 16))) text += ' '
     at = close + 1
   }
-  return decoded(text + html.slice(at)).replace(/\s+/g, ' ').trim()
+  return decoded(text + html.slice(at))
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 const isRichtext = (value: string): boolean => /^\s*<[a-z][a-z\d]*[\s/>]/i.test(value) && value.trimEnd().endsWith('>')
 
 function memberAt(item: DataItem, names: readonly string[]): DataValue | undefined {
-  return names.reduce<DataValue | undefined>((holder, name) => (typeof holder === 'object' && holder !== null && !Array.isArray(holder) ? holder[name] : undefined), item)
+  return names.reduce<DataValue | undefined>(
+    (holder, name) =>
+      typeof holder === 'object' && holder !== null && !Array.isArray(holder) ? holder[name] : undefined,
+    item,
+  )
 }
 
 /** The text at a path of an entry as the data file has it, such as `name` or `department.name`; `''` for anything but text. */
@@ -117,7 +138,8 @@ export function orderByField(field: string, locale: string): (a: DataItem, b: Da
   const descending = field.startsWith('-')
   const name = descending ? field.slice(1) : field
   const isEmpty = (value: DataValue | undefined): boolean => value === undefined || value === null || value === ''
-  const rank = (a: DataValue | undefined, b: DataValue | undefined): number => (typeof a === 'string' && typeof b === 'string' ? compare(a, b) : Number(a) - Number(b))
+  const rank = (a: DataValue | undefined, b: DataValue | undefined): number =>
+    typeof a === 'string' && typeof b === 'string' ? compare(a, b) : Number(a) - Number(b)
   return (a, b) => {
     const [left, right] = [a[name], b[name]]
     if (isEmpty(left) || isEmpty(right)) return Number(isEmpty(left)) - Number(isEmpty(right))

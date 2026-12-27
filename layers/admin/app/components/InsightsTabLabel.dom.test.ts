@@ -16,6 +16,8 @@ describe('InsightsTabLabel', () => {
 
     expect(wrapper.get('.ui-badge').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('.ui-badge').text()).toBe('3')
-    expect(wrapper.get('.insights-tab-count').text()).toBe((en['insights.config.tabCount'] ?? '').replace('{count}', '3'))
+    expect(wrapper.get('.insights-tab-count').text()).toBe(
+      (en['insights.config.tabCount'] ?? '').replace('{count}', '3'),
+    )
   })
 })

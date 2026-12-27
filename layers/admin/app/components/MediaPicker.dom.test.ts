@@ -72,10 +72,15 @@ describe('MediaPicker', () => {
     const folders: MediaFolder[] = [{ folder: 'brand-assets', count: 0 }]
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => folders }))
     let requestedFolder: string | undefined
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => { if (getQuery(event).folder !== undefined) requestedFolder = String(getQuery(event).folder); return emptyFiles },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          if (getQuery(event).folder !== undefined) requestedFolder = String(getQuery(event).folder)
+          return emptyFiles
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaPicker, { props: { open: true } })
     await vi.waitFor(() => expect(requestedFolder).toBe('brand-assets'))
@@ -87,10 +92,15 @@ describe('MediaPicker', () => {
     const folders: MediaFolder[] = [{ folder: 'test', count: 0 }]
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => folders }))
     const requested: string[] = []
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => { if (getQuery(event).folder !== undefined) requested.push(String(getQuery(event).folder)); return emptyFiles },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          if (getQuery(event).folder !== undefined) requested.push(String(getQuery(event).folder))
+          return emptyFiles
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaPicker, { props: { open: true }, attachTo: document.body })
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="folder-test"]')).toBeTruthy())
@@ -112,13 +122,21 @@ describe('MediaPicker', () => {
 
   it('prefers an explicit initialFolder over the remembered folder', async () => {
     localStorage.setItem(LAST_FOLDER_KEY, 'brand-assets')
-    const folders: MediaFolder[] = [{ folder: 'brand-assets', count: 0 }, { folder: 'products', count: 0 }]
+    const folders: MediaFolder[] = [
+      { folder: 'brand-assets', count: 0 },
+      { folder: 'products', count: 0 },
+    ]
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => folders }))
     let requestedFolder: string | undefined
-    unregisterAll.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => { if (getQuery(event).folder !== undefined) requestedFolder = String(getQuery(event).folder); return emptyFiles },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          if (getQuery(event).folder !== undefined) requestedFolder = String(getQuery(event).folder)
+          return emptyFiles
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(MediaPicker, { props: { open: true, initialFolder: 'products' } })
     await vi.waitFor(() => expect(requestedFolder).toBe('products'))
@@ -128,20 +146,43 @@ describe('MediaPicker', () => {
 
   it('clears the selection on the first Escape and closes on the next one', async () => {
     const file: MediaItem = {
-      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id: 'f1',
+      filename: 'a.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 1,
+      path: '/media/f1/a.jpg',
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [file], total: 1 }) }))
 
-    const wrapper = await mountSuspended(MediaPicker, { props: { open: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaPicker, {
+      props: { open: true, multiple: true },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="file-f1"]')).toBeTruthy())
     document.body.querySelector<HTMLButtonElement>('[data-test="file-f1"]')?.click()
     await nextTick()
     expect(document.body.querySelector('[data-test="file-f1"]')?.getAttribute('aria-pressed')).toBe('true')
 
-    const escape = () => document.body.querySelector('.ui-dialog__content')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    const escape = () =>
+      document.body
+        .querySelector('.ui-dialog__content')
+        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     escape()
     await nextTick()
     expect(document.body.querySelector('[data-test="file-f1"]')?.getAttribute('aria-pressed')).toBe('false')
@@ -154,14 +195,34 @@ describe('MediaPicker', () => {
 
   it('keeps the selection and the dialog when Escape cancels the path input, and returns focus to its edit button', async () => {
     const file: MediaItem = {
-      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id: 'f1',
+      filename: 'a.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 1,
+      path: '/media/f1/a.jpg',
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [file], total: 1 }) }))
 
-    const wrapper = await mountSuspended(MediaPicker, { props: { open: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaPicker, {
+      props: { open: true, multiple: true },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="file-f1"]')).toBeTruthy())
     document.body.querySelector<HTMLButtonElement>('[data-test="file-f1"]')?.click()
     await nextTick()
@@ -185,14 +246,39 @@ describe('MediaPicker', () => {
 
   it('keeps the selection and the dialog when Escape is pressed on a focused path suggestion', async () => {
     const file: MediaItem = {
-      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id: 'f1',
+      filename: 'a.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 1,
+      path: '/media/f1/a.jpg',
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
-    unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [{ folder: 'photos', count: 1 }] satisfies MediaFolder[] }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/folders', {
+        method: 'GET',
+        handler: () => [{ folder: 'photos', count: 1 }] satisfies MediaFolder[],
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [file], total: 1 }) }))
 
-    const wrapper = await mountSuspended(MediaPicker, { props: { open: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaPicker, {
+      props: { open: true, multiple: true },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="file-f1"]')).toBeTruthy())
     document.body.querySelector<HTMLButtonElement>('[data-test="file-f1"]')?.click()
     await nextTick()
@@ -216,9 +302,26 @@ describe('MediaPicker', () => {
 
   it('offers the undo of a move to the trash inside the dialog, where focus and the screen reader reach it, and undoes without closing', async () => {
     const files: MediaItem[] = ['f1', 'f2'].map((id) => ({
-      id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/${id}.jpg`, available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id,
+      filename: `${id}.jpg`,
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 1,
+      path: `/media/${id}/${id}.jpg`,
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'human' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }))
     const trashed = new Set<string>()
     const previous = schema.capabilities
@@ -236,11 +339,35 @@ describe('MediaPicker', () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }))
-    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: files.filter((f) => !trashed.has(f.id)), total: 2 - trashed.size }) }))
-    unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'POST', handler: () => { trashed.add('f1'); return { ids: ['f1'], skipped: [], unchanged: [], trashVersions: {} } } }))
-    unregisterAll.push(registerEndpoint('/api/media/trash/restore', { method: 'POST', handler: () => { trashed.clear(); return { ids: ['f1'], skipped: [], unchanged: [], renamed: [], trashVersions: {} } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: () => ({ items: files.filter((f) => !trashed.has(f.id)), total: 2 - trashed.size }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media/trash', {
+        method: 'POST',
+        handler: () => {
+          trashed.add('f1')
+          return { ids: ['f1'], skipped: [], unchanged: [], trashVersions: {} }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/media/trash/restore', {
+        method: 'POST',
+        handler: () => {
+          trashed.clear()
+          return { ids: ['f1'], skipped: [], unchanged: [], renamed: [], trashVersions: {} }
+        },
+      }),
+    )
 
-    const wrapper = await mountSuspended(MediaPicker, { props: { open: true, multiple: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaPicker, {
+      props: { open: true, multiple: true },
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="file-f1"]')).toBeTruthy())
     const tile = document.body.querySelector<HTMLButtonElement>('[data-test="file-f1"]')
     tile?.focus()
@@ -268,9 +395,26 @@ describe('MediaPicker', () => {
 describe('MediaPicker origin label', () => {
   it('lists an AI-generated file without the origin label', async () => {
     const file: MediaItem = {
-      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: 1, updatedAt: 1, provenance: { origin: 'ai' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-      description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      id: 'f1',
+      filename: 'a.jpg',
+      folder: '',
+      contentType: 'image/jpeg',
+      size: 1,
+      path: '/media/f1/a.jpg',
+      available: true,
+      createdAt: 1,
+      updatedAt: 1,
+      provenance: { origin: 'ai' },
+      textOrigin: { alt: null, description: null, title: null },
+      width: null,
+      height: null,
+      alt: null,
+      title: null,
+      description: null,
+      variants: [],
+      variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+      focus: null,
+      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     }
     const unregister = [
       registerEndpoint('/api/media/folders', { method: 'GET', handler: () => emptyFolders }),

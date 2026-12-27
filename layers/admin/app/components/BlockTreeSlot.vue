@@ -17,7 +17,14 @@ defineProps<{
 <template>
   <div class="block-tree__group" :style="indentStyle(indent)">
     <KestrelUiClipped class="block-tree__slot-label" :text="label" />
-    <BlockTreeAdd v-if="!readonly" :ctx="ctx" :disabled="disabled" :parent-id="parentId" :slot-name="slotName" :slot-title="label" />
+    <BlockTreeAdd
+      v-if="!readonly"
+      :ctx="ctx"
+      :disabled="disabled"
+      :parent-id="parentId"
+      :slot-name="slotName"
+      :slot-title="label"
+    />
   </div>
 </template>
 
@@ -33,7 +40,9 @@ defineProps<{
       min-height: var(--k-h-row);
       padding-inline: calc(var(--k-space-4) + var(--block-tree-indent, 0px) + 22px) var(--k-space-2);
 
-      .block-tree__add { margin-inline-end: calc(var(--k-line) + var(--k-h-target-min)); }
+      .block-tree__add {
+        margin-inline-end: calc(var(--k-line) + var(--k-h-target-min));
+      }
     }
 
     &__slot-label {

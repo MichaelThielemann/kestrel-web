@@ -48,12 +48,21 @@ const layoutOptions = computed(() => {
 const showLayout = computed(() => !!props.layoutField && (kestrelLayouts.length > 1 || layoutUnknown.value))
 const layoutSplit = computed(() => splitLayoutAfter(props.fieldLayout ?? [], ['slug', 'status']))
 const viewOnly = useViewOnly()
-const layoutLabel = computed(() => layoutOptions.value.find((o) => o.value === storedLayout.value)?.label ?? storedLayout.value)
+const layoutLabel = computed(
+  () => layoutOptions.value.find((o) => o.value === storedLayout.value)?.label ?? storedLayout.value,
+)
 const form = inject(editorFormContextKey, null)
 const fieldSource = computed<FieldSource | undefined>(() => {
   const source = form?.translationSource?.value
   const copy = form?.copyFromSource
-  return source && copy ? { locale: source.locale, values: source.doc, copy, ...(form?.emptyTranslation ? { empty: form.emptyTranslation } : {}) } : undefined
+  return source && copy
+    ? {
+        locale: source.locale,
+        values: source.doc,
+        copy,
+        ...(form?.emptyTranslation ? { empty: form.emptyTranslation } : {}),
+      }
+    : undefined
 })
 const stringOf = (record: object, key: string) => {
   const value: unknown = Object.entries(record).find(([name]) => name === key)?.[1]
@@ -62,11 +71,23 @@ const stringOf = (record: object, key: string) => {
 const seoSource = computed(() => {
   const source = form?.translationSource?.value
   const seo: unknown = source?.doc.seo
-  return source && props.seoLocalized ? { locale: source.locale, seo: typeof seo === 'object' && seo !== null ? { title: stringOf(seo, 'title'), description: stringOf(seo, 'description') } : undefined } : undefined
+  return source && props.seoLocalized
+    ? {
+        locale: source.locale,
+        seo:
+          typeof seo === 'object' && seo !== null
+            ? { title: stringOf(seo, 'title'), description: stringOf(seo, 'description') }
+            : undefined,
+      }
+    : undefined
 })
 const paths = inject(pathPreviewKey, null)
 const previewPath = computed(() => paths?.preview.value?.path || undefined)
-const unaddressed = computed(() => (typeof props.values.slug !== 'string' || !props.values.slug.trim()) && startPageAt(form?.startPage?.value, props.values) === undefined)
+const unaddressed = computed(
+  () =>
+    (typeof props.values.slug !== 'string' || !props.values.slug.trim()) &&
+    startPageAt(form?.startPage?.value, props.values) === undefined,
+)
 </script>
 
 <template>

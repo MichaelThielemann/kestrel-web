@@ -1,20 +1,27 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { ref } from "vue";
-import Dialog from "#kestrel-admin/components/ui/Dialog.vue";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import Dialog from '#kestrel-admin/components/ui/Dialog.vue'
 
 const meta = {
-  title: "Admin/UI/Dialog",
+  title: 'Admin/UI/Dialog',
   component: Dialog,
-  parameters: { layout: "fullscreen" },
-  args: { open: true, title: "Seite veröffentlichen", description: "Die Seite „Über uns“ wird sofort für alle Besucher sichtbar.", size: "md", nested: false, persistent: false },
+  parameters: { layout: 'fullscreen' },
+  args: {
+    open: true,
+    title: 'Seite veröffentlichen',
+    description: 'Die Seite „Über uns“ wird sofort für alle Besucher sichtbar.',
+    size: 'md',
+    nested: false,
+    persistent: false,
+  },
   argTypes: {
-    size: { control: "inline-radio", options: ["md", "lg", "xl", "screen"] },
+    size: { control: 'inline-radio', options: ['md', 'lg', 'xl', 'screen'] },
   },
   render: (args) => ({
     components: { Dialog },
     setup() {
-      const open = ref<boolean>(args.open === true);
-      return { args, open };
+      const open = ref<boolean>(args.open === true)
+      return { args, open }
     },
     template: `
       <Dialog v-bind="args" v-model:open="open">
@@ -25,25 +32,31 @@ const meta = {
         </template>
       </Dialog>`,
   }),
-} satisfies Meta<typeof Dialog>;
+} satisfies Meta<typeof Dialog>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Open: Story = {};
-export const WithoutDescription: Story = { args: { description: undefined } };
-export const Large: Story = { args: { size: "lg", title: "Medien auswählen" } };
-export const ExtraLarge: Story = { args: { size: "xl", title: "Bild bearbeiten" } };
-export const Fill: Story = { args: { size: "xl", fill: true, title: "Bild bearbeiten" } };
-export const Persistent: Story = { args: { persistent: true, title: "Änderungen werden gespeichert" } };
-export const Nested: Story = { args: { nested: true, title: "Weiterleitung löschen", description: "Diese Weiterleitung wird dauerhaft entfernt." } };
+export const Open: Story = {}
+export const WithoutDescription: Story = { args: { description: undefined } }
+export const Large: Story = { args: { size: 'lg', title: 'Medien auswählen' } }
+export const ExtraLarge: Story = { args: { size: 'xl', title: 'Bild bearbeiten' } }
+export const Fill: Story = { args: { size: 'xl', fill: true, title: 'Bild bearbeiten' } }
+export const Persistent: Story = { args: { persistent: true, title: 'Änderungen werden gespeichert' } }
+export const Nested: Story = {
+  args: { nested: true, title: 'Weiterleitung löschen', description: 'Diese Weiterleitung wird dauerhaft entfernt.' },
+}
 export const LongContent: Story = {
   render: (args) => ({
     components: { Dialog },
     setup() {
-      const open = ref<boolean>(args.open === true);
-      const paragraphs = Array.from({ length: 24 }, (_, index) => `Absatz ${index + 1}: Die Pressemitteilung 2026 beschreibt die neuen Funktionen der Redaktionsoberfläche im Detail.`);
-      return { args, open, paragraphs };
+      const open = ref<boolean>(args.open === true)
+      const paragraphs = Array.from(
+        { length: 24 },
+        (_, index) =>
+          `Absatz ${index + 1}: Die Pressemitteilung 2026 beschreibt die neuen Funktionen der Redaktionsoberfläche im Detail.`,
+      )
+      return { args, open, paragraphs }
     },
     template: `
       <Dialog v-bind="args" v-model:open="open" title="Änderungsverlauf">
@@ -53,13 +66,13 @@ export const LongContent: Story = {
         </template>
       </Dialog>`,
   }),
-};
+}
 export const FooterWithHint: Story = {
   render: (args) => ({
     components: { Dialog },
     setup() {
-      const open = ref<boolean>(args.open === true);
-      return { args, open };
+      const open = ref<boolean>(args.open === true)
+      return { args, open }
     },
     template: `
       <Dialog v-bind="args" v-model:open="open" title="Änderungen übernehmen">
@@ -71,18 +84,18 @@ export const FooterWithHint: Story = {
         </template>
       </Dialog>`,
   }),
-};
+}
 export const Narrow: Story = {
   ...FooterWithHint,
-  globals: { viewport: { value: "phone", isRotated: false } },
-};
+  globals: { viewport: { value: 'phone', isRotated: false } },
+}
 export const Closed: Story = {
   args: { open: false },
   render: (args) => ({
     components: { Dialog },
     setup() {
-      const open = ref<boolean>(args.open === true);
-      return { args, open };
+      const open = ref<boolean>(args.open === true)
+      return { args, open }
     },
     template: `
       <div>
@@ -90,4 +103,4 @@ export const Closed: Story = {
         <Dialog v-bind="args" v-model:open="open"><p>Möchten Sie die Seite jetzt veröffentlichen?</p></Dialog>
       </div>`,
   }),
-};
+}

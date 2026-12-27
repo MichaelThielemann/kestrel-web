@@ -26,10 +26,28 @@ function genId(): () => string {
 
 describe('normalizeClipboardBlocks slots', () => {
   it('keeps a slot the current schema no longer declares while it holds a block', () => {
-    const withSlots: Record<string, SerializedBlock> = { ...schemas, columns: { name: 'columns', slots: ['left'], fields: {} } }
-    const nodes: ClipboardBlockNode[] = [{ type: 'columns', slots: { left: [{ type: 'quote', props: { text: 'q' } }], gone: [{ type: 'quote', props: {} }], empty: [] } }]
+    const withSlots: Record<string, SerializedBlock> = {
+      ...schemas,
+      columns: { name: 'columns', slots: ['left'], fields: {} },
+    }
+    const nodes: ClipboardBlockNode[] = [
+      {
+        type: 'columns',
+        slots: { left: [{ type: 'quote', props: { text: 'q' } }], gone: [{ type: 'quote', props: {} }], empty: [] },
+      },
+    ]
     const out = normalizeClipboardBlocks(nodes, withSlots, genId())
-    expect(out.blocks).toEqual([{ id: 'id-1', type: 'columns', props: {}, slots: { left: [{ id: 'id-2', type: 'quote', props: { text: 'q' } }], gone: [{ id: 'id-3', type: 'quote', props: {} }] } }])
+    expect(out.blocks).toEqual([
+      {
+        id: 'id-1',
+        type: 'columns',
+        props: {},
+        slots: {
+          left: [{ id: 'id-2', type: 'quote', props: { text: 'q' } }],
+          gone: [{ id: 'id-3', type: 'quote', props: {} }],
+        },
+      },
+    ])
   })
 })
 
@@ -60,17 +78,19 @@ describe('serializeClipboardPayload / parseClipboardPayload', () => {
   })
 
   it('rejects a payload whose blocks field is not an array', () => {
-    expect(parseClipboardPayload(JSON.stringify({ kestrel: CLIPBOARD_MARKER, version: CLIPBOARD_VERSION, blocks: {} }))).toBeNull()
+    expect(
+      parseClipboardPayload(JSON.stringify({ kestrel: CLIPBOARD_MARKER, version: CLIPBOARD_VERSION, blocks: {} })),
+    ).toBeNull()
   })
 })
 
 describe('countBlocks', () => {
   it('counts a flat list', () => {
-    expect(countBlocks([{ }, { }])).toBe(2)
+    expect(countBlocks([{}, {}])).toBe(2)
   })
 
   it('counts nested slot children recursively', () => {
-    const nodes = [{ slots: { default: [{ }, { slots: { aside: [{ }] } }] } }]
+    const nodes = [{ slots: { default: [{}, { slots: { aside: [{}] } }] } }]
     expect(countBlocks(nodes)).toBe(4)
   })
 })
@@ -78,18 +98,38 @@ describe('countBlocks', () => {
 describe('normalizeClipboardBlocks', () => {
   it('assigns new ids for every node, recursively', () => {
     const nodes: ClipboardBlockNode[] = [
-      { id: 'old-a', type: 'hero', props: { heading: 'x' }, slots: { default: [{ id: 'old-b', type: 'quote', props: { text: 't' } }] } },
+      {
+        id: 'old-a',
+        type: 'hero',
+        props: { heading: 'x' },
+        slots: { default: [{ id: 'old-b', type: 'quote', props: { text: 't' } }] },
+      },
     ]
     const { blocks, skippedTypes } = normalizeClipboardBlocks(nodes, schemas, genId())
     expect(skippedTypes).toEqual([])
     expect(blocks).toEqual([
-      { id: 'id-1', type: 'hero', props: { heading: 'x' }, slots: { default: [{ id: 'id-2', type: 'quote', props: { text: 't' } }] } },
+      {
+        id: 'id-1',
+        type: 'hero',
+        props: { heading: 'x' },
+        slots: { default: [{ id: 'id-2', type: 'quote', props: { text: 't' } }] },
+      },
     ])
   })
 
   it('keeps an alias that is free in the target, nested ones included, as it stands there', () => {
     const nodes: ClipboardBlockNode[] = [
-      { type: 'hero', alias: 'Intro Teaser', props: {}, slots: { default: [{ type: 'quote', alias: ' Pull quote ', props: {} }, { type: 'quote', props: {} }] } },
+      {
+        type: 'hero',
+        alias: 'Intro Teaser',
+        props: {},
+        slots: {
+          default: [
+            { type: 'quote', alias: ' Pull quote ', props: {} },
+            { type: 'quote', props: {} },
+          ],
+        },
+      },
       { type: 'quote', alias: '  ', props: {} },
     ]
     const { blocks, droppedAliases } = normalizeClipboardBlocks(nodes, schemas, genId())
@@ -109,7 +149,12 @@ describe('normalizeClipboardBlocks', () => {
   })
 
   it('does not report the alias of a block it skips', () => {
-    const { blocks, droppedAliases } = normalizeClipboardBlocks([{ type: 'nope', alias: 'Gone', props: {} }], schemas, genId(), new Set(['Gone']))
+    const { blocks, droppedAliases } = normalizeClipboardBlocks(
+      [{ type: 'nope', alias: 'Gone', props: {} }],
+      schemas,
+      genId(),
+      new Set(['Gone']),
+    )
     expect(blocks).toEqual([])
     expect(droppedAliases).toEqual([])
   })
@@ -126,10 +171,26 @@ describe('normalizeClipboardBlocks', () => {
 
   it('skips an unknown type nested in a slot without dropping its valid siblings', () => {
     const nodes: ClipboardBlockNode[] = [
-      { type: 'hero', props: {}, slots: { default: [{ type: 'quote', props: { text: 't' } }, { type: 'legacy', props: {} }] } },
+      {
+        type: 'hero',
+        props: {},
+        slots: {
+          default: [
+            { type: 'quote', props: { text: 't' } },
+            { type: 'legacy', props: {} },
+          ],
+        },
+      },
     ]
     const { blocks, skippedTypes } = normalizeClipboardBlocks(nodes, schemas, genId())
-    expect(blocks).toEqual([{ id: 'id-1', type: 'hero', props: {}, slots: { default: [{ id: 'id-2', type: 'quote', props: { text: 't' } }] } }])
+    expect(blocks).toEqual([
+      {
+        id: 'id-1',
+        type: 'hero',
+        props: {},
+        slots: { default: [{ id: 'id-2', type: 'quote', props: { text: 't' } }] },
+      },
+    ])
     expect(skippedTypes).toEqual(['legacy'])
   })
 
@@ -155,7 +216,15 @@ describe('normalizeClipboardBlocks', () => {
 
 describe('hidden blocks on the clipboard', () => {
   it('copies the flag and pastes the blocks hidden, nested ones included', () => {
-    const copied: BlockRow[] = [{ id: 'a', type: 'hero', hidden: true, props: { heading: 'Hi' }, slots: { default: [{ id: 'b', type: 'quote', hidden: true, props: { text: 'q' } }] } }]
+    const copied: BlockRow[] = [
+      {
+        id: 'a',
+        type: 'hero',
+        hidden: true,
+        props: { heading: 'Hi' },
+        slots: { default: [{ id: 'b', type: 'quote', hidden: true, props: { text: 'q' } }] },
+      },
+    ]
     const parsed = parseClipboardPayload(serializeClipboardPayload(copied))
     const { blocks } = normalizeClipboardBlocks(parsed ?? [], schemas, genId())
     expect(blocks[0]?.hidden).toBe(true)
@@ -163,7 +232,14 @@ describe('hidden blocks on the clipboard', () => {
   })
 
   it('pastes a block without the flag, or with any other value than true, visible', () => {
-    const nodes = boundaryCast<ClipboardBlockNode[]>([{ type: 'quote', props: {} }, { type: 'quote', hidden: 'true', props: {} }, { type: 'quote', hidden: false, props: {} }], 'json')
+    const nodes = boundaryCast<ClipboardBlockNode[]>(
+      [
+        { type: 'quote', props: {} },
+        { type: 'quote', hidden: 'true', props: {} },
+        { type: 'quote', hidden: false, props: {} },
+      ],
+      'json',
+    )
     const { blocks } = normalizeClipboardBlocks(nodes, schemas, genId())
     expect(blocks.map((row) => 'hidden' in row)).toEqual([false, false, false])
   })
@@ -172,10 +248,32 @@ describe('hidden blocks on the clipboard', () => {
 describe('a prop with a default on the clipboard', () => {
   it('pastes an emptied prop empty and leaves one that is not stored absent, nested ones included', () => {
     const withDefault: Record<string, SerializedBlock> = {
-      hero: { name: 'hero', slots: ['default'], fields: { heading: { ...textField, default: 'News' }, cta: { ...textField, default: 'More' } } },
+      hero: {
+        name: 'hero',
+        slots: ['default'],
+        fields: { heading: { ...textField, default: 'News' }, cta: { ...textField, default: 'More' } },
+      },
     }
-    const copied: BlockRow[] = [{ id: 'a', type: 'hero', props: { heading: '' }, slots: { default: [{ id: 'b', type: 'hero', props: { cta: null } }] } }]
-    const { blocks } = normalizeClipboardBlocks(parseClipboardPayload(serializeClipboardPayload(copied)) ?? [], withDefault, genId())
-    expect(blocks).toEqual([{ id: 'id-1', type: 'hero', props: { heading: '' }, slots: { default: [{ id: 'id-2', type: 'hero', props: { cta: null } }] } }])
+    const copied: BlockRow[] = [
+      {
+        id: 'a',
+        type: 'hero',
+        props: { heading: '' },
+        slots: { default: [{ id: 'b', type: 'hero', props: { cta: null } }] },
+      },
+    ]
+    const { blocks } = normalizeClipboardBlocks(
+      parseClipboardPayload(serializeClipboardPayload(copied)) ?? [],
+      withDefault,
+      genId(),
+    )
+    expect(blocks).toEqual([
+      {
+        id: 'id-1',
+        type: 'hero',
+        props: { heading: '' },
+        slots: { default: [{ id: 'id-2', type: 'hero', props: { cta: null } }] },
+      },
+    ])
   })
 })

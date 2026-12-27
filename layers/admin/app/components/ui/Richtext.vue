@@ -51,7 +51,7 @@ const resolved = props.config ?? resolveRichtextConfig(undefined)
 const { t } = useT()
 
 let lastDoc: unknown = null
-let opened: { doc: ProseNode, html: string } | null = null
+let opened: { doc: ProseNode; html: string } | null = null
 let shown = ''
 let replaces: RemovedText | undefined
 let lost: RichtextLoss | null = null
@@ -62,7 +62,7 @@ const lossId = useId()
 const root = ref<HTMLElement | null>(null)
 const toolbar = ref<PanelHandle | null>(null)
 
-function takeAsStored(e: { schema: Schema, state: { doc: ProseNode } }, html: string | null | undefined): void {
+function takeAsStored(e: { schema: Schema; state: { doc: ProseNode } }, html: string | null | undefined): void {
   shown = html ?? ''
   opened = shown === '' ? null : { doc: e.state.doc, html: shown }
   replaces = props.removed?.(shown)
@@ -72,7 +72,9 @@ function takeAsStored(e: { schema: Schema, state: { doc: ProseNode } }, html: st
   reworded.value = replaces?.keepsWords === false
 }
 
-const syncWords = (e: { getText: (options: { blockSeparator: string }) => string }): void => { emit('words', countWords(e.getText({ blockSeparator: ' ' }), props.lang ?? props.locale)) }
+const syncWords = (e: { getText: (options: { blockSeparator: string }) => string }): void => {
+  emit('words', countWords(e.getText({ blockSeparator: ' ' }), props.lang ?? props.locale))
+}
 
 function forgetHistory(e: Editor): void {
   const { doc, selection, plugins } = e.state
@@ -95,7 +97,15 @@ const editor = useEditor({
   editable: !props.disabled && !props.readonly,
   enablePasteRules: ['link'],
 
-  extensions: [...buildRichtextExtensions(resolved), CopyAsLines, PasteAsEntered.configure({ onLoss: (lost) => { void notePaste(lost) } })],
+  extensions: [
+    ...buildRichtextExtensions(resolved),
+    CopyAsLines,
+    PasteAsEntered.configure({
+      onLoss: (lost) => {
+        void notePaste(lost)
+      },
+    }),
+  ],
   onCreate: ({ editor }) => {
     lastDoc = editor.state.doc
     takeAsStored(editor, model.value)
@@ -131,24 +141,48 @@ watch(model, (value) => {
   }
 })
 
-watch(() => props.rebaseKey, () => {
-  const e = editor.value
-  if (!e) return
-  forgetHistory(e)
-  takeAsStored(e, model.value)
-})
+watch(
+  () => props.rebaseKey,
+  () => {
+    const e = editor.value
+    if (!e) return
+    forgetHistory(e)
+    takeAsStored(e, model.value)
+  },
+)
 
-const cleaning = computed(() => (props.held && loss.value ? cleaningLoss(opened?.html ?? '') ?? NO_LOSS : null))
+const cleaning = computed(() => (props.held && loss.value ? (cleaningLoss(opened?.html ?? '') ?? NO_LOSS) : null))
 const removal = computed(() => {
   if (!loss.value) return null
   const state = props.readonly ? 'viewed' : edited.value ? (reworded.value ? 'reworded' : 'edited') : 'stored'
-  return storedNote(t, loss.value, state, cleaning.value ? { cleaning: cleaning.value, ...props.held } : undefined, props.blocks)
+  return storedNote(
+    t,
+    loss.value,
+    state,
+    cleaning.value ? { cleaning: cleaning.value, ...props.held } : undefined,
+    props.blocks,
+  )
 })
-const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId : undefined].filter(Boolean).join(' ') || undefined)
+const lossDescribedby = computed(
+  () => [props.describedby, loss.value ? lossId : undefined].filter(Boolean).join(' ') || undefined,
+)
 
-watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
+watch(
+  () => props.disabled || props.readonly,
+  (d) => editor.value?.setEditable(!d, false),
+)
 
-const { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, leaveFullscreen, onFullscreenEscape, onHostEscape } = useRichtextFullscreen(root, toolbar, editor)
+const {
+  fullscreen,
+  host,
+  insideDialog,
+  heldHeight,
+  teleported,
+  toggleFullscreen,
+  leaveFullscreen,
+  onFullscreenEscape,
+  onHostEscape,
+} = useRichtextFullscreen(root, toolbar, editor)
 function rewrite(html: string): boolean {
   const e = editor.value
   if (!e || lost) return false
@@ -177,11 +211,33 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div ref="root" class="ui-richtext" :class="{ 'ui-richtext--held': fullscreen }" :data-warning="warning || undefined" :style="fullscreen && heldHeight !== null ? { minHeight: `${heldHeight}px` } : undefined">
+  <div
+    ref="root"
+    class="ui-richtext"
+    :class="{ 'ui-richtext--held': fullscreen }"
+    :data-warning="warning || undefined"
+    :style="fullscreen && heldHeight !== null ? { minHeight: `${heldHeight}px` } : undefined"
+  >
     <Teleport :to="host" :disabled="!teleported">
       <div class="ui-richtext__frame">
-        <UiRemovalNotice v-if="removal" :id="lossId" class="ui-richtext__loss" :heading="removal.title" :text="removal.text" :harmless="readonly" />
-        <RichtextToolbar v-if="!readonly" ref="toolbar" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" :fullscreen="fullscreen" @toggle-fullscreen="toggleFullscreen" />
+        <UiRemovalNotice
+          v-if="removal"
+          :id="lossId"
+          class="ui-richtext__loss"
+          :heading="removal.title"
+          :text="removal.text"
+          :harmless="readonly"
+        />
+        <RichtextToolbar
+          v-if="!readonly"
+          ref="toolbar"
+          :editor="editor"
+          :locale="locale"
+          :disabled="disabled"
+          :config="resolved"
+          :fullscreen="fullscreen"
+          @toggle-fullscreen="toggleFullscreen"
+        />
         <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
       </div>
     </Teleport>
@@ -191,7 +247,11 @@ watchEffect(() => {
       :title="ariaLabel || t('richtext.fullscreenTitle')"
       size="screen"
       :nested="insideDialog"
-      @update:open="(open) => { fullscreen = open }"
+      @update:open="
+        (open) => {
+          fullscreen = open
+        }
+      "
       @open-auto-focus="(event) => event.preventDefault()"
       @escape-key-down="onFullscreenEscape"
     >
@@ -282,20 +342,33 @@ watchEffect(() => {
       }
     }
 
-    &__note .ui-note-line { margin-block-start: var(--k-space-8); }
+    &__note .ui-note-line {
+      margin-block-start: var(--k-space-8);
+    }
 
-    &__loss { margin: var(--k-space-6); }
+    &__loss {
+      margin: var(--k-space-6);
+    }
 
     &__content {
-      .ProseMirror { white-space: pre-wrap; }
+      .ProseMirror {
+        white-space: pre-wrap;
+      }
       .tiptap {
         padding: var(--k-space-6) var(--k-space-10);
         min-height: 128px;
         outline: none;
 
-        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--k-space-8); }
-        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6):last-child { margin-bottom: 0; }
-        ul, ol { padding-inline-start: var(--k-space-16); }
+        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6) {
+          margin: 0 0 var(--k-space-8);
+        }
+        :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6):last-child {
+          margin-bottom: 0;
+        }
+        ul,
+        ol {
+          padding-inline-start: var(--k-space-16);
+        }
         blockquote {
           border-inline-start: var(--k-line-strong) solid var(--k-border-strong);
           padding-inline-start: var(--k-space-8);
@@ -307,16 +380,35 @@ watchEffect(() => {
           border-radius: var(--k-radius-sm);
           overflow-x: auto;
         }
-        strong, b { font-weight: var(--k-weight-bold); }
-        em, i { font-style: italic; }
+        strong,
+        b {
+          font-weight: var(--k-weight-bold);
+        }
+        em,
+        i {
+          font-style: italic;
+        }
         code {
           font-family: var(--k-font-mono);
           @include code.code-surface;
         }
-        pre code { background: none; padding: 0; }
-        a { color: var(--k-accent); text-decoration: underline; }
-        mark { background: var(--k-highlight); color: var(--k-text); }
-        hr { border: 0; border-top: var(--k-line) solid var(--k-border); margin: var(--k-space-10) 0; }
+        pre code {
+          background: none;
+          padding: 0;
+        }
+        a {
+          color: var(--k-accent);
+          text-decoration: underline;
+        }
+        mark {
+          background: var(--k-highlight);
+          color: var(--k-text);
+        }
+        hr {
+          border: 0;
+          border-top: var(--k-line) solid var(--k-border);
+          margin: var(--k-space-10) 0;
+        }
       }
     }
   }

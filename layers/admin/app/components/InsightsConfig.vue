@@ -20,14 +20,26 @@ const moduleOptions = computed(() => [
   ...modules.value.filter((m) => m.config.variables.length > 0).map((m) => ({ value: m.name, label: m.name })),
 ])
 
-const module = ref(typeof route.query.module === 'string' && moduleOptions.value.some((o) => o.value === route.query.module) ? route.query.module : '')
+const module = ref(
+  typeof route.query.module === 'string' && moduleOptions.value.some((o) => o.value === route.query.module)
+    ? route.query.module
+    : '',
+)
 
 const rows = computed(() => configRows(props.manifest))
 const matching = computed(() => rows.value.filter((r) => configRowMatches(r, query.value, module.value)))
 const counts = computed(() => configCounts(matching.value))
-const visible = computed(() => (filter.value === 'all' ? matching.value : matching.value.filter((r) => r.category === filter.value)))
+const visible = computed(() =>
+  filter.value === 'all' ? matching.value : matching.value.filter((r) => r.category === filter.value),
+)
 
-const filterOptions = computed(() => (['all', 'notOk', 'default', 'ok'] as const).map((value) => ({ value, label: t(`insights.config.filter.${value}`), count: counts.value[value] })))
+const filterOptions = computed(() =>
+  (['all', 'notOk', 'default', 'ok'] as const).map((value) => ({
+    value,
+    label: t(`insights.config.filter.${value}`),
+    count: counts.value[value],
+  })),
+)
 
 function setFilter(value: unknown) {
   if (value === 'all' || value === 'notOk' || value === 'default' || value === 'ok') filter.value = value
@@ -47,21 +59,45 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     >
       <template #lead>
         <div class="insights-config-tab__segment ui-help-pair">
-          <KestrelUiButtonGroup :model-value="filter" :options="filterOptions" :aria-label="t('insights.config.statusFilter')" @update:model-value="setFilter" />
-          <KestrelUiFieldHelp :name="t('insights.config.statusFilter')">{{ t('insights.config.statusFilterHelp') }}</KestrelUiFieldHelp>
+          <KestrelUiButtonGroup
+            :model-value="filter"
+            :options="filterOptions"
+            :aria-label="t('insights.config.statusFilter')"
+            @update:model-value="setFilter"
+          />
+          <KestrelUiFieldHelp :name="t('insights.config.statusFilter')">{{
+            t('insights.config.statusFilterHelp')
+          }}</KestrelUiFieldHelp>
         </div>
       </template>
       <div class="insights-config-tab__module-filter">
-        <span id="insights-config-module-label" class="insights-config-tab__module-label">{{ t('insights.config.module') }}</span>
-        <KestrelUiSelect v-model="module" :options="moduleOptions" slim aria-labelledby="insights-config-module-label" />
+        <span id="insights-config-module-label" class="insights-config-tab__module-label">{{
+          t('insights.config.module')
+        }}</span>
+        <KestrelUiSelect
+          v-model="module"
+          :options="moduleOptions"
+          slim
+          aria-labelledby="insights-config-module-label"
+        />
       </div>
     </KestrelInsightsListBar>
 
     <KestrelUiTableScroll class="insights-config-tab__body" :label="t('insights.tabs.config')">
       <KestrelInsightsConfigTable v-if="visible.length > 0" :rows="visible" show-module sticky />
 
-      <KestrelUiEmptyState v-else-if="rows.length === 0" icon="sliders" :title="t('insights.config.noVariables')" :description="t('insights.config.noVariablesHint')" />
-      <KestrelUiEmptyState v-else icon="sliders" :title="t('insights.noConfigVariables')" :description="t('insights.noConfigVariablesHint')" />
+      <KestrelUiEmptyState
+        v-else-if="rows.length === 0"
+        icon="sliders"
+        :title="t('insights.config.noVariables')"
+        :description="t('insights.config.noVariablesHint')"
+      />
+      <KestrelUiEmptyState
+        v-else
+        icon="sliders"
+        :title="t('insights.noConfigVariables')"
+        :description="t('insights.noConfigVariablesHint')"
+      />
 
       <div v-if="modulesWithoutConfig.length > 0" class="insights-config-tab__rest">
         <KestrelUiButton
@@ -72,10 +108,23 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
           aria-controls="insights-config-without"
           @click="showModulesWithoutConfig = !showModulesWithoutConfig"
         >
-          {{ t(modulesWithoutConfig.length === 1 ? 'insights.modulesWithoutConfig_one' : 'insights.modulesWithoutConfig_other', { count: modulesWithoutConfig.length }) }}
+          {{
+            t(
+              modulesWithoutConfig.length === 1
+                ? 'insights.modulesWithoutConfig_one'
+                : 'insights.modulesWithoutConfig_other',
+              { count: modulesWithoutConfig.length },
+            )
+          }}
         </KestrelUiButton>
         <div v-show="showModulesWithoutConfig" id="insights-config-without" class="insights-config-tab__rest-list">
-          <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-config-tab__rest-link" :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink>
+          <NuxtLink
+            v-for="m in modulesWithoutConfig"
+            :key="m.name"
+            class="insights-config-tab__rest-link"
+            :to="moduleRoute(m.name)"
+            >{{ m.name }}</NuxtLink
+          >
         </div>
       </div>
     </KestrelUiTableScroll>
@@ -135,6 +184,5 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       overflow-wrap: anywhere;
     }
   }
-
 }
 </style>

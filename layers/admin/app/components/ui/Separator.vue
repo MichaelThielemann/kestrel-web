@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{ orientation?: 'vertical' | 'horizontal'; size?: 'md' | 'sm'; semantic?: boolean; always?: boolean }>(), {
-  orientation: 'vertical',
-  size: 'md',
-  semantic: false,
-  always: false,
-})
+const props = withDefaults(
+  defineProps<{ orientation?: 'vertical' | 'horizontal'; size?: 'md' | 'sm'; semantic?: boolean; always?: boolean }>(),
+  {
+    orientation: 'vertical',
+    size: 'md',
+    semantic: false,
+    always: false,
+  },
+)
 
 const line = ref<HTMLElement | null>(null)
 const dangling = ref(false)
@@ -39,7 +42,12 @@ onMounted(() => {
   if (!bar || props.orientation === 'horizontal' || props.always) return
   update()
   mutations = new MutationObserver(update)
-  mutations.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] })
+  mutations.observe(bar, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'hidden'],
+  })
   if (typeof ResizeObserver === 'undefined') return
   resizes = new ResizeObserver(update)
   resizes.observe(bar)
@@ -120,13 +128,17 @@ onUnmounted(() => {
   &--md {
     --ui-separator-space: var(--k-space-8);
 
-    &::before { block-size: 20px; }
+    &::before {
+      block-size: 20px;
+    }
   }
 
   &--sm {
     --ui-separator-space: var(--k-space-6);
 
-    &::before { block-size: 18px; }
+    &::before {
+      block-size: 18px;
+    }
   }
 }
 

@@ -1,31 +1,43 @@
-import { findCalls, firstArgument, isArrayExpression, isAstNode, objectProperty, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
-import type { AstNode, ModelFieldsLocator, StepListLocator } from "@michaelthielemann/kestrel-upgrade/codemods";
+import {
+  findCalls,
+  firstArgument,
+  isArrayExpression,
+  isAstNode,
+  objectProperty,
+  walk,
+} from '@michaelthielemann/kestrel-upgrade/codemods'
+import type { AstNode, ModelFieldsLocator, StepListLocator } from '@michaelthielemann/kestrel-upgrade/codemods'
 
 function unwrapped(node: AstNode): AstNode {
-  const inner = node.expression;
-  return (node.type === "TSSatisfiesExpression" || node.type === "TSAsExpression") && isAstNode(inner) ? unwrapped(inner) : node;
+  const inner = node.expression
+  return (node.type === 'TSSatisfiesExpression' || node.type === 'TSAsExpression') && isAstNode(inner)
+    ? unwrapped(inner)
+    : node
 }
 
 function localObject(root: AstNode, name: string): AstNode | undefined {
-  let found: AstNode | undefined;
+  let found: AstNode | undefined
   walk(root, (node) => {
-    if (found !== undefined || node.type !== "VariableDeclarator") return;
-    const id = node.id;
-    const init = node.init;
-    if (!isAstNode(id) || id.type !== "Identifier" || id.name !== name || !isAstNode(init)) return;
-    const value = unwrapped(init);
-    if (value.type === "ObjectExpression") found = value;
-  });
-  return found;
+    if (found !== undefined || node.type !== 'VariableDeclarator') return
+    const id = node.id
+    const init = node.init
+    if (!isAstNode(id) || id.type !== 'Identifier' || id.name !== name || !isAstNode(init)) return
+    const value = unwrapped(init)
+    if (value.type === 'ObjectExpression') found = value
+  })
+  return found
 }
 
 function spreadObjects(root: AstNode, options: AstNode): AstNode[] {
-  const properties = Array.isArray(options.properties) ? options.properties.filter(isAstNode) : [];
+  const properties = Array.isArray(options.properties) ? options.properties.filter(isAstNode) : []
   return properties.flatMap((prop) => {
-    const argument = prop.type === "SpreadElement" ? prop.argument : undefined;
-    const object = isAstNode(argument) && argument.type === "Identifier" && typeof argument.name === "string" ? localObject(root, argument.name) : undefined;
-    return object === undefined ? [] : [object];
-  });
+    const argument = prop.type === 'SpreadElement' ? prop.argument : undefined
+    const object =
+      isAstNode(argument) && argument.type === 'Identifier' && typeof argument.name === 'string'
+        ? localObject(root, argument.name)
+        : undefined
+    return object === undefined ? [] : [object]
+  })
 }
 
 /**
@@ -34,35 +46,35 @@ function spreadObjects(root: AstNode, options: AstNode): AstNode[] {
  * `definePreset()`.
  */
 export function presetOverridesObjects(root: AstNode): AstNode[] {
-  const objects: AstNode[] = [];
-  for (const call of findCalls(root, "definePreset")) {
-    const options = firstArgument(call);
-    if (options === undefined) continue;
+  const objects: AstNode[] = []
+  for (const call of findCalls(root, 'definePreset')) {
+    const options = firstArgument(call)
+    if (options === undefined) continue
     for (const source of [options, ...spreadObjects(root, options)]) {
-      const overrides = objectProperty(source, "overrides");
-      if (overrides !== undefined) objects.push(overrides);
+      const overrides = objectProperty(source, 'overrides')
+      if (overrides !== undefined) objects.push(overrides)
     }
   }
-  return objects;
+  return objects
 }
 
 /** Every literal step array a `definePreset()` call's overrides give the pipeline, in source order; see `presetOverridesObjects`. */
 export function presetOverrideArrays(root: AstNode, pipelineName: string): AstNode[] {
   return presetOverridesObjects(root).flatMap((overrides) => {
-    const array = objectProperty(overrides, pipelineName);
-    return isArrayExpression(array) ? [array] : [];
-  });
+    const array = objectProperty(overrides, pipelineName)
+    return isArrayExpression(array) ? [array] : []
+  })
 }
 
 function atomicSubArrays(top: AstNode): AstNode[] {
-  const arrays = [top];
-  const elements = Array.isArray(top.elements) ? top.elements : [];
+  const arrays = [top]
+  const elements = Array.isArray(top.elements) ? top.elements : []
   for (const el of elements) {
-    if (!isAstNode(el)) continue;
-    const atomic = objectProperty(el, "atomic");
-    if (isArrayExpression(atomic)) arrays.push(atomic);
+    if (!isAstNode(el)) continue
+    const atomic = objectProperty(el, 'atomic')
+    if (isArrayExpression(atomic)) arrays.push(atomic)
   }
-  return arrays;
+  return arrays
 }
 
 /**
@@ -74,9 +86,9 @@ function atomicSubArrays(top: AstNode): AstNode[] {
  * does not tell which of them the project loads.
  */
 export const layerLocateSteps: StepListLocator = (root, pipelineName) => {
-  const arrays = presetOverrideArrays(root, pipelineName);
-  return arrays.length === 1 ? atomicSubArrays(arrays[0]!) : [];
-};
+  const arrays = presetOverrideArrays(root, pipelineName)
+  return arrays.length === 1 ? atomicSubArrays(arrays[0]!) : []
+}
 
 /**
  * Locates a content type's `fields` object literal by structure, not by name: any object literal with
@@ -84,13 +96,13 @@ export const layerLocateSteps: StepListLocator = (root, pipelineName) => {
  * `contentTypes` (or however a project names it) always has, regardless of a module-list entry.
  */
 export const layerLocateModelFields: ModelFieldsLocator = (root, options) => {
-  let found: AstNode | undefined;
+  let found: AstNode | undefined
   walk(root, (node) => {
-    if (found !== undefined || node.type !== "ObjectExpression") return;
-    const typeNode = objectProperty(node, options.typeName);
-    if (typeNode === undefined || typeNode.type !== "ObjectExpression") return;
-    const fields = objectProperty(typeNode, "fields");
-    if (fields !== undefined && fields.type === "ObjectExpression") found = fields;
-  });
-  return found;
-};
+    if (found !== undefined || node.type !== 'ObjectExpression') return
+    const typeNode = objectProperty(node, options.typeName)
+    if (typeNode === undefined || typeNode.type !== 'ObjectExpression') return
+    const fields = objectProperty(typeNode, 'fields')
+    if (fields !== undefined && fields.type === 'ObjectExpression') found = fields
+  })
+  return found
+}

@@ -9,14 +9,35 @@ import { sharedRecordList } from '../utils/record-lists'
 import { clearBulkJobs, useBulkJobs, type BulkJobs } from './useBulkJobs'
 import { useToast } from './useToast'
 
-const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { path: string }, options?: { background?: boolean }) => Promise<unknown>>() }))
+const { api } = vi.hoisted(() => ({
+  api: vi.fn<(route: { path: string }, options?: { background?: boolean }) => Promise<unknown>>(),
+}))
 
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
-  useCapabilities: () => ({ has: () => true, route: (name: string, params?: { id: string }) => ({ method: 'POST', path: params ? `${name}/${params.id}` : name }) }),
+  useCapabilities: () => ({
+    has: () => true,
+    route: (name: string, params?: { id: string }) => ({
+      method: 'POST',
+      path: params ? `${name}/${params.id}` : name,
+    }),
+  }),
 }))
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({
+  id: 'j1',
+  action: 'publish',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 25,
+  done: 10,
+  failed: 0,
+  open: 15,
+  retryable: 0,
+  state: 'running',
+  ...over,
+})
 const failed = job({ state: 'finished', done: 22, failed: 3, open: 0, retryable: 1, expiresAt: 9 })
 const refused = { ...failed, retryable: 0 }
 const stopped = job({ state: 'stopped', stop: { code: 'right-withdrawn', message: '', fix: '' } })
@@ -26,7 +47,14 @@ let unmount = () => {}
 
 beforeEach(async () => {
   api.mockReset()
-  const host = await mountSuspended(defineComponent({ setup: () => { jobs = useBulkJobs(); return () => h('div') } }))
+  const host = await mountSuspended(
+    defineComponent({
+      setup: () => {
+        jobs = useBulkJobs()
+        return () => h('div')
+      },
+    }),
+  )
   unmount = () => host.unmount()
 })
 
@@ -43,7 +71,10 @@ describe('the jobs of the account', () => {
   it('are asked for without counting as activity', async () => {
     api.mockResolvedValue({ items: [job()], total: 1 })
     expect(await jobs.read()).toEqual([job()])
-    expect(api).toHaveBeenCalledExactlyOnceWith({ method: 'POST', path: 'listBulkJobs' }, { query: { limit: 100 }, background: true })
+    expect(api).toHaveBeenCalledExactlyOnceWith(
+      { method: 'POST', path: 'listBulkJobs' },
+      { query: { limit: 100 }, background: true },
+    )
   })
 
   it('show a started one first and an answered one in its place', () => {
@@ -57,7 +88,10 @@ describe('the jobs of the account', () => {
 
   it('empty the record lists of the pickers when entries were done', () => {
     const load = vi.fn(() => Promise.resolve([]))
-    const loads = () => { void sharedRecordList('pages', load).records; return load.mock.calls.length }
+    const loads = () => {
+      void sharedRecordList('pages', load).records
+      return load.mock.calls.length
+    }
     jobs.apply([job()])
     expect(loads()).toBe(1)
     jobs.apply([job()])
@@ -72,7 +106,9 @@ describe('the entries of an ended job the server did not run', () => {
   const reads = () => api.mock.calls.filter(([route]) => route.path === 'readBulkJob/j2').length
 
   it('are counted once, and the list does not wait for the count', async () => {
-    api.mockImplementation((route) => route.path === 'listBulkJobs' ? Promise.resolve({ items: [job(), ended], total: 2 }) : new Promise(() => {}))
+    api.mockImplementation((route) =>
+      route.path === 'listBulkJobs' ? Promise.resolve({ items: [job(), ended], total: 2 }) : new Promise(() => {}),
+    )
     expect(await jobs.read()).toHaveLength(2)
     expect(await jobs.read()).toHaveLength(2)
     expect(reads()).toBe(1)
@@ -80,7 +116,13 @@ describe('the entries of an ended job the server did not run', () => {
 
   it('are not counted again after the server moved the expiry of the job', async () => {
     let expiresAt = 9
-    api.mockImplementation((route) => Promise.resolve(route.path === 'listBulkJobs' ? { items: [{ ...ended, expiresAt: expiresAt++ }], total: 1 } : { ...ended, failures: { items: [], total: 0 } }))
+    api.mockImplementation((route) =>
+      Promise.resolve(
+        route.path === 'listBulkJobs'
+          ? { items: [{ ...ended, expiresAt: expiresAt++ }], total: 1 }
+          : { ...ended, failures: { items: [], total: 0 } },
+      ),
+    )
     jobs.apply(await jobs.read())
     await new Promise((resolve) => setTimeout(resolve))
     jobs.apply(await jobs.read())
@@ -91,7 +133,13 @@ describe('the entries of an ended job the server did not run', () => {
 describe('a restore that ended with every entry done', () => {
   const restored = job({ id: 'j3', action: 'restore', state: 'finished', done: 25, open: 0, expiresAt: 9 })
   const reads = () => api.mock.calls.filter(([route]) => route.path === 'readBulkJob/j3').length
-  const lists = (found: unknown) => { api.mockImplementation((route) => (route.path === 'listBulkJobs' ? Promise.resolve({ items: [job(), restored], total: 2 }) : Promise.resolve().then(() => found))) }
+  const lists = (found: unknown) => {
+    api.mockImplementation((route) =>
+      route.path === 'listBulkJobs'
+        ? Promise.resolve({ items: [job(), restored], total: 2 })
+        : Promise.resolve().then(() => found),
+    )
+  }
 
   it('is listed with how many entries need a look, which is read once', async () => {
     lists({ ...restored, incomplete: { items: [], total: 3 } })
@@ -101,15 +149,27 @@ describe('a restore that ended with every entry done', () => {
       expect(listed.map((entry) => entry.notes)).toEqual([undefined, { incomplete: 3, unoffered: 0 }])
     }
     expect(reads()).toBe(1)
-    expect(api).toHaveBeenCalledWith({ method: 'POST', path: 'readBulkJob/j3' }, { query: { limit: 1 }, background: true })
+    expect(api).toHaveBeenCalledWith(
+      { method: 'POST', path: 'readBulkJob/j3' },
+      { query: { limit: 1 }, background: true },
+    )
   })
 
   it('is listed with them as well where some entries were refused or left', async () => {
-    const partly = [{ failed: 1, done: 24, open: 0 }, { state: 'cancelled', done: 10, open: 15 }]
+    const partly = [
+      { failed: 1, done: 24, open: 0 },
+      { state: 'cancelled', done: 10, open: 15 },
+    ]
     for (const over of partly) {
       clearBulkJobs()
       const ended = { ...restored, ...over }
-      api.mockImplementation((route) => Promise.resolve(route.path === 'listBulkJobs' ? { items: [ended], total: 1 } : { ...ended, failures: { items: [], total: 0 }, incomplete: { items: [], total: 2 } }))
+      api.mockImplementation((route) =>
+        Promise.resolve(
+          route.path === 'listBulkJobs'
+            ? { items: [ended], total: 1 }
+            : { ...ended, failures: { items: [], total: 0 }, incomplete: { items: [], total: 2 } },
+        ),
+      )
       expect((await jobs.read()).map((entry) => entry.notes)).toEqual([{ incomplete: 2, unoffered: 0 }])
     }
   })
@@ -155,7 +215,10 @@ describe('closing the notice of a job', () => {
     expect(ids(jobs.jobs.value)).toEqual(['j1'])
   })
 
-  it.each([['entries that can be tried again', failed], ['entries it did not reach', stopped]])('only hides one with %s, also after its result was opened', async (_case, ended) => {
+  it.each([
+    ['entries that can be tried again', failed],
+    ['entries it did not reach', stopped],
+  ])('only hides one with %s, also after its result was opened', async (_case, ended) => {
     jobs.apply([ended])
     jobs.markSeen(ended)
     await jobs.close(ended)
@@ -254,7 +317,13 @@ describe('taking a job off that has entries left', () => {
   })
 
   it('does not claim the job stayed where the answer to removing it is lost', async () => {
-    api.mockImplementation((route) => (route.path.startsWith('removeBulkJob') ? Promise.reject(new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false })) : Promise.resolve(failed)))
+    api.mockImplementation((route) =>
+      route.path.startsWith('removeBulkJob')
+        ? Promise.reject(
+            new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }),
+          )
+        : Promise.resolve(failed),
+    )
     jobs.apply([failed])
     await jobs.discard(failed)
     expect(ids(jobs.shown.value)).toEqual(['j1'])
@@ -265,7 +334,9 @@ describe('taking a job off that has entries left', () => {
   })
 
   it('says the job stayed where the request never got as far as removing it', async () => {
-    api.mockRejectedValue(new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }))
+    api.mockRejectedValue(
+      new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }),
+    )
     jobs.apply([failed])
     await jobs.discard(failed)
     expect(JSON.stringify(useToast().items.map((item) => item.message))).toContain(en['bulkJob.removeFailed'])
@@ -276,14 +347,23 @@ describe('taking a job off that has entries left', () => {
     jobs.apply([failed])
     await jobs.discard(failed)
     expect(ids(jobs.shown.value)).toEqual(['j1'])
-    expect(useToast().items.map((item) => item.message)).toEqual([expect.objectContaining({ message: `The job was not deleted. ${en['reason.serverError']}`, fix: en['reason.details.editor'] })])
+    expect(useToast().items.map((item) => item.message)).toEqual([
+      expect.objectContaining({
+        message: `The job was not deleted. ${en['reason.serverError']}`,
+        fix: en['reason.details.editor'],
+      }),
+    ])
   })
 })
 
 describe('a request about a job', () => {
   it('is under way until the server has answered, and is sent once', async () => {
     let answer: (value: BulkJob) => void = () => undefined
-    api.mockReturnValue(new Promise<BulkJob>((resolve) => { answer = resolve }))
+    api.mockReturnValue(
+      new Promise<BulkJob>((resolve) => {
+        answer = resolve
+      }),
+    )
     jobs.apply([job()])
     const sent = jobs.cancel(job())
     void jobs.cancel(job())
@@ -296,7 +376,9 @@ describe('a request about a job', () => {
   })
 
   it('tells why it was refused, and asks for the state again', async () => {
-    api.mockRejectedValue(new ApiError(409, 'the job has ended', 'CONFLICT', false, undefined, 'bulk.cancel', { reason: 'ended' }))
+    api.mockRejectedValue(
+      new ApiError(409, 'the job has ended', 'CONFLICT', false, undefined, 'bulk.cancel', { reason: 'ended' }),
+    )
     jobs.apply([job()])
     await jobs.cancel(job())
     expect(useToast().items).toHaveLength(1)
@@ -305,7 +387,11 @@ describe('a request about a job', () => {
   })
 
   it.each([
-    ['a refusal as a warning', new ApiError(409, 'raw', 'CONFLICT', false, undefined, 'bulk.retry', { reason: 'too-many-jobs' }), 'warning'],
+    [
+      'a refusal as a warning',
+      new ApiError(409, 'raw', 'CONFLICT', false, undefined, 'bulk.retry', { reason: 'too-many-jobs' }),
+      'warning',
+    ],
     ['a failure as an error', new ApiError(500, 'boom', 'INTERNAL'), 'error'],
   ])('toasts %s', async (_case, error, tone) => {
     api.mockRejectedValue(error)

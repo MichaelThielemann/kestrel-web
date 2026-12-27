@@ -40,32 +40,58 @@ const { schema } = useSchema()
 const lookUp = useValueNames()
 const contextOf = (name: string) => ({ name, lookUp, searched: schema.value?.search === true })
 
-const aliasLabel = computed(() => (aliasEntries.value.length ? fieldChanges.value.find((entry) => entry.name === BLOCK_ALIASES_FIELD)?.label : undefined))
-const fieldDiffs = computed(() => fieldChanges.value.flatMap((entry) => {
-  if (entry.name === BLOCK_ALIASES_FIELD && aliasLabel.value !== undefined) return []
-  const value = diffValue(entry.field, props.snapshot?.[entry.name], props.values[entry.name])
-  return value ? [{ ...entry, value }] : []
-}))
+const aliasLabel = computed(() =>
+  aliasEntries.value.length ? fieldChanges.value.find((entry) => entry.name === BLOCK_ALIASES_FIELD)?.label : undefined,
+)
+const fieldDiffs = computed(() =>
+  fieldChanges.value.flatMap((entry) => {
+    if (entry.name === BLOCK_ALIASES_FIELD && aliasLabel.value !== undefined) return []
+    const value = diffValue(entry.field, props.snapshot?.[entry.name], props.values[entry.name])
+    return value ? [{ ...entry, value }] : []
+  }),
+)
 
-const blockPropLabel = (fields: Record<string, SerializedField>, name: string): string => resolveLocalized(fields[name]?.label, lang.value) ?? humanizeFieldName(name)
+const blockPropLabel = (fields: Record<string, SerializedField>, name: string): string =>
+  resolveLocalized(fields[name]?.label, lang.value) ?? humanizeFieldName(name)
 </script>
 
 <template>
   <div class="history-compare">
-    <p class="history-compare__range">{{ against === 'editor' ? t('revisions.differencesRangeEditor', { from: fromLabel }) : t('revisions.differencesRange', { from: fromLabel, to: toLabel }) }}</p>
+    <p class="history-compare__range">
+      {{
+        against === 'editor'
+          ? t('revisions.differencesRangeEditor', { from: fromLabel })
+          : t('revisions.differencesRange', { from: fromLabel, to: toLabel })
+      }}
+    </p>
     <p v-if="!snapshot" class="history-compare__muted">{{ t('revisions.noSnapshot') }}</p>
-    <p v-else-if="diff?.equal && !equalButAbsent" class="history-compare__muted">{{ t('revisions.differencesNone') }}</p>
+    <p v-else-if="diff?.equal && !equalButAbsent" class="history-compare__muted">
+      {{ t('revisions.differencesNone') }}
+    </p>
     <template v-else>
       <p v-if="!equalButAbsent" class="history-compare__legend">{{ t('revisions.differencesLegend') }}</p>
-      <p v-if="absentFields.here" class="history-compare__muted">{{ t('revisions.differencesNotIn', { version: fromLabel, fields: absentFields.here }) }}</p>
-      <p v-if="absentFields.other" class="history-compare__muted">{{ t('revisions.differencesNotIn', { version: toLabel, fields: absentFields.other }) }}</p>
+      <p v-if="absentFields.here" class="history-compare__muted">
+        {{ t('revisions.differencesNotIn', { version: fromLabel, fields: absentFields.here }) }}
+      </p>
+      <p v-if="absentFields.other" class="history-compare__muted">
+        {{ t('revisions.differencesNotIn', { version: toLabel, fields: absentFields.other }) }}
+      </p>
 
-      <section v-if="fieldDiffs.length || aliasLabel" class="history-compare__section" :aria-label="t('revisions.differencesFields')">
+      <section
+        v-if="fieldDiffs.length || aliasLabel"
+        class="history-compare__section"
+        :aria-label="t('revisions.differencesFields')"
+      >
         <h4 class="history-compare__heading">{{ t('revisions.differencesFields') }}</h4>
         <ul class="history-compare__list">
           <li v-for="entry in fieldDiffs" :key="entry.name" class="history-compare__item">
             <span class="history-compare__label">{{ entry.label }}</span>
-            <KestrelPageHistoryValueDiff :diff="entry.value" :field="entry.field" :path="[entry.label]" :context="contextOf(entry.name)" />
+            <KestrelPageHistoryValueDiff
+              :diff="entry.value"
+              :field="entry.field"
+              :path="[entry.label]"
+              :context="contextOf(entry.name)"
+            />
           </li>
           <li v-if="aliasLabel" class="history-compare__item">
             <span class="history-compare__label">{{ aliasLabel }}</span>
@@ -79,7 +105,11 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
         </ul>
       </section>
 
-      <section v-if="blockEntries.length || diff?.blockContentChanged" class="history-compare__section" :aria-label="t('revisions.differencesBlocks')">
+      <section
+        v-if="blockEntries.length || diff?.blockContentChanged"
+        class="history-compare__section"
+        :aria-label="t('revisions.differencesBlocks')"
+      >
         <h4 class="history-compare__heading">{{ t('revisions.differencesBlocks') }}</h4>
         <p v-if="diff && diff.blocksBefore !== diff.blocksAfter" class="history-compare__muted">
           {{ t('revisions.differencesBlockCount', { before: diff.blocksBefore, after: diff.blocksAfter }) }}
@@ -90,7 +120,12 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
             <ul v-if="entry.props.length" class="history-compare__props">
               <li v-for="prop in entry.props" :key="prop.name" class="history-compare__prop">
                 <span class="history-compare__prop-label">{{ blockPropLabel(entry.fields, prop.name) }}</span>
-                <KestrelPageHistoryValueDiff :diff="prop.diff" :field="entry.fields[prop.name]" :path="[blockPropLabel(entry.fields, prop.name)]" :context="{ lookUp }" />
+                <KestrelPageHistoryValueDiff
+                  :diff="prop.diff"
+                  :field="entry.fields[prop.name]"
+                  :path="[blockPropLabel(entry.fields, prop.name)]"
+                  :context="{ lookUp }"
+                />
               </li>
             </ul>
           </li>

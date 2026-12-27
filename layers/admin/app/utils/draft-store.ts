@@ -38,7 +38,9 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
 function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const opening = factory.open(DATABASE, 1)
-    opening.onupgradeneeded = () => { opening.result.createObjectStore(STORE) }
+    opening.onupgradeneeded = () => {
+      opening.result.createObjectStore(STORE)
+    }
     opening.onsuccess = () => resolve(opening.result)
     opening.onerror = () => reject(opening.error ?? new Error('IndexedDB could not be opened'))
     opening.onblocked = () => reject(new Error('IndexedDB is blocked'))
@@ -54,7 +56,10 @@ export function createIndexedDbDraftStore(factory: IDBFactory | undefined): Draf
   let opened: Promise<IDBDatabase | null> | null = null
   const database = (): Promise<IDBDatabase | null> => (opened ??= openDatabase(factory).catch(() => null))
 
-  async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+  async function run<T>(
+    mode: IDBTransactionMode,
+    action: (store: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T | undefined> {
     const db = await database()
     if (!db) return undefined
     try {
@@ -69,8 +74,12 @@ export function createIndexedDbDraftStore(factory: IDBFactory | undefined): Draf
       const entry: unknown = await run('readonly', (store) => store.get(key))
       return isDraftEntry(entry) ? entry : undefined
     },
-    put: async (key, entry) => { await run('readwrite', (store) => store.put(entry, key)) },
-    remove: async (key) => { await run('readwrite', (store) => store.delete(key)) },
+    put: async (key, entry) => {
+      await run('readwrite', (store) => store.put(entry, key))
+    },
+    remove: async (key) => {
+      await run('readwrite', (store) => store.delete(key))
+    },
   }
 }
 

@@ -21,9 +21,12 @@ export function layerAutoImports(root) {
   for (const line of readFileSync(declaration, 'utf8').split('\n')) {
     const match = AUTO_IMPORT_LINE.exec(line)
     if (!match || match[1] !== match[3]) continue
-    const source = relative(root, resolve(dirname(declaration), match[2])).split(sep).join('/')
+    const source = relative(root, resolve(dirname(declaration), match[2]))
+      .split(sep)
+      .join('/')
     const layer = LAYER_APP_FILE.exec(source)?.[1]
-    if (layer === 'core' || layer === 'admin' || layer === 'public') entries.set(match[1], { name: match[1], layer, path: source })
+    if (layer === 'core' || layer === 'admin' || layer === 'public')
+      entries.set(match[1], { name: match[1], layer, path: source })
   }
   return entries
 }

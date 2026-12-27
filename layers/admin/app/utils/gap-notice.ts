@@ -1,4 +1,14 @@
-import { gapGroups, gapList, gapPlaces, placeLines, type GapDocument, type GapGroup, type GapSchema, type ListedPlaces, type PlaceLink } from './gap-places'
+import {
+  gapGroups,
+  gapList,
+  gapPlaces,
+  placeLines,
+  type GapDocument,
+  type GapGroup,
+  type GapSchema,
+  type ListedPlaces,
+  type PlaceLink,
+} from './gap-places'
 import type { FailureParts } from './display-text'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
@@ -53,7 +63,12 @@ function fillFix(t: Translate, refused: RefusedPlaces | undefined): string {
 }
 
 /** The notice of a write refused for empty required fields, with `places` in its sentence or listed below it; without any, that one would be empty. */
-export function incompleteNotice(t: Translate, write: RefusedWrite, places: string | ListedPlaces, refused?: RefusedPlaces): FailureParts & { fix: string } {
+export function incompleteNotice(
+  t: Translate,
+  write: RefusedWrite,
+  places: string | ListedPlaces,
+  refused?: RefusedPlaces,
+): FailureParts & { fix: string } {
   const kept: CatalogKey[] = [
     ...(write.lead === 'editor.notApplied' ? ['gaps.copyKept' as const] : []),
     ...(write.online ? ['gaps.previousOnline' as const] : []),
@@ -62,9 +77,17 @@ export function incompleteNotice(t: Translate, write: RefusedWrite, places: stri
   const one = refused?.paths.length === 1
   if (typeof places !== 'string' && places.lines.length > 0) {
     const cause = t(one ? 'gaps.emptyList_one' : 'gaps.emptyList')
-    return { message: [...lead, ...kept.map((key) => t(key)), cause].join(' '), lines: placeLines(t, places), fix: fixOf(t, refused, places.links), places: places.links }
+    return {
+      message: [...lead, ...kept.map((key) => t(key)), cause].join(' '),
+      lines: placeLines(t, places),
+      fix: fixOf(t, refused, places.links),
+      places: places.links,
+    }
   }
-  const cause = typeof places === 'string' && places ? t(one ? 'gaps.empty_one' : 'gaps.empty', { places }) : t('reason.content.incomplete')
+  const cause =
+    typeof places === 'string' && places
+      ? t(one ? 'gaps.empty_one' : 'gaps.empty', { places })
+      : t('reason.content.incomplete')
   return { message: [...lead, cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused, []) }
 }
 
@@ -76,7 +99,11 @@ function knownGroups(gaps: unknown, known: readonly string[]): GapGroup[] {
 }
 
 /** The places of `groups` that another language than `shown` holds on its own, so they cannot be filled where the editor is. */
-export function placesElsewhere(groups: readonly GapGroup[], shown: string | undefined, fields: GapSchema['fields']): { locale: string }[] {
+export function placesElsewhere(
+  groups: readonly GapGroup[],
+  shown: string | undefined,
+  fields: GapSchema['fields'],
+): { locale: string }[] {
   return groups.flatMap(({ locale, paths }) => {
     if (locale === undefined || shown === undefined || locale === shown) return []
     return paths.filter((path) => fields[path.split('/')[1] ?? '']?.localized === true).map(() => ({ locale }))
@@ -84,12 +111,28 @@ export function placesElsewhere(groups: readonly GapGroup[], shown: string | und
 }
 
 /** The places the `gaps` of an answer name, in the fields `known`; `document` is the one shown, in the language `shown`, or `null` where it is not known. */
-export function answeredPlaces(gaps: unknown, known: readonly string[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
+export function answeredPlaces(
+  gaps: unknown,
+  known: readonly string[],
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+  shown?: string,
+): string {
   const groups = knownGroups(gaps, known)
   return groups.length ? gapPlaces(groups, document, schema, lang, t, shown) : ''
 }
 
 /** The places `answeredPlaces` names, for a notice that lists them. */
-export function answeredList(gaps: unknown, known: readonly string[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): ListedPlaces {
+export function answeredList(
+  gaps: unknown,
+  known: readonly string[],
+  document: GapDocument,
+  schema: GapSchema,
+  lang: string,
+  t: Translate,
+  shown?: string,
+): ListedPlaces {
   return gapList(knownGroups(gaps, known), document, schema, lang, t, shown)
 }

@@ -21,7 +21,7 @@ const props = defineProps<{
   warning?: boolean
   warningLabel?: string
   mark?: 'error' | 'warning'
-  notes?: readonly { text: string, tone?: 'info' }[]
+  notes?: readonly { text: string; tone?: 'info' }[]
   noteId?: string
   as?: 'li' | 'div'
   upLabel?: string
@@ -58,96 +58,112 @@ function step(dir: -1 | 1) {
   <component
     :is="as ?? 'li'"
     class="ui-sort-row"
-    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body || !!notes?.length, 'is-invalid': mark === 'error', 'is-warning': mark === 'warning', 'is-dragging': dragging || lifted }"
+    :class="{
+      'ui-sort-row--lead': !!slots.lead,
+      'ui-sort-row--fixed': !reorderable,
+      'ui-sort-row--expandable': !!slots.body || !!notes?.length,
+      'is-invalid': mark === 'error',
+      'is-warning': mark === 'warning',
+      'is-dragging': dragging || lifted,
+    }"
   >
     <div v-if="dropBefore" class="ui-sort-row__drop is-drop-target" aria-hidden="true"></div>
     <div class="ui-sort-row__head">
-    <span v-if="reorderable && total < 2" class="ui-sort-row__grip-room" aria-hidden="true"></span>
-    <KestrelUiTooltip v-else-if="reorderable" touch>
-      <button
-        type="button"
-        class="ui-sort-row__grip"
-        data-sort="grip"
-        :aria-label="t('sortList.grip', { label })"
-        :aria-describedby="hintId"
-        :aria-pressed="lifted ? 'true' : 'false'"
-        :disabled="disabled"
-        :style="{ touchAction: 'none' }"
-        @keydown="emit('gripKeydown', $event)"
-        @blur="emit('gripBlur', $event)"
-        @pointerdown="emit('pointerdown', $event)"
-        @pointermove="emit('pointermove', $event)"
-        @pointerup="emit('pointerup', $event)"
-        @pointercancel="emit('pointercancel', $event)"
-      >
-        <UiIcon name="grip" :size="16" />
-      </button>
-      <template #content>{{ t('sortList.gripTitle') }}</template>
-    </KestrelUiTooltip>
-    <span v-if="numbered" class="ui-sort-row__pos" aria-hidden="true">{{ index + 1 }}</span>
-    <span v-if="slots.lead" class="ui-sort-row__lead"><slot name="lead" /></span>
-    <slot name="heading">
-      <span class="ui-sort-row__body">
-        <KestrelUiClipped class="ui-sort-row__label" :text="label"><slot name="label">{{ label }}</slot></KestrelUiClipped>
-        <slot name="meta" />
-      </span>
-    </slot>
-    <KestrelUiTooltip v-if="warning" touch>
-      <span class="ui-sort-row__warning" tabindex="0">
-        <UiWarningMark :label="warningLabel ?? t('sortList.warning')" />
-      </span>
-      <template #content>{{ warningLabel ?? t('sortList.warning') }}</template>
-    </KestrelUiTooltip>
-    <slot name="actions" />
-    <KestrelUiTooltip v-if="reorderable && total > 1">
-      <button
-        type="button"
-        class="ui-sort-row__btn"
-        data-sort="up"
-        :aria-label="upLabel ?? t('sortList.up', { label })"
-        :aria-disabled="index === 0 ? 'true' : undefined"
-        :disabled="disabled"
-        @click="step(-1)"
-      >
-        <UiIcon name="arrow-up" :size="16" />
-      </button>
-      <template #content>{{ upLabel ?? t('sortList.up', { label }) }}</template>
-    </KestrelUiTooltip>
-    <KestrelUiTooltip v-if="reorderable && total > 1">
-      <button
-        type="button"
-        class="ui-sort-row__btn"
-        data-sort="down"
-        :aria-label="downLabel ?? t('sortList.down', { label })"
-        :aria-disabled="index === total - 1 ? 'true' : undefined"
-        :disabled="disabled"
-        @click="step(1)"
-      >
-        <UiIcon name="arrow-down" :size="16" />
-      </button>
-      <template #content>{{ downLabel ?? t('sortList.down', { label }) }}</template>
-    </KestrelUiTooltip>
-    <template v-if="slots.menu">
-      <span class="ui-sort-row__wide"><slot name="trailing" /></span>
-      <span class="ui-sort-row__narrow"><slot name="menu" /></span>
-    </template>
-    <slot v-else name="trailing" />
-    <KestrelUiTooltip v-if="removable">
-      <button
-        type="button"
-        class="ui-sort-row__btn ui-sort-row__btn--remove"
-        data-sort="remove"
-        :aria-label="t('sortList.remove', { label })"
-        :disabled="disabled"
-        @click="emit('remove')"
-      >
-        <UiIcon :name="removeIcon ?? 'x'" :size="16" />
-      </button>
-      <template #content>{{ t('sortList.remove', { label }) }}</template>
-    </KestrelUiTooltip>
+      <span v-if="reorderable && total < 2" class="ui-sort-row__grip-room" aria-hidden="true"></span>
+      <KestrelUiTooltip v-else-if="reorderable" touch>
+        <button
+          type="button"
+          class="ui-sort-row__grip"
+          data-sort="grip"
+          :aria-label="t('sortList.grip', { label })"
+          :aria-describedby="hintId"
+          :aria-pressed="lifted ? 'true' : 'false'"
+          :disabled="disabled"
+          :style="{ touchAction: 'none' }"
+          @keydown="emit('gripKeydown', $event)"
+          @blur="emit('gripBlur', $event)"
+          @pointerdown="emit('pointerdown', $event)"
+          @pointermove="emit('pointermove', $event)"
+          @pointerup="emit('pointerup', $event)"
+          @pointercancel="emit('pointercancel', $event)"
+        >
+          <UiIcon name="grip" :size="16" />
+        </button>
+        <template #content>{{ t('sortList.gripTitle') }}</template>
+      </KestrelUiTooltip>
+      <span v-if="numbered" class="ui-sort-row__pos" aria-hidden="true">{{ index + 1 }}</span>
+      <span v-if="slots.lead" class="ui-sort-row__lead"><slot name="lead" /></span>
+      <slot name="heading">
+        <span class="ui-sort-row__body">
+          <KestrelUiClipped class="ui-sort-row__label" :text="label"
+            ><slot name="label">{{ label }}</slot></KestrelUiClipped
+          >
+          <slot name="meta" />
+        </span>
+      </slot>
+      <KestrelUiTooltip v-if="warning" touch>
+        <span class="ui-sort-row__warning" tabindex="0">
+          <UiWarningMark :label="warningLabel ?? t('sortList.warning')" />
+        </span>
+        <template #content>{{ warningLabel ?? t('sortList.warning') }}</template>
+      </KestrelUiTooltip>
+      <slot name="actions" />
+      <KestrelUiTooltip v-if="reorderable && total > 1">
+        <button
+          type="button"
+          class="ui-sort-row__btn"
+          data-sort="up"
+          :aria-label="upLabel ?? t('sortList.up', { label })"
+          :aria-disabled="index === 0 ? 'true' : undefined"
+          :disabled="disabled"
+          @click="step(-1)"
+        >
+          <UiIcon name="arrow-up" :size="16" />
+        </button>
+        <template #content>{{ upLabel ?? t('sortList.up', { label }) }}</template>
+      </KestrelUiTooltip>
+      <KestrelUiTooltip v-if="reorderable && total > 1">
+        <button
+          type="button"
+          class="ui-sort-row__btn"
+          data-sort="down"
+          :aria-label="downLabel ?? t('sortList.down', { label })"
+          :aria-disabled="index === total - 1 ? 'true' : undefined"
+          :disabled="disabled"
+          @click="step(1)"
+        >
+          <UiIcon name="arrow-down" :size="16" />
+        </button>
+        <template #content>{{ downLabel ?? t('sortList.down', { label }) }}</template>
+      </KestrelUiTooltip>
+      <template v-if="slots.menu">
+        <span class="ui-sort-row__wide"><slot name="trailing" /></span>
+        <span class="ui-sort-row__narrow"><slot name="menu" /></span>
+      </template>
+      <slot v-else name="trailing" />
+      <KestrelUiTooltip v-if="removable">
+        <button
+          type="button"
+          class="ui-sort-row__btn ui-sort-row__btn--remove"
+          data-sort="remove"
+          :aria-label="t('sortList.remove', { label })"
+          :disabled="disabled"
+          @click="emit('remove')"
+        >
+          <UiIcon :name="removeIcon ?? 'x'" :size="16" />
+        </button>
+        <template #content>{{ t('sortList.remove', { label }) }}</template>
+      </KestrelUiTooltip>
     </div>
     <div v-if="notes?.length" :id="noteId">
-      <KestrelUiNoteLine v-for="(note, at) in notes" :key="at" :tone="note.tone ?? 'warning'" size="sm" class="ui-sort-row__note">{{ note.text }}</KestrelUiNoteLine>
+      <KestrelUiNoteLine
+        v-for="(note, at) in notes"
+        :key="at"
+        :tone="note.tone ?? 'warning'"
+        size="sm"
+        class="ui-sort-row__note"
+        >{{ note.text }}</KestrelUiNoteLine
+      >
     </div>
     <slot name="body" />
     <div v-if="dropAfter" class="ui-sort-row__drop ui-sort-row__drop--after is-drop-target" aria-hidden="true"></div>
@@ -212,7 +228,6 @@ function step(dir: -1 | 1) {
     &.ui-sort-row--fixed > .ui-sort-row__head {
       padding-inline-start: var(--k-space-6);
     }
-
   }
 
   .ui-sort-row__note {

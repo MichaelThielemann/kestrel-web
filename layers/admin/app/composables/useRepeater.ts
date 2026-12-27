@@ -54,15 +54,17 @@ export function useRepeater(
 
   function cloneRows(v: unknown): Record<string, unknown>[] {
     if (!Array.isArray(v)) return []
-    return boundaryCast<Record<string, unknown>[]>(v, 'json').map(r => ({ ...r }))
+    return boundaryCast<Record<string, unknown>[]>(v, 'json').map((r) => ({ ...r }))
   }
 
   const rows = ref<Record<string, unknown>[]>(cloneRows(model.value))
-  const start = saved ? reconcileKeys(saved.rows, saved.keys, rows.value, () => seq++) : { keys: rows.value.map(() => seq++), added: [], changed: [] }
+  const start = saved
+    ? reconcileKeys(saved.rows, saved.keys, rows.value, () => seq++)
+    : { keys: rows.value.map(() => seq++), added: [], changed: [] }
   const keys = ref<number[]>(start.keys)
 
   function emit(): void {
-    model.value = rows.value.map(r => ({ ...r }))
+    model.value = rows.value.map((r) => ({ ...r }))
   }
 
   function reseed(v: Record<string, unknown>[] | null | undefined): void {
@@ -71,7 +73,7 @@ export function useRepeater(
     const found = reconcileKeys(rows.value, keys.value, next, () => seq++)
     const before = kept()
     const known = before !== undefined && JSON.stringify(before.rows) === JSON.stringify(next)
-    const keyOf = (key: number): number => (known ? before.keys[found.keys.indexOf(key)] ?? key : key)
+    const keyOf = (key: number): number => (known ? (before.keys[found.keys.indexOf(key)] ?? key) : key)
     rows.value = next
     keys.value = found.keys.map(keyOf)
     replaced?.({ wasEmpty, added: found.added.map(keyOf), changed: found.changed.map(keyOf), known })
@@ -142,11 +144,26 @@ export function useRepeater(
   }
 
   function setCell(i: number, key: string, val: unknown): void {
-    rows.value = rows.value.map((r, idx) => idx === i ? { ...r, [key]: val } : r)
+    rows.value = rows.value.map((r, idx) => (idx === i ? { ...r, [key]: val } : r))
     emit()
   }
 
-  const onReplaced = (listener: (change: RowsReplaced) => void) => { replaced = listener }
+  const onReplaced = (listener: (change: RowsReplaced) => void) => {
+    replaced = listener
+  }
 
-  return { rows, keys, nextKey: () => seq, atStart: start, addRow, removeRow, move, setCell, insertRow, duplicateRow, restoreRow, onReplaced }
+  return {
+    rows,
+    keys,
+    nextKey: () => seq,
+    atStart: start,
+    addRow,
+    removeRow,
+    move,
+    setCell,
+    insertRow,
+    duplicateRow,
+    restoreRow,
+    onReplaced,
+  }
 }

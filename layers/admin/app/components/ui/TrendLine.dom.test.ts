@@ -33,7 +33,9 @@ describe('TrendLine', () => {
   })
 
   it('draws a single value as a point', async () => {
-    const wrapper = await mountSuspended(TrendLine, { props: { ...props, points: [{ from: 50, at: 50, value: 200 }], gaps: [] } })
+    const wrapper = await mountSuspended(TrendLine, {
+      props: { ...props, points: [{ from: 50, at: 50, value: 200 }], gaps: [] },
+    })
     expect(wrapper.get('.ui-trend__line').attributes('d')).toBe('M50 50L50 50')
   })
 
@@ -47,10 +49,26 @@ describe('TrendLine', () => {
   })
 
   it('draws a limit as a line of its own and writes it beside the bound', async () => {
-    const wrapper = await mountSuspended(TrendLine, { props: { ...props, top: 420, limit: { value: 420, label: '420 MB' }, bound: { value: 357, label: '357 MB' }, ticks: { ...props.ticks, top: '420 MB' } } })
+    const wrapper = await mountSuspended(TrendLine, {
+      props: {
+        ...props,
+        top: 420,
+        limit: { value: 420, label: '420 MB' },
+        bound: { value: 357, label: '357 MB' },
+        ticks: { ...props.ticks, top: '420 MB' },
+      },
+    })
     expect(wrapper.get('.ui-trend__limit').attributes('style')).toBe('bottom: 100%;')
     expect(wrapper.findAll('.ui-trend__tick').map((tick) => tick.text())).toEqual(['420 MB', '357 MB', '0'])
-    const over = await mountSuspended(TrendLine, { props: { ...props, top: 600, limit: { value: 420, label: '420 MB' }, bound: undefined, ticks: { ...props.ticks, top: '600 MB' } } })
+    const over = await mountSuspended(TrendLine, {
+      props: {
+        ...props,
+        top: 600,
+        limit: { value: 420, label: '420 MB' },
+        bound: undefined,
+        ticks: { ...props.ticks, top: '600 MB' },
+      },
+    })
     expect(over.findAll('.ui-trend__tick').map((tick) => tick.text())).toEqual(['600 MB', '420 MB', '0'])
   })
 

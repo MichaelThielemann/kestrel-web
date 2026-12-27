@@ -19,10 +19,14 @@ export default defineNuxtPlugin({
       return null
     }
 
-    addRouteMiddleware('kestrel-static-delivery', createStaticNavigation({
-      app: nuxtApp,
-      load,
-      leave: (fullPath) => leaveForDocument(baseURL, fullPath, window.location),
-    }), { global: true })
+    addRouteMiddleware(
+      'kestrel-static-delivery',
+      createStaticNavigation({
+        app: nuxtApp,
+        load,
+        leave: (fullPath) => leaveForDocument(baseURL, fullPath, window.location),
+      }),
+      { global: true },
+    )
   },
 })

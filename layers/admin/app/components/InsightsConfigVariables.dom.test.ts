@@ -9,7 +9,15 @@ import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const variables: InsightsConfigVariable[] = [
   { path: 'set.explicit', type: 'string', required: true, secret: false, set: true, status: 'set' },
-  { path: 'default.explicit', type: 'string', required: true, default: 'inherited', secret: false, set: false, status: 'default' },
+  {
+    path: 'default.explicit',
+    type: 'string',
+    required: true,
+    default: 'inherited',
+    secret: false,
+    set: false,
+    status: 'default',
+  },
   { path: 'missing.required', type: 'string', required: true, secret: false, set: false, status: 'missing' },
   { path: 'missing.optional', type: 'string', required: false, secret: false, set: false, status: 'missing' },
   { path: 'set.fallback', type: 'string', required: true, secret: false, set: true },
@@ -49,8 +57,27 @@ describe('InsightsConfigVariables', () => {
 
   it('shows the effective value and keeps a redacted one hidden', async () => {
     const withValues: InsightsConfigVariable[] = [
-      { path: 'root', type: 'string', required: true, secret: false, set: true, status: 'set', value: '/var/lib/kestrel', default: '/tmp', redacted: false },
-      { path: 'sessionSecret', type: 'string', required: true, secret: true, set: true, status: 'set', value: null, redacted: true },
+      {
+        path: 'root',
+        type: 'string',
+        required: true,
+        secret: false,
+        set: true,
+        status: 'set',
+        value: '/var/lib/kestrel',
+        default: '/tmp',
+        redacted: false,
+      },
+      {
+        path: 'sessionSecret',
+        type: 'string',
+        required: true,
+        secret: true,
+        set: true,
+        status: 'set',
+        value: null,
+        redacted: true,
+      },
     ]
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: withValues } })
 
@@ -64,7 +91,9 @@ describe('InsightsConfigVariables', () => {
   })
 
   it('names the table after the given heading', async () => {
-    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables, labelledBy: 'heading-id', scroll: false } })
+    const wrapper = await mountSuspended(InsightsConfigVariables, {
+      props: { variables, labelledBy: 'heading-id', scroll: false },
+    })
 
     expect(wrapper.get('table').attributes('aria-labelledby')).toBe('heading-id')
   })
@@ -80,17 +109,30 @@ describe('InsightsConfigVariables', () => {
     const pills = wrapper.findAll('tbody tr').map((row) => row.get('.insights-config-table__status .ui-badge'))
     expect(pills).toHaveLength(variables.length)
     for (const [index, variable] of variables.entries()) {
-      const status = await mountSuspended(InsightsConfigStatus, { props: { variable, category: configCategory(variable) } })
+      const status = await mountSuspended(InsightsConfigStatus, {
+        props: { variable, category: configCategory(variable) },
+      })
       const own = pills[index]!
-      const icon = (badge: typeof own) => badge.find('.ui-badge__icon').exists() ? badge.get('.ui-badge__icon').attributes('data-icon') : null
-      expect([own.text(), own.attributes('data-variant'), icon(own), own.find('.ui-badge__dot').exists()]).toEqual([status.text(), status.get('.ui-badge').attributes('data-variant'), icon(status.get('.ui-badge')), status.find('.ui-badge__dot').exists()])
+      const icon = (badge: typeof own) =>
+        badge.find('.ui-badge__icon').exists() ? badge.get('.ui-badge__icon').attributes('data-icon') : null
+      expect([own.text(), own.attributes('data-variant'), icon(own), own.find('.ui-badge__dot').exists()]).toEqual([
+        status.text(),
+        status.get('.ui-badge').attributes('data-variant'),
+        icon(status.get('.ui-badge')),
+        status.find('.ui-badge__dot').exists(),
+      ])
     }
   })
 
   it('draws the same columns as the configuration of all modules, without the module', async () => {
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables } })
 
-    expect(wrapper.findAll('thead th').map((head) => head.text())).toEqual([en['insights.config.colKey'], en['insights.colDefault'], en['insights.config.colSet'], en['insights.colStatus']])
+    expect(wrapper.findAll('thead th').map((head) => head.text())).toEqual([
+      en['insights.config.colKey'],
+      en['insights.colDefault'],
+      en['insights.config.colSet'],
+      en['insights.colStatus'],
+    ])
     const first = wrapper.findAll('tbody tr')[0]!
     expect(first.get('.insights-config-table__required').text()).toBe(en['insights.config.required'])
     expect(first.get('.insights-config-table__type').text()).toBe('string')
@@ -98,7 +140,9 @@ describe('InsightsConfigVariables', () => {
   })
 
   it('gives the embedded (non-sticky) table its own horizontal scroll region, separate from the page vertical scroll', async () => {
-    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables, labelledBy: 'heading-id', scroll: false } })
+    const wrapper = await mountSuspended(InsightsConfigVariables, {
+      props: { variables, labelledBy: 'heading-id', scroll: false },
+    })
     const region = wrapper.get('table').element.closest('[role="region"]')
     expect(region).not.toBeNull()
     expect(region?.getAttribute('tabindex')).toBe('0')
@@ -114,16 +158,32 @@ describe('InsightsConfigVariables', () => {
 
   it('names the source of a value a preset supplied, in the same neutral pill as any other default', async () => {
     const fromPreset: InsightsConfigVariable[] = [
-      { path: 'dependencies.render', type: 'enum', required: false, secret: false, set: false, status: 'default', source: 'preset', default: 'background' },
+      {
+        path: 'dependencies.render',
+        type: 'enum',
+        required: false,
+        secret: false,
+        set: false,
+        status: 'default',
+        source: 'preset',
+        default: 'background',
+      },
     ]
-    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: fromPreset }, attachTo: document.body })
+    const wrapper = await mountSuspended(InsightsConfigVariables, {
+      props: { variables: fromPreset },
+      attachTo: document.body,
+    })
     const row = wrapper.findAll('tbody tr')[0]!
     const pill = row.get('.insights-config-table__status .ui-badge')
 
     expect(pill.attributes('data-variant')).toBe('muted')
-    expect(row.text()).toContain(en['insights.config.statusDefaultFrom'].replace('{source}', en['insights.source.preset']))
+    expect(row.text()).toContain(
+      en['insights.config.statusDefaultFrom'].replace('{source}', en['insights.source.preset']),
+    )
     await keyboardFocus(pill)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Value the Preset supplies'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Value the Preset supplies'),
+    )
     wrapper.unmount()
   })
 })

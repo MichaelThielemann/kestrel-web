@@ -1,20 +1,20 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Icon from "#kestrel-admin/components/ui/Icon.vue";
-import { icons } from "#kestrel-admin/utils/icons";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Icon from '#kestrel-admin/components/ui/Icon.vue'
+import { icons } from '#kestrel-admin/utils/icons'
 
-const names = Object.keys(icons);
+const names = Object.keys(icons)
 
 const meta = {
-  title: "Admin/UI/Icon",
+  title: 'Admin/UI/Icon',
   component: Icon,
-  args: { name: "check", size: "1.5rem", label: "Erledigt" },
-} satisfies Meta<typeof Icon>;
+  args: { name: 'check', size: '1.5rem', label: 'Erledigt' },
+} satisfies Meta<typeof Icon>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
-export const Decorative: Story = { args: { label: undefined } };
+export const Normal: Story = {}
+export const Decorative: Story = { args: { label: undefined } }
 export const Sizes: Story = {
   render: () => ({
     components: { Icon },
@@ -22,7 +22,7 @@ export const Sizes: Story = {
       <Icon name="image" :size="16" /><Icon name="image" :size="24" /><Icon name="image" :size="32" /><Icon name="image" :size="48" />
     </div>`,
   }),
-};
+}
 export const AllIcons: Story = {
   render: () => ({
     components: { Icon },
@@ -34,4 +34,4 @@ export const AllIcons: Story = {
       </li>
     </ul>`,
   }),
-};
+}

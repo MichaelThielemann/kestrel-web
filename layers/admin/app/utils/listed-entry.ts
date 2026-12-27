@@ -11,7 +11,14 @@ export interface ListedEntry {
 }
 
 /** Reads a row of a list; `otherName` is the name of the entry in the primary language, for one without a name in the listed language. */
-export function listedEntry(row: Record<string, unknown>, { titleKey, stateField, otherName }: { titleKey: string | undefined, stateField: string | undefined, otherName: unknown }): ListedEntry {
+export function listedEntry(
+  row: Record<string, unknown>,
+  {
+    titleKey,
+    stateField,
+    otherName,
+  }: { titleKey: string | undefined; stateField: string | undefined; otherName: unknown },
+): ListedEntry {
   const state = stateField === undefined ? undefined : row[stateField]
   return {
     name: titleOf(titleKey, row) || titleText(otherName) || stringOrEmpty(row.slug) || undefined,

@@ -17,10 +17,22 @@ const broken = vi.hoisted(() => ({ on: false }))
 vi.mock('#kestrel-admin/actions/media', async (importOriginal) => {
   const original = await importOriginal<typeof import('#kestrel-admin/actions/media')>()
   const { defineAction } = await import('#kestrel-core/app/utils/actions')
-  const throwing = defineAction<unknown, unknown>({ name: 'setMediaFraming', steps: [{ name: 'api.request', run: () => { throw new Error('a step that breaks') } }] })
+  const throwing = defineAction<unknown, unknown>({
+    name: 'setMediaFraming',
+    steps: [
+      {
+        name: 'api.request',
+        run: () => {
+          throw new Error('a step that breaks')
+        },
+      },
+    ],
+  })
   return {
     ...original,
-    get setMediaFraming() { return broken.on ? throwing : original.setMediaFraming },
+    get setMediaFraming() {
+      return broken.on ? throwing : original.setMediaFraming
+    },
   }
 })
 
@@ -40,7 +52,11 @@ function stubMatchMedia(matches: boolean) {
 
 beforeEach(() => stubMatchMedia(false))
 
-interface Call { path: string, method: string, body?: unknown }
+interface Call {
+  path: string
+  method: string
+  body?: unknown
+}
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -53,8 +69,8 @@ const { schema, api } = vi.hoisted(() => {
     },
   }
   const api = {
-    calls: [] as { path: string, method: string, body?: unknown }[],
-    answer: (_call: { path: string, method: string, body?: unknown }): Promise<unknown> => Promise.resolve([]),
+    calls: [] as { path: string; method: string; body?: unknown }[],
+    answer: (_call: { path: string; method: string; body?: unknown }): Promise<unknown> => Promise.resolve([]),
   }
   return { schema, api }
 })
@@ -66,7 +82,7 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { method: string, path: string }, options?: { body?: unknown }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { method: string; path: string }, options?: { body?: unknown }) => {
   const call: Call = { path: route.path, method: route.method, body: options?.body }
   api.calls.push(call)
   return api.answer(call)
@@ -79,22 +95,54 @@ const RATIOS = [
 
 function photo(over: Partial<MediaItem['framing']> = {}): MediaItem {
   return {
-    id: 'm1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/harbour.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
-    alt: 'A harbour at dusk', title: null, description: null, variants: [], variantCounts: { done: 2, pending: 0, error: 0, failed: 0 },
-    focus: null, framing: { updatedAt: null, focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
+    id: 'm1',
+    filename: 'harbour.jpg',
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: '/media/m1/harbour.jpg',
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 1200,
+    height: 800,
+    alt: 'A harbour at dusk',
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 2, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { updatedAt: null, focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
   }
 }
 
 function unmeasured(): MediaItem {
-  const large = { size: 'large', width: 1200, height: 800, format: 'webp', bytes: 1, state: 'done' as const, path: '/media/m1/variants/large.webp', crop: null }
+  const large = {
+    size: 'large',
+    width: 1200,
+    height: 800,
+    format: 'webp',
+    bytes: 1,
+    state: 'done' as const,
+    path: '/media/m1/variants/large.webp',
+    crop: null,
+  }
   return { ...photo({ width: null, height: null }), variants: [large] }
 }
 
 async function mountEditor(item: MediaItem, sizes?: readonly string[]) {
   const wrapper = await mountSuspended(MediaCropEditor, {
     attachTo: document.body,
-    props: { open: true, item, ...(sizes ? { sizes } : {}), 'onUpdate:open': (open: boolean) => { void wrapper.setProps({ open }) } },
+    props: {
+      open: true,
+      item,
+      ...(sizes ? { sizes } : {}),
+      'onUpdate:open': (open: boolean) => {
+        void wrapper.setProps({ open })
+      },
+    },
   })
   await nextTick()
   return wrapper
@@ -103,12 +151,14 @@ async function mountEditor(item: MediaItem, sizes?: readonly string[]) {
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const qa = (selector: string) => Array.from(document.body.querySelectorAll<HTMLElement>(selector))
 const tabs = () => qa('[role="tab"]')
-const key = (el: Element | null, name: string, init: KeyboardEventInit = {}) => el?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }))
+const key = (el: Element | null, name: string, init: KeyboardEventInit = {}) =>
+  el?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }))
 const button = (label: string) => qa('button').find((b) => b.textContent?.trim() === label)
 const tile = (key: string) => tabs().find((tab) => tab.querySelector(`[data-key="${key}"]`) !== null)
 const tilePreviews = () => qa('[role="tab"] .media-crop-preview')
 const helpButton = () => q<HTMLButtonElement>('.ui-info-toggle__button')
-const description = () => document.getElementById(q('[role="dialog"]')?.getAttribute('aria-describedby') ?? '')?.textContent
+const description = () =>
+  document.getElementById(q('[role="dialog"]')?.getAttribute('aria-describedby') ?? '')?.textContent
 
 describe('MediaCropEditor', () => {
   beforeEach(() => {
@@ -127,7 +177,11 @@ describe('MediaCropEditor', () => {
     const wrapper = await mountEditor(photo())
 
     expect(q('[role="dialog"]')?.textContent).toContain('harbour.jpg')
-    expect(tabs().map((t) => t.querySelector('.media-crop-tiles__key')?.textContent)).toEqual([en['mediaCrop.focusTile'], '3:2', '1:1'])
+    expect(tabs().map((t) => t.querySelector('.media-crop-tiles__key')?.textContent)).toEqual([
+      en['mediaCrop.focusTile'],
+      '3:2',
+      '1:1',
+    ])
     expect(tabs()[0]?.getAttribute('aria-selected')).toBe('true')
     expect(q('[role="tablist"]')?.getAttribute('aria-orientation')).toBe('vertical')
     await vi.waitFor(() => expect(document.activeElement).toBe(tabs()[0]))
@@ -152,7 +206,7 @@ describe('MediaCropEditor', () => {
     wrapper.unmount()
   })
 
-  it('starts on the ratio of the opening block\'s sizes and falls back to the focus', async () => {
+  it("starts on the ratio of the opening block's sizes and falls back to the focus", async () => {
     const selected = () => q('[role="tab"][aria-selected="true"]')
     const block = await mountEditor(photo(), ['hero', 'avatar'])
     expect(selected()?.querySelector('[data-key]')?.getAttribute('data-key')).toBe('1:1')
@@ -189,7 +243,11 @@ describe('MediaCropEditor', () => {
     save?.click()
 
     await vi.waitFor(() => expect(wrapper.emitted('saved')).toEqual([[saved]]))
-    expect(api.calls.find((c) => c.method === 'PUT')).toEqual({ path: '/media/m1/framing', method: 'PUT', body: { focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, crops: {} } })
+    expect(api.calls.find((c) => c.method === 'PUT')).toEqual({
+      path: '/media/m1/framing',
+      method: 'PUT',
+      body: { focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, crops: {} },
+    })
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
     wrapper.unmount()
   })
@@ -229,7 +287,9 @@ describe('MediaCropEditor', () => {
     await nextTick()
     expect(q('[data-test="crop-state"]')?.textContent).toBe(en['mediaCrop.auto'])
     await vi.waitFor(() => expect(document.activeElement).toBe(q('.ui-crop-frame__frame')))
-    await vi.waitFor(() => expect(q('.media-crop > .ui-live-status')?.textContent).toBe(en['mediaCrop.resetDone'].replace('{key}', '1:1')))
+    await vi.waitFor(() =>
+      expect(q('.media-crop > .ui-live-status')?.textContent).toBe(en['mediaCrop.resetDone'].replace('{key}', '1:1')),
+    )
     wrapper.unmount()
   })
 
@@ -295,7 +355,8 @@ describe('MediaCropEditor', () => {
   it('edits the framing stored now, not the one the caller held when it opened the editor', async () => {
     schema.capabilities.getMedia = { method: 'GET', path: '/media/:id' }
     const focus = { x: 0.5, y: 0.25, w: 0.25, h: 0.5 }
-    api.answer = (call) => Promise.resolve(call.method === 'PUT' ? photo() : call.path === '/media/m1' ? photo({ focus }) : [])
+    api.answer = (call) =>
+      Promise.resolve(call.method === 'PUT' ? photo() : call.path === '/media/m1' ? photo({ focus }) : [])
     try {
       const wrapper = await mountEditor(photo())
 
@@ -320,13 +381,19 @@ describe('MediaCropEditor', () => {
   it('marks the tiles the focus misses and advises in the status block of the side column', async () => {
     const wrapper = await mountEditor(photo({ focus: { x: 0, y: 0, w: 1, h: 1 } }))
 
-    expect(tile('1:1')?.querySelector('[data-test="crop-tile-warning"]')?.textContent?.trim()).toBe(en['mediaCrop.miss.wide'])
+    expect(tile('1:1')?.querySelector('[data-test="crop-tile-warning"]')?.textContent?.trim()).toBe(
+      en['mediaCrop.miss.wide'],
+    )
     expect(tile('3:2')?.querySelector('[data-test="crop-tile-warning"]')).toBeNull()
-    expect(q('[data-test="crop-advice"]')?.textContent?.trim()).toBe(en['mediaCrop.missIn.wide'].replace('{keys}', '1:1'))
+    expect(q('[data-test="crop-advice"]')?.textContent?.trim()).toBe(
+      en['mediaCrop.missIn.wide'].replace('{keys}', '1:1'),
+    )
     tile('1:1')?.click()
     await nextTick()
     expect(q('[data-test="crop-advice"]')?.getAttribute('data-miss')).toBe('wide')
-    expect(q('[data-test="crop-advice"]')?.textContent?.trim()).toBe(en['mediaCrop.advice.wide'].replace('{key}', '1:1'))
+    expect(q('[data-test="crop-advice"]')?.textContent?.trim()).toBe(
+      en['mediaCrop.advice.wide'].replace('{key}', '1:1'),
+    )
     wrapper.unmount()
   })
 
@@ -337,7 +404,9 @@ describe('MediaCropEditor', () => {
     await nextTick()
     q('[data-key="3:2"]')?.click()
     await nextTick()
-    expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toContain(en['mediaCrop.smaller.cause'].split('{size}')[0]!.trim())
+    expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toContain(
+      en['mediaCrop.smaller.cause'].split('{size}')[0]!.trim(),
+    )
     q('[data-key="1:1"]')?.click()
     await nextTick()
     expect(q('[data-test="crop-smaller"]')).toBeNull()
@@ -345,9 +414,18 @@ describe('MediaCropEditor', () => {
   })
 
   it('says how many records use the image', async () => {
-    api.answer = (call) => Promise.resolve(call.method === 'GET'
-      ? { referrers: [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p1', fields: ['body'] }, { type: 'pages', id: 'p2', fields: ['hero'] }] }
-      : photo())
+    api.answer = (call) =>
+      Promise.resolve(
+        call.method === 'GET'
+          ? {
+              referrers: [
+                { type: 'pages', id: 'p1', fields: ['hero'] },
+                { type: 'pages', id: 'p1', fields: ['body'] },
+                { type: 'pages', id: 'p2', fields: ['hero'] },
+              ],
+            }
+          : photo(),
+      )
     const wrapper = await mountEditor(photo())
 
     await vi.waitFor(() => expect(description()).toBe(en['mediaCrop.usage'].replace('{n}', '2')))
@@ -388,7 +466,12 @@ describe('MediaCropEditor', () => {
 
   it('ignores Escape while the save runs, with unsaved changes, without asking and stays open', async () => {
     let release: (item: MediaItem) => void = () => {}
-    api.answer = (call) => (call.method === 'PUT' ? new Promise<MediaItem>((resolve) => { release = resolve }) : Promise.resolve([]))
+    api.answer = (call) =>
+      call.method === 'PUT'
+        ? new Promise<MediaItem>((resolve) => {
+            release = resolve
+          })
+        : Promise.resolve([])
     const wrapper = await mountEditor(photo())
     key(q('.ui-rect-select__surface'), 'Enter')
     await nextTick()
@@ -430,9 +513,12 @@ describe('MediaCropEditor', () => {
 
   it('shows why a save failed, stays open and puts keyboard focus back on Save', async () => {
     let fail: (error: unknown) => void = () => {}
-    api.answer = (call) => (call.method === 'PUT'
-      ? new Promise((_resolve, reject) => { fail = reject })
-      : Promise.resolve([]))
+    api.answer = (call) =>
+      call.method === 'PUT'
+        ? new Promise((_resolve, reject) => {
+            fail = reject
+          })
+        : Promise.resolve([])
     const wrapper = await mountEditor(photo())
 
     key(q('.ui-rect-select__surface'), 'Enter')
@@ -442,9 +528,19 @@ describe('MediaCropEditor', () => {
     await vi.waitFor(() => expect(button(en['common.save'])?.getAttribute('aria-busy')).toBe('true'))
     expect(document.activeElement).toBe(button(en['common.save']))
     button(en['common.save'])?.blur()
-    fail(Object.assign(new Error('focus.x must be a number from 0 to 1'), { status: 400, name: 'ApiError', data: { error: 'focus.x must be a number from 0 to 1', code: 'VALIDATION' } }))
+    fail(
+      Object.assign(new Error('focus.x must be a number from 0 to 1'), {
+        status: 400,
+        name: 'ApiError',
+        data: { error: 'focus.x must be a number from 0 to 1', code: 'VALIDATION' },
+      }),
+    )
 
-    await vi.waitFor(() => expect(q('[data-test="crop-status"] [data-test="crop-error"]')?.textContent).toContain(en['mediaCrop.saveFailed']))
+    await vi.waitFor(() =>
+      expect(q('[data-test="crop-status"] [data-test="crop-error"]')?.textContent).toContain(
+        en['mediaCrop.saveFailed'],
+      ),
+    )
     expect(q('[data-test="crop-error"]')?.textContent).not.toContain('focus.x')
     expect(q('[data-test="crop-error"]')?.classList).toContain('ui-alert--error')
     expect(wrapper.emitted('saved')).toBeUndefined()
@@ -456,7 +552,8 @@ describe('MediaCropEditor', () => {
   it('reports an unexpected error of the save in a toast and stays open', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const wrapper = await mountEditor(photo())
-    const unexpectedToasts = () => useToast().items.filter((toast) => messageOf(toast.message) === en['toast.unexpected']).length
+    const unexpectedToasts = () =>
+      useToast().items.filter((toast) => messageOf(toast.message) === en['toast.unexpected']).length
     const before = unexpectedToasts()
     broken.on = true
 
@@ -477,30 +574,65 @@ describe('MediaCropEditor', () => {
       contentType: 'image/tiff',
       path: '/media/m1/harbour.tif',
       variants: [
-        { size: 'large', width: 1200, height: 800, format: 'webp', bytes: 1, state: 'done', path: '/media/m1/variants/large.webp?v=2', crop: null },
-        { size: 'teaser', width: 480, height: 320, format: 'webp', bytes: 1, state: 'done', path: '/media/m1/variants/teaser.webp', crop: null },
+        {
+          size: 'large',
+          width: 1200,
+          height: 800,
+          format: 'webp',
+          bytes: 1,
+          state: 'done',
+          path: '/media/m1/variants/large.webp?v=2',
+          crop: null,
+        },
+        {
+          size: 'teaser',
+          width: 480,
+          height: 320,
+          format: 'webp',
+          bytes: 1,
+          state: 'done',
+          path: '/media/m1/variants/teaser.webp',
+          crop: null,
+        },
       ],
     }
     const wrapper = await mountEditor(tiff)
 
     expect(q('.ui-rect-select__image')?.getAttribute('src')).toBe('/media/m1/variants/large.webp?v=2')
-    expect(qa('[role="tab"] .media-crop-preview img').map((img) => img.getAttribute('src'))).toEqual(Array(3).fill('/media/m1/variants/large.webp?v=2'))
+    expect(qa('[role="tab"] .media-crop-preview img').map((img) => img.getAttribute('src'))).toEqual(
+      Array(3).fill('/media/m1/variants/large.webp?v=2'),
+    )
     wrapper.unmount()
   })
 
   it('keeps showing the whole-image variant it opened with when the item it loads has that variant rendering again', async () => {
     schema.capabilities.getMedia = { method: 'GET', path: '/media/:id' }
-    const large = { size: 'large', width: 1200, height: 800, format: 'webp', bytes: 1, state: 'done' as const, path: '/media/m1/variants/large.webp', crop: null }
+    const large = {
+      size: 'large',
+      width: 1200,
+      height: 800,
+      format: 'webp',
+      bytes: 1,
+      state: 'done' as const,
+      path: '/media/m1/variants/large.webp',
+      crop: null,
+    }
     const webp: MediaItem = { ...photo(), contentType: 'image/webp', path: '/media/m1/harbour.webp', variants: [large] }
     const focus = { x: 0.5, y: 0.25, w: 0.25, h: 0.5 }
-    const rendering: MediaItem = { ...webp, variants: [{ ...large, state: 'pending' }], framing: { ...webp.framing, focus } }
+    const rendering: MediaItem = {
+      ...webp,
+      variants: [{ ...large, state: 'pending' }],
+      framing: { ...webp.framing, focus },
+    }
     api.answer = (call) => Promise.resolve(call.path === '/media/m1' ? rendering : [])
     try {
       const wrapper = await mountEditor(webp)
 
       await vi.waitFor(() => expect(q<HTMLInputElement>('input[data-field="x"]')?.value).toBe('50'))
       expect(q('.ui-rect-select__image')?.getAttribute('src')).toBe('/media/m1/variants/large.webp')
-      expect(qa('[role="tab"] .media-crop-preview img').map((img) => img.getAttribute('src'))).toEqual(Array(3).fill('/media/m1/variants/large.webp'))
+      expect(qa('[role="tab"] .media-crop-preview img').map((img) => img.getAttribute('src'))).toEqual(
+        Array(3).fill('/media/m1/variants/large.webp'),
+      )
       wrapper.unmount()
     } finally {
       delete schema.capabilities.getMedia
@@ -520,18 +652,21 @@ describe('MediaCropEditor', () => {
   })
 
   it('measures an original whose oriented dimensions the server has not recorded, and stays locked until it knows them', async () => {
-    const probes: { url: string, onload: (() => void) | null, naturalWidth: number, naturalHeight: number }[] = []
-    vi.stubGlobal('Image', class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      naturalWidth = 0
-      naturalHeight = 0
-      url = ''
-      set src(value: string) {
-        this.url = value
-        probes.push(this)
-      }
-    })
+    const probes: { url: string; onload: (() => void) | null; naturalWidth: number; naturalHeight: number }[] = []
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        naturalWidth = 0
+        naturalHeight = 0
+        url = ''
+        set src(value: string) {
+          this.url = value
+          probes.push(this)
+        }
+      },
+    )
     const saved = photo({ focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, width: 1200, height: 800 })
     api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : [])
     const wrapper = await mountEditor(unmeasured())
@@ -548,18 +683,26 @@ describe('MediaCropEditor', () => {
     await nextTick()
     button(en['common.save'])?.click()
     await vi.waitFor(() => expect(wrapper.emitted('saved')).toEqual([[saved]]))
-    expect(api.calls.find((c) => c.method === 'PUT')?.body).toEqual({ focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }, crops: {} })
+    expect(api.calls.find((c) => c.method === 'PUT')?.body).toEqual({
+      focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+      crops: {},
+    })
     wrapper.unmount()
     vi.unstubAllGlobals()
   })
 
   it('says so when the original whose dimensions are not recorded cannot be loaded', async () => {
     const probes: { onerror: (() => void) | null }[] = []
-    vi.stubGlobal('Image', class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      set src(_value: string) { probes.push(this) }
-    })
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_value: string) {
+          probes.push(this)
+        }
+      },
+    )
     const wrapper = await mountEditor(unmeasured())
     await vi.waitFor(() => expect(probes.length).toBeGreaterThan(0))
     for (const probe of probes) probe.onerror?.()
@@ -571,12 +714,20 @@ describe('MediaCropEditor', () => {
 
   it('keeps every tab pointing at a rendered panel while the original is measured and once measuring fails', async () => {
     const probes: { onerror: (() => void) | null }[] = []
-    vi.stubGlobal('Image', class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      set src(_value: string) { probes.push(this) }
-    })
-    const controlled = () => tabs().filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => document.getElementById(tab.getAttribute('aria-controls') ?? ''))
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_value: string) {
+          probes.push(this)
+        }
+      },
+    )
+    const controlled = () =>
+      tabs()
+        .filter((tab) => tab.getAttribute('aria-selected') === 'true')
+        .map((tab) => document.getElementById(tab.getAttribute('aria-controls') ?? ''))
     try {
       const wrapper = await mountEditor(unmeasured())
 
@@ -603,14 +754,24 @@ describe('MediaCropEditor', () => {
   })
 
   it('puts keyboard focus into the dialog while an original without cover sizes is measured, and on the focus area once it is', async () => {
-    const probes: { onload: (() => void) | null, onerror: (() => void) | null, naturalWidth: number, naturalHeight: number }[] = []
-    vi.stubGlobal('Image', class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      naturalWidth = 0
-      naturalHeight = 0
-      set src(_value: string) { probes.push(this) }
-    })
+    const probes: {
+      onload: (() => void) | null
+      onerror: (() => void) | null
+      naturalWidth: number
+      naturalHeight: number
+    }[] = []
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        naturalWidth = 0
+        naturalHeight = 0
+        set src(_value: string) {
+          probes.push(this)
+        }
+      },
+    )
     try {
       const wrapper = await mountEditor({ ...unmeasured(), framing: { ...unmeasured().framing, ratios: [] } })
 
@@ -627,11 +788,16 @@ describe('MediaCropEditor', () => {
 
   it('keeps keyboard focus in the dialog when an original without cover sizes cannot be measured', async () => {
     const probes: { onerror: (() => void) | null }[] = []
-    vi.stubGlobal('Image', class {
-      onload: (() => void) | null = null
-      onerror: (() => void) | null = null
-      set src(_value: string) { probes.push(this) }
-    })
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_value: string) {
+          probes.push(this)
+        }
+      },
+    )
     try {
       const wrapper = await mountEditor({ ...unmeasured(), framing: { ...unmeasured().framing, ratios: [] } })
 
@@ -659,18 +825,38 @@ describe('MediaCropEditor', () => {
 
   it('says a crop is smaller than a size the server renders but the build does not declare', async () => {
     schema.capabilities.listImageSizes = { method: 'GET', path: '/admin/images/sizes' }
-    api.answer = (call) => Promise.resolve(call.path === '/admin/images/sizes'
-      ? [{ name: 'banner', width: 2400, height: 800, fit: 'cover', format: 'webp', quality: 82, source: 'config', updatedAt: 1 }]
-      : [])
+    api.answer = (call) =>
+      Promise.resolve(
+        call.path === '/admin/images/sizes'
+          ? [
+              {
+                name: 'banner',
+                width: 2400,
+                height: 800,
+                fit: 'cover',
+                format: 'webp',
+                quality: 82,
+                source: 'config',
+                updatedAt: 1,
+              },
+            ]
+          : [],
+      )
     try {
-      const wrapper = await mountEditor(photo({
-        ratios: [{ key: '3:1', sizes: ['banner'], manual: true, fits: true, crop: null }],
-        crops: { '3:1': { x: 0, y: 0, w: 0.5, h: 0.25 } },
-      }))
+      const wrapper = await mountEditor(
+        photo({
+          ratios: [{ key: '3:1', sizes: ['banner'], manual: true, fits: true, crop: null }],
+          crops: { '3:1': { x: 0, y: 0, w: 0.5, h: 0.25 } },
+        }),
+      )
 
       tabs()[1]?.click()
       await nextTick()
-      await vi.waitFor(() => expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toContain(en['mediaCrop.smaller.cause'].split('{size}')[0]!.trim()))
+      await vi.waitFor(() =>
+        expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toContain(
+          en['mediaCrop.smaller.cause'].split('{size}')[0]!.trim(),
+        ),
+      )
       wrapper.unmount()
     } finally {
       delete schema.capabilities.listImageSizes
@@ -725,22 +911,28 @@ describe('MediaCropEditor', () => {
     it('describes the keys of the canvas to assistive technology while the help is closed', async () => {
       const wrapper = await mountEditor(photo())
 
-      const keys = () => document.getElementById(q('.ui-rect-select__surface')?.getAttribute('aria-describedby') ?? '')?.textContent
+      const keys = () =>
+        document.getElementById(q('.ui-rect-select__surface')?.getAttribute('aria-describedby') ?? '')?.textContent
       expect(keys()).toBe(en['rectSelect.keys'])
       tile('1:1')?.click()
       await nextTick()
-      expect(document.getElementById(q('.ui-crop-frame__frame')?.getAttribute('aria-describedby') ?? '')?.textContent).toBe(en['cropFrame.keys'])
+      expect(
+        document.getElementById(q('.ui-crop-frame__frame')?.getAttribute('aria-describedby') ?? '')?.textContent,
+      ).toBe(en['cropFrame.keys'])
       wrapper.unmount()
     })
   })
 
   describe('keyboard', () => {
-    const focusables = () => qa('[role="dialog"] button, [role="dialog"] input, [role="dialog"] [tabindex]')
-      .filter((el) => el.getAttribute('tabindex') !== '-1' && !el.hasAttribute('disabled') && el.closest('[hidden]') === null)
+    const focusables = () =>
+      qa('[role="dialog"] button, [role="dialog"] input, [role="dialog"] [tabindex]').filter(
+        (el) => el.getAttribute('tabindex') !== '-1' && !el.hasAttribute('disabled') && el.closest('[hidden]') === null,
+      )
 
     function describeFocusable(el: HTMLElement): string {
       if (el.getAttribute('role') === 'tab') return 'tile'
-      if (el.classList.contains('ui-rect-select__surface') || el.classList.contains('ui-crop-frame__frame')) return 'stage'
+      if (el.classList.contains('ui-rect-select__surface') || el.classList.contains('ui-crop-frame__frame'))
+        return 'stage'
       if (el.classList.contains('ui-info-toggle__button')) return 'info'
       if (el.dataset.field) return `field:${el.dataset.field}`
       if (el instanceof HTMLInputElement && el.type === 'range') return 'slider'
@@ -751,14 +943,35 @@ describe('MediaCropEditor', () => {
       const wrapper = await mountEditor(photo({ focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 } }))
 
       expect(focusables().map(describeFocusable)).toEqual([
-        'dialog-close', 'tile', 'stage', 'info', 'field:x', 'field:y', 'field:w', 'field:h', 'crop-clear-focus', en['common.cancel'],
+        'dialog-close',
+        'tile',
+        'stage',
+        'info',
+        'field:x',
+        'field:y',
+        'field:w',
+        'field:h',
+        'crop-clear-focus',
+        en['common.cancel'],
       ])
       tile('1:1')?.click()
       await nextTick()
       key(q('.ui-crop-frame__frame'), 'ArrowLeft', { shiftKey: true })
       await nextTick()
       expect(focusables().map(describeFocusable)).toEqual([
-        'dialog-close', 'tile', 'stage', 'info', 'slider', 'zoom-in', 'field:x', 'field:y', 'field:zoom', 'crop-snap', 'crop-reset', en['common.cancel'], en['common.save'],
+        'dialog-close',
+        'tile',
+        'stage',
+        'info',
+        'slider',
+        'zoom-in',
+        'field:x',
+        'field:y',
+        'field:zoom',
+        'crop-snap',
+        'crop-reset',
+        en['common.cancel'],
+        en['common.save'],
       ])
       wrapper.unmount()
     })

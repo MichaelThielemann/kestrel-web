@@ -31,8 +31,12 @@ export function useBulkJobLink(jobs: Pick<BulkJobs, 'note'>, open: (id: string) 
     }
   }
 
-  const stop = watch(() => route.query.job, (id) => {
-    if (typeof id === 'string' && id !== '') void openLinked(id)
-  }, { immediate: true })
+  const stop = watch(
+    () => route.query.job,
+    (id) => {
+      if (typeof id === 'string' && id !== '') void openLinked(id)
+    },
+    { immediate: true },
+  )
   onUnmounted(stop)
 }

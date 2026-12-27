@@ -43,7 +43,10 @@ describe('errorReference', () => {
     expect(errorReference({ data: { requestId: 'a1b2c3d4e5f6' } })).toBe('a1b2c3d4e5f6')
   })
 
-  it.each([undefined, null, 'text', {}, { requestId: 5 }, { requestId: 'has space' }, { requestId: '<b>' }])('ignores %j', (data) => {
-    expect(errorReference({ data })).toBeNull()
-  })
+  it.each([undefined, null, 'text', {}, { requestId: 5 }, { requestId: 'has space' }, { requestId: '<b>' }])(
+    'ignores %j',
+    (data) => {
+      expect(errorReference({ data })).toBeNull()
+    },
+  )
 })

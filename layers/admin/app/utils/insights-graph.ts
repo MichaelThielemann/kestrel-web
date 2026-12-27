@@ -2,8 +2,7 @@ import type { InsightsManifest, InsightsModule, InsightsPipelineStep } from '#ke
 import { configCategory } from '#kestrel-admin/utils/insights-config'
 
 export type StepSegment =
-  | { kind: 'step'; step: InsightsPipelineStep }
-  | { kind: 'group'; steps: InsightsPipelineStep[] }
+  { kind: 'step'; step: InsightsPipelineStep } | { kind: 'group'; steps: InsightsPipelineStep[] }
 
 /** Groups consecutive steps that share the same `atomic` ordinal into one segment, for rendering a pipeline's atomic group as a bracket around its steps. */
 export function stepSegments(steps: InsightsPipelineStep[]): StepSegment[] {
@@ -74,21 +73,28 @@ function providerOf(manifest: InsightsManifest, contract: string): InsightsModul
 const EMIT_SPEC = 'events.emit:'
 
 function emittedBy(pipeline: InsightsManifest['pipelines'][number]): string[] {
-  return pipeline.steps.filter((step) => step.spec.startsWith(EMIT_SPEC)).map((step) => step.spec.slice(EMIT_SPEC.length))
+  return pipeline.steps
+    .filter((step) => step.spec.startsWith(EMIT_SPEC))
+    .map((step) => step.spec.slice(EMIT_SPEC.length))
 }
 
-interface EventProducer { module: string; pipeline?: string }
+interface EventProducer {
+  module: string
+  pipeline?: string
+}
 
 function eventProducers(manifest: InsightsManifest): Map<string, EventProducer[]> {
   const producers = new Map<string, EventProducer[]>()
   const add = (event: string, producer: EventProducer | undefined) => {
     if (producer === undefined) return
     const known = producers.get(event) ?? []
-    if (!known.some((p) => p.module === producer.module && p.pipeline === producer.pipeline)) producers.set(event, [...known, producer])
+    if (!known.some((p) => p.module === producer.module && p.pipeline === producer.pipeline))
+      producers.set(event, [...known, producer])
   }
   for (const pipeline of manifest.pipelines) {
     const module = firstStepModule(pipeline)
-    for (const event of emittedBy(pipeline)) add(event, module === undefined ? undefined : { module, pipeline: pipeline.name })
+    for (const event of emittedBy(pipeline))
+      add(event, module === undefined ? undefined : { module, pipeline: pipeline.name })
   }
   for (const module of manifest.modules) for (const event of module.emits) add(event, { module: module.name })
   return producers
@@ -153,11 +159,16 @@ export function moduleRelations(manifest: InsightsManifest, name: string): Modul
       return pipeline !== undefined && firstStepModule(pipeline) === name
     })
     .map((trigger) => ({ event: trigger.event, pipeline: trigger.pipeline }))
-  const sends = [...eventProducers(manifest)].flatMap(([event, producers]) => producers.filter((p) => p.module === name).map((p) => ({ event, pipeline: p.pipeline })))
+  const sends = [...eventProducers(manifest)].flatMap(([event, producers]) =>
+    producers.filter((p) => p.module === name).map((p) => ({ event, pipeline: p.pipeline })),
+  )
   return { uses: [...uses], usedBy, sends, receives }
 }
 
-export function buildGraph(manifest: InsightsManifest, options?: BuildGraphOptions): { nodes: GraphNode[]; edges: GraphEdge[] } {
+export function buildGraph(
+  manifest: InsightsManifest,
+  options?: BuildGraphOptions,
+): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const contracts = options?.contracts ?? true
   const pipelines = options?.pipelines ?? true
   const triggers = options?.triggers ?? true
@@ -227,7 +238,8 @@ export function buildGraph(manifest: InsightsManifest, options?: BuildGraphOptio
       }
     }
     for (const [key, value] of pipelineEdges) {
-      const label = value.pipelines.length > 1 ? `${value.pipelines[0]} +${value.pipelines.length - 1}` : value.pipelines[0] ?? ''
+      const label =
+        value.pipelines.length > 1 ? `${value.pipelines[0]} +${value.pipelines.length - 1}` : (value.pipelines[0] ?? '')
       edges.push({
         id: `pipeline:${key}`,
         source: value.source,
@@ -242,7 +254,11 @@ export function buildGraph(manifest: InsightsManifest, options?: BuildGraphOptio
   }
 
   if (triggers) {
-    const countsByKind: Record<TriggerKind, number> = { http: manifest.triggers.http.length, event: manifest.triggers.events.length, cron: manifest.triggers.crons.length }
+    const countsByKind: Record<TriggerKind, number> = {
+      http: manifest.triggers.http.length,
+      event: manifest.triggers.events.length,
+      cron: manifest.triggers.crons.length,
+    }
     const pipelinesByKind: Record<TriggerKind, string[]> = {
       http: manifest.triggers.http.map((t) => t.pipeline),
       event: manifest.triggers.events.map((t) => t.pipeline),
@@ -314,7 +330,7 @@ export function buildGraph(manifest: InsightsManifest, options?: BuildGraphOptio
         source: pair.source,
         target: pair.target,
         kind: 'event',
-        label: pair.events.length > 1 ? `${pair.events[0]} +${pair.events.length - 1}` : pair.events[0] ?? '',
+        label: pair.events.length > 1 ? `${pair.events[0]} +${pair.events.length - 1}` : (pair.events[0] ?? ''),
         sourceHandle: 'events-out',
         targetHandle: 'events-in',
       })

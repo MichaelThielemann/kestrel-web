@@ -10,13 +10,34 @@ import BulkResult from './BulkResult.vue'
 const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { path: string }) => Promise<unknown>>() }))
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 
-const uses = (n: number, of = 'p'): ReferenceTo[] => Array.from({ length: n }, (_, i) => ({ type: 'pages', id: `${of}${i + 1}`, fields: ['body'] }))
-const refused = (id: string, over: Partial<ResultRow>): ResultRow => ({ id, name: `Entry ${id}`, reason: { message: 'Other entries refer to it.', fix: 'Remove the links first.' }, triable: false, ...over })
+const uses = (n: number, of = 'p'): ReferenceTo[] =>
+  Array.from({ length: n }, (_, i) => ({ type: 'pages', id: `${of}${i + 1}`, fields: ['body'] }))
+const refused = (id: string, over: Partial<ResultRow>): ResultRow => ({
+  id,
+  name: `Entry ${id}`,
+  reason: { message: 'Other entries refer to it.', fix: 'Remove the links first.' },
+  triable: false,
+  ...over,
+})
 const idOf = (path: string) => path.split('/').pop() ?? ''
 
 beforeEach(() => {
-  const collections = [{ name: 'pages', mode: 'multi', fields: { title: { type: 'text' } }, capabilities: { readAny: { method: 'GET', path: '/admin/pages/:id' } } }]
-  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections, features: [], capabilities: {} }, 'json'), error: null, generation: 0 }
+  const collections = [
+    {
+      name: 'pages',
+      mode: 'multi',
+      fields: { title: { type: 'text' } },
+      capabilities: { readAny: { method: 'GET', path: '/admin/pages/:id' } },
+    },
+  ]
+  useState('kestrel-schema').value = {
+    schema: boundaryCast<AdminSchema>(
+      { locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections, features: [], capabilities: {} },
+      'json',
+    ),
+    error: null,
+    generation: 0,
+  }
   api.mockReset()
   api.mockImplementation(({ path }) => Promise.resolve({ id: idOf(path), title: `Page ${idOf(path)}` }))
 })
@@ -30,7 +51,10 @@ async function show(rows: ResultRow[]): Promise<VueWrapper> {
 describe('the entries a result names as what is in the way', () => {
   it.each([
     ['an entry', () => refused('a', { refs: uses(5) })],
-    ['a part of an entry', () => refused('a', { parts: [{ id: 'de', reason: { message: 'The German version stayed.' }, refs: uses(5) }] })],
+    [
+      'a part of an entry',
+      () => refused('a', { parts: [{ id: 'de', reason: { message: 'The German version stayed.' }, refs: uses(5) }] }),
+    ],
   ])('shows three of %s and opens the rest as links', async (_of, row) => {
     const wrapper = await show([row()])
     const links = () => wrapper.findAll('a').map((link) => link.attributes('href'))
@@ -55,7 +79,11 @@ describe('the entries a result names as what is in the way', () => {
     })
     const wrapper = await show(['a', 'b', 'c', 'd'].map((id) => refused(id, { refs: uses(3, id) })))
 
-    await vi.waitFor(() => expect(wrapper.findAll('.ui-reference-list__label').filter((label) => label.text().includes('Page ')).length).toBe(12))
+    await vi.waitFor(() =>
+      expect(
+        wrapper.findAll('.ui-reference-list__label').filter((label) => label.text().includes('Page ')).length,
+      ).toBe(12),
+    )
     expect(most).toBe(6)
   })
 })

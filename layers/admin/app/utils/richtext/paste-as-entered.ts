@@ -34,7 +34,11 @@ function splitHeading(tr: Transaction, lines: readonly string[], marks: readonly
   const { schema } = parent.type
   const words = (line: string) => (line === '' ? Fragment.empty : Fragment.from(schema.text(line, marks)))
   const last = lines.at(-1) ?? ''
-  const above = Fragment.from(lines.slice(0, -1).map((line) => (line === '' ? schema.nodes.paragraph?.create() : undefined) ?? parent.copy(words(line))))
+  const above = Fragment.from(
+    lines
+      .slice(0, -1)
+      .map((line) => (line === '' ? schema.nodes.paragraph?.create() : undefined) ?? parent.copy(words(line))),
+  )
   const start = $from.before()
   tr.replaceWith(start, $from.after(), above.addToEnd(parent.copy(words(last).append(parent.content))))
   tr.setSelection(TextSelection.create(tr.doc, start + above.size + 1 + last.length))
@@ -51,7 +55,9 @@ function writeRun(schema: Schema, tr: Transaction, rest: string[]): void {
   else {
     const item = $from.node(-1)
     const inItem = item.type === schema.nodes.listItem
-    const blocks = paragraphs(schema, run, $from, marks).map((block) => (inItem ? item.type.create(item.attrs, block) : block))
+    const blocks = paragraphs(schema, run, $from, marks).map((block) =>
+      inItem ? item.type.create(item.attrs, block) : block,
+    )
     tr.replaceSelection(new Slice(Fragment.from(blocks), inItem ? 2 : 1, inItem ? 2 : 1))
   }
   if (run.at(-1) === '') tr.ensureMarks(marks)
@@ -65,11 +71,17 @@ function writeRun(schema: Schema, tr: Transaction, rest: string[]): void {
 export function writeLines(editor: Pick<Editor, 'chain' | 'schema'>, text: string): void {
   const { schema } = editor
   const [first = '', ...rest] = linesOf(text)
-  const step = (change: (tr: Transaction) => void) => ({ tr }: { tr: Transaction }) => {
-    change(tr)
-    return true
-  }
-  let chain = editor.chain().command(step((tr) => { write(tr, first) }))
+  const step =
+    (change: (tr: Transaction) => void) =>
+    ({ tr }: { tr: Transaction }) => {
+      change(tr)
+      return true
+    }
+  let chain = editor.chain().command(
+    step((tr) => {
+      write(tr, first)
+    }),
+  )
   while (rest.length) {
     chain = chain
       .first(({ commands }) => [
@@ -78,9 +90,19 @@ export function writeLines(editor: Pick<Editor, 'chain' | 'schema'>, text: strin
         () => commands.liftEmptyBlock(),
         () => commands.splitBlock(),
       ])
-      .command(step((tr) => { writeRun(schema, tr, rest) }))
+      .command(
+        step((tr) => {
+          writeRun(schema, tr, rest)
+        }),
+      )
   }
-  chain.command(step((tr) => { tr.setMeta('paste', true).setMeta('uiEvent', 'paste').scrollIntoView() })).run()
+  chain
+    .command(
+      step((tr) => {
+        tr.setMeta('paste', true).setMeta('uiEvent', 'paste').scrollIntoView()
+      }),
+    )
+    .run()
 }
 
 const holdsContent = ({ content }: Slice): boolean => content.textBetween(0, content.size, '', 'x') !== ''
@@ -93,9 +115,14 @@ function wordsBesideHtml(event: ClipboardEvent): string | null {
 /** Text copied from the editor has one line per block, so that it is the same text when it is pasted as text. */
 export const CopyAsLines = Extension.create({
   name: 'copyAsLines',
-  addProseMirrorPlugins: () => [new Plugin({
-    props: { clipboardTextSerializer: ({ content }) => content.textBetween(0, content.size, '\n', (leaf) => (leaf.type.name === 'hardBreak' ? '\n' : '')) },
-  })],
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        clipboardTextSerializer: ({ content }) =>
+          content.textBetween(0, content.size, '\n', (leaf) => (leaf.type.name === 'hardBreak' ? '\n' : '')),
+      },
+    }),
+  ],
 })
 
 /**
@@ -126,42 +153,46 @@ export const PasteAsEntered = Extension.create<PasteOptions, PasteStorage>({
       storage.html = null
       return false
     }
-    return [new Plugin({
-      props: {
-        handleDOMEvents: { paste: reset, drop: reset },
-        transformPastedHTML(html) {
-          const read = readPastedHtml(html, editor.schema)
-          reset()
-          storage.html = read
-          if (lostAnything(read.loss)) storage.loss = read.loss
-          return read.html
+    return [
+      new Plugin({
+        props: {
+          handleDOMEvents: { paste: reset, drop: reset },
+          transformPastedHTML(html) {
+            const read = readPastedHtml(html, editor.schema)
+            reset()
+            storage.html = read
+            if (lostAnything(read.loss)) storage.loss = read.loss
+            return read.html
+          },
+          transformPasted(slice) {
+            const { html } = storage
+            return html
+              ? new Slice(slice.content, html.startsWithRow ? 0 : slice.openStart, html.endsWithRow ? 0 : slice.openEnd)
+              : slice
+          },
+          clipboardTextParser(text, $context) {
+            reset()
+            storage.text = text
+            return new Slice(Fragment.from(paragraphs(editor.schema, linesOf(text), $context, $context.marks())), 0, 0)
+          },
+          handlePaste(view, event, slice) {
+            view.dispatch(closeHistory(view.state.tr))
+            countFiles(event.clipboardData, slice)
+            const text = storage.text ?? (storage.loss || holdsContent(slice) ? null : wordsBesideHtml(event))
+            if (text !== null) writeLines(editor, text)
+            else if (slice.size > 0) return false
+            else if (storage.loss) options.onLoss(storage.loss)
+            return text !== null || storage.html !== null || storage.loss !== null
+          },
+          handleDrop(_view, event, slice, moved) {
+            if (moved) return false
+            countFiles(event.dataTransfer, slice)
+            if (slice.size > 0 || !storage.loss) return false
+            options.onLoss(storage.loss)
+            return true
+          },
         },
-        transformPasted(slice) {
-          const { html } = storage
-          return html ? new Slice(slice.content, html.startsWithRow ? 0 : slice.openStart, html.endsWithRow ? 0 : slice.openEnd) : slice
-        },
-        clipboardTextParser(text, $context) {
-          reset()
-          storage.text = text
-          return new Slice(Fragment.from(paragraphs(editor.schema, linesOf(text), $context, $context.marks())), 0, 0)
-        },
-        handlePaste(view, event, slice) {
-          view.dispatch(closeHistory(view.state.tr))
-          countFiles(event.clipboardData, slice)
-          const text = storage.text ?? (storage.loss || holdsContent(slice) ? null : wordsBesideHtml(event))
-          if (text !== null) writeLines(editor, text)
-          else if (slice.size > 0) return false
-          else if (storage.loss) options.onLoss(storage.loss)
-          return text !== null || storage.html !== null || storage.loss !== null
-        },
-        handleDrop(_view, event, slice, moved) {
-          if (moved) return false
-          countFiles(event.dataTransfer, slice)
-          if (slice.size > 0 || !storage.loss) return false
-          options.onLoss(storage.loss)
-          return true
-        },
-      },
-    })]
+      }),
+    ]
   },
 })

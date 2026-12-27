@@ -16,22 +16,68 @@ const date = (ms: number) => new Intl.DateTimeFormat('en', ADMIN_DATE).format(ne
 describe('dates in the admin', () => {
   it('heads a revision in the page history with the shared admin date and time', async () => {
     const summary: RevisionSummary = {
-      id: 'r1', collection: 'pages', documentId: 'd1', locale: 'en', parentId: null, createdAt: AT,
-      author: { id: 'u1', name: 'A' }, kind: 'save', label: null, status: 'draft', live: false, bytes: 10, skipped: false,
+      id: 'r1',
+      collection: 'pages',
+      documentId: 'd1',
+      locale: 'en',
+      parentId: null,
+      createdAt: AT,
+      author: { id: 'u1', name: 'A' },
+      kind: 'save',
+      label: null,
+      status: 'draft',
+      live: false,
+      bytes: 10,
+      skipped: false,
     }
     const wrapper = await mountSuspended(PageHistoryDetails, {
       props: {
-        summary, detail: null, loading: false, busy: false, isHead: false, branch: 1, canLabel: false, canRestore: false,
-        statusChoices: [], dirty: false, values: {}, fieldKeys: [], fieldLabels: {}, blocksField: '', droppedFields: [], missingFields: [],
+        summary,
+        detail: null,
+        loading: false,
+        busy: false,
+        isHead: false,
+        branch: 1,
+        canLabel: false,
+        canRestore: false,
+        statusChoices: [],
+        dirty: false,
+        values: {},
+        fieldKeys: [],
+        fieldLabels: {},
+        blocksField: '',
+        droppedFields: [],
+        missingFields: [],
       },
     })
     expect(wrapper.get('.history-details__title').text()).toBe(dateTime(AT))
   })
 
   it('shows when a file went to the trash with the shared date and time, and its expiry with the shared date', async () => {
-    const item = boundaryCast<MediaTrashItem>({ id: 'm1', filename: 'photo.png', contentType: 'image/png', size: 2048, folder: '', trashedAt: AT, expiresAt: LATER }, 'json')
+    const item = boundaryCast<MediaTrashItem>(
+      {
+        id: 'm1',
+        filename: 'photo.png',
+        contentType: 'image/png',
+        size: 2048,
+        folder: '',
+        trashedAt: AT,
+        expiresAt: LATER,
+      },
+      'json',
+    )
     const wrapper = await mountSuspended(MediaTrashTable, {
-      props: { items: [item], selected: new Set<string>(), allSelected: false, headerIndeterminate: false, busy: false, canRestore: true, canPurge: true, now: AT, inUse: new Set<string>() },
+      props: {
+        items: [item],
+        selected: new Set<string>(),
+        allSelected: false,
+        headerIndeterminate: false,
+        busy: false,
+        canRestore: true,
+        canPurge: true,
+        now: AT,
+        inUse: new Set<string>(),
+      },
     })
     const wide = wrapper.findAll('td.media-trash-table__col-wide')
     expect(wide[1]!.text()).toBe(dateTime(AT))
@@ -40,13 +86,34 @@ describe('dates in the admin', () => {
   })
 
   it('shows when a file was uploaded with the shared date and time, in its column and in the line for narrow screens', async () => {
-    const file = boundaryCast<MediaItem>({
-      id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
-      createdAt: AT, updatedAt: AT, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-      alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null,
-      framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
-    }, 'json')
-    const wrapper = await mountSuspended(MediaTable, { props: { items: [{ type: 'file', file }], isSelected: () => false } })
+    const file = boundaryCast<MediaItem>(
+      {
+        id: 'f1',
+        filename: 'a.jpg',
+        folder: '',
+        contentType: 'image/jpeg',
+        size: 1,
+        path: '/media/f1/a.jpg',
+        available: true,
+        createdAt: AT,
+        updatedAt: AT,
+        provenance: { origin: 'human' },
+        textOrigin: { alt: null, description: null, title: null },
+        width: null,
+        height: null,
+        alt: null,
+        title: null,
+        description: null,
+        variants: [],
+        variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+        focus: null,
+        framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+      },
+      'json',
+    )
+    const wrapper = await mountSuspended(MediaTable, {
+      props: { items: [{ type: 'file', file }], isSelected: () => false },
+    })
     expect(wrapper.get('td.media-table__col-uploaded').text()).toBe(dateTime(AT))
     expect(wrapper.get('.media-table__uploaded-line').text()).toBe(`${en['media.colUploaded']} ${dateTime(AT)}`)
   })

@@ -6,10 +6,16 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ more: TrashMore }>()
 const { t } = useT()
-const sections = computed(() => [
-  { key: 'translations', heading: countMessage(t, 'trash.more.translations', props.more.translations.length), rows: props.more.translations },
-  { key: 'files', heading: countMessage(t, 'trash.more.files', props.more.files.length), rows: props.more.files },
-].filter(({ rows }) => rows.length > 0))
+const sections = computed(() =>
+  [
+    {
+      key: 'translations',
+      heading: countMessage(t, 'trash.more.translations', props.more.translations.length),
+      rows: props.more.translations,
+    },
+    { key: 'files', heading: countMessage(t, 'trash.more.files', props.more.files.length), rows: props.more.files },
+  ].filter(({ rows }) => rows.length > 0),
+)
 </script>
 
 <template>

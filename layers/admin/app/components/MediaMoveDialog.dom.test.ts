@@ -12,26 +12,61 @@ import MediaMoveDialog from './MediaMoveDialog.vue'
 
 const file = (id: string, name: string): MovedItem => ({ item: { type: 'file', id }, name })
 const folder = (path: string, name: string): MovedItem => ({ item: { type: 'folder', path }, name })
-const photos = [file('f1', 'harbour.jpg'), file('f2', 'market.jpg'), file('f3', 'station.jpg'), file('f4', 'bridge.jpg')]
-const refusal = (status: number, code: string, step: string, details?: ApiErrorDetails) => new ApiError(status, 'raw text', code, false, undefined, step, details)
+const photos = [
+  file('f1', 'harbour.jpg'),
+  file('f2', 'market.jpg'),
+  file('f3', 'station.jpg'),
+  file('f4', 'bridge.jpg'),
+]
+const refusal = (status: number, code: string, step: string, details?: ApiErrorDetails) =>
+  new ApiError(status, 'raw text', code, false, undefined, step, details)
 const taken = () => refusal(409, 'CONFLICT', 'media.update', { reason: 'name-taken', field: 'location' })
 
 let wrapper: VueWrapper | undefined
-afterEach(() => { wrapper?.unmount() })
+afterEach(() => {
+  wrapper?.unmount()
+})
 
 async function library(responses: unknown[], links = true) {
   const { deps, calls, toast } = fakeDeps(responses)
   const busy = ref(false)
   const held: { value?: ReturnType<typeof useMediaMove> } = {}
-  wrapper = await mountSuspended(defineComponent({
-    setup() {
-      const moving = useMediaMove({ deps: { ...deps, t: catalogTranslate('en') }, ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: () => {} }, refresh: () => undefined, links })
-      held.value = moving
-      const outcome = computed(() => moving.outcome.value)
-      return () => h(MediaMoveDialog, { outcome: outcome.value, busy: busy.value, onRetry: () => { void moving.retry() }, onClose: moving.close })
-    },
-  }), { attachTo: document.body })
-  return { calls, toast, retry: () => held.value?.retry(), again: (more: readonly MovedItem[], dest: string) => held.value?.move(more, dest) }
+  wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        const moving = useMediaMove({
+          deps: { ...deps, t: catalogTranslate('en') },
+          ops: {
+            setBusy: (on) => {
+              busy.value = on
+            },
+            busy: () => busy.value,
+            setError: () => {},
+          },
+          refresh: () => undefined,
+          links,
+        })
+        held.value = moving
+        const outcome = computed(() => moving.outcome.value)
+        return () =>
+          h(MediaMoveDialog, {
+            outcome: outcome.value,
+            busy: busy.value,
+            onRetry: () => {
+              void moving.retry()
+            },
+            onClose: moving.close,
+          })
+      },
+    }),
+    { attachTo: document.body },
+  )
+  return {
+    calls,
+    toast,
+    retry: () => held.value?.retry(),
+    again: (more: readonly MovedItem[], dest: string) => held.value?.move(more, dest),
+  }
 }
 
 async function drop(responses: unknown[], moved: readonly MovedItem[], links = true) {
@@ -42,10 +77,21 @@ async function drop(responses: unknown[], moved: readonly MovedItem[], links = t
 const dialog = () => document.body.querySelector('[role="dialog"]')
 const text = () => (dialog()?.textContent ?? '').replace(/\s+/g, ' ')
 const title = () => dialog()?.querySelector('h2')?.textContent
-const links = () => [...dialog()?.querySelectorAll('.bulk-result a') ?? []].map((link) => [link.textContent?.trim(), link.getAttribute('href')])
-const buttons = () => [...dialog()?.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button') ?? []]
-const headings = () => [...dialog()?.querySelectorAll('.bulk-result__group') ?? []].map((group) => [group.querySelector('h3'), ...group.querySelectorAll('a')].map((part) => part?.textContent?.trim()))
-const icons = () => [...dialog()?.querySelectorAll('.ui-reference-list__chip') ?? []].map((chip) => [chip.textContent?.trim(), chip.querySelector('.ui-icon')?.getAttribute('data-icon')])
+const links = () =>
+  [...(dialog()?.querySelectorAll('.bulk-result a') ?? [])].map((link) => [
+    link.textContent?.trim(),
+    link.getAttribute('href'),
+  ])
+const buttons = () => [...(dialog()?.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button') ?? [])]
+const headings = () =>
+  [...(dialog()?.querySelectorAll('.bulk-result__group') ?? [])].map((group) =>
+    [group.querySelector('h3'), ...group.querySelectorAll('a')].map((part) => part?.textContent?.trim()),
+  )
+const icons = () =>
+  [...(dialog()?.querySelectorAll('.ui-reference-list__chip') ?? [])].map((chip) => [
+    chip.textContent?.trim(),
+    chip.querySelector('.ui-icon')?.getAttribute('data-icon'),
+  ])
 const buttonNamed = (name: string) => buttons().find((button) => button.textContent?.trim() === name)
 
 describe('what a move from the browser did not get done', () => {
@@ -62,7 +108,10 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('says how far it got where the right is gone, names the rest and goes on with it', async () => {
-    const { calls, toast } = await drop([{}, refusal(500, 'INTERNAL', 'media.update'), refusal(403, 'FORBIDDEN', 'access.requireRight')], photos)
+    const { calls, toast } = await drop(
+      [{}, refusal(500, 'INTERNAL', 'media.update'), refusal(403, 'FORBIDDEN', 'access.requireRight')],
+      photos,
+    )
 
     await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026” halted'))
     expect(text()).toContain('1 done, 2 with errors, 1 not carried out.')
@@ -79,7 +128,13 @@ describe('what a move from the browser did not get done', () => {
   it('sends the file it ended on again with the rest, and not the one that was refused', async () => {
     const { calls } = await drop([taken(), new ApiError(400, 'account.write.signedOut', 'SIGNED_OUT')], photos)
 
-    await vi.waitFor(() => expect(headings()).toEqual([[en['bulkJob.heading.retry'], 'market.jpg'], [en['list.publishRefusedHeading'], 'harbour.jpg'], [en['bulkJob.heading.left'], 'station.jpg', 'bridge.jpg']]))
+    await vi.waitFor(() =>
+      expect(headings()).toEqual([
+        [en['bulkJob.heading.retry'], 'market.jpg'],
+        [en['list.publishRefusedHeading'], 'harbour.jpg'],
+        [en['bulkJob.heading.left'], 'station.jpg', 'bridge.jpg'],
+      ]),
+    )
     expect(dialog()?.querySelectorAll('.bulk-result .ui-note-line--warning')).toHaveLength(2)
     calls.length = 0
     buttonNamed(en['bulkJob.continue'])?.click()
@@ -88,7 +143,10 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('offers a second try for a single file held back for the account', async () => {
-    const { calls } = await drop([new ApiError(400, 'account.write.unchecked', 'ACCOUNT_UNCHECKED')], photos.slice(0, 1))
+    const { calls } = await drop(
+      [new ApiError(400, 'account.write.unchecked', 'ACCOUNT_UNCHECKED')],
+      photos.slice(0, 1),
+    )
 
     await vi.waitFor(() => expect(buttons()).toHaveLength(2))
     buttons().at(-1)?.click()
@@ -108,7 +166,10 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('answers with what it moved, also where a failure ended it, and a second try with what went then', async () => {
-    const { went, retry } = await drop([{}, unansweredFetchError('0a0b0c0d0e0f')], [photos[0] ?? file('f1', ''), photos[1] ?? file('f2', ''), folder('old/summer', 'summer')])
+    const { went, retry } = await drop(
+      [{}, unansweredFetchError('0a0b0c0d0e0f')],
+      [photos[0] ?? file('f1', ''), photos[1] ?? file('f2', ''), folder('old/summer', 'summer')],
+    )
 
     expect(went).toEqual(['file:f1'])
     await expect(retry()).resolves.toEqual(['file:f2', 'folder:old/summer'])
@@ -120,7 +181,10 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('says of a folder that the target has one by its name', async () => {
-    await drop([{}, refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' })], [photos[0] ?? file('f1', ''), folder('old/summer', 'summer')])
+    await drop(
+      [{}, refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' })],
+      [photos[0] ?? file('f1', ''), folder('old/summer', 'summer')],
+    )
 
     await vi.waitFor(() => expect(title()).toBe('Move to “trips/2026”: 1 of 2 with errors'))
     expect(text()).toContain('summer')
@@ -129,9 +193,18 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('shows a folder as one, also where the run did not reach it', async () => {
-    await drop([refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' }), unansweredFetchError('0a0b0c0d0e0f')], [folder('old/summer', 'summer'), photos[0] ?? file('f1', ''), folder('old/winter', 'winter')])
+    await drop(
+      [refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' }), unansweredFetchError('0a0b0c0d0e0f')],
+      [folder('old/summer', 'summer'), photos[0] ?? file('f1', ''), folder('old/winter', 'winter')],
+    )
 
-    await vi.waitFor(() => expect(icons()).toEqual([['harbour.jpg', 'file-text'], ['summer', 'folder'], ['winter', 'folder']]))
+    await vi.waitFor(() =>
+      expect(icons()).toEqual([
+        ['harbour.jpg', 'file-text'],
+        ['summer', 'folder'],
+        ['winter', 'folder'],
+      ]),
+    )
   })
 
   it('leads nowhere from a picker, which the link would close', async () => {
@@ -153,7 +226,10 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('shows the lists of two drops one after the other, each with its own second try', async () => {
-    const { calls, toast, again } = await drop([refusal(500, 'INTERNAL', 'media.update'), refusal(500, 'INTERNAL', 'media.update'), {}], photos.slice(0, 1))
+    const { calls, toast, again } = await drop(
+      [refusal(500, 'INTERNAL', 'media.update'), refusal(500, 'INTERNAL', 'media.update'), {}],
+      photos.slice(0, 1),
+    )
     await again(photos.slice(1, 2), 'trips/2027')
     await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 1 with errors'))
     expect(text()).not.toContain('market.jpg')
@@ -194,7 +270,10 @@ describe('what a move from the browser did not get done', () => {
   })
 
   it('keeps a file in the list of the later drop when the second try of the earlier one moves it', async () => {
-    const { again, retry } = await drop([unansweredFetchError('0a0b0c0d0e0f'), unansweredFetchError('1a1b1c1d1e1f'), {}], photos.slice(0, 1))
+    const { again, retry } = await drop(
+      [unansweredFetchError('0a0b0c0d0e0f'), unansweredFetchError('1a1b1c1d1e1f'), {}],
+      photos.slice(0, 1),
+    )
     await again(photos.slice(0, 1), 'trips/2027')
 
     await expect(retry()).resolves.toEqual(['file:f1'])
@@ -245,7 +324,10 @@ describe('what a move from the browser did not get done', () => {
 
     it('lists a drop once whose second try runs while a later one moves a file of it', async () => {
       const second = Promise.withResolvers<unknown>()
-      const { again, retry } = await drop([unansweredFetchError('0a0b0c0d0e0f'), second.promise, {}], photos.slice(0, 2))
+      const { again, retry } = await drop(
+        [unansweredFetchError('0a0b0c0d0e0f'), second.promise, {}],
+        photos.slice(0, 2),
+      )
       const tried = retry()
       await again(photos.slice(1, 2), 'trips/2027')
       second.reject(unansweredFetchError('1a1b1c1d1e1f'))

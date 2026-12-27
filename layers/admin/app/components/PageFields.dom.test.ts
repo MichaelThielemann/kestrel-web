@@ -7,7 +7,14 @@ const fields: Record<string, FieldDef> = {}
 
 function mountPage(localized: boolean) {
   return mountSuspended(PageFields, {
-    props: { fields, seoLocalized: localized, values: { title: 'About us', seo: { title: 'About', description: 'Sites' } }, errors: {}, locale: 'en', seo: true },
+    props: {
+      fields,
+      seoLocalized: localized,
+      values: { title: 'About us', seo: { title: 'About', description: 'Sites' } },
+      errors: {},
+      locale: 'en',
+      seo: true,
+    },
   })
 }
 

@@ -14,7 +14,18 @@ function go(event: MouseEvent) {
 </script>
 
 <template>
-  <a :href="href ?? '#'" :target="href === undefined ? undefined : '_blank'" :rel="href === undefined ? undefined : 'noopener'" class="ui-place-link" @click="go"><slot /><template v-if="href !== undefined"><KestrelUiIcon name="external-link" :size="14" class="ui-place-link__out" /><span class="ui-place-link__hint">{{ t('a11y.opensNewTab') }}</span></template></a>
+  <a
+    :href="href ?? '#'"
+    :target="href === undefined ? undefined : '_blank'"
+    :rel="href === undefined ? undefined : 'noopener'"
+    class="ui-place-link"
+    @click="go"
+    ><slot /><template v-if="href !== undefined"
+      ><KestrelUiIcon name="external-link" :size="14" class="ui-place-link__out" /><span class="ui-place-link__hint">{{
+        t('a11y.opensNewTab')
+      }}</span></template
+    ></a
+  >
 </template>
 
 <style lang="scss">

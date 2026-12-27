@@ -1,231 +1,325 @@
-import { readFileSync } from "node:fs";
-import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { isAtomicGroup, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
-import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { definePreset, featureOrder } from "./index";
-import type { PresetEntry } from "./index";
-import { basePipelines } from "./base";
-import { canonicalTriggers } from "./triggers";
-import ratelimit from "./features/ratelimit";
-import sanitizeSvg from "./features/sanitizeSvg";
-import references from "./features/references";
-import links from "./features/links";
-import delivery from "./features/delivery";
-import redirects from "./features/redirects";
-import images from "./features/images";
-import replication from "./features/replication";
-import migrations from "./features/migrations";
-import audit from "./features/audit";
-import insights from "./features/insights";
-import eventsQueue from "./features/eventsQueue";
-import workflow from "./features/workflow";
-import revisions from "./features/revisions";
-import transfer from "./features/transfer";
-import bulk from "./features/bulk";
-import trash from "./features/trash";
-import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
-import { contentTypes } from "../../../playground/shared/model";
-import playgroundFieldTypes from "../../../playground/shared/field-types";
-import { EXPORT_DIR, allFeatures, allModules, fieldTypes, goldenCases, goldenOutput, queuedFeatures, queuedModules, syntheticFeatures, syntheticModules } from "./__fixtures__/golden-cases";
+import { readFileSync } from 'node:fs'
+import { boundaryCast } from '@michaelthielemann/kestrel/cast'
+import { isAtomicGroup, pipelineSteps } from '@michaelthielemann/kestrel/definePipeline'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { definePreset, featureOrder } from './index'
+import type { PresetEntry } from './index'
+import { basePipelines } from './base'
+import { canonicalTriggers } from './triggers'
+import ratelimit from './features/ratelimit'
+import sanitizeSvg from './features/sanitizeSvg'
+import references from './features/references'
+import links from './features/links'
+import delivery from './features/delivery'
+import redirects from './features/redirects'
+import images from './features/images'
+import replication from './features/replication'
+import migrations from './features/migrations'
+import audit from './features/audit'
+import insights from './features/insights'
+import eventsQueue from './features/eventsQueue'
+import workflow from './features/workflow'
+import revisions from './features/revisions'
+import transfer from './features/transfer'
+import bulk from './features/bulk'
+import trash from './features/trash'
+import { syntheticContentTypes } from './__fixtures__/synthetic-collections'
+import { contentTypes } from '../../../playground/shared/model'
+import playgroundFieldTypes from '../../../playground/shared/field-types'
+import {
+  EXPORT_DIR,
+  allFeatures,
+  allModules,
+  fieldTypes,
+  goldenCases,
+  goldenOutput,
+  queuedFeatures,
+  queuedModules,
+  syntheticFeatures,
+  syntheticModules,
+} from './__fixtures__/golden-cases'
 
-const HOST_RUN_PIPELINES = new Set(["registerImageSizesBoot", "adminSchemaModel", "deliveryBuildCheck", "probeDetails", "linksReportScope", "referencesReportScope"]);
-const EXPORT_READ_PIPELINES = new Set(["getAnySettings"]);
+const HOST_RUN_PIPELINES = new Set([
+  'registerImageSizesBoot',
+  'adminSchemaModel',
+  'deliveryBuildCheck',
+  'probeDetails',
+  'linksReportScope',
+  'referencesReportScope',
+])
+const EXPORT_READ_PIPELINES = new Set(['getAnySettings'])
 
 interface Fixture {
-  pipelines: Record<string, PresetEntry<string>[]>;
-  triggers: unknown[];
+  pipelines: Record<string, PresetEntry<string>[]>
+  triggers: unknown[]
 }
 
 function readFixture(name: string): Fixture {
-  const path = fileURLToPath(new URL(`./__fixtures__/${name}`, import.meta.url));
-  const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
-  return boundaryCast<Fixture>(parsed, "json");
+  const path = fileURLToPath(new URL(`./__fixtures__/${name}`, import.meta.url))
+  const parsed: unknown = JSON.parse(readFileSync(path, 'utf-8'))
+  return boundaryCast<Fixture>(parsed, 'json')
 }
 
 function expectGolden(name: string): void {
-  const goldenCase = goldenCases.find((candidate) => candidate.name === name);
-  if (goldenCase === undefined) throw new Error(`no golden case named ${name}`);
-  const fixture = readFixture(goldenCase.file);
-  const output = goldenOutput(goldenCase.preset());
-  expect(output.pipelines).toEqual(fixture.pipelines);
-  expect(output.triggers).toEqual(fixture.triggers);
+  const goldenCase = goldenCases.find((candidate) => candidate.name === name)
+  if (goldenCase === undefined) throw new Error(`no golden case named ${name}`)
+  const fixture = readFixture(goldenCase.file)
+  const output = goldenOutput(goldenCase.preset())
+  expect(output.pipelines).toEqual(fixture.pipelines)
+  expect(output.triggers).toEqual(fixture.triggers)
 }
 
-describe("golden input module", () => {
-  it("defines the same field types as the playground", () => {
-    expect(fieldTypes).toEqual(playgroundFieldTypes);
-  });
-});
+describe('golden input module', () => {
+  it('defines the same field types as the playground', () => {
+    expect(fieldTypes).toEqual(playgroundFieldTypes)
+  })
+})
 
-describe("allFeatures", () => {
-  it("omits exactly migrations, eventsQueue, workflow and transfer, which needs eventsQueue, from featureOrder", () => {
-    const omitted = featureOrder.filter((feature) => !allFeatures.includes(feature));
-    expect(omitted).toEqual(["migrations", "eventsQueue", "workflow", "transfer"]);
-  });
-});
+describe('allFeatures', () => {
+  it('omits exactly migrations, eventsQueue, workflow and transfer, which needs eventsQueue, from featureOrder', () => {
+    const omitted = featureOrder.filter((feature) => !allFeatures.includes(feature))
+    expect(omitted).toEqual(['migrations', 'eventsQueue', 'workflow', 'transfer'])
+  })
+})
 
-describe("golden: playground", () => {
-  it("matches playground.json pipelines and triggers exactly", () => {
-    expectGolden("playground");
-  });
-});
+describe('golden: playground', () => {
+  it('matches playground.json pipelines and triggers exactly', () => {
+    expectGolden('playground')
+  })
+})
 
-describe("golden: playground with the workflow feature", () => {
-  it("matches workflow.json pipelines and triggers exactly", () => {
-    expectGolden("workflow");
-  });
-});
+describe('golden: playground with the workflow feature', () => {
+  it('matches workflow.json pipelines and triggers exactly', () => {
+    expectGolden('workflow')
+  })
+})
 
-describe("golden: consumer without the images feature", () => {
-  it("matches without-images.json pipelines and triggers exactly", () => {
-    expectGolden("without-images");
-  });
-});
+describe('golden: consumer without the images feature', () => {
+  it('matches without-images.json pipelines and triggers exactly', () => {
+    expectGolden('without-images')
+  })
+})
 
-describe("golden: synthetic collections (news multi, profile system single, notifications account single)", () => {
-  it("matches synthetic.json pipelines and triggers exactly, with the migrations feature on", () => {
-    expectGolden("synthetic");
-  });
+describe('golden: synthetic collections (news multi, profile system single, notifications account single)', () => {
+  it('matches synthetic.json pipelines and triggers exactly, with the migrations feature on', () => {
+    expectGolden('synthetic')
+  })
 
   it("keeps pages' historical singular pipeline names while news uses its raw name throughout", () => {
-    const preset = definePreset({ modules: syntheticModules, features: syntheticFeatures, collections: syntheticContentTypes, exportDir: EXPORT_DIR });
-    const names = new Set(preset.pipelines.map((pipeline) => pipeline.name));
-    expect(names.has("readPage")).toBe(true);
-    expect(names.has("readPages")).toBe(false);
-    expect(names.has("readNews")).toBe(true);
-    expect(names.has("getProfile")).toBe(true);
-    expect(names.has("setNotifications")).toBe(true);
-  });
-});
+    const preset = definePreset({
+      modules: syntheticModules,
+      features: syntheticFeatures,
+      collections: syntheticContentTypes,
+      exportDir: EXPORT_DIR,
+    })
+    const names = new Set(preset.pipelines.map((pipeline) => pipeline.name))
+    expect(names.has('readPage')).toBe(true)
+    expect(names.has('readPages')).toBe(false)
+    expect(names.has('readNews')).toBe(true)
+    expect(names.has('getProfile')).toBe(true)
+    expect(names.has('setNotifications')).toBe(true)
+  })
+})
 
-describe("canonicalTriggers consistency", () => {
-  const collections = { pages: { kind: "multi" as const, fields: { parent: { type: "ref", to: "pages" } } } };
-  const context = { exportDir: EXPORT_DIR, homeSlug: "home", collections, mediaTrash: true, mediaReplace: true, mediaStrip: true, idleSession: true };
-  const featureFactories = { ratelimit, sanitizeSvg, references, links, delivery, redirects, images, replication, migrations, audit, insights, eventsQueue, workflow, revisions, trash, transfer, bulk };
-  const basePipelineNames = new Set(Object.keys(basePipelines(context, collections)));
+describe('canonicalTriggers consistency', () => {
+  const collections = { pages: { kind: 'multi' as const, fields: { parent: { type: 'ref', to: 'pages' } } } }
+  const context = {
+    exportDir: EXPORT_DIR,
+    homeSlug: 'home',
+    collections,
+    mediaTrash: true,
+    mediaReplace: true,
+    mediaStrip: true,
+    idleSession: true,
+  }
+  const featureFactories = {
+    ratelimit,
+    sanitizeSvg,
+    references,
+    links,
+    delivery,
+    redirects,
+    images,
+    replication,
+    migrations,
+    audit,
+    insights,
+    eventsQueue,
+    workflow,
+    revisions,
+    trash,
+    transfer,
+    bulk,
+  }
+  const basePipelineNames = new Set(Object.keys(basePipelines(context, collections)))
   const featurePipelineNames = new Map(
-    Object.entries(featureFactories).map(([feature, factory]) => [feature, new Set(Object.keys(factory(context).pipelines))]),
-  );
-  const allPipelineNames = new Set([...basePipelineNames, ...[...featurePipelineNames.values()].flatMap((names) => [...names])]);
+    Object.entries(featureFactories).map(([feature, factory]) => [
+      feature,
+      new Set(Object.keys(factory(context).pipelines)),
+    ]),
+  )
+  const allPipelineNames = new Set([
+    ...basePipelineNames,
+    ...[...featurePipelineNames.values()].flatMap((names) => [...names]),
+  ])
 
-  it("references only pipelines that exist in base or a feature", () => {
+  it('references only pipelines that exist in base or a feature', () => {
     for (const entry of canonicalTriggers) {
-      expect(allPipelineNames.has(entry.trigger.pipeline)).toBe(true);
+      expect(allPipelineNames.has(entry.trigger.pipeline)).toBe(true)
     }
-  });
+  })
 
-  it("gives every feature pipeline at least one trigger, except the ones a host runs itself and the ones only an export reads", () => {
+  it('gives every feature pipeline at least one trigger, except the ones a host runs itself and the ones only an export reads', () => {
     const ownTriggers = new Set(
-      Object.values(featureFactories).flatMap((factory) => (factory(context).triggers ?? []).map((trigger) => trigger.pipeline)),
-    );
+      Object.values(featureFactories).flatMap((factory) =>
+        (factory(context).triggers ?? []).map((trigger) => trigger.pipeline),
+      ),
+    )
     for (const [feature, names] of featurePipelineNames) {
       for (const name of names) {
-        if (HOST_RUN_PIPELINES.has(name) || EXPORT_READ_PIPELINES.has(name)) continue;
-        const hasTrigger = ownTriggers.has(name) || canonicalTriggers.some((entry) => entry.trigger.pipeline === name);
-        expect(hasTrigger, `${feature} pipeline "${name}" has no trigger`).toBe(true);
+        if (HOST_RUN_PIPELINES.has(name) || EXPORT_READ_PIPELINES.has(name)) continue
+        const hasTrigger = ownTriggers.has(name) || canonicalTriggers.some((entry) => entry.trigger.pipeline === name)
+        expect(hasTrigger, `${feature} pipeline "${name}" has no trigger`).toBe(true)
       }
     }
-  });
+  })
 
-  it("keeps registerImageSizesBoot off every trigger", () => {
-    expect(canonicalTriggers.some((entry) => entry.trigger.pipeline === "registerImageSizesBoot")).toBe(false);
-  });
-});
+  it('keeps registerImageSizesBoot off every trigger', () => {
+    expect(canonicalTriggers.some((entry) => entry.trigger.pipeline === 'registerImageSizesBoot')).toBe(false)
+  })
+})
 
-describe("golden: images without references", () => {
-  it("produces a bootable deleteMediaFolder", () => {
-    const modules = allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-references-default");
-    const features = allFeatures.filter((feature) => feature !== "references");
-    const preset = definePreset({ modules, features, exportDir: EXPORT_DIR });
-    const deleteMediaFolder = preset.pipelines.find((pipeline) => pipeline.name === "deleteMediaFolder");
+describe('golden: images without references', () => {
+  it('produces a bootable deleteMediaFolder', () => {
+    const modules = allModules.filter((entry) => entry.use !== '@michaelthielemann/kestrel-references-default')
+    const features = allFeatures.filter((feature) => feature !== 'references')
+    const preset = definePreset({ modules, features, exportDir: EXPORT_DIR })
+    const deleteMediaFolder = preset.pipelines.find((pipeline) => pipeline.name === 'deleteMediaFolder')
     expect(deleteMediaFolder?.steps).toEqual([
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:media.delete",
-      "media.listFolderItems",
-      "media.removeFolder",
-      "images.removeMany",
-      "events.emit:media.deleted",
-      "events.relay",
-    ]);
-  });
-});
+      'authn.requireUser',
+      'authz.requireRole',
+      'authz.require:media.delete',
+      'media.listFolderItems',
+      'media.removeFolder',
+      'images.removeMany',
+      'events.emit:media.deleted',
+      'events.relay',
+    ])
+  })
+})
 
-describe("golden: queued delivery", () => {
-  it("matches queued-events.json pipelines and triggers exactly, with the eventsQueue feature on", () => {
-    expectGolden("queued-events");
-  });
-});
+describe('golden: queued delivery', () => {
+  it('matches queued-events.json pipelines and triggers exactly, with the eventsQueue feature on', () => {
+    expectGolden('queued-events')
+  })
+})
 
-describe("atomic group invariants across every composed pipeline", () => {
-  const direct = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-  const queued = definePreset({ modules: queuedModules, features: queuedFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
+describe('atomic group invariants across every composed pipeline', () => {
+  const direct = definePreset({
+    modules: allModules,
+    features: allFeatures,
+    collections: contentTypes,
+    fieldTypes,
+    exportDir: EXPORT_DIR,
+  })
+  const queued = definePreset({
+    modules: queuedModules,
+    features: queuedFeatures,
+    collections: contentTypes,
+    fieldTypes,
+    exportDir: EXPORT_DIR,
+  })
 
-  it("never puts a delivery.* step inside a group, in either delivery mode", () => {
+  it('never puts a delivery.* step inside a group, in either delivery mode', () => {
     for (const preset of [direct, queued]) {
       for (const pipeline of preset.pipelines) {
         for (const entry of pipeline.steps) {
-          if (!isAtomicGroup(entry)) continue;
+          if (!isAtomicGroup(entry)) continue
           for (const step of entry.atomic) {
-            expect(step.startsWith("delivery."), `${pipeline.name}: "${step}" is inside a group`).toBe(false);
+            expect(step.startsWith('delivery.'), `${pipeline.name}: "${step}" is inside a group`).toBe(false)
           }
         }
       }
     }
-  });
+  })
 
-  it("without the queue, no group contains an events.emit step", () => {
+  it('without the queue, no group contains an events.emit step', () => {
     for (const pipeline of direct.pipelines) {
       for (const entry of pipeline.steps) {
-        if (!isAtomicGroup(entry)) continue;
-        expect(entry.atomic.some((step) => step.startsWith("events.emit"))).toBe(false);
+        if (!isAtomicGroup(entry)) continue
+        expect(entry.atomic.some((step) => step.startsWith('events.emit'))).toBe(false)
       }
     }
-  });
+  })
 
-  it("with the queue, every group that ends in an emit puts it last or right before the path index, and no emit sits in the middle of a group", () => {
+  it('with the queue, every group that ends in an emit puts it last or right before the path index, and no emit sits in the middle of a group', () => {
     for (const pipeline of queued.pipelines) {
       for (const entry of pipeline.steps) {
-        if (!isAtomicGroup(entry)) continue;
-        const last = entry.atomic.at(-1) ?? "";
-        const end = last.startsWith("site.indexPath:") || last === "site.indexMounts" ? entry.atomic.length - 2 : entry.atomic.length - 1;
+        if (!isAtomicGroup(entry)) continue
+        const last = entry.atomic.at(-1) ?? ''
+        const end =
+          last.startsWith('site.indexPath:') || last === 'site.indexMounts'
+            ? entry.atomic.length - 2
+            : entry.atomic.length - 1
         entry.atomic.forEach((step, index) => {
-          if (step.startsWith("events.emit") && index !== end) {
-            throw new Error(`${pipeline.name}: "${step}" is not the last step of its group`);
+          if (step.startsWith('events.emit') && index !== end) {
+            throw new Error(`${pipeline.name}: "${step}" is not the last step of its group`)
           }
-        });
+        })
       }
     }
-  });
+  })
 
-  it("keeps every step of every group reachable through pipelineSteps", () => {
+  it('keeps every step of every group reachable through pipelineSteps', () => {
     for (const preset of [direct, queued]) {
       for (const pipeline of preset.pipelines) {
-        expect(pipelineSteps(pipeline.steps).length).toBeGreaterThan(0);
+        expect(pipelineSteps(pipeline.steps).length).toBeGreaterThan(0)
       }
     }
-  });
-});
+  })
+})
 
-describe("restorePageRevision inherits the group; the fold moves only the emit, never revisions.reportRestore", () => {
-  it("direct: one group around content.update:pages, with reportRestore and the emit outside, in that order", () => {
-    const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    const restore = preset.pipelines.find((pipeline) => pipeline.name === "restorePageRevision");
-    const group = restore?.steps.find(isAtomicGroup);
-    expect(group?.atomic).toContain("content.update:pages?expectedUpdatedAt=required");
-    expect(group?.atomic).not.toContain("revisions.reportRestore");
-    const flat = pipelineSteps(restore?.steps ?? []);
-    expect(flat.slice(-4)).toEqual(["revisions.reportRestore", "events.emit:page.restored", "events.relay", "authz.fields:pages?shape=item"]);
-  });
+describe('restorePageRevision inherits the group; the fold moves only the emit, never revisions.reportRestore', () => {
+  it('direct: one group around content.update:pages, with reportRestore and the emit outside, in that order', () => {
+    const preset = definePreset({
+      modules: allModules,
+      features: allFeatures,
+      collections: contentTypes,
+      fieldTypes,
+      exportDir: EXPORT_DIR,
+    })
+    const restore = preset.pipelines.find((pipeline) => pipeline.name === 'restorePageRevision')
+    const group = restore?.steps.find(isAtomicGroup)
+    expect(group?.atomic).toContain('content.update:pages?expectedUpdatedAt=required')
+    expect(group?.atomic).not.toContain('revisions.reportRestore')
+    const flat = pipelineSteps(restore?.steps ?? [])
+    expect(flat.slice(-4)).toEqual([
+      'revisions.reportRestore',
+      'events.emit:page.restored',
+      'events.relay',
+      'authz.fields:pages?shape=item',
+    ])
+  })
 
-  it("queue: the emit joins the group right before the path index; the announcement and the relay follow it and reportRestore stays outside, after them, so the response keeps `restore`", () => {
-    const preset = definePreset({ modules: queuedModules, features: queuedFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    const restore = preset.pipelines.find((pipeline) => pipeline.name === "restorePageRevision");
-    const group = restore?.steps.find(isAtomicGroup);
-    expect(group?.atomic.slice(-2)).toEqual(["events.emit:page.restored", "site.indexPath:pages?origin=revision"]);
-    expect(group?.atomic).not.toContain("revisions.reportRestore");
-    const flat = pipelineSteps(restore?.steps ?? []);
-    expect(flat.slice(-4)).toEqual(["site.announcePaths", "events.relay", "revisions.reportRestore", "authz.fields:pages?shape=item"]);
-  });
-});
+  it('queue: the emit joins the group right before the path index; the announcement and the relay follow it and reportRestore stays outside, after them, so the response keeps `restore`', () => {
+    const preset = definePreset({
+      modules: queuedModules,
+      features: queuedFeatures,
+      collections: contentTypes,
+      fieldTypes,
+      exportDir: EXPORT_DIR,
+    })
+    const restore = preset.pipelines.find((pipeline) => pipeline.name === 'restorePageRevision')
+    const group = restore?.steps.find(isAtomicGroup)
+    expect(group?.atomic.slice(-2)).toEqual(['events.emit:page.restored', 'site.indexPath:pages?origin=revision'])
+    expect(group?.atomic).not.toContain('revisions.reportRestore')
+    const flat = pipelineSteps(restore?.steps ?? [])
+    expect(flat.slice(-4)).toEqual([
+      'site.announcePaths',
+      'events.relay',
+      'revisions.reportRestore',
+      'authz.fields:pages?shape=item',
+    ])
+  })
+})

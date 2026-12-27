@@ -12,10 +12,14 @@ const emit = defineEmits<{ jump: [id: string]; place: [pointer: string] }>()
 const list = useTemplateRef<ComponentPublicInstance>('list')
 const more = useMoreBelow(computed(() => elementOf(list.value)))
 
-const rows = computed(() => props.failure.rows.map(({ id, place, ...row }) => {
-  if (id !== undefined) return { ...row, go: () => emit('jump', id) }
-  return props.leadsToFields && place !== undefined ? { ...row, go: () => emit('place', place) } : { ...row, go: undefined }
-}))
+const rows = computed(() =>
+  props.failure.rows.map(({ id, place, ...row }) => {
+    if (id !== undefined) return { ...row, go: () => emit('jump', id) }
+    return props.leadsToFields && place !== undefined
+      ? { ...row, go: () => emit('place', place) }
+      : { ...row, go: undefined }
+  }),
+)
 
 const capabilities = useCapabilities()
 const looksUp = computed(() => capabilities.has('eventsDeliveryStatus'))
@@ -29,10 +33,17 @@ const closing = computed(() => {
 <template>
   <div class="render-failure">
     <KestrelUiRowList v-if="rows.length" ref="list" class="render-failure__list" :data-more="more || undefined">
-      <li v-for="row in rows" :key="row.key" class="render-failure__row" :class="{ 'render-failure__row--jump': row.go }">
+      <li
+        v-for="row in rows"
+        :key="row.key"
+        class="render-failure__row"
+        :class="{ 'render-failure__row--jump': row.go }"
+      >
         <KestrelUiIcon :name="noticeIcon.error" :size="14" class="render-failure__icon" />
         <div class="render-failure__text">
-          <KestrelUiButton v-if="row.go" variant="bare" class="render-failure__jump" @click="row.go()">{{ row.name }}</KestrelUiButton>
+          <KestrelUiButton v-if="row.go" variant="bare" class="render-failure__jump" @click="row.go()">{{
+            row.name
+          }}</KestrelUiButton>
           <strong v-else-if="row.name" class="render-failure__name">{{ row.name }}</strong>
           <KestrelUiFailureLines :cause="row.cause" :fix="row.fix" />
         </div>

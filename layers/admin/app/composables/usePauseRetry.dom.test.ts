@@ -20,12 +20,14 @@ afterEach(() => {
 async function mounted(pauses: (ServerPause | null)[] = [paused]) {
   const reload = vi.fn()
   const states = pauses.map((initial) => ref(initial))
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      for (const state of states) usePauseRetry(() => state.value, reload)
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        for (const state of states) usePauseRetry(() => state.value, reload)
+        return () => h('div')
+      },
+    }),
+  )
   onTestFinished(() => wrapper.unmount())
   return { reload, states, wrapper }
 }
@@ -98,13 +100,15 @@ describe('usePauseRetry', () => {
   it('goes on asking for one part while the request of another hangs', async () => {
     const hanging = vi.fn(() => new Promise<void>(() => {}))
     const other = vi.fn()
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        usePauseRetry(() => paused, hanging)
-        usePauseRetry(() => paused, other)
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          usePauseRetry(() => paused, hanging)
+          usePauseRetry(() => paused, other)
+          return () => h('div')
+        },
+      }),
+    )
     onTestFinished(() => wrapper.unmount())
     await turn(15)
     expect(hanging).toHaveBeenCalledTimes(1)

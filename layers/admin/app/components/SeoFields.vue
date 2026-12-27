@@ -19,7 +19,7 @@ const props = defineProps<{
   locale: string
   localized?: boolean
   disabled?: boolean
-  source?: { locale: string, seo: PageSeo | null | undefined }
+  source?: { locale: string; seo: PageSeo | null | undefined }
 }>()
 const emit = defineEmits<{ update: [seo: PageSeo] }>()
 const { t } = useT()
@@ -69,16 +69,34 @@ const descLen = computed(() => (props.value.description ?? '').length)
 
 <template>
   <div class="seo-fields">
-    <KestrelSectionLabel class="seo-fields__section-label" :label="t('seo.sectionLabel')" :hint="t(searched ? 'seo.sectionHintSearch' : 'seo.sectionHint')" />
+    <KestrelSectionLabel
+      class="seo-fields__section-label"
+      :label="t('seo.sectionLabel')"
+      :hint="t(searched ? 'seo.sectionHintSearch' : 'seo.sectionHint')"
+    />
 
     <div class="seo-preview" :aria-busy="previewPending">
       <div v-if="previewUrl" class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
-      <div class="seo-preview__title" :class="{ 'seo-preview__title--untitled': !ownTitle }" aria-hidden="true">{{ previewTitle }}</div>
+      <div class="seo-preview__title" :class="{ 'seo-preview__title--untitled': !ownTitle }" aria-hidden="true">
+        {{ previewTitle }}
+      </div>
       <p v-if="previewFailed" class="seo-preview__note" role="status">{{ t('seo.siteDescriptionFailed') }}</p>
-      <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending, 'seo-preview__desc--none': noDescription }" aria-hidden="true">{{ previewDesc }}</div>
+      <div
+        v-else
+        class="seo-preview__desc"
+        :class="{ 'seo-preview__desc--pending': previewPending, 'seo-preview__desc--none': noDescription }"
+        aria-hidden="true"
+      >
+        {{ previewDesc }}
+      </div>
     </div>
 
-    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :cleanable="{ value: value.title, disabled, write: (title: string) => patch({ title }) }" :counter="viewOnly ? undefined : `${titleLen} / ${TITLE_MAX}`">
+    <KestrelUiField
+      class="seo-fields__title"
+      :label="t('seo.metaTitle')"
+      :cleanable="{ value: value.title, disabled, write: (title: string) => patch({ title }) }"
+      :counter="viewOnly ? undefined : `${titleLen} / ${TITLE_MAX}`"
+    >
       <template #default="f">
         <KestrelUiTextInput
           :model-value="value.title ?? ''"
@@ -91,9 +109,29 @@ const descLen = computed(() => (props.value.description ?? '').length)
         />
       </template>
     </KestrelUiField>
-    <KestrelFieldSource v-if="source" :name="t('seo.metaTitle')" :locale="source.locale" :text="sourceTitle" :empty="sourceTitle === ''" :same="(value.title ?? '').trim() === sourceTitle" :can-copy="!viewOnly" :locked="disabled" @copy="patch({ title: sourceTitle })" />
+    <KestrelFieldSource
+      v-if="source"
+      :name="t('seo.metaTitle')"
+      :locale="source.locale"
+      :text="sourceTitle"
+      :empty="sourceTitle === ''"
+      :same="(value.title ?? '').trim() === sourceTitle"
+      :can-copy="!viewOnly"
+      :locked="disabled"
+      @copy="patch({ title: sourceTitle })"
+    />
 
-    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :cleanable="{ value: value.description, multiline: true, disabled, write: (description: string) => patch({ description }) }" :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`">
+    <KestrelUiField
+      class="seo-fields__desc"
+      :label="t('seo.metaDescription')"
+      :cleanable="{
+        value: value.description,
+        multiline: true,
+        disabled,
+        write: (description: string) => patch({ description }),
+      }"
+      :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`"
+    >
       <template #default="f">
         <KestrelUiTextarea
           :model-value="value.description ?? ''"
@@ -107,11 +145,25 @@ const descLen = computed(() => (props.value.description ?? '').length)
         />
       </template>
     </KestrelUiField>
-    <KestrelFieldSource v-if="source" :name="t('seo.metaDescription')" :locale="source.locale" :text="sourceDescription" :empty="sourceDescription === ''" :same="(value.description ?? '').trim() === sourceDescription" :can-copy="!viewOnly" :locked="disabled" @copy="patch({ description: sourceDescription })" />
+    <KestrelFieldSource
+      v-if="source"
+      :name="t('seo.metaDescription')"
+      :locale="source.locale"
+      :text="sourceDescription"
+      :empty="sourceDescription === ''"
+      :same="(value.description ?? '').trim() === sourceDescription"
+      :can-copy="!viewOnly"
+      :locked="disabled"
+      @copy="patch({ description: sourceDescription })"
+    />
 
     <KestrelUiField v-if="viewOnly" :label="noindexLabel">
       <template #default="f">
-        <KestrelUiTextInput :model-value="value.noindex ? t('field.boolean.yes') : t('field.boolean.no')" readonly v-bind="f" />
+        <KestrelUiTextInput
+          :model-value="value.noindex ? t('field.boolean.yes') : t('field.boolean.no')"
+          readonly
+          v-bind="f"
+        />
       </template>
     </KestrelUiField>
     <label v-else class="seo-fields__noindex">

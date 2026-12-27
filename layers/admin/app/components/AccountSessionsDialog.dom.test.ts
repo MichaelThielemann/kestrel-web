@@ -18,7 +18,10 @@ const schema: AdminSchema = {
 }
 
 const allow = vi.hoisted(() => vi.fn())
-vi.mock('../composables/useUnsavedGuard', async (original) => ({ ...await original<typeof import('../composables/useUnsavedGuard')>(), allowDiscard: allow }))
+vi.mock('../composables/useUnsavedGuard', async (original) => ({
+  ...(await original<typeof import('../composables/useUnsavedGuard')>()),
+  allowDiscard: allow,
+}))
 
 const NOW = Date.now()
 const mine = { id: 'mine', createdAt: NOW - 3_600_000, lastSeenAt: NOW - 60_000, current: true }
@@ -33,16 +36,44 @@ describe('AccountSessionsDialog', () => {
   let listStatus = 200
   const calls: string[] = []
   const mounted: { unmount: () => void }[] = []
-  const mountOpen = async () => { mounted.push(await mountSuspended(AccountSessionsDialog, { props: { open: true }, attachTo: document.body })) }
+  const mountOpen = async () => {
+    mounted.push(await mountSuspended(AccountSessionsDialog, { props: { open: true }, attachTo: document.body }))
+  }
 
   beforeEach(async () => {
     calls.length = 0
     listStatus = 200
     listing = [mine, other]
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregister.push(registerEndpoint('/api/me/sessions', { method: 'GET', handler: (event) => { setResponseStatus(event, listStatus); return listStatus === 200 ? listing : { error: 'boom', code: 'TRANSIENT', retryable: true } } }))
-    unregister.push(registerEndpoint('/api/me/sessions/other', { method: 'DELETE', handler: () => { calls.push('end other'); listing = [mine]; return { ok: true, current: false } } }))
-    unregister.push(registerEndpoint('/api/me/sessions/end-others', { method: 'POST', handler: () => { calls.push('end others'); listing = [mine]; return { ok: true, ended: 1 } } }))
+    unregister.push(
+      registerEndpoint('/api/me/sessions', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, listStatus)
+          return listStatus === 200 ? listing : { error: 'boom', code: 'TRANSIENT', retryable: true }
+        },
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/me/sessions/other', {
+        method: 'DELETE',
+        handler: () => {
+          calls.push('end other')
+          listing = [mine]
+          return { ok: true, current: false }
+        },
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/me/sessions/end-others', {
+        method: 'POST',
+        handler: () => {
+          calls.push('end others')
+          listing = [mine]
+          return { ok: true, ended: 1 }
+        },
+      }),
+    )
     await useSchema().load()
   })
 
@@ -72,7 +103,9 @@ describe('AccountSessionsDialog', () => {
     await vi.waitFor(() => expect(calls).toEqual(['end other']))
     await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(1))
     expect(q('[data-test="sessions-empty"]')).not.toBeNull()
-    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('session-end'), { timeout: 2000 })
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('session-end'), {
+      timeout: 2000,
+    })
   })
 
   it('opens on Close, not on the X, since its red button ends sessions', async () => {
@@ -90,7 +123,9 @@ describe('AccountSessionsDialog', () => {
     expect(calls).toEqual([])
     q('[data-test="session-confirm"]')!.click()
     await vi.waitFor(() => expect(calls).toEqual(['end others']))
-    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('sessions-empty'), { timeout: 2000 })
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('sessions-empty'), {
+      timeout: 2000,
+    })
   })
 
   it('warns before ending the current session and sends nothing until confirmed', async () => {
@@ -104,7 +139,15 @@ describe('AccountSessionsDialog', () => {
   })
 
   it('lets the page be left without a second question after ending the current session, not after ending another', async () => {
-    unregister.push(registerEndpoint('/api/me/sessions/mine', { method: 'DELETE', handler: () => { calls.push('end mine'); return { ok: true, current: true } } }))
+    unregister.push(
+      registerEndpoint('/api/me/sessions/mine', {
+        method: 'DELETE',
+        handler: () => {
+          calls.push('end mine')
+          return { ok: true, current: true }
+        },
+      }),
+    )
     const end = async (row: number, sent: string) => {
       all('.sessions__item')[row]!.querySelector<HTMLElement>('[data-test="session-end"]')!.click()
       await vi.waitFor(() => expect(q('[data-test="session-confirm"]')).not.toBeNull())

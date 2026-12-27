@@ -17,26 +17,32 @@ export function useHeldHeight(box: Readonly<ShallowRef<HTMLElement | null>>, sou
     held.value = undefined
   }
 
-  watch(source, () => {
-    const element = box.value
-    const field = import.meta.client ? document.activeElement : null
-    if (!element || !field?.matches(FIELDS) || element.contains(field)) return
-    const height = element.offsetHeight
-    free()
-    if (!height) return
-    held.value = `${height}px`
-    let pressed = false
-    let left = false
-    listen(window, 'pointerdown', () => { pressed = true })
-    listen(window, 'pointerup', () => {
-      pressed = false
-      if (left) setTimeout(free)
-    })
-    listen(field, 'focusout', () => {
-      left = true
-      if (!pressed) free()
-    })
-  }, { flush: 'pre' })
+  watch(
+    source,
+    () => {
+      const element = box.value
+      const field = import.meta.client ? document.activeElement : null
+      if (!element || !field?.matches(FIELDS) || element.contains(field)) return
+      const height = element.offsetHeight
+      free()
+      if (!height) return
+      held.value = `${height}px`
+      let pressed = false
+      let left = false
+      listen(window, 'pointerdown', () => {
+        pressed = true
+      })
+      listen(window, 'pointerup', () => {
+        pressed = false
+        if (left) setTimeout(free)
+      })
+      listen(field, 'focusout', () => {
+        left = true
+        if (!pressed) free()
+      })
+    },
+    { flush: 'pre' },
+  )
 
   onUnmounted(free)
   return held

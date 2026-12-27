@@ -14,7 +14,12 @@ import { recoveryCodesQuestion } from '#kestrel-admin/utils/questions'
 
 definePageMeta({ layout: 'admin' })
 
-type Stage = { kind: 'credentials' } | { kind: 'code' } | { kind: 'enrollment' } | { kind: 'setup'; setup: SecondFactorSetup } | { kind: 'recovery'; codes: string[] }
+type Stage =
+  | { kind: 'credentials' }
+  | { kind: 'code' }
+  | { kind: 'enrollment' }
+  | { kind: 'setup'; setup: SecondFactorSetup }
+  | { kind: 'recovery'; codes: string[] }
 
 const { t } = useT()
 useAdminTitle(() => t('login.signIn'))
@@ -31,12 +36,18 @@ const root = ref<HTMLElement | null>(null)
 const recoveryKept = ref(false)
 const recoveryUnsaved = computed(() => stage.value.kind === 'recovery' && !recoveryKept.value)
 
-useUnsavedGuard(() => recoveryUnsaved.value, () => recoveryCodesQuestion(t))
+useUnsavedGuard(
+  () => recoveryUnsaved.value,
+  () => recoveryCodesQuestion(t),
+)
 
-watch(() => stage.value.kind, async () => {
-  await nextTick()
-  root.value?.querySelector<HTMLElement>('.login__title')?.focus()
-})
+watch(
+  () => stage.value.kind,
+  async () => {
+    await nextTick()
+    root.value?.querySelector<HTMLElement>('.login__title')?.focus()
+  },
+)
 
 async function finish() {
   await useSchema().load()
@@ -48,7 +59,8 @@ async function signIn(code?: string) {
   error.value = null
   try {
     const answer = await login(username.value, password.value, code)
-    if (answer.recoveryCodes !== undefined && answer.recoveryCodes.length > 0) stage.value = { kind: 'recovery', codes: answer.recoveryCodes }
+    if (answer.recoveryCodes !== undefined && answer.recoveryCodes.length > 0)
+      stage.value = { kind: 'recovery', codes: answer.recoveryCodes }
     else await finish()
   } catch (e: unknown) {
     const reason = apiErrorCode(e)
@@ -101,7 +113,17 @@ async function retry() {
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
     <KestrelUiAlert variant="error">
       <KestrelUiMessageLines :text="sessionError" />
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="retrying" @click="retry">{{ t('common.retry') }}</KestrelUiButton></template>
+      <template #actions
+        ><KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="rotate-cw"
+          :loading="retrying"
+          @click="retry"
+          >{{ t('common.retry') }}</KestrelUiButton
+        ></template
+      >
     </KestrelUiAlert>
   </div>
   <div v-else-if="stage.kind !== 'credentials'" ref="root" class="login">
@@ -109,9 +131,28 @@ async function retry() {
       <KestrelUiBrand />
       <span class="login__brand-word">Kestrel</span>
     </div>
-    <KestrelLoginSecondFactor v-if="stage.kind === 'code'" :busy="loading" :error="error" @submit="signIn" @cancel="restart" />
-    <KestrelLoginEnrollmentCode v-else-if="stage.kind === 'enrollment'" :busy="loading" :error="error" @submit="beginSetup" @cancel="restart" />
-    <KestrelLoginSecondFactorSetup v-else-if="stage.kind === 'setup'" :setup="stage.setup" :busy="loading" :error="error" @submit="signIn" @cancel="restart" />
+    <KestrelLoginSecondFactor
+      v-if="stage.kind === 'code'"
+      :busy="loading"
+      :error="error"
+      @submit="signIn"
+      @cancel="restart"
+    />
+    <KestrelLoginEnrollmentCode
+      v-else-if="stage.kind === 'enrollment'"
+      :busy="loading"
+      :error="error"
+      @submit="beginSetup"
+      @cancel="restart"
+    />
+    <KestrelLoginSecondFactorSetup
+      v-else-if="stage.kind === 'setup'"
+      :setup="stage.setup"
+      :busy="loading"
+      :error="error"
+      @submit="signIn"
+      @cancel="restart"
+    />
     <KestrelLoginRecoveryCodes v-else v-model:kept="recoveryKept" :codes="stage.codes" @done="finish" />
   </div>
   <form v-else ref="root" class="login" @submit.prevent="signIn()">
@@ -120,7 +161,9 @@ async function retry() {
       <span class="login__brand-word">Kestrel</span>
     </div>
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
-    <KestrelUiAlert v-if="idleMinutes !== null" variant="info">{{ t(idleMinutes === 1 ? 'login.idleSignedOut_one' : 'login.idleSignedOut_other', { minutes: idleMinutes }) }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="idleMinutes !== null" variant="info">{{
+      t(idleMinutes === 1 ? 'login.idleSignedOut_one' : 'login.idleSignedOut_other', { minutes: idleMinutes })
+    }}</KestrelUiAlert>
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <div class="login__fields">
       <KestrelUiField :label="t('login.username')">
@@ -138,12 +181,7 @@ async function retry() {
       </KestrelUiField>
       <KestrelUiField :label="t('login.password')">
         <template #default="f">
-          <KestrelUiTextInput
-            v-model="password"
-            type="password"
-            autocomplete="current-password"
-            v-bind="f"
-          />
+          <KestrelUiTextInput v-model="password" type="password" autocomplete="current-password" v-bind="f" />
         </template>
       </KestrelUiField>
     </div>

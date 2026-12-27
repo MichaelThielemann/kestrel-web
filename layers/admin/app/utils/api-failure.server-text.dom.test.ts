@@ -36,7 +36,11 @@ describe('text the admin has no wording for', () => {
       holdSystemManager(true)
       const shown = apiErrorDisplay(t, error, LEAD)
       expect(messageOf(shown)).not.toContain(SECRET)
-      expect(technicalOf(shown).filter((part) => part.server).map((part) => part.text)).toEqual([SECRET])
+      expect(
+        technicalOf(shown)
+          .filter((part) => part.server)
+          .map((part) => part.text),
+      ).toEqual([SECRET])
     })
   })
 
@@ -47,16 +51,55 @@ describe('text the admin has no wording for', () => {
   })
 
   it.each<[string, ApiErrorDetails, string]>([
-    ['a problem of the schema check', { problems: [{ path: '/internalKey', message: 'must be string' }] }, `Internal Key: ${t('validation.required')}`],
-    ['a missing property', { problems: [{ path: '/', message: "must have required property 'title'" }] }, `Title: ${t('validation.required')}`],
-    ['a field error a rule words', { fields: [{ field: 'title', message: 'required' }] }, `Title: ${t('validation.required')}`],
-    ['a reference to nothing', { fields: [{ field: 'parent', message: 'references pages/6f1c-uuid which does not exist' }], refs: [{ field: 'parent', to: 'pages', id: '6f1c-uuid' }] }, `Parent: ${t('field.relation.missing')}`],
-    ['a reference to a file that is gone', { fields: [{ field: 'picture', message: 'references media/6f1c-uuid which does not exist' }], refs: [{ field: 'picture', to: 'media', id: '6f1c-uuid' }] }, `Picture: ${t('field.media.missing')}`],
-    ['a taken path', { fields: [{ field: 'slug', message: '/about (de) is taken', reason: 'taken', path: '/about', locale: 'de' }] }, t('editor.pathTaken', { path: '/about', locale: 'DE' })],
+    [
+      'a problem of the schema check',
+      { problems: [{ path: '/internalKey', message: 'must be string' }] },
+      `Internal Key: ${t('validation.required')}`,
+    ],
+    [
+      'a missing property',
+      { problems: [{ path: '/', message: "must have required property 'title'" }] },
+      `Title: ${t('validation.required')}`,
+    ],
+    [
+      'a field error a rule words',
+      { fields: [{ field: 'title', message: 'required' }] },
+      `Title: ${t('validation.required')}`,
+    ],
+    [
+      'a reference to nothing',
+      {
+        fields: [{ field: 'parent', message: 'references pages/6f1c-uuid which does not exist' }],
+        refs: [{ field: 'parent', to: 'pages', id: '6f1c-uuid' }],
+      },
+      `Parent: ${t('field.relation.missing')}`,
+    ],
+    [
+      'a reference to a file that is gone',
+      {
+        fields: [{ field: 'picture', message: 'references media/6f1c-uuid which does not exist' }],
+        refs: [{ field: 'picture', to: 'media', id: '6f1c-uuid' }],
+      },
+      `Picture: ${t('field.media.missing')}`,
+    ],
+    [
+      'a taken path',
+      { fields: [{ field: 'slug', message: '/about (de) is taken', reason: 'taken', path: '/about', locale: 'de' }] },
+      t('editor.pathTaken', { path: '/about', locale: 'DE' }),
+    ],
   ])('words %s from the details, without the message of the server', (_name, details, expected) => {
     for (const manages of [false, true]) {
       holdSystemManager(manages)
-      const shown = apiErrorDisplay(t, refused(400, 'VALIDATION', 'validate.check:pages: payload does not match schema (/internalKey must be string) 6f1c-uuid', details), LEAD)
+      const shown = apiErrorDisplay(
+        t,
+        refused(
+          400,
+          'VALIDATION',
+          'validate.check:pages: payload does not match schema (/internalKey must be string) 6f1c-uuid',
+          details,
+        ),
+        LEAD,
+      )
       expect(messageOf(shown)).toContain(expected)
       expect(plainText(shown)).not.toContain('payload does not match')
       expect(plainText(shown)).not.toContain('6f1c-uuid')
@@ -64,7 +107,9 @@ describe('text the admin has no wording for', () => {
   })
 
   it('tells an editor whom to ask about a field error it cannot word, and gives an administrator the text apart', () => {
-    const error = refused(400, 'VALIDATION', `content: code ${SECRET}`, { fields: [{ field: 'code', message: SECRET }] })
+    const error = refused(400, 'VALIDATION', `content: code ${SECRET}`, {
+      fields: [{ field: 'code', message: SECRET }],
+    })
     const editor = apiErrorDisplay(t, error, LEAD)
     expect(fixOf(editor)).toBe(ask)
     expect(plainText(editor)).not.toContain(SECRET)
@@ -72,13 +117,23 @@ describe('text the admin has no wording for', () => {
     holdSystemManager(true)
     const admin = apiErrorDisplay(t, error, LEAD)
     expect(messageOf(admin)).not.toContain(SECRET)
-    expect(technicalOf(admin).filter((part) => part.server).map((part) => part.text)).toEqual([`code ${SECRET}`])
+    expect(
+      technicalOf(admin)
+        .filter((part) => part.server)
+        .map((part) => part.text),
+    ).toEqual([`code ${SECRET}`])
   })
 
   it('names both what a removal is blocked by, where subpages and a mounted collection do, in one sentence each', () => {
-    const shown = answeredMessage(t, refused(409, 'CONFLICT', 'pages/p1 still has', { children: [{ type: 'pages', id: 'p2' }], mounted: ['blog'] }), LEAD)
+    const shown = answeredMessage(
+      t,
+      refused(409, 'CONFLICT', 'pages/p1 still has', { children: [{ type: 'pages', id: 'p2' }], mounted: ['blog'] }),
+      LEAD,
+    )
 
-    expect(messageOf(shown)).toContain(t('error.removalBlockedBoth_one', { names: t('list.outcomeName', { name: 'Blog' }) }).replace(/\.$/, ''))
+    expect(messageOf(shown)).toContain(
+      t('error.removalBlockedBoth_one', { names: t('list.outcomeName', { name: 'Blog' }) }).replace(/\.$/, ''),
+    )
     expect(messageOf(shown)).not.toContain(t('reason.site.child'))
     expect(fixOf(shown)).toBe(t('error.removalBlockedBoth.fix'))
   })
@@ -90,9 +145,17 @@ describe('text the admin has no wording for', () => {
 
   it.each<[string, ApiErrorDetails, string]>([
     ['children', { children: [{ type: 'pages', id: 'p2' }], mounted: [] }, t('error.removalBlockedChild')],
-    ['mounted', { children: [], mounted: ['blog'] }, t('error.removalBlockedMount_one', { names: t('list.outcomeName', { name: 'Blog' }) })],
+    [
+      'mounted',
+      { children: [], mounted: ['blog'] },
+      t('error.removalBlockedMount_one', { names: t('list.outcomeName', { name: 'Blog' }) }),
+    ],
   ])('words the refusal to remove a page with %s', (_name, details, sentence) => {
-    const said = answeredMessage(t, refused(409, 'CONFLICT', 'pages/p1 still has subpages or mounted collections', details), LEAD)
+    const said = answeredMessage(
+      t,
+      refused(409, 'CONFLICT', 'pages/p1 still has subpages or mounted collections', details),
+      LEAD,
+    )
     expect(plainText(said)).toContain(sentence.replace(/\.$/, ''))
     expect(plainText(said)).not.toContain('pages/p1')
   })
@@ -106,7 +169,12 @@ describe('text the admin has no wording for', () => {
     ['title', 'mediaViewer.titleLabel'],
     ['description', 'mediaViewer.descriptionLabel'],
   ])('words a media %s that is too long, with the limit, for everybody', (field, label) => {
-    const error = refused(400, 'VALIDATION', `media/default: ${field} has 2005 characters, more than the 2000 allowed`, { reason: 'too-long', field, limit: 2000 })
+    const error = refused(
+      400,
+      'VALIDATION',
+      `media/default: ${field} has 2005 characters, more than the 2000 allowed`,
+      { reason: 'too-long', field, limit: 2000 },
+    )
     for (const manages of [false, true]) {
       holdSystemManager(manages)
       const shown = apiErrorDisplay(t, error, LEAD)

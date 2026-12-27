@@ -33,7 +33,11 @@ afterEach(() => {
 
 async function open(props: { anchor?: 'top' } = {}) {
   vi.stubGlobal('ResizeObserver', FakeResizeObserver)
-  const wrapper = await mountSuspended(Dialog, { props: { open: true, title: 'Remove', ...props }, slots: { default: () => [h('p', 'body'), h('input')], footer: () => h('button', 'Confirm') }, attachTo: document.body })
+  const wrapper = await mountSuspended(Dialog, {
+    props: { open: true, title: 'Remove', ...props },
+    slots: { default: () => [h('p', 'body'), h('input')], footer: () => h('button', 'Confirm') },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
   const content = document.body.querySelector<HTMLElement>('.ui-dialog__content')
@@ -43,12 +47,14 @@ async function open(props: { anchor?: 'top' } = {}) {
   Object.defineProperty(content, 'offsetHeight', { get: () => height, configurable: true })
   const grow = (next: number) => {
     height = next
-    for (const observer of FakeResizeObserver.all) if (observer.targets.includes(content) && !observer.disconnected) observer.fire()
+    for (const observer of FakeResizeObserver.all)
+      if (observer.targets.includes(content) && !observer.disconnected) observer.fire()
   }
   return { wrapper, content, grow }
 }
 
-const pointer = (content: HTMLElement, selector: string) => content.querySelector(selector)?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+const pointer = (content: HTMLElement, selector: string) =>
+  content.querySelector(selector)?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 const press = (content: HTMLElement) => pointer(content, '.ui-dialog__footer button')
 const release = () => window.dispatchEvent(new Event('pointerup'))
 
@@ -125,11 +131,12 @@ describe('a centred dialog whose content changes after the person confirmed some
     expect(FakeResizeObserver.all.filter((o) => o.targets.includes(content)).every((o) => o.disconnected)).toBe(true)
   })
 
-
   it('centres again once a shrunk dialog is let go and has settled', async () => {
     const { content, grow } = await open()
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     press(content)
     grow(120)
     vi.advanceTimersByTime(1000)
@@ -142,7 +149,9 @@ describe('a centred dialog whose content changes after the person confirmed some
   it('centres a dialog that shrinks only after the release', async () => {
     const { content, grow } = await open()
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     press(content)
     release()
     grow(120)
@@ -153,7 +162,9 @@ describe('a centred dialog whose content changes after the person confirmed some
   it('keeps a grown dialog where it is after the release', async () => {
     const { content, grow } = await open()
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     press(content)
     grow(260)
     release()
@@ -164,7 +175,9 @@ describe('a centred dialog whose content changes after the person confirmed some
   it('does not move the button away when the window changes size during a press', async () => {
     const { content, grow } = await open()
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     press(content)
     grow(260)
     window.dispatchEvent(new Event('resize'))

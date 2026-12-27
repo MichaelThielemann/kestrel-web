@@ -19,15 +19,37 @@ const carrier = computed(() => String(props.parts[0]?.path[0] ?? ''))
 const atBlock = computed(() => props.parts[0]?.at.length === 0)
 
 const after = useAwaitedChange(() => [carrier.value])
-const note = computed(() => strayNote(t, lang.value, props.parts, { atBlock: atBlock.value, after: after.value, viewed: viewOnly.value, field: props.field }))
+const note = computed(() =>
+  strayNote(t, lang.value, props.parts, {
+    atBlock: atBlock.value,
+    after: after.value,
+    viewed: viewOnly.value,
+    field: props.field,
+  }),
+)
 
 const written = (part: StrayValue, nameOf: ((id: string) => string | undefined) | undefined) =>
-  strayCopy(part, { t, lang: lang.value, fields: {}, blocksField: '', blocks: blocks.value, titleOf: (id) => nameOf?.(id) ?? t('stray.reference') })
+  strayCopy(part, {
+    t,
+    lang: lang.value,
+    fields: {},
+    blocksField: '',
+    blocks: blocks.value,
+    titleOf: (id) => nameOf?.(id) ?? t('stray.reference'),
+  })
 
-const values = computed(() => props.parts.map((part) => {
-  const copyNameOf = (id: string) => form?.strayCopyName?.(id)
-  return { part, label: strayLabel(t, part), text: written(part, form?.strayTitle), copy: copiedNames(part, copyNameOf) ?? written(part, copyNameOf), known: !isUnnamed(part, copyNameOf) }
-}))
+const values = computed(() =>
+  props.parts.map((part) => {
+    const copyNameOf = (id: string) => form?.strayCopyName?.(id)
+    return {
+      part,
+      label: strayLabel(t, part),
+      text: written(part, form?.strayTitle),
+      copy: copiedNames(part, copyNameOf) ?? written(part, copyNameOf),
+      known: !isUnnamed(part, copyNameOf),
+    }
+  }),
+)
 </script>
 
 <template>
@@ -36,9 +58,19 @@ const values = computed(() => props.parts.map((part) => {
       <li v-for="value in values" :key="value.part.pointer" class="stray-values__entry">
         <div class="stray-values__head">
           <span class="stray-values__name">{{ value.label }}</span>
-          <KestrelUiHintRemove v-if="value.part.kind !== 'type' && !viewOnly" :name="value.label" :disabled="disabled" @remove="emit('remove', value.part)" />
+          <KestrelUiHintRemove
+            v-if="value.part.kind !== 'type' && !viewOnly"
+            :name="value.label"
+            :disabled="disabled"
+            @remove="emit('remove', value.part)"
+          />
         </div>
-        <KestrelUiCopyBox :text="value.text" :copy-label="value.known ? t('stray.copy', { name: value.label }) : undefined" :copy-text="value.copy" :value="value.label" />
+        <KestrelUiCopyBox
+          :text="value.text"
+          :copy-label="value.known ? t('stray.copy', { name: value.label }) : undefined"
+          :copy-text="value.copy"
+          :value="value.label"
+        />
       </li>
     </ul>
   </KestrelUiRemovalNotice>

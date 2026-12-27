@@ -3,7 +3,11 @@ import type { Component, ComputedRef } from 'vue'
 
 /** The PascalCase component name a mounted collection's documents render with: `blog` → `Blog`, `case_studies` → `CaseStudies`. */
 export function collectionViewName(collection: string): string {
-  return collection.split('_').filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('')
+  return collection
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')
 }
 
 /**

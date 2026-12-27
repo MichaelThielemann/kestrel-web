@@ -31,7 +31,9 @@ describe('preparePatterns', () => {
     const shared = createPatternEngine(() => Promise.reject(new Error('offline')))
 
     expect(preparePatterns({ ruled }, [], shared)).toBeNull()
-    expect(await preparePatterns({ rows: { ...plain, type: 'repeater', options: { fields: { conditional } } } }, [], shared)).toBe(true)
+    expect(
+      await preparePatterns({ rows: { ...plain, type: 'repeater', options: { fields: { conditional } } } }, [], shared),
+    ).toBe(true)
     expect(shared.state.value).toBe('failed')
     expect(error).toHaveBeenCalled()
     error.mockRestore()

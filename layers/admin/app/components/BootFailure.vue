@@ -12,13 +12,22 @@ const { quiet, onUse, onLeave } = useQuietDisclosure()
 <template>
   <div class="admin-portal">
     <div class="boot-failure">
-      <div class="boot-failure__panel" role="alert" :aria-live="quiet ? 'off' : undefined" @focusin="onUse" @click.capture="onUse" @focusout="onLeave">
+      <div
+        class="boot-failure__panel"
+        role="alert"
+        :aria-live="quiet ? 'off' : undefined"
+        @focusin="onUse"
+        @click.capture="onUse"
+        @focusout="onLeave"
+      >
         <KestrelUiBrand />
         <h1 class="boot-failure__title">
           <KestrelUiIcon name="circle-x" class="boot-failure__icon" :size="20" />
           <span>{{ t('bootFailure.title') }}</span>
         </h1>
-        <div v-if="error" class="boot-failure__message"><KestrelUiMessageLines :text="fixOf(error) === undefined ? withFix(error, t('bootFailure.hint')) : error" /></div>
+        <div v-if="error" class="boot-failure__message">
+          <KestrelUiMessageLines :text="fixOf(error) === undefined ? withFix(error, t('bootFailure.hint')) : error" />
+        </div>
         <KestrelUiFixLine v-else :fix="t('bootFailure.hint')" />
       </div>
     </div>

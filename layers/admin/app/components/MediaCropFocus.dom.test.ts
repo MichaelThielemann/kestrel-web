@@ -33,9 +33,13 @@ describe('MediaCropFocus', () => {
   })
 
   it('lists in the focus view which ratios the focus misses and why', async () => {
-    const wrapper = await mountFocus({ misses: { '16:7': 'tall', '3:2': null, '1:1': 'covered', '7:3': 'tall', '9:16': 'wide' } })
+    const wrapper = await mountFocus({
+      misses: { '16:7': 'tall', '3:2': null, '1:1': 'covered', '7:3': 'tall', '9:16': 'wide' },
+    })
 
-    expect(wrapper.findAll('[data-test="crop-advice"]').map((line) => [line.attributes('data-miss'), line.text()])).toEqual([
+    expect(
+      wrapper.findAll('[data-test="crop-advice"]').map((line) => [line.attributes('data-miss'), line.text()]),
+    ).toEqual([
       ['tall', en['mediaCrop.missIn.tall'].replace('{keys}', '16:7, 7:3')],
       ['wide', en['mediaCrop.missIn.wide'].replace('{keys}', '9:16')],
       ['covered', en['mediaCrop.missIn.covered'].replace('{keys}', '1:1')],

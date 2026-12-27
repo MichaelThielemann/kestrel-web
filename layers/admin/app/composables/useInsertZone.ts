@@ -18,7 +18,11 @@ export interface InsertZone {
   forget: (gap: HTMLElement) => void
 }
 
-interface PointerAt { target: EventTarget | null, x: number, y: number }
+interface PointerAt {
+  target: EventTarget | null
+  x: number
+  y: number
+}
 
 const gapOf = (el: Element | null) => el?.closest<HTMLElement>(GAP) ?? null
 
@@ -66,7 +70,8 @@ function createZone() {
     if (gap && gap !== open.value) timer = setTimeout(() => show(gap), REST_MS)
   }
 
-  const keepsAbove = (gap: HTMLElement) => !open.value || (gap.compareDocumentPosition(open.value) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  const keepsAbove = (gap: HTMLElement) =>
+    !open.value || (gap.compareDocumentPosition(open.value) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 
   function gapAtPointer({ target, clientX, clientY }: PointerEvent): HTMLElement | null {
     const direct = target instanceof Element ? gapOf(target) : null
@@ -90,7 +95,9 @@ function createZone() {
   const zone: InsertZone = {
     open,
     show,
-    blur: (gap) => { if (open.value === gap && !held()) open.value = null },
+    blur: (gap) => {
+      if (open.value === gap && !held()) open.value = null
+    },
     forget: (gap) => {
       if (resting === gap) rest(null)
       if (open.value === gap) open.value = null

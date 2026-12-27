@@ -3,7 +3,14 @@ import type { Ref } from 'vue'
 import type { ValidationProblem } from '#kestrel-admin/utils/kestrel/field-validate'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import type { Translate } from '../actions/types'
-import { byField, documentReferences, referencePlace, wayTo, type DocumentForm, type DocumentReference } from '../utils/document-references'
+import {
+  byField,
+  documentReferences,
+  referencePlace,
+  wayTo,
+  type DocumentForm,
+  type DocumentReference,
+} from '../utils/document-references'
 import { inFormOrder, markedPlaces, type GapSchema } from '../utils/gap-places'
 import { labelOf } from '../utils/hidden-place'
 import { mediaTypeFieldText } from '../utils/media-type-text'
@@ -52,30 +59,55 @@ export interface UseLimitPlacesOptions {
   lang?: () => string
 }
 
-const kindOf = (problem: ValidationProblem): LimitPlace['kind'] => (problem.key === 'validation.overLength' ? 'length' : isOverLimit(problem) ? 'limit' : 'bound')
+const kindOf = (problem: ValidationProblem): LimitPlace['kind'] =>
+  problem.key === 'validation.overLength' ? 'length' : isOverLimit(problem) ? 'limit' : 'bound'
 
 /** The places of a form that break the rules of their fields, in the order of the form, and the blocks that hold one. */
-export function useLimitPlaces({ form, broken, wording, written, placeSchema, mediaTypes, t, lang }: UseLimitPlacesOptions) {
+export function useLimitPlaces({
+  form,
+  broken,
+  wording,
+  written,
+  placeSchema,
+  mediaTypes,
+  t,
+  lang,
+}: UseLimitPlacesOptions) {
   const language = () => lang?.() ?? 'en'
 
   const references = computed(() => documentReferences(form()))
   const contentTypes = reactive(new Map<string, string | null>())
   const asked = new Set<string>()
-  const mediaIds = computed(() => [...new Set(references.value.flatMap(({ accept, id }) => (accept === null ? [] : [id])))])
-  watch(mediaIds, (ids) => {
-    const missing = ids.filter((id) => !asked.has(id))
-    if (!missing.length || !mediaTypes) return
-    for (const id of missing) asked.add(id)
-    mediaTypes(missing).then((found) => {
-      for (const id of missing) contentTypes.set(id, found[id] ?? null)
-    }, () => {
-      for (const id of missing) asked.delete(id)
-    })
-  }, { immediate: true })
+  const mediaIds = computed(() => [
+    ...new Set(references.value.flatMap(({ accept, id }) => (accept === null ? [] : [id]))),
+  ])
+  watch(
+    mediaIds,
+    (ids) => {
+      const missing = ids.filter((id) => !asked.has(id))
+      if (!missing.length || !mediaTypes) return
+      for (const id of missing) asked.add(id)
+      mediaTypes(missing).then(
+        (found) => {
+          for (const id of missing) contentTypes.set(id, found[id] ?? null)
+        },
+        () => {
+          for (const id of missing) asked.delete(id)
+        },
+      )
+    },
+    { immediate: true },
+  )
 
   function carried(name: string): Pick<LimitPlace, 'field' | 'fieldLabel' | 'inBlocks' | 'blocking'> {
     const { fields, blocksField } = form()
-    return { field: name, ...(name === blocksField ? { inBlocks: true } : {}), fieldLabel: name === blocksField || !fields[name] ? t('error.blocksField') : labelOf(fields[name], name, language()), blocking: written().includes(name) }
+    return {
+      field: name,
+      ...(name === blocksField ? { inBlocks: true } : {}),
+      fieldLabel:
+        name === blocksField || !fields[name] ? t('error.blocksField') : labelOf(fields[name], name, language()),
+      blocking: written().includes(name),
+    }
   }
 
   function typePlaces(): LimitPlace[] {
@@ -100,26 +132,38 @@ export function useLimitPlaces({ form, broken, wording, written, placeSchema, me
 
   function boundPlaces(spot: BrokenSpot): LimitPlace[] {
     const { blockId, carrier, pointer, problem, way } = spot
-    return markedPlaces([{ pointer, cause: wording(spot) }], form().values, schemaOf(), language(), t).map((marked) => ({
-      where: marked.label,
-      message: marked.cause ?? '',
-      ...carried(carrier),
-      ...(blockId === undefined ? {} : { blockId }),
-      key: pointer,
-      way,
-      place: pointer,
-      pointer: marked.pointer ?? pointer,
-      hiddenBy: marked.hiddenBy ?? [],
-      kind: kindOf(problem),
-    }))
+    return markedPlaces([{ pointer, cause: wording(spot) }], form().values, schemaOf(), language(), t).map(
+      (marked) => ({
+        where: marked.label,
+        message: marked.cause ?? '',
+        ...carried(carrier),
+        ...(blockId === undefined ? {} : { blockId }),
+        key: pointer,
+        way,
+        place: pointer,
+        pointer: marked.pointer ?? pointer,
+        hiddenBy: marked.hiddenBy ?? [],
+        kind: kindOf(problem),
+      }),
+    )
   }
 
-  const limitPlaces = computed(() => inFormOrder([...broken.value.flatMap(boundPlaces), ...typePlaces()], ({ place }) => place, form().values, schemaOf(), language(), t))
+  const limitPlaces = computed(() =>
+    inFormOrder(
+      [...broken.value.flatMap(boundPlaces), ...typePlaces()],
+      ({ place }) => place,
+      form().values,
+      schemaOf(),
+      language(),
+      t,
+    ),
+  )
 
   const limitBlocked = computed(() => limitPlaces.value.some((place) => place.blocking))
   const limitBlocks = computed(() => {
     const byBlock = new Map<string, string[]>()
-    for (const { blockId, message } of limitPlaces.value) if (blockId !== undefined) byBlock.set(blockId, [...new Set([...(byBlock.get(blockId) ?? []), message])])
+    for (const { blockId, message } of limitPlaces.value)
+      if (blockId !== undefined) byBlock.set(blockId, [...new Set([...(byBlock.get(blockId) ?? []), message])])
     return byBlock
   })
 

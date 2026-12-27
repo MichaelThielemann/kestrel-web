@@ -10,7 +10,10 @@ const sources = readdirSync(APP, { recursive: true, encoding: 'utf8' })
   .map((name) => ({ name: relative(APP, join(APP, name)), text: readFileSync(join(APP, name), 'utf8') }))
 
 function filesWith(pattern: RegExp): string[] {
-  return sources.filter((source) => pattern.test(source.text)).map((source) => source.name).sort()
+  return sources
+    .filter((source) => pattern.test(source.text))
+    .map((source) => source.name)
+    .sort()
 }
 
 describe('hyphenation', () => {
@@ -30,25 +33,39 @@ describe('hyphenation', () => {
 
 describe('text fill colour', () => {
   it('follows the text colour outside a selection, so a placeholder or a disabled control can set its own', () => {
-    const own = sources.flatMap((source) => [...source.text.replace(/::selection\s*\{[^}]*\}/g, '').matchAll(/-webkit-text-fill-color:\s*([^;]+);/g)]
-      .map((match) => match[1]?.trim())
-      .filter((value) => value !== 'currentcolor' && value !== 'inherit')
-      .map((value) => `${source.name}: ${value}`))
+    const own = sources.flatMap((source) =>
+      [...source.text.replace(/::selection\s*\{[^}]*\}/g, '').matchAll(/-webkit-text-fill-color:\s*([^;]+);/g)]
+        .map((match) => match[1]?.trim())
+        .filter((value) => value !== 'currentcolor' && value !== 'inherit')
+        .map((value) => `${source.name}: ${value}`),
+    )
     expect(own).toEqual([])
   })
 })
 
 describe('row menus', () => {
   it('draw the icon of an action everywhere the action is offered', () => {
-    const bare = sources.filter((source) => source.name !== 'composables/useRecordMenus.ts').flatMap((source) => source.text.split('\n')
-      .filter((line) => /\bvalue: '(edit|rename|duplicate|delete|remove|read|undo|redo)'/.test(line) && /\blabel\b|\blabelKey\b/.test(line) && !/\bicon\b/.test(line))
-      .map((line) => `${source.name}: ${line.trim()}`))
+    const bare = sources
+      .filter((source) => source.name !== 'composables/useRecordMenus.ts')
+      .flatMap((source) =>
+        source.text
+          .split('\n')
+          .filter(
+            (line) =>
+              /\bvalue: '(edit|rename|duplicate|delete|remove|read|undo|redo)'/.test(line) &&
+              /\blabel\b|\blabelKey\b/.test(line) &&
+              !/\bicon\b/.test(line),
+          )
+          .map((line) => `${source.name}: ${line.trim()}`),
+      )
     expect(bare).toEqual([])
   })
 })
 
 describe('the mark of the selected entry', () => {
   it('has no rounded corner', () => {
-    expect(filesWith(/border-(start|end)-end-radius[^;]*;\s*(border-end-end-radius[^;]*;\s*)?background: var\(--k-accent\)/)).toEqual([])
+    expect(
+      filesWith(/border-(start|end)-end-radius[^;]*;\s*(border-end-end-radius[^;]*;\s*)?background: var\(--k-accent\)/),
+    ).toEqual([])
   })
 })

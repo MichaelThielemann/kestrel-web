@@ -21,13 +21,20 @@ const stops: (() => void)[] = []
 
 function serve() {
   const identity = () => ({ id: server.account, claims: { username: server.account, roles: ['admin'] } })
-  unregister.push(registerEndpoint('/api/me', { method: 'GET', handler: (event) => {
-    onMe.run?.()
-    if (server.meStatus === 200) return identity()
-    setResponseStatus(event, server.meStatus)
-    return { error: 'down', code: 'INTERNAL', retryable: false }
-  } }))
-  unregister.push(registerEndpoint('/api/login', { method: 'POST', handler: () => ({ token: 't', identity: identity() }) }))
+  unregister.push(
+    registerEndpoint('/api/me', {
+      method: 'GET',
+      handler: (event) => {
+        onMe.run?.()
+        if (server.meStatus === 200) return identity()
+        setResponseStatus(event, server.meStatus)
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }),
+  )
+  unregister.push(
+    registerEndpoint('/api/login', { method: 'POST', handler: () => ({ token: 't', identity: identity() }) }),
+  )
   unregister.push(registerEndpoint('/api/things', { method: 'POST', handler: () => ({ n: ++server.writes }) }))
 }
 
@@ -48,9 +55,23 @@ async function signedIn(watching = false) {
   await useAuth().login('u1', 'secret')
   let api!: ReturnType<typeof useAdminApi>
   let upload!: ReturnType<typeof useUploadTransport>
-  const host = await mountSuspended(defineComponent({ setup: () => { api = useAdminApi(); upload = useUploadTransport(); if (watching) useAccountWatch(); return () => h('div') } }))
+  const host = await mountSuspended(
+    defineComponent({
+      setup: () => {
+        api = useAdminApi()
+        upload = useUploadTransport()
+        if (watching) useAccountWatch()
+        return () => h('div')
+      },
+    }),
+  )
   stops.push(() => host.unmount())
-  return { write: () => api({ method: 'POST', path: '/things' }, { body: {} }), upload: () => upload({ method: 'POST', path: '/things' }, new FormData()), background: () => api({ method: 'POST', path: '/things' }, { body: {}, background: true }), quiet: () => api({ method: 'POST', path: '/things' }, { body: {}, quiet: true }) }
+  return {
+    write: () => api({ method: 'POST', path: '/things' }, { body: {} }),
+    upload: () => upload({ method: 'POST', path: '/things' }, new FormData()),
+    background: () => api({ method: 'POST', path: '/things' }, { body: {}, background: true }),
+    quiet: () => api({ method: 'POST', path: '/things' }, { body: {}, quiet: true }),
+  }
 }
 
 function otherTabSignsIn(id: string) {
@@ -58,7 +79,11 @@ function otherTabSignsIn(id: string) {
   localStorage.setItem('kestrel-admin-account:/', id)
 }
 
-const codeOf = (run: Promise<unknown>) => run.then(() => 'sent', (e: unknown) => apiErrorCode(e))
+const codeOf = (run: Promise<unknown>) =>
+  run.then(
+    () => 'sent',
+    (e: unknown) => apiErrorCode(e),
+  )
 
 describe('a write while another account is signed in', () => {
   it('is sent while the same account is signed in', async () => {
@@ -87,7 +112,9 @@ describe('a write while another account is signed in', () => {
 
   it('asks the server when the browser keeps no storage, and refuses without an answer', async () => {
     const { write } = await signedIn()
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied')
+    })
 
     await expect(codeOf(write())).resolves.toBe('sent')
     server.meStatus = 500
@@ -214,7 +241,14 @@ describe('a change nobody announced', () => {
   it('announces nothing when the account returns while the page collects what it holds', async () => {
     const { write } = await signedIn()
     let collected = () => {}
-    stops.push(beforeAccountLeave(() => new Promise((resolve) => { collected = () => resolve([]) })))
+    stops.push(
+      beforeAccountLeave(
+        () =>
+          new Promise((resolve) => {
+            collected = () => resolve([])
+          }),
+      ),
+    )
     otherTabSignsIn('u2')
     const refused = codeOf(write())
     await vi.waitFor(() => expect(collected.toString()).toContain('resolve'))
@@ -229,12 +263,24 @@ describe('a change nobody announced', () => {
 })
 
 describe('what a refused write says about unsaved input', () => {
-  const messageOfRefusal = (run: Promise<unknown>) => run.then(() => 'sent', (e: unknown) => toApiError(e).message)
+  const messageOfRefusal = (run: Promise<unknown>) =>
+    run.then(
+      () => 'sent',
+      (e: unknown) => toApiError(e).message,
+    )
 
   it.each([
     ['a kept copy', [{ kind: 'kept' as const, what: 'Page' }], ['backup is kept'], ['discards']],
     ['input a reload loses', [{ kind: 'lost' as const, what: 'Folder' }], ['discards unsaved input'], ['kept']],
-    ['both', [{ kind: 'kept' as const, what: 'Page' }, { kind: 'lost' as const, what: 'Folder' }], ['backup is kept', 'discards unsaved input'], []],
+    [
+      'both',
+      [
+        { kind: 'kept' as const, what: 'Page' },
+        { kind: 'lost' as const, what: 'Folder' },
+      ],
+      ['backup is kept', 'discards unsaved input'],
+      [],
+    ],
     ['nothing unsaved', [], [], ['kept', 'discards']],
   ])('matches the dialog with %s', async (_, items, said, unsaid) => {
     const { write } = await signedIn()

@@ -5,7 +5,11 @@ const partsOf = (path: string): string[] => path.split(/(?<=[^/:]\/)/)
 </script>
 
 <template>
-  <span class="path-text"><template v-for="(part, n) in partsOf(path)" :key="n"><span class="path-text__part">{{ part }}</span><wbr></template></span>
+  <span class="path-text"
+    ><template v-for="(part, n) in partsOf(path)" :key="n"
+      ><span class="path-text__part">{{ part }}</span
+      ><wbr /></template
+  ></span>
 </template>
 
 <style lang="scss">

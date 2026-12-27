@@ -19,8 +19,18 @@ describe('an image the media library no longer has', () => {
   })
 
   function serve(): void {
-    unregisterAll.push(registerEndpoint('/api/media/gone', { method: 'GET', handler: (event) => { event.node.res.statusCode = 404; return { error: 'not found', code: 'NOT_FOUND', retryable: false } } }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/gone', {
+        method: 'GET',
+        handler: (event) => {
+          event.node.res.statusCode = 404
+          return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
   }
 
   async function preview(extra: { readOnly?: boolean }) {
@@ -77,7 +87,9 @@ describe('an image the media library no longer has', () => {
     expect(key).not.toBe('')
     await vi.waitFor(() => {
       const css = [...document.head.querySelectorAll('style')].map((style) => style.textContent ?? '').join('')
-      expect(css).toContain(`@media (min-width: 48rem){.kestrel-missing-image:where([data-kestrel-art="${key}"]){aspect-ratio:480 / 320}}`)
+      expect(css).toContain(
+        `@media (min-width: 48rem){.kestrel-missing-image:where([data-kestrel-art="${key}"]){aspect-ratio:480 / 320}}`,
+      )
       expect(css).not.toContain(`[data-kestrel-art="${key}"]){display:block`)
     })
   })
@@ -90,10 +102,20 @@ describe('an image the media library no longer has', () => {
 
   it('leaves no placeholder on the published page', async () => {
     serve()
-    unregisterAll.push(registerEndpoint('/api/site/about', {
-      method: 'GET',
-      handler: () => ({ id: 'p1', slug: 'about', title: 'About', status: 'published', body, _locale: 'de', _translations: { de: true } }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/about', {
+        method: 'GET',
+        handler: () => ({
+          id: 'p1',
+          slug: 'about',
+          title: 'About',
+          status: 'published',
+          body,
+          _locale: 'de',
+          _translations: { de: true },
+        }),
+      }),
+    )
     const wrapper = await mountSuspended(SitePage, { route: '/about' })
     await vi.waitFor(() => expect(wrapper.find('figcaption').exists()).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 50))

@@ -16,7 +16,12 @@ export function translationSourceValues(
   const out: Record<string, unknown> = {}
   for (const [name, field] of Object.entries(fields)) {
     if (!field.localized || !Object.prototype.hasOwnProperty.call(source, name)) continue
-    out[name] = field.type === 'slug' ? fitAddress(slugFromWire(source[name], startPage?.field === name ? startPage.slug : undefined)) : fromDefault && isTextField(field) ? (source[name] ?? '') : source[name]
+    out[name] =
+      field.type === 'slug'
+        ? fitAddress(slugFromWire(source[name], startPage?.field === name ? startPage.slug : undefined))
+        : fromDefault && isTextField(field)
+          ? (source[name] ?? '')
+          : source[name]
   }
   return out
 }

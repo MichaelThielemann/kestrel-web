@@ -12,9 +12,19 @@ vi.mock('#kestrel/blocks', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     blockComponents: {
-      shell: defineComponent({ setup: (_, { slots }) => () => h('section', { class: 'shell' }, slots.default?.()) }),
-      plain: defineComponent({ props: { text: { type: String, default: '' } }, setup: (props) => () => h('p', { class: 'plain' }, props.text) }),
-      art: defineComponent({ setup: () => () => h('div', [h('picture', [h('source'), h('img', { alt: '' })]), h('svg', [h('svg')])]) }),
+      shell: defineComponent({
+        setup:
+          (_, { slots }) =>
+          () =>
+            h('section', { class: 'shell' }, slots.default?.()),
+      }),
+      plain: defineComponent({
+        props: { text: { type: String, default: '' } },
+        setup: (props) => () => h('p', { class: 'plain' }, props.text),
+      }),
+      art: defineComponent({
+        setup: () => () => h('div', [h('picture', [h('source'), h('img', { alt: '' })]), h('svg', [h('svg')])]),
+      }),
       boom: defineComponent({
         setup() {
           throw new Error('props.items is undefined')
@@ -24,9 +34,16 @@ vi.mock('#kestrel/blocks', async () => {
   }
 })
 
-const style = /<style lang="scss">([\s\S]*?)<\/style>/.exec(readFileSync('layers/public/app/components/BlockRenderer.vue', 'utf8'))?.[1] ?? ''
-const rules = [...compileString(style).css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: (m[1] ?? '').trim(), body: m[2] ?? '' }))
-const selectorsSetting = (declaration: string): string[] => rules.filter((rule) => rule.body.includes(declaration)).map((rule) => rule.selector)
+const style =
+  /<style lang="scss">([\s\S]*?)<\/style>/.exec(
+    readFileSync('layers/public/app/components/BlockRenderer.vue', 'utf8'),
+  )?.[1] ?? ''
+const rules = [...compileString(style).css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+  selector: (m[1] ?? '').trim(),
+  body: m[2] ?? '',
+}))
+const selectorsSetting = (declaration: string): string[] =>
+  rules.filter((rule) => rule.body.includes(declaration)).map((rule) => rule.selector)
 
 const nodes = [
   { id: 'a', type: 'plain', props: { text: 'Hello' } },
@@ -34,7 +51,14 @@ const nodes = [
   { id: 'c', type: 'banner', props: {} },
 ]
 
-function marker(wrapper: { findAll(selector: string): { attributes(name: string): string | undefined; html(): string; text(): string; element: Element }[] }, type: string) {
+function marker(
+  wrapper: {
+    findAll(
+      selector: string,
+    ): { attributes(name: string): string | undefined; html(): string; text(): string; element: Element }[]
+  },
+  type: string,
+) {
   const found = wrapper.findAll('.block-marker').find((candidate) => candidate.attributes('data-type') === type)
   if (found === undefined) throw new Error(`no block marker for ${type}`)
   return found
@@ -43,18 +67,27 @@ function marker(wrapper: { findAll(selector: string): { attributes(name: string)
 describe('BlockRenderer', () => {
   it('shows the error of a throwing block and the hint for an unknown type to an editor', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
-      props: { nodes, editable: true, errorLabel: 'This block could not be shown:', unknownLabel: (type: string) => `Unknown block type: ${type}` },
+      props: {
+        nodes,
+        editable: true,
+        errorLabel: 'This block could not be shown:',
+        unknownLabel: (type: string) => `Unknown block type: ${type}`,
+      },
     })
 
     expect(marker(wrapper, 'plain').text()).toBe('Hello')
     const error = marker(wrapper, 'boom').element.querySelector('.block-marker__error')
     expect(error?.getAttribute('role')).toBe('alert')
     expect(error?.querySelector('span')?.textContent).toBe('This block could not be shown:')
-    expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown')?.textContent).toBe('Unknown block type: banner')
+    expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown')?.textContent).toBe(
+      'Unknown block type: banner',
+    )
   })
 
   it('shows no block for a type that is no text', async () => {
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: boundaryCast<typeof nodes>([{ id: 'a', type: ['plain'], props: { text: 'Hello' } }], 'json') } })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: boundaryCast<typeof nodes>([{ id: 'a', type: ['plain'], props: { text: 'Hello' } }], 'json') },
+    })
 
     expect(wrapper.find('.plain').exists()).toBe(false)
     expect(wrapper.text()).toBe('')
@@ -63,12 +96,26 @@ describe('BlockRenderer', () => {
   it('names the failed block and the cause in a preview that knows the labels', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const causes = { block: { text: 'Error in the block.' }, source: { text: 'Data source not reachable.' } }
-    const mark = ref({ label: 'This block could not be shown:', causes, names: { lang: 'de', byType: { boom: 'Preisliste' } } })
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes, unknownLabel: () => 'Unknown block type.' }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+    const mark = ref({
+      label: 'This block could not be shown:',
+      causes,
+      names: { lang: 'de', byType: { boom: 'Preisliste' } },
+    })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes, unknownLabel: () => 'Unknown block type.' },
+      global: { provide: { [BLOCK_ERROR_MARK]: mark } },
+    })
 
-    expect([...marker(wrapper, 'boom').element.querySelectorAll('.block-marker__error > span')].map((part) => part.textContent)).toEqual(['This block could not be shown:', 'Error in the block.'])
+    expect(
+      [...marker(wrapper, 'boom').element.querySelectorAll('.block-marker__error > span')].map(
+        (part) => part.textContent,
+      ),
+    ).toEqual(['This block could not be shown:', 'Error in the block.'])
     expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown strong')?.textContent).toBe('Banner')
-    expect(error).toHaveBeenCalledWith('kestrel: block "boom" (position 2) failed to render:', expect.objectContaining({ message: 'props.items is undefined' }))
+    expect(error).toHaveBeenCalledWith(
+      'kestrel: block "boom" (position 2) failed to render:',
+      expect.objectContaining({ message: 'props.items is undefined' }),
+    )
     error.mockRestore()
 
     const name = marker(wrapper, 'boom').element.querySelector('.block-marker__error strong')
@@ -77,18 +124,39 @@ describe('BlockRenderer', () => {
   })
 
   it('names each selectable block with the name the editor sent, nested ones too', async () => {
-    const tree = [{ id: 'a', type: 'shell', props: {}, slots: { default: [{ id: 'b', type: 'plain', props: { text: 'Hello' } }] } }]
-    const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers: { a: 'Rahmen, Position 1', b: 'Text, Position 1, in Rahmen, Position 1' } } })
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+    const tree = [
+      { id: 'a', type: 'shell', props: {}, slots: { default: [{ id: 'b', type: 'plain', props: { text: 'Hello' } }] } },
+    ]
+    const mark = ref({
+      label: '',
+      names: {
+        lang: 'de',
+        byType: {},
+        markers: { a: 'Rahmen, Position 1', b: 'Text, Position 1, in Rahmen, Position 1' },
+      },
+    })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: tree, editable: true },
+      global: { provide: { [BLOCK_ERROR_MARK]: mark } },
+    })
 
-    expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('aria-label'))).toEqual(['Rahmen, Position 1', 'Text, Position 1, in Rahmen, Position 1'])
+    expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('aria-label'))).toEqual([
+      'Rahmen, Position 1',
+      'Text, Position 1, in Rahmen, Position 1',
+    ])
   })
 
   it('marks a name the editor sent with its language, and not one made from the type', async () => {
     const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers: { a: 'Text, Position 1' } } })
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!, { id: 'z', type: 'plain', props: {} }], editable: true }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: [nodes[0]!, { id: 'z', type: 'plain', props: {} }], editable: true },
+      global: { provide: { [BLOCK_ERROR_MARK]: mark } },
+    })
 
-    expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('lang'))).toEqual(['de', undefined])
+    expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('lang'))).toEqual([
+      'de',
+      undefined,
+    ])
   })
 
   it('names a block the editor sent no name for by its type', async () => {
@@ -99,7 +167,10 @@ describe('BlockRenderer', () => {
 
   it('puts nothing of the names on a page that cannot be edited', async () => {
     const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers: { a: 'Text, Position 1' } } })
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!] }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: [nodes[0]!] },
+      global: { provide: { [BLOCK_ERROR_MARK]: mark } },
+    })
 
     expect(wrapper.find('[aria-label]').exists()).toBe(false)
     expect(wrapper.html()).not.toContain('Position')
@@ -108,13 +179,18 @@ describe('BlockRenderer', () => {
   it('gives a block on a page that cannot be edited nothing but its wrapper and itself', async () => {
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!] } })
 
-    expect(marker(wrapper, 'plain').element.outerHTML).toBe('<div class="block-marker" data-type="plain"><!--v-if--><p class="plain">Hello</p></div>')
+    expect(marker(wrapper, 'plain').element.outerHTML).toBe(
+      '<div class="block-marker" data-type="plain"><!--v-if--><p class="plain">Hello</p></div>',
+    )
   })
 
   it('takes only a text as the name of a select button', async () => {
     for (const markers of [null, { a: {} }]) {
       const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers } })
-      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!], editable: true }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+      const wrapper = await mountSuspended(BlockRenderer, {
+        props: { nodes: [nodes[0]!], editable: true },
+        global: { provide: { [BLOCK_ERROR_MARK]: mark } },
+      })
 
       expect(wrapper.find('.block-marker__select').attributes('aria-label')).toBe('Plain')
       expect(wrapper.find('.block-marker__select').attributes('lang')).toBeUndefined()
@@ -122,19 +198,36 @@ describe('BlockRenderer', () => {
   })
 
   it('fades each picture of a hidden block once, also an art directed one and a drawing inside a drawing', async () => {
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [{ id: 'a', type: 'art', props: {}, hidden: true }], editable: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: [{ id: 'a', type: 'art', props: {}, hidden: true }], editable: true },
+      attachTo: document.body,
+    })
     const fading = selectorsSetting('opacity: 0.5')
-    const faded = [...document.body.querySelectorAll('.block-marker *')].filter((element) => fading.some((selector) => element.matches(selector)))
+    const faded = [...document.body.querySelectorAll('.block-marker *')].filter((element) =>
+      fading.some((selector) => element.matches(selector)),
+    )
 
     expect(faded.map((element) => element.tagName.toLowerCase())).toEqual(['img', 'svg'])
     wrapper.unmount()
   })
 
   it('marks a hidden block inside a hidden one, selected or not', async () => {
-    const tree = [{ id: 'o', type: 'shell', props: {}, hidden: true as const, slots: { default: [{ id: 'i', type: 'plain', props: {}, hidden: true as const }] } }]
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true, hiddenLabel: 'Hidden', selectedId: null }, attachTo: document.body })
+    const tree = [
+      {
+        id: 'o',
+        type: 'shell',
+        props: {},
+        hidden: true as const,
+        slots: { default: [{ id: 'i', type: 'plain', props: {}, hidden: true as const }] },
+      },
+    ]
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: tree, editable: true, hiddenLabel: 'Hidden', selectedId: null },
+      attachTo: document.body,
+    })
     const chips = () => [...document.body.querySelectorAll('.block-marker__hidden')]
-    const shown = () => chips().filter((chip) => !selectorsSetting('display: none').some((selector) => chip.matches(selector)))
+    const shown = () =>
+      chips().filter((chip) => !selectorsSetting('display: none').some((selector) => chip.matches(selector)))
 
     expect(shown()).toHaveLength(2)
     await wrapper.setProps({ selectedId: 'i' })
@@ -152,7 +245,8 @@ describe('BlockRenderer', () => {
 
   describe('where the server left a block out', () => {
     const LEFT_OUT = '<!--kestrel:left-out-->'
-    const markerHtml = (type: string, inner: string) => `<div class="block-marker" data-type="${type}"><!---->${inner}</div>`
+    const markerHtml = (type: string, inner: string) =>
+      `<div class="block-marker" data-type="${type}"><!---->${inner}</div>`
     const listHtml = (...markers: string[]) => `<!--[-->${markers.join('')}<!--]-->`
     const healthy = '<!--[--><p class="plain">Hello</p><!--]-->'
 
@@ -169,7 +263,13 @@ describe('BlockRenderer', () => {
       const first = [...host.querySelectorAll('.plain')]
       await nextTick()
       const said = [...warn.mock.calls, ...error.mock.calls].map((call) => String(call[0]))
-      const result = { kept, first, shown: [...host.querySelectorAll('.plain')], mismatches: said.filter((text) => /hydration/i.test(text)), failures: said.filter((text) => text.startsWith('kestrel:')) }
+      const result = {
+        kept,
+        first,
+        shown: [...host.querySelectorAll('.plain')],
+        mismatches: said.filter((text) => /hydration/i.test(text)),
+        failures: said.filter((text) => text.startsWith('kestrel:')),
+      }
       page.unmount()
       error.mockRestore()
       warn.mockRestore()
@@ -177,7 +277,9 @@ describe('BlockRenderer', () => {
     }
 
     it('hydrates without a mismatch and shows the block once the page is mounted', async () => {
-      const { first, shown, mismatches } = await hydrate(listHtml(markerHtml('plain', LEFT_OUT)), () => h(BlockRenderer, { nodes: nodes.slice(0, 1) }))
+      const { first, shown, mismatches } = await hydrate(listHtml(markerHtml('plain', LEFT_OUT)), () =>
+        h(BlockRenderer, { nodes: nodes.slice(0, 1) }),
+      )
       expect(first).toEqual([])
       expect(shown.map((node) => node.textContent)).toEqual(['Hello'])
       expect(mismatches).toEqual([])
@@ -185,7 +287,10 @@ describe('BlockRenderer', () => {
 
     it('leaves the block at the same place of another list alone', async () => {
       const html = `<!--[-->${listHtml(markerHtml('plain', LEFT_OUT))}${listHtml(markerHtml('plain', healthy))}<!--]-->`
-      const { kept, first, shown, mismatches } = await hydrate(html, () => [h(BlockRenderer, { nodes: nodes.slice(0, 1) }), h(BlockRenderer, { nodes: nodes.slice(0, 1) })])
+      const { kept, first, shown, mismatches } = await hydrate(html, () => [
+        h(BlockRenderer, { nodes: nodes.slice(0, 1) }),
+        h(BlockRenderer, { nodes: nodes.slice(0, 1) }),
+      ])
       expect(kept).toHaveLength(1)
       expect(first).toEqual(kept)
       expect(shown).toHaveLength(2)
@@ -194,7 +299,9 @@ describe('BlockRenderer', () => {
     })
 
     it('logs one line when the block fails in the browser as well', async () => {
-      const { failures, mismatches } = await hydrate(listHtml(markerHtml('boom', LEFT_OUT)), () => h(BlockRenderer, { nodes: nodes.slice(1, 2) }))
+      const { failures, mismatches } = await hydrate(listHtml(markerHtml('boom', LEFT_OUT)), () =>
+        h(BlockRenderer, { nodes: nodes.slice(1, 2) }),
+      )
       expect(failures).toEqual(['kestrel: block "boom" (position 1) failed to render:'])
       expect(mismatches).toEqual([])
     })
@@ -206,8 +313,17 @@ describe('BlockRenderer', () => {
         nodes: [
           { id: 'a', type: 'plain', props: { text: 'Shown' } },
           { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true },
-          { id: 'c', type: 'shell', slots: { default: [{ id: 'd', type: 'plain', props: { text: 'Hidden inside' }, hidden: true }] } },
-          { id: 'e', type: 'shell', hidden: true, slots: { default: [{ id: 'f', type: 'plain', props: { text: 'Inside a hidden block' } }] } },
+          {
+            id: 'c',
+            type: 'shell',
+            slots: { default: [{ id: 'd', type: 'plain', props: { text: 'Hidden inside' }, hidden: true }] },
+          },
+          {
+            id: 'e',
+            type: 'shell',
+            hidden: true,
+            slots: { default: [{ id: 'f', type: 'plain', props: { text: 'Inside a hidden block' } }] },
+          },
         ],
       },
     })
@@ -220,7 +336,13 @@ describe('BlockRenderer', () => {
 
   it('renders a hidden block in the editor canvas', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
-      props: { nodes: [{ id: 'a', type: 'plain', props: { text: 'Shown' } }, { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }], editable: true },
+      props: {
+        nodes: [
+          { id: 'a', type: 'plain', props: { text: 'Shown' } },
+          { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true },
+        ],
+        editable: true,
+      },
     })
 
     expect(wrapper.findAll('.plain').map((block) => block.text())).toEqual(['Shown', 'Hidden'])
@@ -229,7 +351,10 @@ describe('BlockRenderer', () => {
   it('marks a hidden block in the editor canvas with a label chip in real text, also while it is selected', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
       props: {
-        nodes: [{ id: 'a', type: 'plain', props: { text: 'Shown' } }, { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }],
+        nodes: [
+          { id: 'a', type: 'plain', props: { text: 'Shown' } },
+          { id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true },
+        ],
         editable: true,
         selectedId: 'b',
         hiddenLabel: 'Ausgeblendet',
@@ -247,8 +372,13 @@ describe('BlockRenderer', () => {
   })
 
   it('names the selected block on its frame, hidden from assistive technology, and nowhere else', async () => {
-    const outer = [{ id: 'o', type: 'shell', slots: { default: [{ id: 'i', type: 'plain', props: { text: 'Inner' } }] } }, { id: 'a', type: 'plain', props: { text: 'Other' } }]
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: outer, editable: true, selectedId: 'i', selectedLabel: 'Plain text' } })
+    const outer = [
+      { id: 'o', type: 'shell', slots: { default: [{ id: 'i', type: 'plain', props: { text: 'Inner' } }] } },
+      { id: 'a', type: 'plain', props: { text: 'Other' } },
+    ]
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: outer, editable: true, selectedId: 'i', selectedLabel: 'Plain text' },
+    })
 
     const names = wrapper.findAll('.block-marker__name')
     expect(names).toHaveLength(1)
@@ -265,7 +395,13 @@ describe('BlockRenderer', () => {
   it('passes the hidden label down to the blocks inside a slot', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
       props: {
-        nodes: [{ id: 'o', type: 'shell', slots: { default: [{ id: 'i', type: 'plain', props: { text: 'Inner' }, hidden: true }] } }],
+        nodes: [
+          {
+            id: 'o',
+            type: 'shell',
+            slots: { default: [{ id: 'i', type: 'plain', props: { text: 'Inner' }, hidden: true }] },
+          },
+        ],
         editable: true,
         hiddenLabel: 'Hidden',
       },
@@ -275,7 +411,9 @@ describe('BlockRenderer', () => {
   })
 
   it('shows no chip and no marker to a visitor', async () => {
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [{ id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }], hiddenLabel: 'Hidden' } })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes: [{ id: 'b', type: 'plain', props: { text: 'Hidden' }, hidden: true }], hiddenLabel: 'Hidden' },
+    })
 
     expect(wrapper.find('.block-marker--hidden').exists()).toBe(false)
     expect(wrapper.find('.block-marker__hidden').exists()).toBe(false)
@@ -283,21 +421,32 @@ describe('BlockRenderer', () => {
 
   it('treats a type named like an object member as unknown', async () => {
     const wrapper = await mountSuspended(BlockRenderer, {
-      props: { nodes: [{ id: 'd', type: 'constructor', props: {} }], editable: true, unknownLabel: (type: string) => `Unknown block type: ${type}` },
+      props: {
+        nodes: [{ id: 'd', type: 'constructor', props: {} }],
+        editable: true,
+        unknownLabel: (type: string) => `Unknown block type: ${type}`,
+      },
     })
 
     expect(marker(wrapper, 'constructor').text()).toBe('Unknown block type: constructor')
   })
 
   it('shows no error message to a visitor even when an error label is passed', async () => {
-    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes, errorLabel: 'This block could not be shown:' } })
+    const wrapper = await mountSuspended(BlockRenderer, {
+      props: { nodes, errorLabel: 'This block could not be shown:' },
+    })
 
     expect(marker(wrapper, 'boom').element.children).toHaveLength(0)
   })
 
   describe('clicks and keys', () => {
     const nested = [
-      { id: 'outer', type: 'shell', props: {}, slots: { default: [{ id: 'inner', type: 'plain', props: { text: 'Inside' } }] } },
+      {
+        id: 'outer',
+        type: 'shell',
+        props: {},
+        slots: { default: [{ id: 'inner', type: 'plain', props: { text: 'Inside' } }] },
+      },
     ]
 
     function withListeners() {
@@ -332,7 +481,10 @@ describe('BlockRenderer', () => {
 
     it('selects only the innermost block for a click on an element inside it in the editor', async () => {
       const { onDocument, stop } = withListeners()
-      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: nested, editable: true }, attachTo: document.body })
+      const wrapper = await mountSuspended(BlockRenderer, {
+        props: { nodes: nested, editable: true },
+        attachTo: document.body,
+      })
 
       await wrapper.find('.plain').trigger('click')
 
@@ -343,7 +495,10 @@ describe('BlockRenderer', () => {
     })
 
     it('selects a block with its own button in the editor, which holds none of the blocks inside', async () => {
-      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: nested, editable: true }, attachTo: document.body })
+      const wrapper = await mountSuspended(BlockRenderer, {
+        props: { nodes: nested, editable: true },
+        attachTo: document.body,
+      })
       const buttons = wrapper.findAll('.block-marker__select')
 
       expect(buttons.map((button) => button.element.tagName)).toEqual(['BUTTON', 'BUTTON'])

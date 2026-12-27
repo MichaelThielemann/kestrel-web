@@ -19,11 +19,15 @@ const boolOptions = computed(() => [
 
 const proxy = computed<string | string[] | null>({
   get: () => (model.value === true ? 'true' : model.value === false ? 'false' : null),
-  set: (v) => { model.value = nextBooleanValue(model.value, v) },
+  set: (v) => {
+    model.value = nextBooleanValue(model.value, v)
+  },
 })
 const required = computed(() => !!props.field.required)
 const viewOnly = useViewOnly()
-const shown = computed(() => (model.value === true ? t('field.boolean.yes') : model.value === false ? t('field.boolean.no') : ''))
+const shown = computed(() =>
+  model.value === true ? t('field.boolean.yes') : model.value === false ? t('field.boolean.no') : '',
+)
 </script>
 
 <template>

@@ -81,7 +81,8 @@ export interface LabelRevisionInput extends RevisionScope {
   ops: BusyPort
 }
 
-const loadFailure = (t: Translate, err: ApiFailure): DisplayText => failureDisplay(t, answeredMessage(t, err, t('revisions.loadFailed')), err)
+const loadFailure = (t: Translate, err: ApiFailure): DisplayText =>
+  failureDisplay(t, answeredMessage(t, err, t('revisions.loadFailed')), err)
 
 export const loadRevisions = defineAction<LoadRevisionsInput, RevisionPage>({
   name: 'loadRevisions',
@@ -109,7 +110,10 @@ export const readRevision = defineAction<ReadRevisionInput, RevisionDetail>({
     apiRequest<ReadRevisionInput, RevisionDetail, RevisionDetail>('api.request:revision', {
       call: (ctx) => ({
         outcome: null,
-        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'revision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
+        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'revision', {
+          id: ctx.input.id,
+          revisionId: ctx.input.revisionId,
+        }),
         query: { locale: ctx.input.locale },
       }),
       onSuccess: (ctx, revision) => {
@@ -137,15 +141,26 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
     apiRequest<RestoreRevisionInput, RevisionRestoreResponse, RevisionRestoreResponse>('api.request:restore', {
       refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => ({
-        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'restoreRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
+        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'restoreRevision', {
+          id: ctx.input.id,
+          revisionId: ctx.input.revisionId,
+        }),
         outcome: outcomeWords(ctx.input.deps.t, 'revisionRestore'),
         query: withExpectedUpdatedAt({ locale: ctx.input.locale }, ctx.input.expectedUpdatedAt),
       }),
       corrects: false,
       agree: async ({ input: { deps, confirm, online, lost } }, parts) => {
-        const { shows, ...known } = await lost?.(parts) ?? { total: parts.total, before: null, shows: false }
+        const { shows, ...known } = (await lost?.(parts)) ?? { total: parts.total, before: null, shows: false }
         const fix = shows && known.before === null ? { fix: deps.t('ask.removal.fixRestore') } : {}
-        return confirm(deletionQuestion(deps.t, deps.lang?.() ?? 'en', { write: 'restore', online: online !== false, unhidden: parts.unhidden, ...known, ...fix }))
+        return confirm(
+          deletionQuestion(deps.t, deps.lang?.() ?? 'en', {
+            write: 'restore',
+            online: online !== false,
+            unhidden: parts.unhidden,
+            ...known,
+            ...fix,
+          }),
+        )
       },
       onSuccess: (ctx, response) => {
         ctx.result = response
@@ -166,7 +181,10 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
           const { gaps } = boundaryCast<{ gaps?: unknown }>(err.details, 'json')
           const places = ctx.input.gapPlaces?.(gaps) ?? ''
           const paths = gapGroups(gaps).flatMap((group) => group.paths)
-          const notice = { ...incompleteNotice(t, { online: ctx.input.online !== false }, places, { paths }), fix: t('gaps.fix.version') }
+          const notice = {
+            ...incompleteNotice(t, { online: ctx.input.online !== false }, places, { paths }),
+            fix: t('gaps.fix.version'),
+          }
           ctx.input.ops.setRefused(true)
           ctx.input.ops.setError?.(notice, 'warning')
           ctx.fail(notice.message)
@@ -195,23 +213,49 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
             blockName: ctx.input.blockName,
             block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
-            position: (segments, field) => ctx.input.placeName?.(`/${[field ?? [], segments].flat().join('/')}`) ?? positionPlace(t, deps.lang?.(), { field, label: ctx.input.fieldLabels[field ?? ''], block: field === BLOCKS_FIELD }, segments),
+            position: (segments, field) =>
+              ctx.input.placeName?.(`/${[field ?? [], segments].flat().join('/')}`) ??
+              positionPlace(
+                t,
+                deps.lang?.(),
+                { field, label: ctx.input.fieldLabels[field ?? ''], block: field === BLOCKS_FIELD },
+                segments,
+              ),
             mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'revisions.restoreMediaType'),
             ...(unread === undefined ? {} : { unread }),
           }
           const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)
           const lines = [...paths.texts, ...others]
-          const brokenRules = (err.code === 'VALIDATION' || err.code === 'DANGLING_REF' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0
+          const brokenRules =
+            (err.code === 'VALIDATION' || err.code === 'DANGLING_REF' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') &&
+            lines.length > 0
           refused = (conflict || brokenRules) && lines.length > 0
-          const named = paths.texts.length > 0 || unread !== undefined || (err.details?.refs?.length ?? 0) > 0 || [...paths.rest, ...withoutNullBranch(err.details?.problems ?? [])].some((entry) => schemaMessageProblem(entry.message) !== null)
-          if (lines.length > 0) message = { message: brokenRules && paths.texts.length === 0 ? t('revisions.restoreRulesRefused') : lead, lines }
-          else if (conflict && err.details?.reason === 'claimed-concurrently') message = { message: withDetail(t, lead, t('revisions.pathClaimed')), fix: t('revisions.pathClaimed.fix') }
+          const named =
+            paths.texts.length > 0 ||
+            unread !== undefined ||
+            (err.details?.refs?.length ?? 0) > 0 ||
+            [...paths.rest, ...withoutNullBranch(err.details?.problems ?? [])].some(
+              (entry) => schemaMessageProblem(entry.message) !== null,
+            )
+          if (lines.length > 0)
+            message = {
+              message: brokenRules && paths.texts.length === 0 ? t('revisions.restoreRulesRefused') : lead,
+              lines,
+            }
+          else if (conflict && err.details?.reason === 'claimed-concurrently')
+            message = { message: withDetail(t, lead, t('revisions.pathClaimed')), fix: t('revisions.pathClaimed.fix') }
           else message = answeredMessage(t, err, lead)
           if (unsaid) {
-            const said = withUnworded(t, message, err.message, unwordedEntries(paths.rest, err.details?.problems ?? [], err.message))
+            const said = withUnworded(
+              t,
+              message,
+              err.message,
+              unwordedEntries(paths.rest, err.details?.problems ?? [], err.message),
+            )
             message = named ? withoutFix(said) : { ...partsOf(said), unworded: 'all' }
           }
-          if (refused) fix ??= fixOf(message) ?? t('revisions.restoreByHand.fix', { button: t('revisions.showDifferences') })
+          if (refused)
+            fix ??= fixOf(message) ?? t('revisions.restoreByHand.fix', { button: t('revisions.showDifferences') })
         }
         ctx.input.ops.setRefused(refused, refused && !conflict)
         ctx.input.ops.setError?.(failureDisplay(t, refused ? withFix(message, fix) : message, err))
@@ -219,15 +263,36 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
       },
     }),
     dataReload<RestoreRevisionInput, RevisionRestoreResponse>(),
-    toastSuccess<RestoreRevisionInput, RevisionRestoreResponse>((ctx) => {
-      const dropped = ctx.result?.restore?.dropped ?? []
-      const kept = ctx.result ? undeclaredGroups(ctx.result) : []
-      const places = kept.length === 0 ? '' : ctx.input.gapPlaces?.(kept) ?? ''
-      return {
-        ...(dropped.length === 0 ? { key: 'revisions.restored' } : { key: 'revisions.restoredWithoutFields', params: { fields: fieldNames(dropped, ctx.input.fieldLabels).join(', ') } }),
-        ...(places === '' ? {} : { listed: { lead: ctx.input.deps.t('trash.undeclared', { places }), lines: [], fix: ctx.input.deps.t('trash.undeclared.fix') }, tone: 'warning' }),
-      }
-    }, ({ input: { deps, placeName, fieldLabels }, result }) => correctedIn(deps, [{ answer: result }], ({ path }) => ({ label: placeName?.(path) ?? fieldLabels[path.split('/')[1] ?? ''] ?? humanizeFieldName(path.split('/')[1] ?? path) }))),
+    toastSuccess<RestoreRevisionInput, RevisionRestoreResponse>(
+      (ctx) => {
+        const dropped = ctx.result?.restore?.dropped ?? []
+        const kept = ctx.result ? undeclaredGroups(ctx.result) : []
+        const places = kept.length === 0 ? '' : (ctx.input.gapPlaces?.(kept) ?? '')
+        return {
+          ...(dropped.length === 0
+            ? { key: 'revisions.restored' }
+            : {
+                key: 'revisions.restoredWithoutFields',
+                params: { fields: fieldNames(dropped, ctx.input.fieldLabels).join(', ') },
+              }),
+          ...(places === ''
+            ? {}
+            : {
+                listed: {
+                  lead: ctx.input.deps.t('trash.undeclared', { places }),
+                  lines: [],
+                  fix: ctx.input.deps.t('trash.undeclared.fix'),
+                },
+                tone: 'warning',
+              }),
+        }
+      },
+      ({ input: { deps, placeName, fieldLabels }, result }) =>
+        correctedIn(deps, [{ answer: result }], ({ path }) => ({
+          label:
+            placeName?.(path) ?? fieldLabels[path.split('/')[1] ?? ''] ?? humanizeFieldName(path.split('/')[1] ?? path),
+        })),
+    ),
   ],
   always: [opsBusy<RestoreRevisionInput, RevisionRestoreResponse>(false)],
 })
@@ -238,7 +303,10 @@ export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
     opsBusy<LabelRevisionInput, RevisionSummary>(true),
     apiRequest<LabelRevisionInput, RevisionSummary, RevisionSummary>('api.request:label', {
       call: (ctx) => ({
-        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'labelRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
+        route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'labelRevision', {
+          id: ctx.input.id,
+          revisionId: ctx.input.revisionId,
+        }),
         outcome: outcomeWords(ctx.input.deps.t, 'revisionLabel'),
         body: { label: ctx.input.label },
       }),
@@ -252,7 +320,11 @@ export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
         ctx.fail(err.message || 'revisions.labelFailed')
       },
     }),
-    toastSuccess<LabelRevisionInput, RevisionSummary>((ctx) => ({ key: ctx.input.label === null ? 'revisions.labelCleared' : 'revisions.labelSaved' }), ({ input: { deps }, result }) => correctedIn(deps, [{ answer: result }], { '/label': { label: deps.t('revisions.labelField') } })),
+    toastSuccess<LabelRevisionInput, RevisionSummary>(
+      (ctx) => ({ key: ctx.input.label === null ? 'revisions.labelCleared' : 'revisions.labelSaved' }),
+      ({ input: { deps }, result }) =>
+        correctedIn(deps, [{ answer: result }], { '/label': { label: deps.t('revisions.labelField') } }),
+    ),
   ],
   always: [opsBusy<LabelRevisionInput, RevisionSummary>(false)],
 })

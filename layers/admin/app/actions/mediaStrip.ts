@@ -44,7 +44,18 @@ export interface StripMediaInput extends WithDeps {
 }
 
 export function emptyStripReport(): StripReport {
-  return { pages: 0, scanned: 0, changed: 0, unchanged: 0, failed: [], copyFailed: [], pending: null, complete: false, cancelled: false, names: {} }
+  return {
+    pages: 0,
+    scanned: 0,
+    changed: 0,
+    unchanged: 0,
+    failed: [],
+    copyFailed: [],
+    pending: null,
+    complete: false,
+    cancelled: false,
+    names: {},
+  }
 }
 
 function fresh<T extends { id: string }>(known: readonly T[], items: readonly T[]): T[] {
@@ -84,7 +95,9 @@ const walk = defineUiStep<StripMediaInput, StripReport>('media.strip', async (ct
         report.cancelled = true
         return
       }
-      const page = await deps.api<MediaStripPage>(deps.capabilities.route('stripStoredMedia'), { body: after === undefined ? {} : { after } })
+      const page = await deps.api<MediaStripPage>(deps.capabilities.route('stripStoredMedia'), {
+        body: after === undefined ? {} : { after },
+      })
       add(report, page)
       onProgress?.(report)
       if (page.next === null || page.next === after) {

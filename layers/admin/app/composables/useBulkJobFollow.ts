@@ -51,11 +51,17 @@ export function useBulkJobFollow(): FollowedJobs {
   const route = useRoute()
   const announcement = ref('')
   const verb = (job: BulkJob) => verbOf(job, findCollection(schema.value, job.collection), t, lang.value)
-  const say = (job: BulkJob) => { announcement.value = plainText(bulkJobText(t, job, verb(job), jobs.notRun(job)).text) }
+  const say = (job: BulkJob) => {
+    announcement.value = plainText(bulkJobText(t, job, verb(job), jobs.notRun(job)).text)
+  }
 
   const sayCounted = (job: BulkJob) => {
     if (isUnderWay(job) || job.failed === 0 || jobs.counted(job) !== undefined) say(job)
-    else void jobs.count(job, true).catch(() => undefined).then(() => say(job))
+    else
+      void jobs
+        .count(job, true)
+        .catch(() => undefined)
+        .then(() => say(job))
   }
 
   const restored = useRestoredCorrections()
@@ -64,7 +70,10 @@ export function useBulkJobFollow(): FollowedJobs {
   const leftInTrashBy = async (job: BulkJob, entries: readonly RestoredEntry[]): Promise<TrashLeftState | null> => {
     const documents = new Map(entries.map(({ id, documentId }) => [documentId, id]))
     try {
-      const rows = findCollection(schema.value, job.collection)?.translatable === false ? { found: [], partial: false } : await trashedBeside(api, capabilities, job.collection, documents)
+      const rows =
+        findCollection(schema.value, job.collection)?.translatable === false
+          ? { found: [], partial: false }
+          : await trashedBeside(api, capabilities, job.collection, documents)
       if (rows.found.length > 0) return 'left'
       const files = await trashedFilesUsed(api, capabilities, job.collection, new Set(documents.keys()))
       if (files.found.length > 0) return 'left'
@@ -79,14 +88,19 @@ export function useBulkJobFollow(): FollowedJobs {
     const run = `${job.id}:${job.expiresAt ?? ''}`
     if (lookedBehind.has(run)) return
     lookedBehind.add(run)
-    const rest = await restored.read(job).then(({ restored: back }) => leftInTrashBy(job, back), () => 'unchecked' as const)
+    const rest = await restored.read(job).then(
+      ({ restored: back }) => leftInTrashBy(job, back),
+      () => 'unchecked' as const,
+    )
     if (rest !== null) jobs.noteTrashLeft(job.id, rest)
   }
   const kept = reactive(new Set<string>())
   const told = reactive(new Map<string, number>())
   let answered = false
   let known = new Map<string, BulkJob>()
-  const remember = () => { known = new Map(jobs.jobs.value.map((job) => [job.id, job])) }
+  const remember = () => {
+    known = new Map(jobs.jobs.value.map((job) => [job.id, job]))
+  }
 
   function announce(): void {
     for (const job of jobs.jobs.value) {
@@ -108,7 +122,7 @@ export function useBulkJobFollow(): FollowedJobs {
     reading.add(job.id)
     const done = doneText(t, verb(job), job.done)
     const run = `${job.id}:${job.expiresAt ?? ''}`
-    const shown = wasTold(run) ? null : told.get(job.id) ?? toast.success(done)
+    const shown = wasTold(run) ? null : (told.get(job.id) ?? toast.success(done))
     if (shown !== null) told.set(job.id, shown)
     try {
       const { entries, notes, restored: back } = await restored.read(job)
@@ -142,7 +156,8 @@ export function useBulkJobFollow(): FollowedJobs {
     jobs.apply(listed)
     for (const job of jobs.jobs.value) {
       if (hasOutcomeToShow(job) && told.delete(job.id)) say(job)
-      if (hasOutcomeToShow(job) && job.action === 'restore' && !worksOnFiles(job) && !isUnderWay(job)) void lookBehind(job)
+      if (hasOutcomeToShow(job) && job.action === 'restore' && !worksOnFiles(job) && !isUnderWay(job))
+        void lookBehind(job)
       if (isUnderWay(job) || hasOutcomeToShow(job) || undo.offered(job) || kept.has(job.id)) continue
       if (writesEntries(verb(job))) void tellWritten(job)
       else tellDone(job)
@@ -162,8 +177,16 @@ export function useBulkJobFollow(): FollowedJobs {
   }
 
   const poll = createJobPoll({ read: jobs.read, apply, trouble: report, hidden: () => document.hidden })
-  const stopChanges = watch(jobs.changes, () => { announce(); poll.changed() })
-  const stopRoute = watch(() => route.path, () => { void poll.refresh() })
+  const stopChanges = watch(jobs.changes, () => {
+    announce()
+    poll.changed()
+  })
+  const stopRoute = watch(
+    () => route.path,
+    () => {
+      void poll.refresh()
+    },
+  )
 
   onMounted(() => {
     document.addEventListener('visibilitychange', poll.wake, { passive: true })
@@ -178,5 +201,12 @@ export function useBulkJobFollow(): FollowedJobs {
     poll.stop()
   })
 
-  return { ...jobs, shown: computed(() => jobs.shown.value.filter(({ id }) => !told.has(id))), announcement: readonly(announcement), verb, undo, corrected: (job) => kept.has(job.id) }
+  return {
+    ...jobs,
+    shown: computed(() => jobs.shown.value.filter(({ id }) => !told.has(id))),
+    announcement: readonly(announcement),
+    verb,
+    undo,
+    corrected: (job) => kept.has(job.id),
+  }
 }

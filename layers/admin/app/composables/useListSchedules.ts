@@ -29,7 +29,12 @@ export function useListSchedules(name: () => string, ids: () => readonly string[
 
   const active = computed(() => {
     const def = collection.value
-    return def?.workflowStatus !== undefined && (def.transitions ?? []).some((transition) => transition.schedule !== undefined || transition.unschedule !== undefined)
+    return (
+      def?.workflowStatus !== undefined &&
+      (def.transitions ?? []).some(
+        (transition) => transition.schedule !== undefined || transition.unschedule !== undefined,
+      )
+    )
   })
 
   function markerOf(def: AdminCollection, status: WorkflowStatus): Marker | undefined {
@@ -37,7 +42,9 @@ export function useListSchedules(name: () => string, ids: () => readonly string[
     if (next === undefined) return undefined
     const action = transitionLabel(def, next.transition, t, lang.value)
     const when = formatMoment(next.at)
-    return next.state === 'missed' ? { text: t('workflow.listMissed', { action, when }), missed: true } : { text: t('workflow.scheduled', { action, when }), missed: false }
+    return next.state === 'missed'
+      ? { text: t('workflow.listMissed', { action, when }), missed: true }
+      : { text: t('workflow.scheduled', { action, when }), missed: false }
   }
 
   async function readAll(def: AdminCollection, wanted: string[], mine: number): Promise<void> {
@@ -47,7 +54,10 @@ export function useListSchedules(name: () => string, ids: () => readonly string[
     const worker = async (): Promise<void> => {
       for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
         try {
-          const status = await deps.api<WorkflowStatus>(routeFrom(capability, { id }), { query: { locale: locale() ?? '' }, background: true })
+          const status = await deps.api<WorkflowStatus>(routeFrom(capability, { id }), {
+            query: { locale: locale() ?? '' },
+            background: true,
+          })
           if (mine !== generation) return
           markers.value = { ...markers.value, [id]: markerOf(def, status) }
         } catch {
@@ -58,17 +68,21 @@ export function useListSchedules(name: () => string, ids: () => readonly string[
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, wanted.length) }, worker))
   }
 
-  watch([active, () => ids().join('\n'), locale], () => {
-    const def = collection.value
-    if (!active.value || def === undefined) {
+  watch(
+    [active, () => ids().join('\n'), locale],
+    () => {
+      const def = collection.value
+      if (!active.value || def === undefined) {
+        markers.value = {}
+        return
+      }
+      const mine = ++generation
       markers.value = {}
-      return
-    }
-    const mine = ++generation
-    markers.value = {}
-    const wanted = ids().slice(0, MAX_ROWS)
-    void readAll(def, wanted, mine)
-  }, { immediate: true })
+      const wanted = ids().slice(0, MAX_ROWS)
+      void readAll(def, wanted, mine)
+    },
+    { immediate: true },
+  )
 
   return { markers }
 }

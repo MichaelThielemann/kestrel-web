@@ -14,11 +14,36 @@ const { quiet, onUse, onLeave } = useQuietDisclosure(() => props.notice)
   <div class="media-undo" :class="notice ? `media-undo--${notice.type}` : 'media-undo--idle'">
     <div class="media-undo__text">
       <KestrelUiIcon v-if="notice" :name="noticeIcon[notice.type]" :size="16" class="media-undo__icon" />
-      <div class="media-undo__message" role="status" :aria-live="quiet ? 'off' : 'polite'" @focusin="onUse" @click.capture="onUse" @focusout="onLeave"><KestrelUiMessageLines :text="notice?.message ?? ''" /></div>
+      <div
+        class="media-undo__message"
+        role="status"
+        :aria-live="quiet ? 'off' : 'polite'"
+        @focusin="onUse"
+        @click.capture="onUse"
+        @focusout="onLeave"
+      >
+        <KestrelUiMessageLines :text="notice?.message ?? ''" />
+      </div>
     </div>
     <div v-if="notice" class="media-undo__actions">
-      <KestrelUiButton v-if="notice.undo" size="sm" variant="ghost" icon="rotate-ccw" data-test="media-undo" @click="notice.undo()">{{ t('media.trash.undo') }}</KestrelUiButton>
-      <KestrelUiButton v-if="notice.retry" size="sm" variant="ghost" icon="rotate-cw" data-test="media-copy-retry" @click="notice.retry()">{{ t('media.trash.copyRetry') }}</KestrelUiButton>
+      <KestrelUiButton
+        v-if="notice.undo"
+        size="sm"
+        variant="ghost"
+        icon="rotate-ccw"
+        data-test="media-undo"
+        @click="notice.undo()"
+        >{{ t('media.trash.undo') }}</KestrelUiButton
+      >
+      <KestrelUiButton
+        v-if="notice.retry"
+        size="sm"
+        variant="ghost"
+        icon="rotate-cw"
+        data-test="media-copy-retry"
+        @click="notice.retry()"
+        >{{ t('media.trash.copyRetry') }}</KestrelUiButton
+      >
       <KestrelUiDismissButton @dismiss="emit('dismiss')" />
     </div>
   </div>
@@ -60,7 +85,9 @@ const { quiet, onUse, onLeave } = useQuietDisclosure(() => props.notice)
     border: 0;
     background: none;
 
-    .media-undo__message { @include mixins.sr-only; }
+    .media-undo__message {
+      @include mixins.sr-only;
+    }
   }
 
   &__text {
@@ -91,7 +118,9 @@ const { quiet, onUse, onLeave } = useQuietDisclosure(() => props.notice)
   }
 
   @media (width <= 600px) {
-    &__text { flex-basis: 100%; }
+    &__text {
+      flex-basis: 100%;
+    }
   }
 }
 </style>

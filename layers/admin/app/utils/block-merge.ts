@@ -24,7 +24,7 @@ export interface BlockPlace {
   /** 0-based place in the depth-first order of the merged tree. */
   order: number
   /** The parent block's version in the merged tree, its alias and the slot; absent at the top level. */
-  parent?: { node: BlockNode, alias?: string, slot: string }
+  parent?: { node: BlockNode; alias?: string; slot: string }
 }
 
 /** A block both sides changed: the person editing chooses one of the two versions for the whole block. */
@@ -59,7 +59,7 @@ export interface KeptBlockEntry extends BlockPlace {
   node: BlockNode
   alias?: string
   /** For a kept container: the blocks it held in the kept version that the merged tree leaves out, with their aliases. */
-  removed: { node: BlockNode, alias?: string }[]
+  removed: { node: BlockNode; alias?: string }[]
 }
 
 export interface MergedBlocks {
@@ -76,8 +76,13 @@ export interface MergedBlocks {
  */
 export type BlockMergePlan =
   | { kind: 'unmergeable' }
-  | { kind: 'merged', result: MergedBlocks }
-  | { kind: 'choose', conflicts: BlockConflictEntry[], kept: KeptBlockEntry[], resolve: (mine: ReadonlySet<string>) => MergedBlocks }
+  | { kind: 'merged'; result: MergedBlocks }
+  | {
+      kind: 'choose'
+      conflicts: BlockConflictEntry[]
+      kept: KeptBlockEntry[]
+      resolve: (mine: ReadonlySet<string>) => MergedBlocks
+    }
 
 interface Flat {
   node: BlockNode
@@ -96,7 +101,10 @@ interface Tree {
 }
 
 function contentOf(node: BlockNode, alias: string | undefined, fields: BlockFieldsByType): string {
-  return stable([dropEmpty({ type: node.type, hidden: node.hidden === true, alias }), comparableProps(node.props ?? {}, fields[node.type])])
+  return stable([
+    dropEmpty({ type: node.type, hidden: node.hidden === true, alias }),
+    comparableProps(node.props ?? {}, fields[node.type]),
+  ])
 }
 
 function shownProps(node: BlockNode, fields: BlockFieldsByType): Record<string, unknown> {
@@ -104,7 +112,8 @@ function shownProps(node: BlockNode, fields: BlockFieldsByType): Record<string, 
 }
 
 function showsSame(a: Flat, b: Flat, fields: BlockFieldsByType): boolean {
-  const shown = (flat: Flat): string => contentOf({ ...flat.node, props: shownProps(flat.node, fields) }, flat.alias, fields)
+  const shown = (flat: Flat): string =>
+    contentOf({ ...flat.node, props: shownProps(flat.node, fields) }, flat.alias, fields)
   return shown(a) === shown(b)
 }
 
@@ -114,7 +123,14 @@ function treeOf(value: unknown, aliases: AliasMap | undefined, fields: BlockFiel
   const tree: Tree = { byId: new Map(), order: [], lists: new Map(), slotsOf: new Map() }
   for (const block of flat) {
     const alias = aliases?.[block.id]
-    tree.byId.set(block.id, { node: block.node, parent: block.parent, slot: block.slot, container: block.container, content: contentOf(block.node, alias, fields), alias })
+    tree.byId.set(block.id, {
+      node: block.node,
+      parent: block.parent,
+      slot: block.slot,
+      container: block.container,
+      content: contentOf(block.node, alias, fields),
+      alias,
+    })
     tree.order.push(block.id)
     tree.lists.set(block.container, [...(tree.lists.get(block.container) ?? []), block.id])
     tree.slotsOf.set(block.id, new Set(Object.keys(block.node.slots ?? {})))
@@ -144,21 +160,27 @@ type Decision = { side: BlockSide } | { side: 'choose' }
  * `fields` holds the defaults of the props: emptying a prop that has one is a change even while the prop is not stored.
  * Two versions that show the same need no choice, although one stores the default and the other does not store the prop.
  */
-export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: BlockVersion, fields: BlockFieldsByType = {}): BlockMergePlan {
+export function mergeBlockTrees(
+  base: BlockVersion,
+  mine: BlockVersion,
+  stored: BlockVersion,
+  fields: BlockFieldsByType = {},
+): BlockMergePlan {
   const b = treeOf(base.blocks, base.aliases, fields)
   const m = treeOf(mine.blocks, mine.aliases, fields)
   const s = treeOf(stored.blocks, stored.aliases, fields)
   if (!b || !m || !s) return { kind: 'unmergeable' }
 
   const decisions = new Map<string, Decision>()
-  const kept = new Map<string, { side: BlockSide, reason: KeptBlockEntry['reason'] }>()
+  const kept = new Map<string, { side: BlockSide; reason: KeptBlockEntry['reason'] }>()
   const ids = [...new Set([...b.order, ...m.order, ...s.order])]
   for (const id of ids) {
     const inB = b.byId.get(id)
     const inM = m.byId.get(id)
     const inS = s.byId.get(id)
     const versions = [inB, inM, inS].filter((flat) => flat !== undefined)
-    if (new Set(versions.map((flat) => flat.node.type)).size > 1 && versions.some(holdsSlots)) return { kind: 'unmergeable' }
+    if (new Set(versions.map((flat) => flat.node.type)).size > 1 && versions.some(holdsSlots))
+      return { kind: 'unmergeable' }
     if (!inB) {
       if (inM && inS) return { kind: 'unmergeable' }
       decisions.set(id, { side: inM ? 'mine' : 'stored' })
@@ -199,7 +221,11 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
   }
 
   const lists = new Map<string, string[]>()
-  for (const [container, list] of primary.lists) lists.set(container, list.filter((id) => decisions.has(id)))
+  for (const [container, list] of primary.lists)
+    lists.set(
+      container,
+      list.filter((id) => decisions.has(id)),
+    )
   const fromOther = new Set<string>()
   for (const id of other.order) {
     if (!decisions.has(id) || primary.byId.has(id)) continue
@@ -208,7 +234,10 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     const list = lists.get(flat.container) ?? []
     lists.set(flat.container, list)
     const siblings = other.lists.get(flat.container) ?? []
-    const anchor = siblings.slice(0, siblings.indexOf(id)).reverse().find((sibling) => list.includes(sibling))
+    const anchor = siblings
+      .slice(0, siblings.indexOf(id))
+      .reverse()
+      .find((sibling) => list.includes(sibling))
     const at = anchor === undefined ? 0 : list.indexOf(anchor) + 1
     const next = list[at]
     const anchoredOnOwn = anchor !== undefined && fromOther.has(anchor)
@@ -225,21 +254,23 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
 
   const build = (choice: ReadonlySet<string>): MergedBlocks => {
     const aliases: AliasMap = {}
-    const nodes = (container: string): BlockNode[] => (lists.get(container) ?? []).flatMap((id) => {
-      const flat = versionOf(id, choice)
-      if (!flat) return []
-      if (flat.alias !== undefined) aliases[id] = flat.alias
-      const { slots, ...rest } = flat.node
-      const versions = [m.slotsOf.get(id), s.slotsOf.get(id)].filter((names) => names !== undefined)
-      const names = new Set([...Object.keys(slots ?? {}), ...versions.flatMap((version) => [...version])])
-      if (names.size === 0 && slots === undefined) return [{ ...rest }]
-      const removed = (name: string): boolean => b.slotsOf.get(id)?.has(name) === true && versions.some((version) => !version.has(name))
-      const filled = [...names]
-        .map((name): [string, BlockNode[]] => [name, nodes(blockContainerKey(id, name))])
-        .filter(([name, children]) => children.length > 0 || !removed(name))
-      if (filled.length === 0 && slots === undefined) return [{ ...rest }]
-      return [{ ...rest, slots: Object.fromEntries(filled) }]
-    })
+    const nodes = (container: string): BlockNode[] =>
+      (lists.get(container) ?? []).flatMap((id) => {
+        const flat = versionOf(id, choice)
+        if (!flat) return []
+        if (flat.alias !== undefined) aliases[id] = flat.alias
+        const { slots, ...rest } = flat.node
+        const versions = [m.slotsOf.get(id), s.slotsOf.get(id)].filter((names) => names !== undefined)
+        const names = new Set([...Object.keys(slots ?? {}), ...versions.flatMap((version) => [...version])])
+        if (names.size === 0 && slots === undefined) return [{ ...rest }]
+        const removed = (name: string): boolean =>
+          b.slotsOf.get(id)?.has(name) === true && versions.some((version) => !version.has(name))
+        const filled = [...names]
+          .map((name): [string, BlockNode[]] => [name, nodes(blockContainerKey(id, name))])
+          .filter(([name, children]) => children.length > 0 || !removed(name))
+        if (filled.length === 0 && slots === undefined) return [{ ...rest }]
+        return [{ ...rest, slots: Object.fromEntries(filled) }]
+      })
     return { blocks: nodes(ROOT_CONTAINER), aliases }
   }
 
@@ -250,7 +281,15 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     places.set(block.id, {
       position: (lists.get(block.container) ?? []).indexOf(block.id) + 1,
       order: index,
-      ...(parentVersion ? { parent: { node: parentVersion.node, slot: block.slot, ...(parentVersion.alias === undefined ? {} : { alias: parentVersion.alias }) } } : {}),
+      ...(parentVersion
+        ? {
+            parent: {
+              node: parentVersion.node,
+              slot: block.slot,
+              ...(parentVersion.alias === undefined ? {} : { alias: parentVersion.alias }),
+            },
+          }
+        : {}),
     })
   }
   const placeOf = (id: string): BlockPlace => places.get(id) ?? { position: 0, order: 0 }
@@ -282,7 +321,18 @@ export function mergeBlockTrees(base: BlockVersion, mine: BlockVersion, stored: 
     const removed = [...tree.byId.values()]
       .filter((child) => child.parent === id && child.node.id !== undefined && !places.has(child.node.id))
       .map((child) => ({ node: child.node, ...(child.alias === undefined ? {} : { alias: child.alias }) }))
-    return [{ id, type: flat.node.type, ...placeOf(id), editedBy: side, reason, node: flat.node, ...(flat.alias === undefined ? {} : { alias: flat.alias }), removed }]
+    return [
+      {
+        id,
+        type: flat.node.type,
+        ...placeOf(id),
+        editedBy: side,
+        reason,
+        node: flat.node,
+        ...(flat.alias === undefined ? {} : { alias: flat.alias }),
+        removed,
+      },
+    ]
   })
 
   if (conflicts.length === 0 && keptEntries.length === 0) return { kind: 'merged', result: merged }

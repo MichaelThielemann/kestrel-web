@@ -7,9 +7,21 @@ import { useBlockClipboard } from './useBlockClipboard'
 let system = ''
 
 function clipboard() {
-  vi.stubGlobal('navigator', { ...navigator, clipboard: { readText: () => Promise.resolve(system), writeText: (text: string) => { system = text; return Promise.resolve() } } })
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    clipboard: {
+      readText: () => Promise.resolve(system),
+      writeText: (text: string) => {
+        system = text
+        return Promise.resolve()
+      },
+    },
+  })
   const block: BlockRow = { id: 'b1', type: 'text', props: { body: 'private' }, slots: {} }
-  return useBlockClipboard({ blocks: ref([block]), paste: vi.fn() }, { t: (key) => key, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } })
+  return useBlockClipboard(
+    { blocks: ref([block]), paste: vi.fn() },
+    { t: (key) => key, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } },
+  )
 }
 
 afterEach(() => {

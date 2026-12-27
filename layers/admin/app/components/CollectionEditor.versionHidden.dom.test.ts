@@ -26,9 +26,14 @@ const { schema } = vi.hoisted(() => {
     placement: 'rail',
     fields: { title: titleField },
     fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
-    capabilities: mode === 'multi'
-      ? { readAny: { method: 'GET', path: `/admin/${name}/:id` }, create: { method: 'POST', path: `/${name}` }, update: { method: 'PATCH', path: `/${name}/:id` } }
-      : { getAny: { method: 'GET', path: `/admin/${name}` }, set: { method: 'PUT', path: `/${name}` } },
+    capabilities:
+      mode === 'multi'
+        ? {
+            readAny: { method: 'GET', path: `/admin/${name}/:id` },
+            create: { method: 'POST', path: `/${name}` },
+            update: { method: 'PATCH', path: `/${name}/:id` },
+          }
+        : { getAny: { method: 'GET', path: `/admin/${name}` }, set: { method: 'PUT', path: `/${name}` } },
     ...flags,
   })
   const schema: AdminSchema = {
@@ -53,8 +58,14 @@ mockNuxtImport('useSchema', () => () => ({
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -73,16 +84,25 @@ async function mountEditor(collection: string, id: string, answer: object) {
   const path = id === 'single' ? collection : `${collection}/${id}`
   unregisterAll.push(
     registerEndpoint(`/api/admin/${path}`, { method: 'GET', handler: () => cut }),
-    registerEndpoint(`/api/${path}`, { method: id === 'single' ? 'PUT' : 'PATCH', handler: () => (writes.push(path), cut) }),
+    registerEndpoint(`/api/${path}`, {
+      method: id === 'single' ? 'PUT' : 'PATCH',
+      handler: () => (writes.push(path), cut),
+    }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id, actions: false }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection, id, actions: false },
+    attachTo: document.body,
+  })
   return { wrapper, writes }
 }
 
 const SAID = `${en['editor.viewOnlyLead']} ${en['error.versionHidden']}`
 
 describe('an entry whose version the account does not see', () => {
-  it.each([['hiddenNotes', 'n1'], ['hiddenSettings', 'single']])('opens view only with cause and fix (%s)', async (collection, id) => {
+  it.each([
+    ['hiddenNotes', 'n1'],
+    ['hiddenSettings', 'single'],
+  ])('opens view only with cause and fix (%s)', async (collection, id) => {
     const { wrapper } = await mountEditor(collection, id, {})
     const notice = wrapper.get('.editor__view-only').text()
     expect(notice).toContain(SAID)

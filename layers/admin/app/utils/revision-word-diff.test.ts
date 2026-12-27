@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { alignLists, diffWords, foldWords, richtextPlainText, splitEdges, type WordOp } from './revision-word-diff'
 
-const compact = (ops: WordOp[]): string => ops.map((op) => `${op.kind === 'same' ? '=' : op.kind === 'added' ? '+' : '-'}${op.text}`).join('|')
+const compact = (ops: WordOp[]): string =>
+  ops.map((op) => `${op.kind === 'same' ? '=' : op.kind === 'added' ? '+' : '-'}${op.text}`).join('|')
 
 describe('diffWords', () => {
   it('returns one unchanged run for equal text', () => {
@@ -37,8 +38,18 @@ describe('diffWords', () => {
     const before = 'Das ist der alte Text mit vielen Wörtern'
     const after = 'Das ist ein neuer Text mit Wörtern'
     const ops = diffWords(before, after)
-    expect(ops.filter((op) => op.kind !== 'added').map((op) => op.text).join('')).toBe(before)
-    expect(ops.filter((op) => op.kind !== 'removed').map((op) => op.text).join('')).toBe(after)
+    expect(
+      ops
+        .filter((op) => op.kind !== 'added')
+        .map((op) => op.text)
+        .join(''),
+    ).toBe(before)
+    expect(
+      ops
+        .filter((op) => op.kind !== 'removed')
+        .map((op) => op.text)
+        .join(''),
+    ).toBe(after)
   })
 
   it('falls back to one removed and one added run for very long texts instead of stalling', () => {
@@ -47,7 +58,10 @@ describe('diffWords', () => {
     const started = Date.now()
     const ops = diffWords(before, after)
     expect(Date.now() - started).toBeLessThan(2000)
-    expect(ops).toEqual([{ kind: 'removed', text: before }, { kind: 'added', text: after }])
+    expect(ops).toEqual([
+      { kind: 'removed', text: before },
+      { kind: 'added', text: after },
+    ])
   })
 
   it('still finds the common start and end of very long texts', () => {
@@ -60,7 +74,9 @@ describe('diffWords', () => {
 
 describe('richtextPlainText', () => {
   it('drops tags, decodes entities and keeps paragraph breaks', () => {
-    expect(richtextPlainText('<p>Fish &amp; <strong>chips</strong></p><p>Second&nbsp;line</p>')).toBe('Fish & chips\nSecond line')
+    expect(richtextPlainText('<p>Fish &amp; <strong>chips</strong></p><p>Second&nbsp;line</p>')).toBe(
+      'Fish & chips\nSecond line',
+    )
   })
 
   it('breaks at list items and line breaks', () => {
@@ -74,11 +90,17 @@ describe('richtextPlainText', () => {
 
 describe('alignLists', () => {
   it('pairs equal entries in order and leaves the rest unpaired', () => {
-    expect(alignLists(['a', 'b', 'c'], ['a', 'x', 'c'])).toEqual([[0, 0], [2, 2]])
+    expect(alignLists(['a', 'b', 'c'], ['a', 'x', 'c'])).toEqual([
+      [0, 0],
+      [2, 2],
+    ])
   })
 
   it('keeps the longest run in the same order when entries swap', () => {
-    expect(alignLists(['a', 'b', 'c'], ['b', 'c', 'a'])).toEqual([[1, 0], [2, 1]])
+    expect(alignLists(['a', 'b', 'c'], ['b', 'c', 'a'])).toEqual([
+      [1, 0],
+      [2, 1],
+    ])
   })
 
   it('returns no pairs when nothing matches', () => {
@@ -86,7 +108,8 @@ describe('alignLists', () => {
   })
 })
 
-const words = (count: number, prefix: string): string => Array.from({ length: count }, (_, i) => `${prefix}${i}`).join(' ')
+const words = (count: number, prefix: string): string =>
+  Array.from({ length: count }, (_, i) => `${prefix}${i}`).join(' ')
 
 describe('foldWords', () => {
   it('keeps a few words around each change and folds the rest', () => {
@@ -96,7 +119,12 @@ describe('foldWords', () => {
     expect(runs.map((run) => run.kind)).toEqual(['folded', 'same', 'removed', 'added', 'same', 'folded'])
     const folded = runs.filter((run) => run.kind === 'folded')
     expect(folded.map((run) => run.kind === 'folded' && run.words)).toEqual([37, 37])
-    expect(runs.map((run) => run.text).join('').replace(/ {2,}/g, ' ')).toContain('a39')
+    expect(
+      runs
+        .map((run) => run.text)
+        .join('')
+        .replace(/ {2,}/g, ' '),
+    ).toContain('a39')
   })
 
   it('does not fold a short stretch or text without a change', () => {
@@ -109,7 +137,11 @@ describe('foldWords', () => {
     const before = `${words(30, 'a')} x ${words(30, 'b')} z`
     const after = `${words(30, 'a')} y ${words(30, 'b')}`
     const ops = diffWords(before, after)
-    const joined = (runs: readonly { kind: string; text: string }[]): string => runs.filter((run) => run.kind !== 'added').map((run) => run.text).join('')
+    const joined = (runs: readonly { kind: string; text: string }[]): string =>
+      runs
+        .filter((run) => run.kind !== 'added')
+        .map((run) => run.text)
+        .join('')
     expect(joined(foldWords(ops, 2))).toBe(before)
   })
 })

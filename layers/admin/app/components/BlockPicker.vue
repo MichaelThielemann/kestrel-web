@@ -6,7 +6,12 @@ import { useBlockPickerView } from '../composables/useBlockPickerView'
 import { useBlockPickerTags } from '../composables/useBlockPickerTags'
 import { useBlockPickerFavorites } from '../composables/useBlockPickerFavorites'
 import { useBlockPickerRecent } from '../composables/useBlockPickerRecent'
-import { collectBlockTags, filterAliasedBlocks, filterBlockTypes, offeredBlockTypes } from '../utils/block-picker-filter'
+import {
+  collectBlockTags,
+  filterAliasedBlocks,
+  filterBlockTypes,
+  offeredBlockTypes,
+} from '../utils/block-picker-filter'
 import type { AliasedBlockEntry } from '../utils/block-tree'
 import { groupBlockTypes, type BlockPickerGroupKind } from '../utils/block-picker-groups'
 import { blockTagLabel } from '../utils/collections'
@@ -41,7 +46,9 @@ const PICKER_VIEW_OPTIONS = computed<{ label: string; value: string; icon: IconN
 
 const pickerViewModel = computed<string | string[] | null>({
   get: () => pickerView.value,
-  set: (v) => { if (typeof v === 'string') setPickerView(parseBlockPickerView(v)) },
+  set: (v) => {
+    if (typeof v === 'string') setPickerView(parseBlockPickerView(v))
+  },
 })
 
 const PICKER_ICON_SIZES: Record<typeof pickerView.value, number> = { grid: 24, large: 32, list: 20 }
@@ -54,13 +61,17 @@ const offered = computed(() => offeredBlockTypes(props.types))
 const availableTags = computed(() => collectBlockTags(offered.value))
 const selectedTags = computed(() => storedTags.value.filter((tag) => availableTags.value.includes(tag)))
 
-const tagOptions = computed(() => availableTags.value.map((tag) => ({ label: blockTagLabel(tag, props.lang), value: tag })))
+const tagOptions = computed(() =>
+  availableTags.value.map((tag) => ({ label: blockTagLabel(tag, props.lang), value: tag })),
+)
 const tagsModel = computed<string | string[] | null>({
   get: () => selectedTags.value,
   set: (v) => setTags(Array.isArray(v) ? v : []),
 })
 
-const filteredTypes = computed(() => filterBlockTypes({ types: offered.value, query: search.value, tags: selectedTags.value, lang: props.lang }))
+const filteredTypes = computed(() =>
+  filterBlockTypes({ types: offered.value, query: search.value, tags: selectedTags.value, lang: props.lang }),
+)
 const aliasMatches = computed(() => filterAliasedBlocks(props.aliasedBlocks ?? [], search.value))
 const typeLabelByName = computed<Record<string, string>>(() =>
   Object.fromEntries(props.types.map((type) => [type.name, resolveLocalized(type.label, props.lang) ?? type.name])),
@@ -71,11 +82,17 @@ function jumpTo(id: string): void {
   emit('update:open', false)
 }
 const hasActiveFilters = computed(() => search.value.trim() !== '' || selectedTags.value.length > 0)
-const resultsLabel = computed(() => t(filteredTypes.value.length === 1 ? 'blocks.pickerResult' : 'blocks.pickerResults', { n: filteredTypes.value.length }))
+const resultsLabel = computed(() =>
+  t(filteredTypes.value.length === 1 ? 'blocks.pickerResult' : 'blocks.pickerResults', {
+    n: filteredTypes.value.length,
+  }),
+)
 
-const groups = computed(() => (
-  hasActiveFilters.value ? [{ kind: 'all' as const, types: filteredTypes.value }] : groupBlockTypes(filteredTypes.value, favorites.value, recent.value)
-))
+const groups = computed(() =>
+  hasActiveFilters.value
+    ? [{ kind: 'all' as const, types: filteredTypes.value }]
+    : groupBlockTypes(filteredTypes.value, favorites.value, recent.value),
+)
 const showGroupHeadings = computed(() => groups.value.length > 1)
 
 const GROUP_LABEL_KEYS: Record<BlockPickerGroupKind, string> = {
@@ -94,7 +111,11 @@ function pick(type: string): void {
   emit('pick', type)
 }
 
-const pasteText = computed(() => t(props.pasteCount === 1 ? 'blocks.pasteFromClipboard' : 'blocks.pasteFromClipboardPlural', { n: props.pasteCount ?? 0 }))
+const pasteText = computed(() =>
+  t(props.pasteCount === 1 ? 'blocks.pasteFromClipboard' : 'blocks.pasteFromClipboardPlural', {
+    n: props.pasteCount ?? 0,
+  }),
+)
 
 const searchWrapRef = ref<HTMLElement | null>(null)
 watch(
@@ -110,7 +131,15 @@ watch(
 <template>
   <KestrelUiDialog :open="open" size="lg" fill :title="t('blocks.pickType')" @update:open="emit('update:open', $event)">
     <div v-if="pasteCount" class="block-picker__paste">
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="clipboard-paste" :disabled="disabled" :aria-label="t('blocks.pasteFromClipboardLabel', { action: pasteText })" @click="emit('paste')">
+      <KestrelUiButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        icon="clipboard-paste"
+        :disabled="disabled"
+        :aria-label="t('blocks.pasteFromClipboardLabel', { action: pasteText })"
+        @click="emit('paste')"
+      >
         {{ pasteText }}
       </KestrelUiButton>
     </div>
@@ -133,20 +162,38 @@ watch(
           <li v-for="match in aliasMatches" :key="match.id">
             <KestrelUiButton type="button" variant="secondary" size="sm" @click="jumpTo(match.id)">
               {{ match.alias }}
-              <span class="block-picker__vh">{{ t('blocks.pickerMatchType', { type: typeLabelByName[match.type] ?? match.type }) }}</span>
+              <span class="block-picker__vh">{{
+                t('blocks.pickerMatchType', { type: typeLabelByName[match.type] ?? match.type })
+              }}</span>
             </KestrelUiButton>
           </li>
         </ul>
       </section>
 
-      <div v-if="availableTags.length" class="block-picker__tags" role="group" :aria-label="t('blocks.pickerTagsLabel')">
-        <KestrelUiButtonGroup v-model="tagsModel" multiple :options="tagOptions" :aria-label="t('blocks.pickerTagsLabel')" />
-        <KestrelUiButton v-if="selectedTags.length" type="button" variant="ghost" size="sm" @click="setTags([])">{{ t('blocks.pickerTagsReset') }}</KestrelUiButton>
+      <div
+        v-if="availableTags.length"
+        class="block-picker__tags"
+        role="group"
+        :aria-label="t('blocks.pickerTagsLabel')"
+      >
+        <KestrelUiButtonGroup
+          v-model="tagsModel"
+          multiple
+          :options="tagOptions"
+          :aria-label="t('blocks.pickerTagsLabel')"
+        />
+        <KestrelUiButton v-if="selectedTags.length" type="button" variant="ghost" size="sm" @click="setTags([])">{{
+          t('blocks.pickerTagsReset')
+        }}</KestrelUiButton>
       </div>
 
       <div class="block-picker__header">
         <span class="block-picker__count" aria-live="polite">{{ resultsLabel }}</span>
-        <KestrelUiButtonGroup v-model="pickerViewModel" :options="PICKER_VIEW_OPTIONS" :aria-label="t('blocks.pickerViewAriaLabel')" />
+        <KestrelUiButtonGroup
+          v-model="pickerViewModel"
+          :options="PICKER_VIEW_OPTIONS"
+          :aria-label="t('blocks.pickerViewAriaLabel')"
+        />
       </div>
     </div>
 
@@ -177,7 +224,9 @@ watch(
 
       <KestrelUiEmptyState v-else :id="resultsId" icon="search" :title="t('blocks.pickerEmptyTitle')">
         <template v-if="hasActiveFilters" #action>
-          <KestrelUiButton type="button" variant="secondary" size="sm" @click="resetFilters">{{ t('blocks.pickerEmptyReset') }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="secondary" size="sm" @click="resetFilters">{{
+            t('blocks.pickerEmptyReset')
+          }}</KestrelUiButton>
         </template>
       </KestrelUiEmptyState>
     </div>
@@ -190,7 +239,9 @@ watch(
 
 #{$root} {
   .block-picker {
-    &__vh { @include mixins.sr-only; }
+    &__vh {
+      @include mixins.sr-only;
+    }
 
     &__paste {
       margin-bottom: var(--k-space-8);

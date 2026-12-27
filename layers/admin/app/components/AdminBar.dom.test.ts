@@ -32,8 +32,14 @@ describe('KestrelAdminBar', () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'Media' }, slots: { default: () => 'actions' } })
 
     const end = wrapper.get('.admin-bar__end').element
-    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__actions', 'ui-separator', 'admin-bar__tools'])
-    expect(wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger')).toBe(true)
+    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual([
+      'admin-bar__actions',
+      'ui-separator',
+      'admin-bar__tools',
+    ])
+    expect(
+      wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger'),
+    ).toBe(true)
     wrapper.unmount()
   })
 
@@ -41,14 +47,18 @@ describe('KestrelAdminBar', () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title: 'System' } })
 
     expect(wrapper.get('.admin-bar__end').element.lastElementChild?.classList.contains('admin-bar__tools')).toBe(true)
-    expect(wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger')).toBe(true)
+    expect(
+      wrapper.get('.admin-bar__tools').element.lastElementChild?.classList.contains('admin-account__trigger'),
+    ).toBe(true)
     wrapper.unmount()
   })
 
   it.each(['Übersicht', 'Insights'])('sets the tools off in a head without actions too (%s)', async (title) => {
     const wrapper = await mountSuspended(AdminBar, { props: { title, tabbed: title === 'Insights' } })
 
-    expect(Array.from(wrapper.get('.admin-bar__end').element.children, (child) => child.className.split(' ')[0])).toEqual(['ui-separator', 'admin-bar__tools'])
+    expect(
+      Array.from(wrapper.get('.admin-bar__end').element.children, (child) => child.className.split(' ')[0]),
+    ).toEqual(['ui-separator', 'admin-bar__tools'])
     await flushPromises()
     expect(wrapper.get('.admin-bar__divider').attributes('data-dangling')).toBeUndefined()
     wrapper.unmount()
@@ -77,7 +87,9 @@ describe('KestrelAdminBar', () => {
     const client = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
     Object.defineProperty(Element.prototype, 'clientWidth', {
       configurable: true,
-      get(this: Element) { return this.classList.contains('admin-bar') ? 400 : 0 },
+      get(this: Element) {
+        return this.classList.contains('admin-bar') ? 400 : 0
+      },
     })
     Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
       configurable: true,
@@ -96,13 +108,19 @@ describe('KestrelAdminBar', () => {
       const bar = wrapper.get('.admin-bar')
       expect(bar.attributes('data-wrapped')).toBeUndefined()
 
-      wrapper.get('.admin-bar__actions').element.append(document.createElement('button'), document.createElement('button'))
+      wrapper
+        .get('.admin-bar__actions')
+        .element.append(document.createElement('button'), document.createElement('button'))
       await new Promise((resolve) => setTimeout(resolve, 0))
       await nextTick()
 
       expect(bar.attributes('data-wrapped')).toBe('true')
       const end = wrapper.get('.admin-bar__end').element
-      expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__tools', 'admin-bar__actions', 'ui-separator'])
+      expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual([
+        'admin-bar__tools',
+        'admin-bar__actions',
+        'ui-separator',
+      ])
       expect(wrapper.get('.admin-bar__actions').attributes('data-primary-first')).toBe('true')
       wrapper.unmount()
     } finally {

@@ -6,10 +6,28 @@ import { failedRequest, lostVersion, setMediaFraming } from '../actions/media'
 import { MAX_REBASES } from '../actions/steps/rebase'
 import { FAILURE_TOAST_MS, toastUnexpected, unexpectedText } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort } from '../actions/types'
-import { answeredMessage, apiErrorDisplay, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isUnexpectedServerError, outcomeWords } from '../utils/api-failure'
+import {
+  answeredMessage,
+  apiErrorDisplay,
+  failureDisplay,
+  isAnsweredRefusal,
+  isOutcomeUnknown,
+  isUnexpectedServerError,
+  outcomeWords,
+} from '../utils/api-failure'
 import { withReferral } from '../utils/server-error'
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
-import { BROWSER_IMAGE_TYPES, fitOwnCrops, framingDraftOf, hasOwnCrops, pictureChanged, planFraming, sameFraming, takeStored, type FramingDraft } from '../utils/media-crop'
+import {
+  BROWSER_IMAGE_TYPES,
+  fitOwnCrops,
+  framingDraftOf,
+  hasOwnCrops,
+  pictureChanged,
+  planFraming,
+  sameFraming,
+  takeStored,
+  type FramingDraft,
+} from '../utils/media-crop'
 import { framingVersionUnknownText } from '../utils/media-meta'
 import { refitLines } from '../utils/media-refit'
 import { loadImageSize, originalSrc } from '../utils/media-src'
@@ -21,16 +39,16 @@ export type MediaFramingQuestion = MediaQuestion<{
   name: string
   conflict:
     | {
-      kind: 'overlap'
-      units: string[]
-      mine: FramingDraft
-      stored: FramingDraft
-      item: MediaItem
-      width: number
-      height: number
-      replaced: boolean
-      refit: FramingRefit
-    }
+        kind: 'overlap'
+        units: string[]
+        mine: FramingDraft
+        stored: FramingDraft
+        item: MediaItem
+        width: number
+        height: number
+        replaced: boolean
+        refit: FramingRefit
+      }
     | { kind: 'gone' }
 }>
 
@@ -45,35 +63,42 @@ export interface MediaFramingInput {
 
 /** `saved`: `item` is the file as stored, `written` says that a request stored something. `failed`: nothing is stored and the ops port says why; `base` and `draft` are where to go on from. */
 export type MediaFramingOutcome =
-  | { kind: 'saved', item: MediaItem, written: boolean }
-  | { kind: 'failed', base: MediaItem, draft: FramingDraft }
+  { kind: 'saved'; item: MediaItem; written: boolean } | { kind: 'failed'; base: MediaItem; draft: FramingDraft }
 
 /**
  * Stores focus and crops for the version they were read with. When the framing was stored again since, it is read
  * again: the focus and each ratio count on their own, what only one side changed goes through, and what both changed
  * is put to the person editing through `question`.
  */
-export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
+export function useMediaFramingSave(opts: { deps: ActionDeps; ops: BusyPort }) {
   let left = false
   const { question, ask: put, dismissAll } = useMediaQuestions<Omit<MediaFramingQuestion, 'id' | 'answer'>>(() => left)
   const ask = (name: string, conflict: MediaFramingQuestion['conflict']) => put({ name, conflict })
-  if (getCurrentScope()) onScopeDispose(() => {
-    left = true
-    dismissAll()
-  })
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      left = true
+      dismissAll()
+    })
 
   function tellLeft(message: DisplayText, tone: 'warning' | 'error' = 'warning'): void {
     const { toast } = opts.deps
-    const push = tone === 'warning' ? toast.warning ?? toast.error : toast.error
+    const push = tone === 'warning' ? (toast.warning ?? toast.error) : toast.error
     push(message, FAILURE_TOAST_MS)
   }
 
-  let unreported: { id: string, name: string, refit: FramingRefit } | null = null
+  let unreported: { id: string; name: string; refit: FramingRefit } | null = null
 
   function noteRefit(item: MediaItem, refit: FramingRefit): void {
     if (refit.limited.length === 0 && refit.removed.length === 0) return
     const before = unreported?.id === item.id ? unreported.refit : { limited: [], removed: [] }
-    unreported = { id: item.id, name: item.filename, refit: { limited: [...new Set([...before.limited, ...refit.limited])], removed: [...new Set([...before.removed, ...refit.removed])] } }
+    unreported = {
+      id: item.id,
+      name: item.filename,
+      refit: {
+        limited: [...new Set([...before.limited, ...refit.limited])],
+        removed: [...new Set([...before.removed, ...refit.removed])],
+      },
+    }
   }
 
   function forgetRefit(): void {
@@ -82,16 +107,29 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
 
   function saved(item: MediaItem, written: boolean): MediaFramingOutcome {
     const { t, toast } = opts.deps
-    if (unreported?.id === item.id) toast.warning?.(withFix({ message: t('mediaCrop.conflict.replaced', { name: unreported.name }), lines: refitLines(t, unreported.refit, 'mediaCrop.conflict') }, t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
+    if (unreported?.id === item.id)
+      toast.warning?.(
+        withFix(
+          {
+            message: t('mediaCrop.conflict.replaced', { name: unreported.name }),
+            lines: refitLines(t, unreported.refit, 'mediaCrop.conflict'),
+          },
+          t('mediaReplace.refitFix'),
+        ),
+        FAILURE_TOAST_MS,
+      )
     unreported = null
     return { kind: 'saved', item, written }
   }
 
-  async function pictureSize(item: MediaItem): Promise<{ width: number, height: number } | null> {
+  async function pictureSize(item: MediaItem): Promise<{ width: number; height: number } | null> {
     return import.meta.client && BROWSER_IMAGE_TYPES.has(item.contentType) ? loadImageSize(originalSrc(item)) : null
   }
 
-  async function reconcile(input: MediaFramingInput, fresh: MediaItem): Promise<{ draft: FramingDraft, asked: boolean } | null> {
+  async function reconcile(
+    input: MediaFramingInput,
+    fresh: MediaItem,
+  ): Promise<{ draft: FramingDraft; asked: boolean } | null> {
     const { base, draft } = input
     const before = framingDraftOf(base)
     const stored = framingDraftOf(fresh)
@@ -99,14 +137,31 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
     const measured = replaced && hasOwnCrops(draft, before) ? await pictureSize(fresh) : null
     const width = measured?.width ?? fresh.framing.width ?? input.width
     const height = measured?.height ?? fresh.framing.height ?? input.height
-    const fit = (candidate: FramingDraft, against: FramingDraft) => (replaced ? fitOwnCrops(candidate, against, width, height) : { draft: candidate, refit: { limited: [], removed: [] } })
+    const fit = (candidate: FramingDraft, against: FramingDraft) =>
+      replaced
+        ? fitOwnCrops(candidate, against, width, height)
+        : { draft: candidate, refit: { limited: [], removed: [] } }
     const plan = planFraming(before, draft, stored, replaced)
     let merged = plan.merged
     if (plan.conflicts.length > 0) {
       const own = fit(draft, before)
-      const mine = await ask(fresh.filename, { kind: 'overlap', units: plan.conflicts, mine: own.draft, stored, item: fresh, width, height, replaced, refit: own.refit })
+      const mine = await ask(fresh.filename, {
+        kind: 'overlap',
+        units: plan.conflicts,
+        mine: own.draft,
+        stored,
+        item: fresh,
+        width,
+        height,
+        replaced,
+        refit: own.refit,
+      })
       if (mine === null) return null
-      merged = takeStored(merged, stored, plan.conflicts.filter((unit) => !mine.includes(unit)))
+      merged = takeStored(
+        merged,
+        stored,
+        plan.conflicts.filter((unit) => !mine.includes(unit)),
+      )
     }
     const fitted = fit(merged, stored)
     noteRefit(fresh, fitted.refit)
@@ -116,15 +171,18 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
   async function gone(input: MediaFramingInput): Promise<MediaFramingOutcome> {
     const { t } = opts.deps
     await ask(input.base.filename, { kind: 'gone' })
-    if (left) tellLeft(withFix(t('mediaConflict.leftGone', { name: input.base.filename }), t('mediaConflict.leftGoneFix')))
+    if (left)
+      tellLeft(withFix(t('mediaConflict.leftGone', { name: input.base.filename }), t('mediaConflict.leftGoneFix')))
     else opts.ops.setError?.(withFix(t('mediaConflict.gone'), t('mediaCrop.conflict.goneFix')), 'warning')
     return { kind: 'failed', base: input.base, draft: input.draft }
   }
 
   function refuse(refusal: 'open' | 'busy', input: MediaFramingInput): MediaFramingOutcome {
     const { t } = opts.deps
-    if (left) tellLeft(withFix(t('mediaCrop.conflict.left', { name: input.base.filename }), t('mediaCrop.conflict.leftFix')))
-    else opts.ops.setError?.(withFix(t(`mediaCrop.conflict.${refusal}`), t(`mediaCrop.conflict.${refusal}Fix`)), 'warning')
+    if (left)
+      tellLeft(withFix(t('mediaCrop.conflict.left', { name: input.base.filename }), t('mediaCrop.conflict.leftFix')))
+    else
+      opts.ops.setError?.(withFix(t(`mediaCrop.conflict.${refusal}`), t(`mediaCrop.conflict.${refusal}Fix`)), 'warning')
     return { kind: 'failed', base: input.base, draft: input.draft }
   }
 
@@ -166,7 +224,13 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
       }
 
       if (fresh === null) {
-        const result = await runAction(setMediaFraming, { deps, id: base.id, framing: draft, expectedUpdatedAt: version ?? 0, ops })
+        const result = await runAction(setMediaFraming, {
+          deps,
+          id: base.id,
+          framing: draft,
+          expectedUpdatedAt: version ?? 0,
+          ops,
+        })
         if (!left) toastUnexpected(deps, result)
         if (result.ok && result.result) return saved(result.result, true)
         const lost = lostVersion(result)
@@ -175,9 +239,26 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
           if (left) {
             const lead = t('mediaCrop.conflict.leftFailed', { name: base.filename })
             const request = failedRequest(result)
-            const text = request === undefined ? unexpectedText(t, result, lead) ?? lead : failureDisplay(t, answeredMessage(t, request, lead), { ...request, outcome: outcomeWords(t, 'framingSave', { name: base.filename }) })
-            const own = request !== undefined && isUnexpectedServerError(request) ? withReferral(t, t('mediaCrop.conflict.leftFix')) : undefined
-            tellLeft(withFix(text, own ?? (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ?? t('mediaCrop.conflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
+            const text =
+              request === undefined
+                ? (unexpectedText(t, result, lead) ?? lead)
+                : failureDisplay(t, answeredMessage(t, request, lead), {
+                    ...request,
+                    outcome: outcomeWords(t, 'framingSave', { name: base.filename }),
+                  })
+            const own =
+              request !== undefined && isUnexpectedServerError(request)
+                ? withReferral(t, t('mediaCrop.conflict.leftFix'))
+                : undefined
+            tellLeft(
+              withFix(
+                text,
+                own ??
+                  (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ??
+                  t('mediaCrop.conflict.leftFix'),
+              ),
+              request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error',
+            )
           }
           return { kind: 'failed', base, draft }
         }

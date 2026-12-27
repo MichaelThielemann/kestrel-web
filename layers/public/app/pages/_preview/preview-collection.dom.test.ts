@@ -17,10 +17,11 @@ vi.mock('#kestrel/blocks', async (importOriginal) => {
 
 const Blog = defineComponent({
   props: { document: { type: Object, required: true }, collection: { type: String, required: true } },
-  setup: (props) => () => h('section', { class: 'blog-view' }, `${props.collection}: ${String(Reflect.get(props.document, 'title'))}`),
+  setup: (props) => () =>
+    h('section', { class: 'blog-view' }, `${props.collection}: ${String(Reflect.get(props.document, 'title'))}`),
 })
 
-describe('the preview of a mounted collection\'s document', () => {
+describe("the preview of a mounted collection's document", () => {
   const unregisterAll: (() => void)[] = []
 
   afterEach(() => {
@@ -30,8 +31,13 @@ describe('the preview of a mounted collection\'s document', () => {
 
   function snapshot(collection: string | undefined) {
     const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: [], seo: null, layout: null }
-    sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'de', ...(collection === undefined ? {} : { collection }) }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    sessionStorage.setItem(
+      previewStorageKey('b1'),
+      JSON.stringify({ document, locale: 'de', ...(collection === undefined ? {} : { collection }) }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
   }
 
   it('renders it with the component named after its collection, as the site does', async () => {
@@ -50,14 +56,22 @@ describe('the preview of a mounted collection\'s document', () => {
   describe('hidden blocks', () => {
     const body = [
       { id: 'a', type: 'hero', props: { heading: 'Visible' } },
-      { id: 'b', type: 'hero', props: { heading: 'Secret' }, hidden: true, slots: { default: [{ id: 'c', type: 'hero', props: { heading: 'Inner' }, hidden: true }] } },
+      {
+        id: 'b',
+        type: 'hero',
+        props: { heading: 'Secret' },
+        hidden: true,
+        slots: { default: [{ id: 'c', type: 'hero', props: { heading: 'Inner' }, hidden: true }] },
+      },
       { id: 'd', type: 'hero', props: { heading: 'Draft' }, hidden: true },
     ]
 
     function snapshotWithHidden(blocks: unknown[] = body): void {
       const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: blocks, seo: null, layout: null }
       sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'en' }))
-      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+      unregisterAll.push(
+        registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+      )
     }
 
     it('shows the visitor view in the preview tab: hidden blocks left out and a banner with their number', async () => {
@@ -67,7 +81,9 @@ describe('the preview of a mounted collection\'s document', () => {
 
       expect(wrapper.findAll('.block-marker').map((marker) => marker.attributes('data-type'))).toEqual(['hero'])
       expect(wrapper.text()).not.toContain('Secret')
-      expect(wrapper.findAll('.preview-page__banner').map((banner) => banner.text())).toContain('2 hidden blocks are not shown.')
+      expect(wrapper.findAll('.preview-page__banner').map((banner) => banner.text())).toContain(
+        '2 hidden blocks are not shown.',
+      )
     })
 
     it('words the banner for a single hidden block in the singular', async () => {
@@ -75,7 +91,9 @@ describe('the preview of a mounted collection\'s document', () => {
       const wrapper = await mountSuspended(PreviewPage, { route: '/_preview/b1' })
       await vi.waitFor(() => expect(wrapper.find('article.site-page').exists()).toBe(true))
 
-      expect(wrapper.findAll('.preview-page__banner').map((banner) => banner.text())).toContain('1 hidden block is not shown.')
+      expect(wrapper.findAll('.preview-page__banner').map((banner) => banner.text())).toContain(
+        '1 hidden block is not shown.',
+      )
     })
 
     it('shows the hidden blocks marked and no banner in the editor canvas', async () => {
@@ -97,9 +115,18 @@ describe('the preview of a mounted collection\'s document', () => {
     const cause = 'Block could not be rendered: Error in the block.'
 
     async function errorsAt(route: string, extra: Record<string, unknown> = {}): Promise<string[]> {
-      const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: [{ id: 'a', type: 'boom', props: {} }], seo: null, layout: null }
+      const document = {
+        id: 'b1',
+        slug: 'hallo',
+        title: 'Hallo',
+        body: [{ id: 'a', type: 'boom', props: {} }],
+        seo: null,
+        layout: null,
+      }
       sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'en', ...extra }))
-      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+      unregisterAll.push(
+        registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+      )
       const wrapper = await mountSuspended(PreviewPage, { route, global: { components: { Blog: Mounted } } })
       await vi.waitFor(() => expect(wrapper.find('.block-marker').exists()).toBe(true))
       return wrapper.findAll('.block-marker__error').map((mark) => mark.text())
@@ -126,18 +153,28 @@ describe('the preview of a mounted collection\'s document', () => {
     async function shown(route: string, page: Record<string, unknown> = { body }) {
       const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body: [], seo: null, layout: null, ...page }
       sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'de', blockNames }))
-      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+      unregisterAll.push(
+        registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+      )
       const wrapper = await mountSuspended(PreviewPage, { route })
       await vi.waitFor(() => expect(wrapper.find('.preview-page').exists()).toBe(true))
       return wrapper
     }
-    const inEnglish = (nodes: { text(): string, attributes(name: string): string | undefined }[]) => nodes.map((node) => [node.text(), node.attributes('lang')])
+    const inEnglish = (nodes: { text(): string; attributes(name: string): string | undefined }[]) =>
+      nodes.map((node) => [node.text(), node.attributes('lang')])
 
     it('marks a failed block, an unknown type and a hidden block in that language, and by the name the status gives', async () => {
       const wrapper = await shown('/_preview/b1?embed=1')
       await vi.waitFor(() => expect(wrapper.findAll('.block-marker__error')).toHaveLength(2))
-      expect(inEnglish(wrapper.findAll('.block-marker__error > strong'))).toEqual([['Error block – Contact', 'en'], ['Banner', 'en']])
-      expect(inEnglish(wrapper.findAll('.block-marker__error > span'))).toEqual([['Block could not be rendered:', 'en'], ['Error in the block.', 'en'], ['Block could not be rendered: Unknown block type.', 'en']])
+      expect(inEnglish(wrapper.findAll('.block-marker__error > strong'))).toEqual([
+        ['Error block – Contact', 'en'],
+        ['Banner', 'en'],
+      ])
+      expect(inEnglish(wrapper.findAll('.block-marker__error > span'))).toEqual([
+        ['Block could not be rendered:', 'en'],
+        ['Error in the block.', 'en'],
+        ['Block could not be rendered: Unknown block type.', 'en'],
+      ])
       expect(inEnglish(wrapper.findAll('.block-marker__hidden'))).toEqual([['Hidden', 'en']])
     })
 
@@ -153,7 +190,9 @@ describe('the preview of a mounted collection\'s document', () => {
     function snapshotWith(extra: Record<string, unknown>): void {
       const document = { id: 'b1', slug: 'hallo', title: 'Hallo', body, seo: null, layout: null }
       sessionStorage.setItem(previewStorageKey('b1'), JSON.stringify({ document, locale: 'en', ...extra }))
-      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+      unregisterAll.push(
+        registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+      )
     }
 
     it('marks no block as selectable or hoverable', async () => {

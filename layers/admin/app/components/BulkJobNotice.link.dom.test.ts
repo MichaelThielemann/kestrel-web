@@ -14,16 +14,44 @@ import BulkJobNotice from './BulkJobNotice.vue'
 const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { path: string }) => Promise<unknown>>() }))
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 
-const halted: BulkJob = { id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 24, done: 20, failed: 0, open: 4, retryable: 0, state: 'stopped', stop: { code: 'right-withdrawn', message: 'raw', fix: 'raw' }, expiresAt: 5 }
+const halted: BulkJob = {
+  id: 'j1',
+  action: 'publish',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 24,
+  done: 20,
+  failed: 0,
+  open: 4,
+  retryable: 0,
+  state: 'stopped',
+  stop: { code: 'right-withdrawn', message: 'raw', fix: 'raw' },
+  expiresAt: 5,
+}
 let detail: () => unknown
 
 beforeEach(() => {
   detail = () => ({ ...halted, failures: { items: [], total: 0 }, left: { items: [], total: 0 } })
   const get = (path: string) => ({ method: 'GET', path })
   const pages = { name: 'pages', mode: 'multi', capabilities: {}, fields: {}, label: { plural: { en: 'Pages' } } }
-  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [pages], features: ['bulk'], capabilities: { listBulkJobs: get('/admin/bulk-jobs'), readBulkJob: get('/admin/bulk-jobs/:id') } }, 'json'), error: null, generation: 0 }
+  useState('kestrel-schema').value = {
+    schema: boundaryCast<AdminSchema>(
+      {
+        locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+        collections: [pages],
+        features: ['bulk'],
+        capabilities: { listBulkJobs: get('/admin/bulk-jobs'), readBulkJob: get('/admin/bulk-jobs/:id') },
+      },
+      'json',
+    ),
+    error: null,
+    generation: 0,
+  }
   api.mockReset()
-  api.mockImplementation(({ path }) => Promise.resolve().then(() => (path === '/admin/bulk-jobs' ? { items: [halted], total: 1 } : detail())))
+  api.mockImplementation(({ path }) =>
+    Promise.resolve().then(() => (path === '/admin/bulk-jobs' ? { items: [halted], total: 1 } : detail())),
+  )
 })
 let unmount = () => {}
 afterEach(async () => {
@@ -56,16 +84,24 @@ describe('a link to the result of a job', () => {
 
   it('says that the result is not there any more, until that is closed', async () => {
     const warning = vi.spyOn(useToast(), 'warning')
-    detail = () => { throw new ApiError(404, 'no such job', 'NOT_FOUND') }
+    detail = () => {
+      throw new ApiError(404, 'no such job', 'NOT_FOUND')
+    }
     await page('/?job=j9')
-    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message)])).toEqual([['warning', en['bulkJob.gone']]]))
+    await vi.waitFor(() =>
+      expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message)])).toEqual([
+        ['warning', en['bulkJob.gone']],
+      ]),
+    )
     expect(warning).toHaveBeenCalledWith(en['bulkJob.gone'], 0)
     warning.mockRestore()
     expect(dialog()).toBeNull()
   })
 
   it('says that the result could not be read', async () => {
-    detail = () => { throw new ApiError(500, 'boom', 'INTERNAL') }
+    detail = () => {
+      throw new ApiError(500, 'boom', 'INTERNAL')
+    }
     await page('/?job=j1')
     await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
     expect(useToast().items[0]?.type).toBe('error')

@@ -1,5 +1,9 @@
 import { correctFolder, type CorrectedValue } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
-import { removedCharacters, unstorableCharactersIn, withoutUnstorableCharacters } from '@michaelthielemann/kestrel-contracts/helpers/text-characters'
+import {
+  removedCharacters,
+  unstorableCharactersIn,
+  withoutUnstorableCharacters,
+} from '@michaelthielemann/kestrel-contracts/helpers/text-characters'
 import { correctFileName, judgeFileName } from '@michaelthielemann/kestrel-media-default/names'
 import type { CorrectedInput } from '../composables/useCorrectedInput'
 
@@ -17,7 +21,11 @@ export function correctTypedFileName(typed: string, held: string): CorrectedValu
 }
 
 /** The name of a file in a field that opens with the name it has. */
-export const typedFileName = (held: () => string): CorrectedInput => ({ kind: 'fileName', stored: held, correct: (value) => correctTypedFileName(value, held()) })
+export const typedFileName = (held: () => string): CorrectedInput => ({
+  kind: 'fileName',
+  stored: held,
+  correct: (value) => correctTypedFileName(value, held()),
+})
 
 /** The name of a folder. */
 export const typedFolder: CorrectedInput = { kind: 'folder', correct: correctFolder }
@@ -26,6 +34,8 @@ export const typedFolder: CorrectedInput = { kind: 'folder', correct: correctFol
 export const typedText: CorrectedInput = {
   correct: (text) => {
     const found = unstorableCharactersIn(text)
-    return found.length === 0 ? { value: text, changes: [] } : { value: withoutUnstorableCharacters(text), changes: ['control-characters'], removed: removedCharacters(found) }
+    return found.length === 0
+      ? { value: text, changes: [] }
+      : { value: withoutUnstorableCharacters(text), changes: ['control-characters'], removed: removedCharacters(found) }
   },
 }

@@ -1,4 +1,9 @@
-import { centredCrop, cropForRatio, parseFraming, type PixelCrop } from '@michaelthielemann/kestrel-images-default/framing'
+import {
+  centredCrop,
+  cropForRatio,
+  parseFraming,
+  type PixelCrop,
+} from '@michaelthielemann/kestrel-images-default/framing'
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import type { MediaRect } from '../types/api'
 import { snapCentre, snapThreshold, type SnapGuide } from '../utils/crop-snap'
@@ -67,7 +72,7 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
     return closest ? Math.max(1, base.width / closest.width) : 1
   })
 
-  let view: (View & { shown: PixelCrop, snapped: boolean }) | null = null
+  let view: (View & { shown: PixelCrop; snapped: boolean }) | null = null
   let gesture = false
   const guides = ref<SnapGuide[]>([])
   const settledSnap = ref<SnapGuide[]>([])
@@ -124,14 +129,21 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
     return { cx, cy, z }
   }
 
-  function snapped(next: View, snap: boolean): { cx: number, cy: number, guides: SnapGuide[] } {
+  function snapped(next: View, snap: boolean): { cx: number; cy: number; guides: SnapGuide[] } {
     const base = centred.value
     const box = frame.value?.getBoundingClientRect()
     if (!snap || !base || !box) return { cx: next.cx, cy: next.cy, guides: [] }
     const [cropWidth, cropHeight] = [base.width / next.z, base.height / next.z]
     const area = opts.focus()
     const focus = area ? { x: (area.x + area.w / 2) * opts.width(), y: (area.y + area.h / 2) * opts.height() } : null
-    return snapCentre(next.cx, next.cy, { width: opts.width(), height: opts.height(), cropWidth, cropHeight, focus, threshold: snapThreshold(cropWidth, box.width) })
+    return snapCentre(next.cx, next.cy, {
+      width: opts.width(),
+      height: opts.height(),
+      cropWidth,
+      cropHeight,
+      focus,
+      threshold: snapThreshold(cropWidth, box.width),
+    })
   }
 
   function moveView(change: (from: View) => View, snap: boolean): void {
@@ -208,7 +220,12 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
     return { width: `${round((opts.width() / current.width) * 100)}%`, transform: `translate(${left}%, ${top}%)` }
   })
 
-  const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+  const ARROWS: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  }
 
   function onKeydown(event: KeyboardEvent): void {
     if (opts.disabled() || event.metaKey) return
@@ -229,11 +246,16 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
       view = null
       gesture = true
     },
-    move: (_point, delta, _origin, event) => moveView((from) => {
-      const base = centred.value
-      if (!base) return from
-      return { ...from, cx: from.cx - (delta.x * base.width) / from.z, cy: from.cy - (delta.y * base.height) / from.z }
-    }, snapsFor(event)),
+    move: (_point, delta, _origin, event) =>
+      moveView((from) => {
+        const base = centred.value
+        if (!base) return from
+        return {
+          ...from,
+          cx: from.cx - (delta.x * base.width) / from.z,
+          cy: from.cy - (delta.y * base.height) / from.z,
+        }
+      }, snapsFor(event)),
     pinch: (scale, anchor, event) => moveView((from) => scaleView(from, scale, anchor), snapsFor(event)),
     end: () => {
       gesture = false
@@ -245,10 +267,11 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
 
   let gestureScale: number | null = null
 
-  function gestureOf(event: Event): { scale: number, clientX: number, clientY: number, altKey: boolean } | null {
+  function gestureOf(event: Event): { scale: number; clientX: number; clientY: number; altKey: boolean } | null {
     if (!('scale' in event) || !('clientX' in event) || !('clientY' in event)) return null
     const { scale, clientX, clientY } = event
-    if (typeof scale !== 'number' || typeof clientX !== 'number' || typeof clientY !== 'number' || !(scale > 0)) return null
+    if (typeof scale !== 'number' || typeof clientX !== 'number' || typeof clientY !== 'number' || !(scale > 0))
+      return null
     return { scale, clientX, clientY, altKey: 'altKey' in event && event.altKey === true }
   }
 
@@ -269,7 +292,10 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
     const factor = pinch.scale / gestureScale
     gestureScale = pinch.scale
     const box = frame.value.getBoundingClientRect()
-    const anchor = box.width > 0 && box.height > 0 ? { x: (pinch.clientX - box.left) / box.width, y: (pinch.clientY - box.top) / box.height } : { x: 0.5, y: 0.5 }
+    const anchor =
+      box.width > 0 && box.height > 0
+        ? { x: (pinch.clientX - box.left) / box.width, y: (pinch.clientY - box.top) / box.height }
+        : { x: 0.5, y: 0.5 }
     moveView((from) => scaleView(from, factor, anchor), snapsFor(pinch))
   }
 
@@ -293,9 +319,10 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
     event.preventDefault()
     if (gestureScale !== null && event.ctrlKey) return
     const box = frame.value.getBoundingClientRect()
-    const anchor = box.width > 0 && box.height > 0
-      ? { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }
-      : undefined
+    const anchor =
+      box.width > 0 && box.height > 0
+        ? { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }
+        : undefined
     const speed = event.ctrlKey ? WHEEL_SPEED.pinch : event.shiftKey ? WHEEL_SPEED.coarse : WHEEL_SPEED.fine
     const raw = event.shiftKey && !event.ctrlKey && event.deltaY === 0 ? event.deltaX : event.deltaY
     const delta = event.deltaMode === 1 ? raw * LINE_HEIGHT : raw
@@ -322,5 +349,19 @@ export function usePanZoom(frame: Ref<HTMLElement | null>, opts: PanZoomOptions,
     clearGuides()
   })
 
-  return { crop, zoom, maxZoom, position, imageStyle, dragging, guides, settledSnap, zoomBy, zoomTo, setPosition, onKeydown, ZOOM_STEP }
+  return {
+    crop,
+    zoom,
+    maxZoom,
+    position,
+    imageStyle,
+    dragging,
+    guides,
+    settledSnap,
+    zoomBy,
+    zoomTo,
+    setPosition,
+    onKeydown,
+    ZOOM_STEP,
+  }
 }

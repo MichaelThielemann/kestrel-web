@@ -7,7 +7,15 @@ import { resolveLocalized } from '../../utils/localized'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { storedValueText } from '../../utils/kestrel/datetime-value'
 import { useDateZone } from '#kestrel-admin/composables/useDateZone'
-import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
+import {
+  dateRangeDuration,
+  dateRangeMode,
+  dateRangeProblem,
+  dateRangeToText,
+  isDateRange,
+  textToDateRange,
+  type DateRangeText,
+} from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldDate } from '#kestrel-admin/composables/useHeldDate'
 import type { HeldClock, RangeEnd } from '../../utils/date-range'
@@ -32,12 +40,19 @@ const zoneName = computed(() => zone.name.value)
 const zoneBlocks = computed(() => zone.blocked.value && mode.value !== 'time')
 
 const unreadable = computed(() => model.value != null && !isDateRange(model.value, mode.value))
-const showsUtc = computed(() => zoneBlocks.value && isDateRange(model.value, mode.value) && (model.value.from !== null || model.value.to !== null))
+const showsUtc = computed(
+  () =>
+    zoneBlocks.value && isDateRange(model.value, mode.value) && (model.value.from !== null || model.value.to !== null),
+)
 const shownZone = computed(() => (showsUtc.value ? 'UTC' : zoneName.value))
 const label = computed(() => (showsUtc.value ? t('field.zone.utcLabel', { label: props.name }) : props.name))
 const notice = computed(() => {
   if (zoneBlocks.value) return zone.own.value ? undefined : t('field.datetime.zone_unavailable')
-  return unreadable.value ? t(viewOnly.value ? 'field.datetime.unreadableStored' : 'field.datetime.unreadable', { value: storedValueText(model.value) }) : undefined
+  return unreadable.value
+    ? t(viewOnly.value ? 'field.datetime.unreadableStored' : 'field.datetime.unreadable', {
+        value: storedValueText(model.value),
+      })
+    : undefined
 })
 const { held, incomplete, onIncomplete } = useHeldDate<Record<RangeEnd, HeldClock>>({
   fieldKey: () => props.fieldKey,
@@ -46,10 +61,15 @@ const { held, incomplete, onIncomplete } = useHeldDate<Record<RangeEnd, HeldCloc
   precision: () => mode.value,
   clocks: (draft) => [draft.from, draft.to],
 })
-const duration = computed(() => (zoneBlocks.value || incomplete.value ? null : dateRangeDuration(model.value, lang.value, mode.value)))
+const duration = computed(() =>
+  zoneBlocks.value || incomplete.value ? null : dateRangeDuration(model.value, lang.value, mode.value),
+)
 
 const text = computed<DateRangeText>({
-  get: () => (zoneBlocks.value && !showsUtc.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, shownZone.value)),
+  get: () =>
+    zoneBlocks.value && !showsUtc.value
+      ? { from: null, to: null }
+      : dateRangeToText(model.value, mode.value, shownZone.value),
   set: (next) => {
     if (!zoneBlocks.value) model.value = textToDateRange(next, mode.value, zoneName.value, model.value)
   },
@@ -66,13 +86,22 @@ const shownError = computed(() => {
 function invalidPart(ariaInvalid: string | undefined): boolean | RangeEnd {
   if (ariaInvalid !== 'true') return false
   if (problem.value === 'order') return 'to'
-  if (problem.value === 'bothEnds' && isDateRange(model.value, mode.value)) return model.value.from === null ? 'from' : 'to'
+  if (problem.value === 'bothEnds' && isDateRange(model.value, mode.value))
+    return model.value.from === null ? 'from' : 'to'
   return true
 }
 </script>
 
 <template>
-  <UiField :id="id" :label="label" :hint="hint" :warning="notice ?? gap" :error="shownError" :required="required" :counter="duration ?? undefined">
+  <UiField
+    :id="id"
+    :label="label"
+    :hint="hint"
+    :warning="notice ?? gap"
+    :error="shownError"
+    :required="required"
+    :counter="duration ?? undefined"
+  >
     <template #default="f">
       <UiDateRangePicker
         ref="picker"

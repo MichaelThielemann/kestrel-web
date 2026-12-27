@@ -35,7 +35,14 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-const pause: ServerPause = { reason: 'reference-index-building', done: 48, total: 100, failed: false, retryable: true, retryAfterSeconds: 1 }
+const pause: ServerPause = {
+  reason: 'reference-index-building',
+  done: 48,
+  total: 100,
+  failed: false,
+  retryable: true,
+  retryAfterSeconds: 1,
+}
 const cause = en['pause.indexBuilding.percent'].replace('{percent}', '48')
 const filesCause = `${en['pause.indexBuilding.short.percent'].replace('{percent}', '48')} ${en['pause.noFinalDelete']}`
 let building = true
@@ -44,20 +51,44 @@ let details: Record<string, unknown> = {}
 const background: (string | undefined)[] = []
 
 const item: MediaTrashItem = {
-  id: 'f1', filename: 'a.png', folder: '', contentType: 'image/png', size: 1, path: null, trashedAt: 1, expiresAt: Date.now() + 86_400_000,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null, description: null,
+  id: 'f1',
+  filename: 'a.png',
+  folder: '',
+  contentType: 'image/png',
+  size: 1,
+  path: null,
+  trashedAt: 1,
+  expiresAt: Date.now() + 86_400_000,
+  createdAt: 1,
+  updatedAt: 1,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
 }
 
 const unregisterAll: (() => void)[] = []
-const answering = (path: string, ready: () => unknown) => unregisterAll.push(registerEndpoint(`/api${path}`, {
-  method: 'GET',
-  handler: (event) => {
-    background.push(getRequestHeader(event, 'x-kestrel-background'))
-    if (!building) return ready()
-    setResponseStatus(event, 503)
-    return { error: 'the reference index cannot be read', code: 'TRANSIENT', retryable, step: 'references.report', details }
-  },
-}))
+const answering = (path: string, ready: () => unknown) =>
+  unregisterAll.push(
+    registerEndpoint(`/api${path}`, {
+      method: 'GET',
+      handler: (event) => {
+        background.push(getRequestHeader(event, 'x-kestrel-background'))
+        if (!building) return ready()
+        setResponseStatus(event, 503)
+        return {
+          error: 'the reference index cannot be read',
+          code: 'TRANSIENT',
+          retryable,
+          step: 'references.report',
+          details,
+        }
+      },
+    }),
+  )
 
 beforeEach(() => {
   building = true
@@ -67,17 +98,21 @@ beforeEach(() => {
   answering('/media/referrers', () => ({ referrers: {} }))
   answering('/media/f1/referrers', () => ({ referrers: [] }))
   answering('/admin/references/broken', () => [])
-  unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'GET', handler: () => ({ items: [item], total: 1 }) }))
+  unregisterAll.push(
+    registerEndpoint('/api/media/trash', { method: 'GET', handler: () => ({ items: [item], total: 1 }) }),
+  )
 })
 
 afterEach(() => unregisterAll.splice(0).forEach((unregister) => unregister()))
 
-const describedText = (element: Element | null) => document.getElementById(element?.getAttribute('aria-describedby') ?? '')?.textContent ?? ''
-const found = (selector: string) => vi.waitFor(() => {
-  const element = document.body.querySelector(selector)
-  if (!element) throw new Error(`no ${selector}`)
-  return element
-})
+const describedText = (element: Element | null) =>
+  document.getElementById(element?.getAttribute('aria-describedby') ?? '')?.textContent ?? ''
+const found = (selector: string) =>
+  vi.waitFor(() => {
+    const element = document.body.querySelector(selector)
+    if (!element) throw new Error(`no ${selector}`)
+    return element
+  })
 
 async function mounted(...args: Parameters<typeof mountSuspended>) {
   const wrapper = await mountSuspended(args[0], { attachTo: document.body, ...args[1] })
@@ -89,7 +124,13 @@ describe('while the server rebuilds the reference index', () => {
   it('locks the media delete, says why beside the button and asks again', async () => {
     const wrapper = await mountSuspended(MediaDeleteDialog, { attachTo: document.body, props: { state: null } })
     onTestFinished(() => wrapper.unmount())
-    const state = removalState('delete', { files: 1, unverified: true, pause, checkFailure: { message: cause, fix: en['pause.wait.fix'] }, entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }] })
+    const state = removalState('delete', {
+      files: 1,
+      unverified: true,
+      pause,
+      checkFailure: { message: cause, fix: en['pause.wait.fix'] },
+      entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }],
+    })
     await wrapper.setProps({ state })
 
     const confirm = await found('[data-test="remove-confirm"]')
@@ -104,29 +145,63 @@ describe('while the server rebuilds the reference index', () => {
     const wrapper = await mountSuspended(MediaDeleteDialog, { attachTo: document.body, props: { state: null } })
     onTestFinished(() => wrapper.unmount())
     const missing: ServerPause = { reason: 'reference-index-migration-pending', failed: false, retryable: false }
-    await wrapper.setProps({ state: removalState('delete', { files: 1, unverified: true, pause: missing, checkFailure: { message: en['pause.migrationPending'] }, entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }] }) })
+    await wrapper.setProps({
+      state: removalState('delete', {
+        files: 1,
+        unverified: true,
+        pause: missing,
+        checkFailure: { message: en['pause.migrationPending'] },
+        entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }],
+      }),
+    })
     const again = await found('[data-test="pause-again"]')
     again.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
 
   it('leaves the removal of one translation open and locks the rest', async () => {
-    const report: BatchDeleteReport = { count: 1, blocked: [], broken: [], unknown: [], undecided: false, checked: false, verifiable: true, order: ['a'], pause }
-    await mounted(CollectionDeleteDialog, { props: { open: true, report, translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } } })
+    const report: BatchDeleteReport = {
+      count: 1,
+      blocked: [],
+      broken: [],
+      unknown: [],
+      undecided: false,
+      checked: false,
+      verifiable: true,
+      order: ['a'],
+      pause,
+    }
+    await mounted(CollectionDeleteDialog, {
+      props: { open: true, report, translation: { locale: 'de', others: ['en'], defaultLocale: 'en' } },
+    })
     await found('.collection-delete__caution')
     const buttons = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')]
-    const translation = buttons.find((button) => button.textContent?.includes(en['list.deleteTranslationOnly'].split('{')[0]!.trim()))!
+    const translation = buttons.find((button) =>
+      button.textContent?.includes(en['list.deleteTranslationOnly'].split('{')[0]!.trim()),
+    )!
     expect(translation.getAttribute('aria-disabled')).toBeNull()
     expect(buttons.filter((button) => button.getAttribute('aria-disabled') === 'true')).toHaveLength(1)
   })
 
   it('locks the delete of entries and says why, never that nothing uses them', async () => {
-    const report: BatchDeleteReport = { count: 1, blocked: [], broken: [], unknown: [], undecided: false, checked: false, verifiable: true, order: ['a'], pause }
+    const report: BatchDeleteReport = {
+      count: 1,
+      blocked: [],
+      broken: [],
+      unknown: [],
+      undecided: false,
+      checked: false,
+      verifiable: true,
+      order: ['a'],
+      pause,
+    }
     const wrapper = await mounted(CollectionDeleteDialog, { props: { open: true, report } })
 
     const caution = await found('.collection-delete__caution')
     expect(caution.textContent).toContain(cause)
-    const buttons = [...document.body.querySelectorAll('.ui-dialog__footer button')].filter((b) => b.getAttribute('aria-disabled') === 'true')
+    const buttons = [...document.body.querySelectorAll('.ui-dialog__footer button')].filter(
+      (b) => b.getAttribute('aria-disabled') === 'true',
+    )
     expect(buttons).toHaveLength(1)
     expect(describedText(buttons[0]!)).toContain(cause)
     buttons[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -168,7 +243,11 @@ describe('while the server rebuilds the reference index', () => {
   it('keeps the announced text free of the number and says when it is over', async () => {
     const wrapper = await mounted(MediaUsageSection, { props: { fileId: 'f1', open: true } })
     await vi.waitFor(() => expect(wrapper.text()).toContain(filesCause))
-    const spoken = () => wrapper.findAll('[role="status"]').map((region) => region.text()).join(' ')
+    const spoken = () =>
+      wrapper
+        .findAll('[role="status"]')
+        .map((region) => region.text())
+        .join(' ')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(spoken()).toContain(`${en['pause.indexBuilding.short']} ${en['pause.noFinalDelete']}`)
     expect(spoken()).not.toContain('48')
@@ -178,7 +257,9 @@ describe('while the server rebuilds the reference index', () => {
 
   it('names the cause in one short line where an alert elsewhere says it in full', async () => {
     const wrapper = await mounted(MediaUsageSection, { props: { fileId: 'f1', open: true, saidAbove: true } })
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['pause.indexBuilding.short.percent'].replace('{percent}', '48')))
+    await vi.waitFor(() =>
+      expect(wrapper.text()).toContain(en['pause.indexBuilding.short.percent'].replace('{percent}', '48')),
+    )
     expect(wrapper.text()).not.toContain(cause)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
@@ -214,7 +295,13 @@ describe('while the server rebuilds the reference index', () => {
   it('moves to the trash although the use is unknown, and says only that', async () => {
     const wrapper = await mountSuspended(MediaDeleteDialog, { attachTo: document.body, props: { state: null } })
     onTestFinished(() => wrapper.unmount())
-    await wrapper.setProps({ state: removalState('trash', { files: 1, unverified: true, entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }] }) })
+    await wrapper.setProps({
+      state: removalState('trash', {
+        files: 1,
+        unverified: true,
+        entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }],
+      }),
+    })
     const confirm = await found('[data-test="remove-confirm"]')
     expect(confirm.getAttribute('aria-disabled')).toBeNull()
     expect(document.body.textContent).toContain(en['media.remove.unverified'])
@@ -222,16 +309,30 @@ describe('while the server rebuilds the reference index', () => {
 
   it('keeps deleting for good locked after a run that was refused', async () => {
     building = false
-    unregisterAll.push(registerEndpoint('/api/media/trash/purge', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 503)
-        return { error: 'the reference index cannot be read', code: 'TRANSIENT', retryable: true, step: 'references.guard:media', details: { reason: 'reference-index-building', done: 48, total: 100, retryAfterSeconds: 60 } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/trash/purge', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 503)
+          return {
+            error: 'the reference index cannot be read',
+            code: 'TRANSIENT',
+            retryable: true,
+            step: 'references.guard:media',
+            details: { reason: 'reference-index-building', done: 48, total: 100, retryAfterSeconds: 60 },
+          }
+        },
+      }),
+    )
     const wrapper = await mounted(MediaTrash)
-    await vi.waitFor(() => expect(wrapper.findAll('button').filter((b) => b.attributes('aria-label')?.includes('a.png')).length).toBeGreaterThan(0))
-    const purge = wrapper.findAll('button').find((b) => b.attributes('aria-label') === en['media.trash.purgeItem'].replace('{name}', 'a.png'))!
+    await vi.waitFor(() =>
+      expect(
+        wrapper.findAll('button').filter((b) => b.attributes('aria-label')?.includes('a.png')).length,
+      ).toBeGreaterThan(0),
+    )
+    const purge = wrapper
+      .findAll('button')
+      .find((b) => b.attributes('aria-label') === en['media.trash.purgeItem'].replace('{name}', 'a.png'))!
     await purge.trigger('click')
     const confirm = await found('[data-test="remove-confirm"]')
     await vi.waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false))
@@ -263,7 +364,14 @@ describe('while the server rebuilds the reference index', () => {
     const reason = { message: cause, fix: en['pause.wait.fix'] }
     const wrapper = await mountSuspended(MediaDeleteDialog, { attachTo: document.body, props: { state: null } })
     onTestFinished(() => wrapper.unmount())
-    await wrapper.setProps({ state: removalState('delete', { files: 1, finished: true, skipped: [{ id: 'a', name: 'a.jpg', reason, notRun: true }], outcome: { done: 0, total: 1 } }) })
+    await wrapper.setProps({
+      state: removalState('delete', {
+        files: 1,
+        finished: true,
+        skipped: [{ id: 'a', name: 'a.jpg', reason, notRun: true }],
+        outcome: { done: 0, total: 1 },
+      }),
+    })
     const shown = await found('.ui-dialog__stack [data-test="bulk-not-run"]')
     expect(shown.textContent).toContain(cause)
     expect(shown.textContent).toContain(en['pause.wait.fix'])

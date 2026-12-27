@@ -12,11 +12,21 @@ defineExpose({ focus: () => button.value?.focus() })
 </script>
 
 <template>
-  <KestrelUiButton ref="button" class="ui-dialog-cancel" data-dialog-cancel :variant="alone ? 'secondary' : 'ghost'" :disabled="disabled" @click="emit('cancel')">{{ label ?? t('common.cancel') }}</KestrelUiButton>
+  <KestrelUiButton
+    ref="button"
+    class="ui-dialog-cancel"
+    data-dialog-cancel
+    :variant="alone ? 'secondary' : 'ghost'"
+    :disabled="disabled"
+    @click="emit('cancel')"
+    >{{ label ?? t('common.cancel') }}</KestrelUiButton
+  >
 </template>
 
 <style lang="scss" scoped>
-.ui-dialog-cancel:not(:last-child) { margin-block-end: var(--k-space-2); }
+.ui-dialog-cancel:not(:last-child) {
+  margin-block-end: var(--k-space-2);
+}
 
 @media (min-width: 40rem) {
   .ui-dialog-cancel:not(:last-child) {

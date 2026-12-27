@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-interface Target { fullPath: string }
+interface Target {
+  fullPath: string
+}
 
 const registered = vi.hoisted(() => ({
   leave: [] as ((to: Target) => unknown)[],
@@ -10,23 +12,35 @@ const registered = vi.hoisted(() => ({
   go: [] as number[],
   replace: [] as string[],
   router: undefined as ReturnType<typeof testRouter> | undefined,
-  unload: [] as ((event: { preventDefault: () => void, returnValue?: string }) => void)[],
+  unload: [] as ((event: { preventDefault: () => void; returnValue?: string }) => void)[],
 }))
 
 vi.mock('vue-router', () => ({
   matchedRouteKey: 'matched-route',
-  onBeforeRouteLeave: (guard: (to: Target) => unknown) => { registered.leave.push(guard) },
-  onBeforeRouteUpdate: (guard: (to: Target, from: Target) => unknown) => { registered.update.push(guard) },
+  onBeforeRouteLeave: (guard: (to: Target) => unknown) => {
+    registered.leave.push(guard)
+  },
+  onBeforeRouteUpdate: (guard: (to: Target, from: Target) => unknown) => {
+    registered.update.push(guard)
+  },
   useRouter: () => registered.router,
 }))
 
 function testRouter() {
   return {
-    push: (path: string) => { registered.push.push(path); return Promise.resolve() },
-    replace: (path: string) => { registered.replace.push(path); return Promise.resolve() },
+    push: (path: string) => {
+      registered.push.push(path)
+      return Promise.resolve()
+    },
+    replace: (path: string) => {
+      registered.replace.push(path)
+      return Promise.resolve()
+    },
     onError: () => () => {},
     resolve: (path: string) => ({ fullPath: path }),
-    go: (steps: number) => { registered.go.push(steps) },
+    go: (steps: number) => {
+      registered.go.push(steps)
+    },
     afterEach: (hook: (to: Target, from: Target, failure?: unknown) => void) => {
       registered.settled.push(hook)
       return () => {}
@@ -37,7 +51,16 @@ function testRouter() {
 let position = 3
 
 async function load() {
-  for (const list of [registered.leave, registered.update, registered.settled, registered.push, registered.go, registered.replace, registered.unload]) list.length = 0
+  for (const list of [
+    registered.leave,
+    registered.update,
+    registered.settled,
+    registered.push,
+    registered.go,
+    registered.replace,
+    registered.unload,
+  ])
+    list.length = 0
   registered.router = testRouter()
   vi.resetModules()
   const guard = await import('./useUnsavedGuard')
@@ -53,7 +76,8 @@ async function load() {
 
 function navigate(path = '/next'): boolean {
   const passed = registered.leave.every((guard) => guard({ fullPath: path }) !== false)
-  for (const hook of registered.settled) hook({ fullPath: path }, { fullPath: '/now' }, passed ? undefined : new Error('refused'))
+  for (const hook of registered.settled)
+    hook({ fullPath: path }, { fullPath: '/now' }, passed ? undefined : new Error('refused'))
   return passed
 }
 
@@ -73,7 +97,12 @@ function update(path = '/next'): unknown {
 
 function closeTab(): boolean {
   let warned = false
-  for (const listener of registered.unload) listener({ preventDefault: () => { warned = true } })
+  for (const listener of registered.unload)
+    listener({
+      preventDefault: () => {
+        warned = true
+      },
+    })
   return warned
 }
 
@@ -83,8 +112,14 @@ beforeEach(() => {
   vi.stubGlobal('inject', () => ({ value: {} }))
   vi.stubGlobal('onMounted', (hook: () => void) => hook())
   vi.stubGlobal('window', {
-    history: { get state() { return { position } } },
-    addEventListener: (_type: string, listener: (typeof registered.unload)[number]) => { registered.unload.push(listener) },
+    history: {
+      get state() {
+        return { position }
+      },
+    },
+    addEventListener: (_type: string, listener: (typeof registered.unload)[number]) => {
+      registered.unload.push(listener)
+    },
     removeEventListener: () => {},
   })
 })
@@ -397,7 +432,10 @@ describe('confirmDiscard with a guard on the page', () => {
   it('hands over the question of the input that would be lost', async () => {
     const { confirmDiscard, useUnsavedGuard } = await load()
     useUnsavedGuard(() => false, question)
-    useUnsavedGuard(() => true, () => ({ title: 'leave the export?', text: 'gone', confirm: 'leave' }))
+    useUnsavedGuard(
+      () => true,
+      () => ({ title: 'leave the export?', text: 'gone', confirm: 'leave' }),
+    )
     let asked: string | undefined
 
     await confirmDiscard((own) => {
@@ -410,15 +448,31 @@ describe('confirmDiscard with a guard on the page', () => {
 
   it('asks about each loss in turn and passes the navigation only after every yes', async () => {
     const { confirmDiscard, useUnsavedGuard } = await load()
-    useUnsavedGuard(() => true, () => ({ ...question(), title: 'first' }))
-    useUnsavedGuard(() => true, () => ({ ...question(), title: 'second' }))
+    useUnsavedGuard(
+      () => true,
+      () => ({ ...question(), title: 'first' }),
+    )
+    useUnsavedGuard(
+      () => true,
+      () => ({ ...question(), title: 'second' }),
+    )
     const asked: string[] = []
 
-    await expect(confirmDiscard((own) => { asked.push(own.title); return Promise.resolve(asked.length === 1) })).resolves.toBe(false)
+    await expect(
+      confirmDiscard((own) => {
+        asked.push(own.title)
+        return Promise.resolve(asked.length === 1)
+      }),
+    ).resolves.toBe(false)
     expect(asked).toEqual(['first', 'second'])
     expect(leave()).toBe(false)
 
-    await expect(confirmDiscard((own) => { asked.push(own.title); return Promise.resolve(true) })).resolves.toBe(true)
+    await expect(
+      confirmDiscard((own) => {
+        asked.push(own.title)
+        return Promise.resolve(true)
+      }),
+    ).resolves.toBe(true)
     expect(asked.slice(2)).toEqual(['first', 'second'])
     expect(leave()).toBeUndefined()
   })

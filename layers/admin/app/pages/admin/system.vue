@@ -32,7 +32,9 @@ const capabilities = useCapabilities()
 const { schema } = useSchema()
 const { has } = useFeatures()
 const { tabIds: TAB_IDS, visibleTabs, hasAccess, systemCollections, canEventsQueue } = useSystemTabs()
-const localeParam = computed(() => (typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined))
+const localeParam = computed(() =>
+  typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined,
+)
 
 function tabDef(name: string) {
   return systemCollections.value.find((c) => c.name === name) ?? null
@@ -59,13 +61,15 @@ const tabItems = computed(() => {
     id,
     label: tabTitle(id),
     mark: marked.has(id) ? t('system.tabAttention') : undefined,
-    markTone: failing.has(id) ? 'danger' as const : undefined,
+    markTone: failing.has(id) ? ('danger' as const) : undefined,
   }))
 })
-useAdminTitle(() => (activeTab.value === '' ? t('system.title') : `${tabTitle(activeTab.value)} · ${t('system.title')}`))
+useAdminTitle(() =>
+  activeTab.value === '' ? t('system.title') : `${tabTitle(activeTab.value)} · ${t('system.title')}`,
+)
 
 const titleRef = ref<HTMLElement | null>(null)
-const singleton = shallowRef<{ tab: string, instance: ComponentPublicInstance } | null>(null)
+const singleton = shallowRef<{ tab: string; instance: ComponentPublicInstance } | null>(null)
 function setSingleton(tab: string, el: Element | ComponentPublicInstance | null) {
   if (el !== null && !(el instanceof Element)) {
     if (singleton.value?.instance !== el) singleton.value = { tab, instance: el }
@@ -89,7 +93,11 @@ const singletonEditor = computed(() => {
   const editor = 'editor' in held.instance ? held.instance.editor : null
   return isSingletonActionsEditor(editor) ? editor : null
 })
-const reservedSingletons = computed(() => systemCollections.value.filter((entry) => visibleTabs.value.includes(entry.name) && capabilities.hasVerb(entry.name, 'set')))
+const reservedSingletons = computed(() =>
+  systemCollections.value.filter(
+    (entry) => visibleTabs.value.includes(entry.name) && capabilities.hasVerb(entry.name, 'set'),
+  ),
+)
 const presenceInLists = computed(() => (has('presence') ? (schema.value?.presenceInLists ? 'shown' : 'hidden') : null))
 const managesSettings = computed(() => capabilities.hasVerb('settings', 'set'))
 
@@ -151,13 +159,35 @@ async function setTab(value: unknown) {
         <KestrelSingletonActions part="secondary" :editor="singletonEditor" />
       </template>
       <template #default="{ primaryFirst }">
-        <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" :primary-first="primaryFirst" />
-        <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="md" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
+        <KestrelSingletonActions
+          v-if="singletonEditor?.canWrite"
+          part="primary"
+          :editor="singletonEditor"
+          :primary-first="primaryFirst"
+        />
+        <KestrelUiButton
+          v-else-if="createPanel?.canCreate"
+          type="button"
+          variant="primary"
+          size="md"
+          icon="plus"
+          @click="createPanel.openCreate()"
+          >{{ t('users.new') }}</KestrelUiButton
+        >
       </template>
     </KestrelAdminBar>
 
     <div v-if="hasAccess" class="system__tabs">
-      <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
+      <div
+        v-for="tab in visibleTabs"
+        :id="`system-panel-${tab}`"
+        :key="tab"
+        role="tabpanel"
+        class="system__panel"
+        :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }"
+        :aria-labelledby="`system-tab-${tab}`"
+        :hidden="tab !== activeTab"
+      >
         <Suspense v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
           <KestrelSystemTransfer v-else-if="tab === 'transfer'" />
@@ -169,12 +199,23 @@ async function setTab(value: unknown) {
           <KestrelSystemEvents v-else-if="tab === 'events' && canEventsQueue" />
           <KestrelSystemEventsInline v-else-if="tab === 'events'" />
           <KestrelSystemImages v-else-if="tab === 'images'" />
-          <KestrelSingletonEditor v-else-if="tabDef(tab)" :ref="singletonRef(tab)" :bar="false" :collection="tab" :title="tabTitle(tab)" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
+          <KestrelSingletonEditor
+            v-else-if="tabDef(tab)"
+            :ref="singletonRef(tab)"
+            :bar="false"
+            :collection="tab"
+            :title="tabTitle(tab)"
+            :locale-param="tabDef(tab)?.translatable ? localeParam : undefined"
+          />
           <template #fallback>
             <KestrelUiLoadingText class="system__loading">{{ t('system.loading') }}</KestrelUiLoadingText>
           </template>
         </Suspense>
-        <KestrelUiFactList v-if="tab === 'settings' && presenceInLists" class="system__presence-lists" labels="secondary">
+        <KestrelUiFactList
+          v-if="tab === 'settings' && presenceInLists"
+          class="system__presence-lists"
+          labels="secondary"
+        >
           <dt>{{ t('presence.lists.term') }}</dt>
           <dd>{{ t(`presence.lists.${presenceInLists}`) }}</dd>
           <dd v-if="managesSettings" class="system__presence-hint">{{ t('presence.lists.configured') }}</dd>

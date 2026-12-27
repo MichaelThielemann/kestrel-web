@@ -15,7 +15,8 @@ async function mount(names: string[] = []) {
 
 const notice = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.find('.ui-alert')
 const spoken = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get('[role="status"]').text()
-const close = (wrapper: Awaited<ReturnType<typeof mount>>) => wrapper.get(`button[aria-label="${en['toast.dismiss']}"]`).trigger('click')
+const close = (wrapper: Awaited<ReturnType<typeof mount>>) =>
+  wrapper.get(`button[aria-label="${en['toast.dismiss']}"]`).trigger('click')
 
 describe('PresenceNotice', () => {
   it('says nothing while nobody else is there, with the live region waiting and no box around it', async () => {
@@ -87,7 +88,13 @@ describe('PresenceNotice', () => {
 
   it('leaves the focus on the next control of the form once closed', async () => {
     const Host = defineComponent({
-      render: () => h('form', [h('button', { type: 'button', id: 'before' }), h(PresenceNotice, { names: ['Ada Lovelace'] }), h('input', { id: 'gone', disabled: true }), h('input', { id: 'title' })]),
+      render: () =>
+        h('form', [
+          h('button', { type: 'button', id: 'before' }),
+          h(PresenceNotice, { names: ['Ada Lovelace'] }),
+          h('input', { id: 'gone', disabled: true }),
+          h('input', { id: 'title' }),
+        ]),
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())

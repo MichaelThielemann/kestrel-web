@@ -7,7 +7,11 @@ describe('holdsString', () => {
     hero: 'img-1',
     body: [
       { id: 'b1', type: 'gallery', props: { images: ['img-2', 'img-3'] } },
-      { id: 'b2', type: 'columns', children: [{ id: 'b3', type: 'image', props: { image: 'img-4', alt: 'img-5 caption' } }] },
+      {
+        id: 'b2',
+        type: 'columns',
+        children: [{ id: 'b3', type: 'image', props: { image: 'img-4', alt: 'img-5 caption' } }],
+      },
     ],
     seo: null,
     count: 3,

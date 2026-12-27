@@ -1,6 +1,6 @@
 export const INSIGHTS_TABS = ['config', 'modules', 'pipelines', 'triggers', 'live', 'graph'] as const
 
-export type InsightsTabId = typeof INSIGHTS_TABS[number]
+export type InsightsTabId = (typeof INSIGHTS_TABS)[number]
 
 export const DEFAULT_INSIGHTS_TAB: InsightsTabId = INSIGHTS_TABS[0]
 

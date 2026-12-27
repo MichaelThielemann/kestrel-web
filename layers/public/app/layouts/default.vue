@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import type { NavigationItem } from '#kestrel-core/app/types/site-model'
 import { defaultLocale, prefixPrimary, locales } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
@@ -25,7 +24,11 @@ const homePath = computed(() => localePath('/', locale.value, defaultLocale, pre
 const localeLinks = computed(() =>
   pageLinks.value.length > 0
     ? pageLinks.value
-    : locales.map((l) => ({ locale: l, path: localePath('/', l, defaultLocale, prefixPrimary), current: l === locale.value })),
+    : locales.map((l) => ({
+        locale: l,
+        path: localePath('/', l, defaultLocale, prefixPrimary),
+        current: l === locale.value,
+      })),
 )
 
 const navHref = (item: NavigationItem): string | null => linkHrefOf(item.link)
@@ -42,7 +45,6 @@ const localeName = (code: string): string => {
     return code.toUpperCase()
   }
 }
-
 </script>
 
 <template>
@@ -55,9 +57,19 @@ const localeName = (code: string): string => {
       </p>
 
       <nav v-if="settings.navigation.length" class="site__nav" v-bind="labelled('navigationLabel', 'site-nav-label')">
-        <span v-if="texts.lang('navigationLabel')" id="site-nav-label" class="site__label" :lang="texts.lang('navigationLabel')">{{ texts.text('navigationLabel') }}</span>
+        <span
+          v-if="texts.lang('navigationLabel')"
+          id="site-nav-label"
+          class="site__label"
+          :lang="texts.lang('navigationLabel')"
+          >{{ texts.text('navigationLabel') }}</span
+        >
         <ul class="site__nav-list" :lang="foreign(settings.navigationLocale)">
-          <li v-for="(item, itemIndex) in settings.navigation" :key="`${item.label}-${itemIndex}`" class="site__nav-item">
+          <li
+            v-for="(item, itemIndex) in settings.navigation"
+            :key="`${item.label}-${itemIndex}`"
+            class="site__nav-item"
+          >
             <NuxtLink
               v-if="navHref(item)"
               :to="navHref(item)!"
@@ -88,10 +100,18 @@ const localeName = (code: string): string => {
       </nav>
 
       <nav v-if="localeLinks.length > 1" class="site__locales" v-bind="labelled('languageLabel', 'site-locales-label')">
-        <span v-if="texts.lang('languageLabel')" id="site-locales-label" class="site__label" :lang="texts.lang('languageLabel')">{{ texts.text('languageLabel') }}</span>
+        <span
+          v-if="texts.lang('languageLabel')"
+          id="site-locales-label"
+          class="site__label"
+          :lang="texts.lang('languageLabel')"
+          >{{ texts.text('languageLabel') }}</span
+        >
         <template v-for="link in localeLinks" :key="link.locale">
           <span v-if="link.current" :lang="link.locale" aria-current="true">{{ localeName(link.locale) }}</span>
-          <NuxtLink v-else :to="link.path" :lang="link.locale" :hreflang="link.locale">{{ localeName(link.locale) }}</NuxtLink>
+          <NuxtLink v-else :to="link.path" :lang="link.locale" :hreflang="link.locale">{{
+            localeName(link.locale)
+          }}</NuxtLink>
         </template>
       </nav>
     </header>

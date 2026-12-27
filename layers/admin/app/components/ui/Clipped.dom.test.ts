@@ -5,7 +5,9 @@ import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 class ResizeObserverStub implements ResizeObserver {
   constructor(private readonly callback: ResizeObserverCallback) {}
-  observe(): void { this.callback([], this) }
+  observe(): void {
+    this.callback([], this)
+  }
   unobserve(): void {}
   disconnect(): void {}
 }
@@ -30,23 +32,32 @@ describe('KestrelUiClipped', () => {
     wrapper.unmount()
   })
 
-  it('becomes a tab stop that opens the full text once it is clipped, and keeps the caller\'s class', async () => {
+  it("becomes a tab stop that opens the full text once it is clipped, and keeps the caller's class", async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
-    const wrapper = await mountSuspended(Clipped, { props: { text: 'A rather long label' }, attrs: { class: 'row-label' }, attachTo: document.body })
+    const wrapper = await mountSuspended(Clipped, {
+      props: { text: 'A rather long label' },
+      attrs: { class: 'row-label' },
+      attachTo: document.body,
+    })
     const label = wrapper.get('.ui-clipped')
 
     expect(label.classes()).toContain('row-label')
     expect(label.attributes('tabindex')).toBe('0')
     await keyboardFocus(label)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('A rather long label'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('A rather long label'),
+    )
     wrapper.unmount()
   })
 
   it('wraps between words when asked, and takes no tab stop inside another control', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
-    const wrapper = await mountSuspended(Clipped, { props: { text: 'A rather long label', wrap: true, focusable: false }, attachTo: document.body })
+    const wrapper = await mountSuspended(Clipped, {
+      props: { text: 'A rather long label', wrap: true, focusable: false },
+      attachTo: document.body,
+    })
     const label = wrapper.get('.ui-clipped')
 
     expect(label.classes()).toContain('ui-clipped--wrap')

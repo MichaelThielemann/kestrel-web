@@ -9,7 +9,10 @@ import { useOverflowing } from '#kestrel-admin/composables/useOverflowing'
 const COPY_MIN_LENGTH = 24
 const WHOLE_PART_MAX = 24
 
-const props = withDefaults(defineProps<{ variable: InsightsConfigVariable, field?: 'value' | 'default' | 'effective', clamp?: boolean }>(), { field: 'value', clamp: false })
+const props = withDefaults(
+  defineProps<{ variable: InsightsConfigVariable; field?: 'value' | 'default' | 'effective'; clamp?: boolean }>(),
+  { field: 'value', clamp: false },
+)
 
 const { t } = useT()
 const toast = useToast()
@@ -21,7 +24,9 @@ const text = computed(() => {
   return configValueText(props.variable)
 })
 const PART_ENDS = /(?<=,)|(?<=:)(?!\/\/)|(?<=[^":/]\/)|(?<=\.)(?!\d)/
-const parts = computed(() => (text.value ?? '').split(PART_ENDS).map((part) => ({ text: part, solid: !/\s/.test(part) })))
+const parts = computed(() =>
+  (text.value ?? '').split(PART_ENDS).map((part) => ({ text: part, solid: !/\s/.test(part) })),
+)
 const textEl = ref<HTMLElement | null>(null)
 const expanded = ref(false)
 const oneLine = computed(() => props.clamp && !expanded.value)
@@ -37,8 +42,7 @@ async function copy(value: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(value)
     toast.success(t('insights.valueCopied'))
-  }
-  catch {
+  } catch {
     toast.error(t('insights.valueCopyFailed'))
   }
 }
@@ -56,7 +60,17 @@ function onCopy(): void {
   </span>
   <KestrelUiEmptyText v-else-if="text === null" as="span" />
   <span v-else class="insights-value">
-    <span ref="textEl" class="insights-value__text" :class="{ 'insights-value__text--clamp': oneLine }"><template v-for="(part, i) in parts" :key="i"><span class="insights-value__part" :class="{ 'insights-value__part--whole': clamp && part.text.length <= WHOLE_PART_MAX, 'insights-value__part--solid': part.solid && !oneLine }"><KestrelUiBreakableText :text="part.text" :breaks="!oneLine" /></span><wbr v-if="i < parts.length - 1 && !oneLine"></template></span>
+    <span ref="textEl" class="insights-value__text" :class="{ 'insights-value__text--clamp': oneLine }"
+      ><template v-for="(part, i) in parts" :key="i"
+        ><span
+          class="insights-value__part"
+          :class="{
+            'insights-value__part--whole': clamp && part.text.length <= WHOLE_PART_MAX,
+            'insights-value__part--solid': part.solid && !oneLine,
+          }"
+          ><KestrelUiBreakableText :text="part.text" :breaks="!oneLine" /></span
+        ><wbr v-if="i < parts.length - 1 && !oneLine" /></template
+    ></span>
     <KestrelUiButton
       v-if="expandable"
       variant="icon"

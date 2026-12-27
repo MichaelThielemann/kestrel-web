@@ -21,7 +21,10 @@ describe('KestrelUiBadge', () => {
   })
 
   it('renders the warning variant with its text', async () => {
-    const wrapper = await mountSuspended(Badge, { props: { variant: 'warning' }, slots: { default: 'No longer configured' } })
+    const wrapper = await mountSuspended(Badge, {
+      props: { variant: 'warning' },
+      slots: { default: 'No longer configured' },
+    })
 
     expect(wrapper.text()).toBe('No longer configured')
     expect(wrapper.attributes('data-variant')).toBe('warning')
@@ -29,7 +32,10 @@ describe('KestrelUiBadge', () => {
 
   it('draws a dot instead of the tone icon when asked, so a success pill reads as a plain state', async () => {
     const withIcon = await mountSuspended(Badge, { props: { variant: 'success' }, slots: { default: 'Active' } })
-    const withDot = await mountSuspended(Badge, { props: { variant: 'success', dot: true }, slots: { default: 'Active' } })
+    const withDot = await mountSuspended(Badge, {
+      props: { variant: 'success', dot: true },
+      slots: { default: 'Active' },
+    })
 
     expect(withIcon.find('.ui-badge__icon').exists()).toBe(true)
     expect(withIcon.find('.ui-badge__dot').exists()).toBe(false)
@@ -81,7 +87,10 @@ describe('KestrelUiBadge', () => {
   })
 
   it('takes the icon the caller names in place of the dot', async () => {
-    const wrapper = await mountSuspended(Badge, { props: { variant: 'info', icon: 'clock' }, slots: { default: 'Scheduled' } })
+    const wrapper = await mountSuspended(Badge, {
+      props: { variant: 'info', icon: 'clock' },
+      slots: { default: 'Scheduled' },
+    })
 
     expect(wrapper.get('.ui-badge__icon').attributes('data-icon')).toBe('clock')
     expect(wrapper.find('.ui-badge__dot').exists()).toBe(false)
@@ -90,9 +99,16 @@ describe('KestrelUiBadge', () => {
   it('draws the counter in the danger tone by default and in the accent tone on request', async () => {
     const plain = await mountSuspended(Badge, { props: { variant: 'counter' }, slots: { default: '3' } })
     expect(plain.attributes('data-tone')).toBe('danger')
-    const accent = await mountSuspended(Badge, { props: { variant: 'counter', tone: 'accent' }, slots: { default: '3' } })
+    const accent = await mountSuspended(Badge, {
+      props: { variant: 'counter', tone: 'accent' },
+      slots: { default: '3' },
+    })
     expect(accent.attributes('data-tone')).toBe('accent')
-    const chip = await mountSuspended(Badge, { props: { variant: 'info' }, attrs: { tone: 'accent' }, slots: { default: 'x' } })
+    const chip = await mountSuspended(Badge, {
+      props: { variant: 'info' },
+      attrs: { tone: 'accent' },
+      slots: { default: 'x' },
+    })
     expect(chip.attributes('data-tone')).toBeUndefined()
   })
 
@@ -105,7 +121,9 @@ describe('KestrelUiBadge', () => {
   describe('clipped text', () => {
     class ResizeObserverStub implements ResizeObserver {
       constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(): void { this.callback([], this) }
+      observe(): void {
+        this.callback([], this)
+      }
       unobserve(): void {}
       disconnect(): void {}
     }
@@ -132,19 +150,28 @@ describe('KestrelUiBadge', () => {
     it('becomes a tab stop that opens a tooltip with the full text once the text is clipped', async () => {
       vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
-      const wrapper = await mountSuspended(Badge, { slots: { default: 'Scheduled for publication' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Badge, {
+        slots: { default: 'Scheduled for publication' },
+        attachTo: document.body,
+      })
       const label = wrapper.get('.ui-badge__label')
       expect(label.attributes('tabindex')).toBe('0')
 
       await keyboardFocus(label)
-      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'))
+      await vi.waitFor(() =>
+        expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'),
+      )
       wrapper.unmount()
     })
 
     it('keeps a text it leaves out for screen readers, without a tab stop on it', async () => {
       vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1)
-      const wrapper = await mountSuspended(Badge, { props: { variant: 'warning', wordless: true }, slots: { default: 'Scheduled for publication' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Badge, {
+        props: { variant: 'warning', wordless: true },
+        slots: { default: 'Scheduled for publication' },
+        attachTo: document.body,
+      })
 
       expect(wrapper.classes()).toContain('ui-badge--wordless')
       expect(wrapper.text()).toBe('Scheduled for publication')
@@ -155,12 +182,17 @@ describe('KestrelUiBadge', () => {
     it('opens the tooltip with the full text on a tap and closes it on the next tap', async () => {
       vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
-      const wrapper = await mountSuspended(Badge, { slots: { default: 'Scheduled for publication' }, attachTo: document.body })
+      const wrapper = await mountSuspended(Badge, {
+        slots: { default: 'Scheduled for publication' },
+        attachTo: document.body,
+      })
       const label = wrapper.get('.ui-badge__label')
 
       await label.trigger('pointerdown', { pointerType: 'touch' })
       await label.trigger('click')
-      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'))
+      await vi.waitFor(() =>
+        expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'),
+      )
 
       await label.trigger('pointerdown', { pointerType: 'touch' })
       await label.trigger('click')

@@ -15,7 +15,11 @@ const OWN_PLACE = ['code', 'message', 'hint', 'note']
  * translated label for, in a fixed order, followed by any other field alphabetically with no label.
  */
 export function contextFields(warning: InsightsBootWarning): BootWarningField[] {
-  const known = KNOWN_FIELD_ORDER.filter((key) => key in warning).map((key) => ({ key, label: `insights.bootWarnings.field.${key}`, value: String(warning[key]) }))
+  const known = KNOWN_FIELD_ORDER.filter((key) => key in warning).map((key) => ({
+    key,
+    label: `insights.bootWarnings.field.${key}`,
+    value: String(warning[key]),
+  }))
   const unknown = Object.keys(warning)
     .filter((key) => !OWN_PLACE.includes(key) && !KNOWN_FIELD_ORDER.includes(key))
     .sort()

@@ -33,7 +33,16 @@ describe('ReauthDialog', () => {
     confirms = 0
     gate = Promise.resolve()
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/me/confirm-password', { method: 'POST', handler: async () => { confirms += 1; await gate; return { ok: true } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/me/confirm-password', {
+        method: 'POST',
+        handler: async () => {
+          confirms += 1
+          await gate
+          return { ok: true }
+        },
+      }),
+    )
     await useSchema().load()
   })
 
@@ -56,7 +65,9 @@ describe('ReauthDialog', () => {
 
   it('confirms once for Enter pressed twice while the request runs', async () => {
     let release: () => void = () => {}
-    gate = new Promise<void>((resolve) => { release = resolve })
+    gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
     const { answer, field } = await openDialog()
 
     pressEnter(field)
@@ -82,7 +93,15 @@ describe('ReauthDialog', () => {
   })
 
   it('keeps the dialog open and puts a wrong password on the password field, localized, and keeps focus there', async () => {
-    unregisterAll.push(registerEndpoint('/api/me/confirm-password', { method: 'POST', handler: (event) => { setResponseStatus(event, 400); return { error: 'authn/multi: password is wrong', code: 'VALIDATION' } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/me/confirm-password', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 400)
+          return { error: 'authn/multi: password is wrong', code: 'VALIDATION' }
+        },
+      }),
+    )
     const { field } = await openDialog()
 
     pressEnter(field)
@@ -100,7 +119,15 @@ describe('ReauthDialog', () => {
   })
 
   it('shows any other refusal in the banner', async () => {
-    unregisterAll.push(registerEndpoint('/api/me/confirm-password', { method: 'POST', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom', code: 'INTERNAL' } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/me/confirm-password', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'boom', code: 'INTERNAL' }
+        },
+      }),
+    )
     const { field } = await openDialog()
 
     pressEnter(field)

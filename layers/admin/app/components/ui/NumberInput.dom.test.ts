@@ -3,7 +3,10 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import NumberInput from './NumberInput.vue'
 
 async function mountNumber(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended(NumberInput, { props: { 'aria-label': 'Gap', ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(NumberInput, {
+    props: { 'aria-label': 'Gap', ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   return wrapper
 }

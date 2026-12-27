@@ -12,22 +12,30 @@ describe('KestrelUiEmptyText', () => {
   const spoken = (element: Element): string => {
     const copy = element.cloneNode(true)
     if (!(copy instanceof Element)) return ''
-    copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => { hidden.remove() })
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+      hidden.remove()
+    })
     return copy.textContent.trim()
   }
 
-  it.each([undefined, null, '', '—'])('draws the muted dash for a missing value and says that there is no value (%j)', async (value) => {
-    const wrapper = await mountSuspended(EmptyText, { props: { as: 'span', value } })
-    expect(wrapper.get('span.ui-empty-text').get('[aria-hidden="true"]').text()).toBe('—')
-    expect(spoken(wrapper.get('.ui-empty-text').element)).toBe('no value')
-  })
+  it.each([undefined, null, '', '—'])(
+    'draws the muted dash for a missing value and says that there is no value (%j)',
+    async (value) => {
+      const wrapper = await mountSuspended(EmptyText, { props: { as: 'span', value } })
+      expect(wrapper.get('span.ui-empty-text').get('[aria-hidden="true"]').text()).toBe('—')
+      expect(spoken(wrapper.get('.ui-empty-text').element)).toBe('no value')
+    },
+  )
 
   it('says other words for the dash where the caller knows why it is missing', async () => {
     const wrapper = await mountSuspended(EmptyText, { props: { as: 'span', label: 'Status not loaded' } })
     expect(spoken(wrapper.get('.ui-empty-text').element)).toBe('Status not loaded')
   })
 
-  it.each([['1.2.0', '1.2.0'], [0, '0']])('shows a value that is there as it is (%j)', async (value, shown) => {
+  it.each([
+    ['1.2.0', '1.2.0'],
+    [0, '0'],
+  ])('shows a value that is there as it is (%j)', async (value, shown) => {
     const wrapper = await mountSuspended(EmptyText, { props: { as: 'span', value } })
     expect(wrapper.find('.ui-empty-text').exists()).toBe(false)
     expect(wrapper.text()).toBe(shown)

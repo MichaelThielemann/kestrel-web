@@ -1,5 +1,13 @@
 <script setup lang="ts">
-defineProps<{ name: string; text: string; help?: string; emptyLabel: string; canEmpty: boolean; busy?: boolean; blockedBy?: string }>()
+defineProps<{
+  name: string
+  text: string
+  help?: string
+  emptyLabel: string
+  canEmpty: boolean
+  busy?: boolean
+  blockedBy?: string
+}>()
 const emit = defineEmits<{ empty: [] }>()
 </script>
 
@@ -9,7 +17,18 @@ const emit = defineEmits<{ empty: [] }>()
       <p>{{ text }}</p>
       <template v-if="help" #help>{{ help }}</template>
     </KestrelUiHeadingHelp>
-    <KestrelUiButton v-if="canEmpty" size="sm" variant="danger-ghost" icon="trash" class="trash-bar__empty" :disabled="busy" :aria-disabled="blockedBy ? true : undefined" :aria-describedby="blockedBy" @click="emit('empty')">{{ emptyLabel }}</KestrelUiButton>
+    <KestrelUiButton
+      v-if="canEmpty"
+      size="sm"
+      variant="danger-ghost"
+      icon="trash"
+      class="trash-bar__empty"
+      :disabled="busy"
+      :aria-disabled="blockedBy ? true : undefined"
+      :aria-describedby="blockedBy"
+      @click="emit('empty')"
+      >{{ emptyLabel }}</KestrelUiButton
+    >
   </div>
 </template>
 

@@ -13,7 +13,9 @@ const primary = 200
 function room(available: number, natural: number, widest: number) {
   Object.defineProperty(Element.prototype, 'clientWidth', {
     configurable: true,
-    get(this: Element) { return this.classList.contains('admin-bar__actions') ? available : 0 },
+    get(this: Element) {
+      return this.classList.contains('admin-bar__actions') ? available : 0
+    },
   })
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
     configurable: true,
@@ -25,7 +27,10 @@ function room(available: number, natural: number, widest: number) {
   })
 }
 
-const items = [{ label: 'Undo', value: 'undo' }, { label: 'Redo', value: 'redo', disabled: true }]
+const items = [
+  { label: 'Undo', value: 'undo' },
+  { label: 'Redo', value: 'redo', disabled: true },
+]
 
 async function mountBar(available: number, natural: number, props: Record<string, unknown> = {}, widest?: number) {
   room(available, natural, widest ?? 0)
@@ -46,7 +51,10 @@ async function mountBar(available: number, natural: number, props: Record<string
 }
 
 afterEach(() => {
-  for (const [target, name] of [[Element.prototype, 'clientWidth'], [HTMLElement.prototype, 'offsetWidth']] as const) {
+  for (const [target, name] of [
+    [Element.prototype, 'clientWidth'],
+    [HTMLElement.prototype, 'offsetWidth'],
+  ] as const) {
     const original = originals[name]
     if (original) Object.defineProperty(target, name, original)
     else Reflect.deleteProperty(target, name)
@@ -106,7 +114,12 @@ describe('KestrelAdminBar, tabbed', () => {
 
     expect(wrapper.find('.admin-bar__head .admin-bar__context').exists()).toBe(false)
     const end = wrapper.get('.admin-bar__end').element
-    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual(['admin-bar__context', 'admin-bar__actions', 'ui-separator', 'admin-bar__tools'])
+    expect(Array.from(end.children, (child) => child.className.split(' ')[0])).toEqual([
+      'admin-bar__context',
+      'admin-bar__actions',
+      'ui-separator',
+      'admin-bar__tools',
+    ])
     wrapper.unmount()
   })
 })

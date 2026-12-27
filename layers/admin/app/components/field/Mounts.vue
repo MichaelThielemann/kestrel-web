@@ -24,10 +24,15 @@ const viewOnly = useViewOnly()
 
 const mounted = computed<string[]>(() => {
   const options: unknown = 'options' in props.field ? props.field.options : undefined
-  const listed: unknown = typeof options === 'object' && options !== null ? Reflect.get(options, 'collections') : undefined
+  const listed: unknown =
+    typeof options === 'object' && options !== null ? Reflect.get(options, 'collections') : undefined
   return Array.isArray(listed) ? listed.filter((name): name is string => typeof name === 'string') : []
 })
-const { pages, counts, isGone } = useMountTargets(deps, () => mounted.value, () => primary.value)
+const { pages, counts, isGone } = useMountTargets(
+  deps,
+  () => mounted.value,
+  () => primary.value,
+)
 
 const optionsOf = (name: string) => [
   { value: '', label: t('field.mounts.topLevel') },
@@ -84,7 +89,8 @@ const uid = useId()
 const intro = computed(() => (viewOnly.value ? props.hint : joinHints(props.hint, t('field.mounts.hint'))))
 const introId = `${uid}-intro`
 const pathId = (name: string) => `${uid}-path-${name}`
-const describedBy = (name: string, ...own: (string | undefined)[]) => [intro.value ? introId : undefined, pathId(name), ...own].filter(Boolean).join(' ')
+const describedBy = (name: string, ...own: (string | undefined)[]) =>
+  [intro.value ? introId : undefined, pathId(name), ...own].filter(Boolean).join(' ')
 </script>
 
 <template>
@@ -99,7 +105,13 @@ const describedBy = (name: string, ...own: (string | undefined)[]) => [intro.val
         :warning="warningOf(collection)"
       >
         <template #default="f">
-          <KestrelUiTextInput v-if="viewOnly" :model-value="assignedLabel(collection)" readonly v-bind="f" :aria-describedby="describedBy(collection, f['aria-describedby'])" />
+          <KestrelUiTextInput
+            v-if="viewOnly"
+            :model-value="assignedLabel(collection)"
+            readonly
+            v-bind="f"
+            :aria-describedby="describedBy(collection, f['aria-describedby'])"
+          />
           <KestrelUiSelect
             v-else
             :model-value="assigned(collection)"
@@ -110,7 +122,13 @@ const describedBy = (name: string, ...own: (string | undefined)[]) => [intro.val
             :aria-describedby="describedBy(collection, f['aria-describedby'], whole['aria-describedby'])"
             @update:model-value="(v) => assign(collection, v ?? null)"
           />
-          <p :id="pathId(collection)" class="field-mounts__path">{{ isGone(assigned(collection)) ? t('field.mounts.noPath') : t('field.mounts.path', { path: resultingPath(collection) }) }}</p>
+          <p :id="pathId(collection)" class="field-mounts__path">
+            {{
+              isGone(assigned(collection))
+                ? t('field.mounts.noPath')
+                : t('field.mounts.path', { path: resultingPath(collection) })
+            }}
+          </p>
         </template>
       </KestrelUiField>
     </div>

@@ -5,7 +5,11 @@ import type { Ref } from 'vue'
  * Re-measures on resize and whenever `text` changes. A visually hidden element does not count as cut off, unless
  * `hiddenCounts` says that it is hidden for want of room.
  */
-export function useTruncated(el: Readonly<Ref<HTMLElement | null>>, text: () => string, hiddenCounts = false): Readonly<Ref<boolean>> {
+export function useTruncated(
+  el: Readonly<Ref<HTMLElement | null>>,
+  text: () => string,
+  hiddenCounts = false,
+): Readonly<Ref<boolean>> {
   const truncated = ref(false)
   let observer: ResizeObserver | null = null
 

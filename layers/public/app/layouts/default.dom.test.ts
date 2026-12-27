@@ -20,7 +20,12 @@ describe('the site layout frame texts', () => {
   })
 
   async function frame(route: string) {
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site', navigation: [{ label: 'Start', link: { type: 'url', url: '/' } }] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/settings', {
+        method: 'GET',
+        handler: () => ({ id: 's1', title: 'Site', navigation: [{ label: 'Start', link: { type: 'url', url: '/' } }] }),
+      }),
+    )
     return mountSuspended(DefaultLayout, { route })
   }
 
@@ -35,7 +40,7 @@ describe('the site layout frame texts', () => {
     en.unmount()
   })
 
-  it('shows the project\'s texts for a third language, and no lang on them', async () => {
+  it("shows the project's texts for a third language, and no lang on them", async () => {
     const wrapper = await frame('/fr')
     expect(wrapper.find('.site__skip').text()).toBe('Aller au contenu')
     expect(wrapper.find('.site__skip').attributes('lang')).toBeUndefined()
@@ -57,7 +62,7 @@ describe('the site layout frame texts', () => {
     wrapper.unmount()
   })
 
-  it('shows the default language\'s texts for a language with no entry at all, marked with that language', async () => {
+  it("shows the default language's texts for a language with no entry at all, marked with that language", async () => {
     const wrapper = await frame('/nl')
     expect(wrapper.find('.site__skip').text()).toBe('Zum Inhalt springen')
     expect(wrapper.find('.site__skip').attributes('lang')).toBe('de')
@@ -73,7 +78,11 @@ describe('the site layout frame texts', () => {
 
 describe('the site layout navigation', () => {
   const unregisterAll: (() => void)[] = []
-  const internal = (label: string, path: string, children?: { label: string; link: { type: string; path: string } }[]) => ({ label, link: { type: 'internal', path }, ...(children ? { children } : {}) })
+  const internal = (
+    label: string,
+    path: string,
+    children?: { label: string; link: { type: string; path: string } }[],
+  ) => ({ label, link: { type: 'internal', path }, ...(children ? { children } : {}) })
   const navigation = [
     internal('Start', '/'),
     internal('Team', '/team', [internal('Kontakt', '/team/kontakt'), internal('Jobs', '/team/jobs')]),
@@ -86,7 +95,9 @@ describe('the site layout navigation', () => {
   })
 
   async function nav(route: string) {
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site', navigation }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site', navigation }) }),
+    )
     const wrapper = await mountSuspended(DefaultLayout, { route })
     const current: Record<string, string> = {}
     for (const link of wrapper.findAll('nav.site__nav a')) {
@@ -120,7 +131,12 @@ describe('the site layout main content', () => {
   })
 
   async function mainOf(route: string) {
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site', navigation: [] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/settings', {
+        method: 'GET',
+        handler: () => ({ id: 's1', title: 'Site', navigation: [] }),
+      }),
+    )
     return mountSuspended(DefaultLayout, { route })
   }
 
@@ -142,11 +158,24 @@ describe('the site layout main content', () => {
   })
 
   it('marks a title and navigation labels taken from another language with that language, and its own with none', async () => {
-    const answer = (origin: string) => ({ id: 's1', title: 'Werft', navigation: [{ label: 'Start', link: { type: 'url', url: '/' }, children: [{ label: 'Boote', link: { type: 'url', url: '/b' } }] }], _locales: { title: origin, navigation: origin } })
+    const answer = (origin: string) => ({
+      id: 's1',
+      title: 'Werft',
+      navigation: [
+        {
+          label: 'Start',
+          link: { type: 'url', url: '/' },
+          children: [{ label: 'Boote', link: { type: 'url', url: '/b' } }],
+        },
+      ],
+      _locales: { title: origin, navigation: origin },
+    })
     const marked = async (origin: string) => {
       unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => answer(origin) }))
       const wrapper = await mountSuspended(DefaultLayout, { route: '/en' })
-      const langs = ['.site__title a', 'footer p', '.site__nav-list'].map((selector) => wrapper.find(selector).attributes('lang'))
+      const langs = ['.site__title a', 'footer p', '.site__nav-list'].map((selector) =>
+        wrapper.find(selector).attributes('lang'),
+      )
       wrapper.unmount()
       clearNuxtData()
       return langs

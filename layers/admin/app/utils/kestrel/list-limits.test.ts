@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PER_PAGE, PER_PAGE_CANDIDATES, clampPerPage, perPageOptionsFor, rememberedPerPage } from './list-limits'
+import {
+  DEFAULT_PER_PAGE,
+  PER_PAGE_CANDIDATES,
+  clampPerPage,
+  perPageOptionsFor,
+  rememberedPerPage,
+} from './list-limits'
 
 describe('page sizes a list route serves', () => {
   it.each([
@@ -47,7 +53,10 @@ describe('page sizes a list route serves', () => {
     expect(rememberedPerPage(stored, maximum)).toBe(expected)
   })
 
-  it.each([null, '', 0, 1, 37, 10, 9999, 'abc', true, [50], {}])('does not take %j, which no list offers, for a remembered choice', (stored) => {
-    expect(rememberedPerPage(stored, 200)).toBeUndefined()
-  })
+  it.each([null, '', 0, 1, 37, 10, 9999, 'abc', true, [50], {}])(
+    'does not take %j, which no list offers, for a remembered choice',
+    (stored) => {
+      expect(rememberedPerPage(stored, 200)).toBeUndefined()
+    },
+  )
 })

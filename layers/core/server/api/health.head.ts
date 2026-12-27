@@ -1,1 +1,1 @@
-export { default } from "./health.get";
+export { default } from './health.get'

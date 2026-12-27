@@ -4,36 +4,74 @@ import type { DeliveryEntry, RedirectsMatchAnswer } from '../types/api'
 import type { ActionDeps } from '../actions/types'
 import { withKeptAddress } from './kept-address'
 
-const entry = (over: Partial<DeliveryEntry> = {}) => boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: '/alt', failedPath: '/neu', error: 'x', ...over }, 'json')
+const entry = (over: Partial<DeliveryEntry> = {}) =>
+  boundaryCast<DeliveryEntry>(
+    { type: 'pages', docId: 'p', locale: 'de', state: 'error', path: '/alt', failedPath: '/neu', error: 'x', ...over },
+    'json',
+  )
 const rule = { from: '/alt', to: '/team', status: 301 as const, row: 1 }
 
 type Rule = RedirectsMatchAnswer['matches'][number]['rule']
 
-function site(options: { answer?: ((path: string) => Rule) | Error, allowed?: boolean, feature?: boolean, keeps?: boolean } = {}) {
+function site(
+  options: { answer?: ((path: string) => Rule) | Error; allowed?: boolean; feature?: boolean; keeps?: boolean } = {},
+) {
   const { answer = () => null, allowed = true, feature = true, keeps = true } = options
-  const api = vi.fn((_route: unknown, request: { body: { paths: string[] } }) => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve({ matches: request.body.paths.map((path) => ({ path, rule: answer(path) })), skippedRules: [] })))
-  const capabilities = { has: (name: string) => allowed && feature && name === 'matchRedirects', route: () => ({ method: 'POST', path: '/admin/redirects/match' }) }
-  const deps = boundaryCast<Pick<ActionDeps, 'api' | 'capabilities' | 'hasFeature' | 'keepsPreviousAddress'>>({ api, capabilities, keepsPreviousAddress: () => keeps, hasFeature: (name: string) => name !== 'redirects' || feature }, 'host')
-  return { api, read: (entries: DeliveryEntry[], asked?: Parameters<typeof withKeptAddress>[2]) => withKeptAddress(deps, entries, asked) }
+  const api = vi.fn((_route: unknown, request: { body: { paths: string[] } }) =>
+    answer instanceof Error
+      ? Promise.reject(answer)
+      : Promise.resolve({
+          matches: request.body.paths.map((path) => ({ path, rule: answer(path) })),
+          skippedRules: [],
+        }),
+  )
+  const capabilities = {
+    has: (name: string) => allowed && feature && name === 'matchRedirects',
+    route: () => ({ method: 'POST', path: '/admin/redirects/match' }),
+  }
+  const deps = boundaryCast<Pick<ActionDeps, 'api' | 'capabilities' | 'hasFeature' | 'keepsPreviousAddress'>>(
+    {
+      api,
+      capabilities,
+      keepsPreviousAddress: () => keeps,
+      hasFeature: (name: string) => name !== 'redirects' || feature,
+    },
+    'host',
+  )
+  return {
+    api,
+    read: (entries: DeliveryEntry[], asked?: Parameters<typeof withKeptAddress>[2]) =>
+      withKeptAddress(deps, entries, asked),
+  }
 }
 
 describe('withKeptAddress', () => {
   it('keeps the previous address of a failed move no redirect rule covers', async () => {
     const { api, read } = site()
     expect(await read([entry()])).toEqual([{ ...entry(), keepsPrevious: true }])
-    expect(api).toHaveBeenCalledExactlyOnceWith({ method: 'POST', path: '/admin/redirects/match' }, { body: { paths: ['/alt'] }, quiet: true, changesNothing: true })
+    expect(api).toHaveBeenCalledExactlyOnceWith(
+      { method: 'POST', path: '/admin/redirects/match' },
+      { body: { paths: ['/alt'] }, quiet: true, changesNothing: true },
+    )
   })
 
   it('asks about all addresses at once, the way it is told to', async () => {
     const { api, read } = site()
     const asked = await read([entry(), entry({ path: '/b' }), entry({ failedPath: '/alt' })], { background: true })
     expect(asked.map((answered) => answered.keepsPrevious)).toEqual([true, true, undefined])
-    expect(api).toHaveBeenCalledExactlyOnceWith(expect.anything(), { body: { paths: ['/alt', '/b'] }, background: true, changesNothing: true })
+    expect(api).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      body: { paths: ['/alt', '/b'] },
+      background: true,
+      changesNothing: true,
+    })
   })
 
   it('tells the covered addresses of one answer from the others', async () => {
     const { read } = site({ answer: (path) => (path === '/b' ? rule : null) })
-    expect((await read([entry(), entry({ path: '/b' })])).map((answered) => answered.keepsPrevious)).toEqual([true, undefined])
+    expect((await read([entry(), entry({ path: '/b' })])).map((answered) => answered.keepsPrevious)).toEqual([
+      true,
+      undefined,
+    ])
   })
 
   it('needs no rules to ask on a site without redirects', async () => {

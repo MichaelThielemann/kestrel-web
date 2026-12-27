@@ -27,8 +27,17 @@ function choose(value: string): void {
       <KestrelUiButton variant="bare" class="bell-row__open" @click="emit('open')">
         <span class="bell-row__content">
           <span v-if="!message.read" class="bell-row__sr">{{ t('inbox.unreadMark') }}</span>
-          <span class="bell-row__text"><span class="bell-row__headline">{{ row.text }}</span>{{ row.rest }}</span>
-          <KestrelUiFailureLines v-if="row.detail || row.fix" as="span" class="bell-row__detail" :cause="row.detail" :fix="row.fix" />
+          <span class="bell-row__text"
+            ><span class="bell-row__headline">{{ row.text }}</span
+            >{{ row.rest }}</span
+          >
+          <KestrelUiFailureLines
+            v-if="row.detail || row.fix"
+            as="span"
+            class="bell-row__detail"
+            :cause="row.detail"
+            :fix="row.fix"
+          />
         </span>
         <KestrelUiSpinner v-if="row.loading" :size="16" class="bell-row__loading" />
         <KestrelUiIcon v-else-if="row.to" name="chevron-right" :size="16" class="bell-row__link" />

@@ -28,7 +28,9 @@ function textsIn(value: unknown): HeldText[] {
   const open = [{ pointer: '', value }]
   for (const { pointer, value: held } of open) {
     if (typeof held === 'string') texts.push({ pointer, text: held })
-    else if (typeof held === 'object' && held !== null) for (const [name, member] of Object.entries(held)) open.push({ pointer: `${pointer}/${escaped(name)}`, value: member })
+    else if (typeof held === 'object' && held !== null)
+      for (const [name, member] of Object.entries(held))
+        open.push({ pointer: `${pointer}/${escaped(name)}`, value: member })
   }
   return texts
 }
@@ -47,8 +49,11 @@ function readTexts(held: unknown): ReadTexts {
   return known
 }
 
-async function firstRefused(texts: readonly HeldText[], isRefused: (html: string) => Promise<boolean>): Promise<string | undefined> {
-  for (const { pointer, text } of texts) if (text.includes('<') && await isRefused(text)) return pointer
+async function firstRefused(
+  texts: readonly HeldText[],
+  isRefused: (html: string) => Promise<boolean>,
+): Promise<string | undefined> {
+  for (const { pointer, text } of texts) if (text.includes('<') && (await isRefused(text))) return pointer
   return undefined
 }
 
@@ -57,7 +62,11 @@ async function firstRefused(texts: readonly HeldText[], isRefused: (html: string
  * that `isRefused` as well, since a block may change its text before it renders it. The texts of a block are read once, however many of its texts are
  * refused. `undefined` where neither is found.
  */
-export async function fieldOfText(html: string, { block, document }: TextSource, isRefused: (html: string) => Promise<boolean>): Promise<string | undefined> {
+export async function fieldOfText(
+  html: string,
+  { block, document }: TextSource,
+  isRefused: (html: string) => Promise<boolean>,
+): Promise<string | undefined> {
   const read = readTexts(block ? block.props : document)
   const same = read.texts.find(({ text }) => text === html)
   if (same !== undefined || !block) return same?.pointer

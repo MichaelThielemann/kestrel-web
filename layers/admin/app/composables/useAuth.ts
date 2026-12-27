@@ -23,7 +23,12 @@ interface AuthState {
   error: DisplayText | null
 }
 
-const SIGN_OUT_REFUSALS: ReadonlySet<string> = new Set(['ACCOUNT_CHANGED', 'ACCOUNT_UNCHECKED', 'ACCOUNT_REFUSED', 'ACCOUNT_STALE'])
+const SIGN_OUT_REFUSALS: ReadonlySet<string> = new Set([
+  'ACCOUNT_CHANGED',
+  'ACCOUNT_UNCHECKED',
+  'ACCOUNT_REFUSED',
+  'ACCOUNT_STALE',
+])
 
 export interface LogoutDeps {
   call: () => Promise<unknown>
@@ -46,7 +51,10 @@ export async function logoutAndReset(deps: LogoutDeps): Promise<void> {
   deps.reset()
   if (failure !== null) {
     console.error('logout request failed', failure.error)
-    toastFailure(deps, deps.t('toast.logoutFailed'), { ...toApiError(failure.error), outcome: outcomeWords(deps.t, 'signOut') })
+    toastFailure(deps, deps.t('toast.logoutFailed'), {
+      ...toApiError(failure.error),
+      outcome: outcomeWords(deps.t, 'signOut'),
+    })
   }
   await deps.navigate('/admin/login')
 }
@@ -74,8 +82,9 @@ export function useAuth() {
   const state = useState<AuthState>('kestrel-auth', () => ({ identity: null, checked: false, error: null }))
   const signingOut = useSigningOut()
   const rawApi = useApi()
-  const api = <T,>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> => rawApi<T>(route.path, { ...options, method: route.method })
-  const asAccount = <T,>(as: AsAccount, route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
+  const api = <T>(route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
+    rawApi<T>(route.path, { ...options, method: route.method })
+  const asAccount = <T>(as: AsAccount, route: ApiRoute, options?: ApiRequestOptions): Promise<T> =>
     as((account) => rawApi<T>(route.path, { ...options, method: route.method, headers: account }))
   const { t } = useT()
   const toast = useToast()
@@ -112,7 +121,9 @@ export function useAuth() {
 
   async function login(username: string, password: string, code?: string) {
     resetAccount()
-    const r = await api<SignInResponse>(ADMIN_BOOTSTRAP_ROUTES.login, { body: code === undefined ? { username, password } : { username, password, code } })
+    const r = await api<SignInResponse>(ADMIN_BOOTSTRAP_ROUTES.login, {
+      body: code === undefined ? { username, password } : { username, password, code },
+    })
     holdAccount(r.identity.id, r.identity.claims.username ?? r.identity.id)
     publishAccount(site, r.identity.id)
     state.value = { identity: r.identity, checked: true, error: null }
@@ -121,7 +132,9 @@ export function useAuth() {
   }
 
   function startSecondFactorSetup(username: string, password: string, enrollmentCode?: string) {
-    return api<SecondFactorSetup>(ADMIN_OPTIONAL_BOOTSTRAP_ROUTES.setupSecondFactor, { body: enrollmentCode === undefined ? { username, password } : { username, password, enrollmentCode } })
+    return api<SecondFactorSetup>(ADMIN_OPTIONAL_BOOTSTRAP_ROUTES.setupSecondFactor, {
+      body: enrollmentCode === undefined ? { username, password } : { username, password, enrollmentCode },
+    })
   }
 
   function reset() {
@@ -138,7 +151,10 @@ export function useAuth() {
       if (code === 'ACCOUNT_CHANGED') return
       if (code === 'ACCOUNT_UNCHECKED') {
         const failure = toApiError(e)
-        toastFailure({ toast, t }, answeredMessage(t, failure, t('toast.logoutFailed')), { ...failure, outcome: outcomeWords(t, 'signOut') })
+        toastFailure({ toast, t }, answeredMessage(t, failure, t('toast.logoutFailed')), {
+          ...failure,
+          outcome: outcomeWords(t, 'signOut'),
+        })
         return
       }
     }
@@ -161,7 +177,11 @@ export function useAuth() {
         const code = apiErrorCode(e) ?? ''
         if (!SIGN_OUT_REFUSALS.has(code)) return false
         signingOut.value = false
-        if (code !== 'ACCOUNT_CHANGED') toastFailure({ toast, t }, answeredMessage(t, toApiError(e), t('toast.logoutFailed')), { ...toApiError(e), outcome: outcomeWords(t, 'signOut') })
+        if (code !== 'ACCOUNT_CHANGED')
+          toastFailure({ toast, t }, answeredMessage(t, toApiError(e), t('toast.logoutFailed')), {
+            ...toApiError(e),
+            outcome: outcomeWords(t, 'signOut'),
+          })
         return true
       },
       toast,

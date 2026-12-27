@@ -11,7 +11,7 @@ const { t } = useT()
 
 const states = computed(() => {
   if (props.singletons.length === 0) return []
-  const workflows = props.singletons.flatMap((entry) => entry.workflow ? [entry.workflow] : [])
+  const workflows = props.singletons.flatMap((entry) => (entry.workflow ? [entry.workflow] : []))
   if (workflows.length === 0) return [{ workflow: undefined, status: undefined }]
   return workflows.flatMap((workflow) => [workflow.draft, workflow.live].map((status) => ({ workflow, status })))
 })
@@ -23,7 +23,9 @@ const states = computed(() => {
       <KestrelEditorStatus class="singleton-actions__ampel" dirty :workflow="state.workflow" :status="state.status" />
       <KestrelUiSaveButton state="save" off :label="t('editor.conflictRecreate')" />
     </div>
-    <KestrelUiButton v-if="create" to="#" disabled tabindex="-1" variant="primary" size="sm" icon="plus">{{ t('users.new') }}</KestrelUiButton>
+    <KestrelUiButton v-if="create" to="#" disabled tabindex="-1" variant="primary" size="sm" icon="plus">{{
+      t('users.new')
+    }}</KestrelUiButton>
   </div>
 </template>
 

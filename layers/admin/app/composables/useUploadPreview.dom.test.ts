@@ -3,7 +3,9 @@ import { boundaryCast } from '#kestrel/cast'
 import { useUploadPreview } from './useUploadPreview'
 
 function stubCanvas(blob: Blob | null) {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(boundaryCast<CanvasRenderingContext2D>({ drawImage: vi.fn() }, 'dom'))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    boundaryCast<CanvasRenderingContext2D>({ drawImage: vi.fn() }, 'dom'),
+  )
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(blob))
 }
 
@@ -39,12 +41,15 @@ describe('useUploadPreview', () => {
 
   it('processes uploads one at a time in call order', async () => {
     const order: string[] = []
-    vi.stubGlobal('createImageBitmap', vi.fn().mockImplementation(async (file: File) => {
-      order.push(`start:${file.name}`)
-      await Promise.resolve()
-      order.push(`end:${file.name}`)
-      return { width: 10, height: 10, close: vi.fn() }
-    }))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockImplementation(async (file: File) => {
+        order.push(`start:${file.name}`)
+        await Promise.resolve()
+        order.push(`end:${file.name}`)
+        return { width: 10, height: 10, close: vi.fn() }
+      }),
+    )
     stubCanvas(new Blob(['x']))
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview')
 
@@ -72,7 +77,15 @@ describe('useUploadPreview', () => {
 
   it('revokes a preview whose decode finishes after release() already ran', async () => {
     let resolveBitmap: ((bitmap: unknown) => void) | undefined
-    vi.stubGlobal('createImageBitmap', vi.fn().mockImplementation(() => new Promise((resolve) => { resolveBitmap = resolve })))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveBitmap = resolve
+          }),
+      ),
+    )
     stubCanvas(new Blob(['x']))
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview')
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
@@ -90,7 +103,15 @@ describe('useUploadPreview', () => {
 
   it('revokes a preview whose decode finishes after releaseAll() already ran', async () => {
     let resolveBitmap: ((bitmap: unknown) => void) | undefined
-    vi.stubGlobal('createImageBitmap', vi.fn().mockImplementation(() => new Promise((resolve) => { resolveBitmap = resolve })))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveBitmap = resolve
+          }),
+      ),
+    )
     stubCanvas(new Blob(['x']))
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview')
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})

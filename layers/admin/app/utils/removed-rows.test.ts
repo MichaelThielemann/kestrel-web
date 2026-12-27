@@ -5,7 +5,12 @@ const ALL = [1, 2, 3, 4]
 
 function permutations<T>(items: readonly T[], length: number): T[][] {
   if (length === 0) return [[]]
-  return items.flatMap((item) => permutations(items.filter((other) => other !== item), length - 1).map((rest) => [item, ...rest]))
+  return items.flatMap((item) =>
+    permutations(
+      items.filter((other) => other !== item),
+      length - 1,
+    ).map((rest) => [item, ...rest]),
+  )
 }
 
 describe('createRemovedRows', () => {

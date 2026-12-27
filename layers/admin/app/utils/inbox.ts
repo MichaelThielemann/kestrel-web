@@ -64,7 +64,9 @@ function lookup(t: Translate, key: string): string | undefined {
 export function inboxText(t: Translate, message: InboxMessage): InboxText {
   const base = `inbox.type.${message.type}`
   const kind = typeof message.params.kind === 'string' ? message.params.kind : undefined
-  const key = (kind === undefined ? undefined : lookup(t, `${base}.${kind}`) === undefined ? undefined : `${base}.${kind}`) ?? (lookup(t, base) === undefined ? undefined : base)
+  const key =
+    (kind === undefined ? undefined : lookup(t, `${base}.${kind}`) === undefined ? undefined : `${base}.${kind}`) ??
+    (lookup(t, base) === undefined ? undefined : base)
   if (key === undefined) return { text: t('inbox.type.unknown') }
   const failed = message.params.failed
   const detail = typeof failed === 'number' && failed > 0 ? t('inbox.detail.failedEntries', { failed }) : undefined
@@ -77,9 +79,26 @@ const REASON_DETAIL = 'blocked.details.'
 export function missedStepOf(message: InboxMessage): MissedStep | undefined {
   if (message.type !== MISSED_TYPE) return undefined
   const { collection, id, locale, transition, plannedAt, 'blocked.code': code } = message.params
-  if (typeof collection !== 'string' || typeof id !== 'string' || typeof transition !== 'string' || typeof plannedAt !== 'number') return undefined
-  const details = Object.fromEntries(Object.entries(message.params).flatMap(([name, value]) => (name.startsWith(REASON_DETAIL) ? [[name.slice(REASON_DETAIL.length), value]] : [])))
-  return { collection, id, locale: typeof locale === 'string' ? locale : '', transition, plannedAt, blocked: { code: typeof code === 'string' ? code : 'invalid', details } }
+  if (
+    typeof collection !== 'string' ||
+    typeof id !== 'string' ||
+    typeof transition !== 'string' ||
+    typeof plannedAt !== 'number'
+  )
+    return undefined
+  const details = Object.fromEntries(
+    Object.entries(message.params).flatMap(([name, value]) =>
+      name.startsWith(REASON_DETAIL) ? [[name.slice(REASON_DETAIL.length), value]] : [],
+    ),
+  )
+  return {
+    collection,
+    id,
+    locale: typeof locale === 'string' ? locale : '',
+    transition,
+    plannedAt,
+    blocked: { code: typeof code === 'string' ? code : 'invalid', details },
+  }
 }
 
 /** Where a message leads when it is opened: the page of the thing it reports on, `undefined` for a notice that leads nowhere. */

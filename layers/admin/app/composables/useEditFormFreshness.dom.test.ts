@@ -52,7 +52,12 @@ async function returnToTab(): Promise<void> {
 
 describe('useEditFormFreshness', () => {
   it('takes a record whose fields hold the same by the comparison of the form for the same version', async () => {
-    const { api, adopt } = await mountProbe({ dirty: () => true, equal: (_, a, b) => (a || null) === (b || null), baseline: () => ({ ...BASELINE, teaser: '' }), readStored: () => Promise.resolve(stored({ ...BASELINE, teaser: null })) })
+    const { api, adopt } = await mountProbe({
+      dirty: () => true,
+      equal: (_, a, b) => (a || null) === (b || null),
+      baseline: () => ({ ...BASELINE, teaser: '' }),
+      readStored: () => Promise.resolve(stored({ ...BASELINE, teaser: null })),
+    })
     await api.check()
     expect(adopt).toHaveBeenCalledExactlyOnceWith(9)
     expect(api.change.value).toBeNull()
@@ -61,7 +66,11 @@ describe('useEditFormFreshness', () => {
   it('announces a record stored elsewhere before the form takes it, whether the form is changed or not', async () => {
     for (const dirty of [false, true]) {
       const order: string[] = []
-      const { api } = await mountProbe({ dirty: () => dirty, changed: (record) => order.push(`changed ${record.updatedAt}`), apply: () => order.push('apply') })
+      const { api } = await mountProbe({
+        dirty: () => dirty,
+        changed: (record) => order.push(`changed ${record.updatedAt}`),
+        apply: () => order.push('apply'),
+      })
 
       await api.check()
 
@@ -83,7 +92,10 @@ describe('useEditFormFreshness', () => {
     let takenBack = false
     const { api, apply, adopt } = await mountProbe({
       hasSteps: () => takenBack,
-      readStored: () => new Promise((resolve) => { answer = resolve }),
+      readStored: () =>
+        new Promise((resolve) => {
+          answer = resolve
+        }),
     })
 
     const checked = api.check()
@@ -98,7 +110,11 @@ describe('useEditFormFreshness', () => {
 
   it('takes the newer version for a form with steps and no edits when no field it was read with differs', async () => {
     const follow = vi.fn(() => true)
-    const { api, apply, adopt } = await mountProbe({ hasSteps: () => true, follow, readStored: () => Promise.resolve(stored(BASELINE)) })
+    const { api, apply, adopt } = await mountProbe({
+      hasSteps: () => true,
+      follow,
+      readStored: () => Promise.resolve(stored(BASELINE)),
+    })
 
     await api.check()
 
@@ -157,7 +173,14 @@ describe('useEditFormFreshness', () => {
 
   it('keeps the reason on screen while it reads again', async () => {
     let answer: () => void = () => {}
-    const reload = vi.fn(() => new Promise<void>((resolve) => { answer = resolve })).mockRejectedValueOnce('boom')
+    const reload = vi
+      .fn(
+        () =>
+          new Promise<void>((resolve) => {
+            answer = resolve
+          }),
+      )
+      .mockRejectedValueOnce('boom')
     const { api } = await mountProbe({ dirty: () => true, reload })
     await api.check()
     await api.reload()
@@ -172,7 +195,12 @@ describe('useEditFormFreshness', () => {
 
   it('starts one read however often the offer is clicked while it runs', async () => {
     let answer: () => void = () => {}
-    const reload = vi.fn(() => new Promise<void>((resolve) => { answer = resolve }))
+    const reload = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          answer = resolve
+        }),
+    )
     const confirmDiscard = vi.fn(() => Promise.resolve(true))
     const { api } = await mountProbe({ dirty: () => true, reload, confirmDiscard })
     await api.check()
@@ -189,7 +217,10 @@ describe('useEditFormFreshness', () => {
   })
 
   it('keeps the edits of a changed form and takes the newer version when no field it was read with differs', async () => {
-    const { api, apply, adopt } = await mountProbe({ dirty: () => true, readStored: () => Promise.resolve(stored(BASELINE)) })
+    const { api, apply, adopt } = await mountProbe({
+      dirty: () => true,
+      readStored: () => Promise.resolve(stored(BASELINE)),
+    })
 
     await api.check()
 

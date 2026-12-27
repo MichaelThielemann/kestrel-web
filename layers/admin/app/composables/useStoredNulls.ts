@@ -12,7 +12,11 @@ export function useStoredNulls(versions: ValueVersionsHandle, unchanged: (name: 
   const marks = shallowReactive(new Map<number, boolean>())
 
   function read(source: Record<string, unknown> | null): void {
-    names.value = new Set(Object.entries(source ?? {}).filter(([, value]) => value === null).map(([name]) => name))
+    names.value = new Set(
+      Object.entries(source ?? {})
+        .filter(([, value]) => value === null)
+        .map(([name]) => name),
+    )
   }
 
   function mark(name: string, isNull: boolean): void {

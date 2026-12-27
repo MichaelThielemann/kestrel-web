@@ -95,7 +95,14 @@ describe('the blocks editor without the update capability', () => {
     const wrapper = await mountEditor('lockedPages')
     const tree = wrapper.get('.editor3__tree')
     expect(tree.find('.block-tree__node-label').exists()).toBe(true)
-    const others = tree.findAll('button').filter((button) => !['block-tree__node-label', 'block-tree__root', 'ui-field-help'].some((name) => button.classes().includes(name)))
+    const others = tree
+      .findAll('button')
+      .filter(
+        (button) =>
+          !['block-tree__node-label', 'block-tree__root', 'ui-field-help'].some((name) =>
+            button.classes().includes(name),
+          ),
+      )
     expect(others.map((button) => button.classes().join('.'))).toEqual([])
     expect(tree.find('.block-tree__handle').exists()).toBe(false)
     expect(tree.find('.block-tree__gutter').exists()).toBe(true)

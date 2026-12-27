@@ -7,9 +7,13 @@ import { useFieldLeave } from './useFieldLeave'
 let left: LeftField[] = []
 let unmount = () => {}
 const by = (id: string) => document.getElementById(id)!
-const move = (from: string, to: string | null) => by(from).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to === null ? null : by(to) }))
+const move = (from: string, to: string | null) =>
+  by(from).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to === null ? null : by(to) }))
 const mouse = (type: string, button = 0) => by('tree').dispatchEvent(new MouseEvent(type, { bubbles: true, button }))
-const later = () => new Promise((resolve) => { setTimeout(resolve) })
+const later = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve)
+  })
 
 beforeEach(async () => {
   left = []
@@ -18,10 +22,14 @@ beforeEach(async () => {
     setup() {
       const form = ref<HTMLElement | null>(null)
       const onFocusOut = useFieldLeave(form, (field) => left.push(field))
-      return () => h('form', { ref: form, onFocusout: onFocusOut }, [
-        h('div', { 'data-field-key': 'rows' }, [h('button', { id: 'add', type: 'button' }), h('input', { id: 'title' })]),
-        h('button', { id: 'tree', type: 'button' }),
-      ])
+      return () =>
+        h('form', { ref: form, onFocusout: onFocusOut }, [
+          h('div', { 'data-field-key': 'rows' }, [
+            h('button', { id: 'add', type: 'button' }),
+            h('input', { id: 'title' }),
+          ]),
+          h('button', { id: 'tree', type: 'button' }),
+        ])
     },
   })
   const wrapper = await mountSuspended(Host, { attachTo: document.body })
@@ -40,7 +48,9 @@ describe('useFieldLeave', () => {
 
   it('names a field left by pressing the mouse button only after the click', async () => {
     let atClick: LeftField[] | undefined
-    by('tree').addEventListener('click', () => { atClick = [...left] })
+    by('tree').addEventListener('click', () => {
+      atClick = [...left]
+    })
     mouse('mousedown')
     move('title', 'tree')
     await later()

@@ -24,17 +24,43 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (_route: { path: string, method: string }, options?: { query?: { ids?: string } }) => {
-  const ids = options?.query?.ids ?? ''
-  apiCalls.push(ids)
-  return Promise.resolve({ items: ids.split(',').filter(Boolean).map((id) => mediaItem({ id, variantCounts: { ...polled.counts } })), total: 1 })
-})
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (_route: { path: string; method: string }, options?: { query?: { ids?: string } }) => {
+    const ids = options?.query?.ids ?? ''
+    apiCalls.push(ids)
+    return Promise.resolve({
+      items: ids
+        .split(',')
+        .filter(Boolean)
+        .map((id) => mediaItem({ id, variantCounts: { ...polled.counts } })),
+      total: 1,
+    })
+  },
+)
 
 function mediaItem(over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id: 'used', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/used/a.jpg', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts: { done: 1, pending: 2, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id: 'used',
+    filename: 'a.jpg',
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: '/media/used/a.jpg',
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 1, pending: 2, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     ...over,
   }
 }
@@ -104,7 +130,9 @@ describe('usePreviewImageReload', () => {
     const { wrapper, reload } = await mountProbe(['used'])
 
     await notifyMediaFramed(mediaItem({ id: 'elsewhere' }))
-    await notifyMediaFramed(mediaItem({ id: 'elsewhere-done', variantCounts: { done: 3, pending: 0, error: 0, failed: 0 } }))
+    await notifyMediaFramed(
+      mediaItem({ id: 'elsewhere-done', variantCounts: { done: 3, pending: 0, error: 0, failed: 0 } }),
+    )
     await vi.advanceTimersByTimeAsync(10000)
     expect(apiCalls).toEqual([])
     expect(reload).not.toHaveBeenCalled()

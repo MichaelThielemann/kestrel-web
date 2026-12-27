@@ -1,7 +1,12 @@
 import { ref, watch } from 'vue'
 import { dropGapIndex, reorderTargetIndex, type RowRect } from '../utils/reorder'
 
-export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () => number; commit: (from: number, to: number) => void; keys?: () => readonly unknown[] }) {
+export function useBlockPointerDrag(opts: {
+  disabled: () => boolean
+  count: () => number
+  commit: (from: number, to: number) => void
+  keys?: () => readonly unknown[]
+}) {
   const listEl = ref<HTMLElement | null>(null)
   const dragIndex = ref<number | null>(null)
   const dropGap = ref<number | null>(null)
@@ -27,7 +32,8 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
     dragOffset.value = 0
     rowRects = rowsRects()
     const handle = event.currentTarget
-    if (handle instanceof Element && typeof handle.setPointerCapture === 'function') handle.setPointerCapture(event.pointerId)
+    if (handle instanceof Element && typeof handle.setPointerCapture === 'function')
+      handle.setPointerCapture(event.pointerId)
   }
 
   function onHandleMove(event: PointerEvent): void {
@@ -63,7 +69,8 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
     endDrag()
   }
 
-  const showsGap = (gap: number) => dragIndex.value !== null && dropGap.value === gap && gap !== dragIndex.value && gap !== dragIndex.value + 1
+  const showsGap = (gap: number) =>
+    dragIndex.value !== null && dropGap.value === gap && gap !== dragIndex.value && gap !== dragIndex.value + 1
 
   return { listEl, dragIndex, dropGap, showsGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel }
 }

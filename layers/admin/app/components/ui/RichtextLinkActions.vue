@@ -10,8 +10,25 @@ const { t } = useT()
 
 <template>
   <div class="ui-rt-link-actions">
-    <UiButton v-if="removable" type="button" size="sm" variant="danger" icon="trash" :aria-label="t('richtext.removeLink')" @click="emit('remove')">{{ t('richtext.removeShort') }}</UiButton>
-    <UiButton type="button" size="sm" variant="primary" class="ui-rt-link-actions__apply" :disabled="applyDisabled" @click="emit('apply')">{{ t('richtext.apply') }}</UiButton>
+    <UiButton
+      v-if="removable"
+      type="button"
+      size="sm"
+      variant="danger"
+      icon="trash"
+      :aria-label="t('richtext.removeLink')"
+      @click="emit('remove')"
+      >{{ t('richtext.removeShort') }}</UiButton
+    >
+    <UiButton
+      type="button"
+      size="sm"
+      variant="primary"
+      class="ui-rt-link-actions__apply"
+      :disabled="applyDisabled"
+      @click="emit('apply')"
+      >{{ t('richtext.apply') }}</UiButton
+    >
   </div>
 </template>
 

@@ -9,9 +9,22 @@ const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [],
   features: [],
-  capabilities: { brokenReferences: { method: 'GET', path: '/admin/references/broken' }, brokenLinks: { method: 'GET', path: '/admin/links/broken' } },
+  capabilities: {
+    brokenReferences: { method: 'GET', path: '/admin/references/broken' },
+    brokenLinks: { method: 'GET', path: '/admin/links/broken' },
+  },
 }
-const broken = (id: string) => ({ fromType: 'pages', fromId: id, field: 'body', locale: null, toTarget: 'pages', toId: 'x', via: 'field', broken: true, checkedAt: 1 })
+const broken = (id: string) => ({
+  fromType: 'pages',
+  fromId: id,
+  field: 'body',
+  locale: null,
+  toTarget: 'pages',
+  toId: 'x',
+  via: 'field',
+  broken: true,
+  checkedAt: 1,
+})
 
 describe('InsightsContent', () => {
   let answer: () => unknown = () => []
@@ -21,7 +34,13 @@ describe('InsightsContent', () => {
     unregisterAll.push(
       registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }),
       registerEndpoint('/api/admin/references/broken', { method: 'GET', handler: () => answer() }),
-      registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [{ url: 'https://example.org', ok: false }, { url: 'https://example.com', ok: true }] }),
+      registerEndpoint('/api/admin/links/broken', {
+        method: 'GET',
+        handler: () => [
+          { url: 'https://example.org', ok: false },
+          { url: 'https://example.com', ok: true },
+        ],
+      }),
     )
     await useSchema().load()
   })
@@ -42,7 +61,9 @@ describe('InsightsContent', () => {
 
   it('claims no number when the report could not be read', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    answer = () => { throw new Error('down') }
+    answer = () => {
+      throw new Error('down')
+    }
     const wrapper = await mountSuspended(InsightsContent)
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['refs.loadError']))
     expect(wrapper.get('.ui-stat__value').text()).not.toMatch(/\d/)

@@ -4,16 +4,27 @@ import type { OpItem } from '../utils/ops'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const MEDIA_DRAG = 'application/x-kestrel-media'
-export interface DropResult { uploads: PendingUpload[]; folders: string[]; renamed: FolderRename[]; dirs: string[] }
+export interface DropResult {
+  uploads: PendingUpload[]
+  folders: string[]
+  renamed: FolderRename[]
+  dirs: string[]
+}
 
 export function hoveredFolder(e: Pick<DragEvent, 'target'>): string | null {
   const target = e.target instanceof Element ? e.target : null
   const el = target?.closest<HTMLElement>('[data-drop-folder]')
   return el ? el.getAttribute('data-drop-folder') : null
 }
-function dragTypes(e: DragEvent): string[] { return e.dataTransfer ? Array.from(e.dataTransfer.types) : [] }
-function isInternal(e: DragEvent): boolean { return dragTypes(e).includes(MEDIA_DRAG) }
-function isFiles(e: DragEvent): boolean { return dragTypes(e).includes('Files') }
+function dragTypes(e: DragEvent): string[] {
+  return e.dataTransfer ? Array.from(e.dataTransfer.types) : []
+}
+function isInternal(e: DragEvent): boolean {
+  return dragTypes(e).includes(MEDIA_DRAG)
+}
+function isFiles(e: DragEvent): boolean {
+  return dragTypes(e).includes('Files')
+}
 
 export function useMediaDnd(opts: {
   currentFolder: () => string
@@ -39,7 +50,10 @@ export function useMediaDnd(opts: {
   }
   function onDragLeave(_e: DragEvent) {
     depth = Math.max(0, depth - 1)
-    if (depth === 0) { dragActive.value = false; dropFolder.value = null }
+    if (depth === 0) {
+      dragActive.value = false
+      dropFolder.value = null
+    }
   }
   async function onDrop(e: DragEvent) {
     e.preventDefault()
@@ -50,7 +64,8 @@ export function useMediaDnd(opts: {
     if (!e.dataTransfer) return
     if (isInternal(e)) {
       const its = opts.draggedItems()
-      if (dest !== null && its.length && !its.some((i) => i.type === 'folder' && i.path === dest)) opts.onMove(its, dest)
+      if (dest !== null && its.length && !its.some((i) => i.type === 'folder' && i.path === dest))
+        opts.onMove(its, dest)
       return
     }
     const base = dest ?? opts.currentFolder()

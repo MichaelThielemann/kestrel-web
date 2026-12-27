@@ -9,7 +9,13 @@ const meta = boundaryCast<SerializedField>({ type: 'json', required: false, uniq
 
 function setup(values: Record<string, unknown> = {}, blocksField = '') {
   const fields = ref<Record<string, SerializedField>>({ meta })
-  return useEditFormValidation({ fields, values: reactive(values), blocksField: computed(() => blocksField), t: catalogTranslate('en'), written: () => [] })
+  return useEditFormValidation({
+    fields,
+    values: reactive(values),
+    blocksField: computed(() => blocksField),
+    t: catalogTranslate('en'),
+    written: () => [],
+  })
 }
 
 describe('useEditFormValidation and input a field cannot turn into a value', () => {
@@ -50,12 +56,22 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
   })
 
   it('names the block that holds such input among its problems and counts it', () => {
-    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x' } }, { id: 'b2', type: 'hero', props: { heading: 'x' } }] }, 'body')
+    const validation = setup(
+      {
+        body: [
+          { id: 'b1', type: 'hero', props: { heading: 'x' } },
+          { id: 'b2', type: 'hero', props: { heading: 'x' } },
+        ],
+      },
+      'body',
+    )
     validation.markInvalid(blockScopeKey('b2'), Symbol('x'), true, 'Data')
 
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect([...validation.blockErrors.value.keys()]).toEqual(['b2'])
-    expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Data: Not valid JSON.\nFix: Check the brackets, quotes and commas.' }])
+    expect(validation.blockErrors.value.get('b2')).toEqual([
+      { message: 'Data: Not valid JSON.\nFix: Check the brackets, quotes and commas.' },
+    ])
   })
 
   it('names every field of a block that holds such input', () => {
@@ -71,9 +87,18 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
   })
 
   it('refuses the save for a marked repeater without repeating the message of the row at the repeater', () => {
-    const items = boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: {} } }, 'json')
+    const items = boundaryCast<SerializedField>(
+      { type: 'repeater', required: false, unique: false, options: { fields: {} } },
+      'json',
+    )
     const fields = ref<Record<string, SerializedField>>({ items })
-    const validation = useEditFormValidation({ fields, values: reactive({}), blocksField: computed(() => ''), t: catalogTranslate('en'), written: () => [] })
+    const validation = useEditFormValidation({
+      fields,
+      values: reactive({}),
+      blocksField: computed(() => ''),
+      t: catalogTranslate('en'),
+      written: () => [],
+    })
     validation.markInvalid('items', Symbol('row'), true, 'Data')
 
     expect(validation.validateAll()).toBe(false)
@@ -92,7 +117,14 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
 describe('useEditFormValidation and a number field of a block holding text', () => {
   it('marks the field itself with the cause', () => {
     const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x', amount: 1.5 } }] }, 'body')
-    validation.markInvalid(blockScopeKey('b1'), Symbol('x'), true, 'Amount', 'Not a readable number.', `${blockScopeKey('b1')}/amount`)
+    validation.markInvalid(
+      blockScopeKey('b1'),
+      Symbol('x'),
+      true,
+      'Amount',
+      'Not a readable number.',
+      `${blockScopeKey('b1')}/amount`,
+    )
 
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Not a readable number.' }])
@@ -101,15 +133,28 @@ describe('useEditFormValidation and a number field of a block holding text', () 
 
 describe('useEditFormValidation and marks that follow held input', () => {
   const body = () => ({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x', amount: 1, size: 2 } }] })
-  const marks = [{ field: 'amount', message: 'Same cause.' }, { field: 'size', message: 'Same cause.' }]
+  const marks = [
+    { field: 'amount', message: 'Same cause.' },
+    { field: 'size', message: 'Same cause.' },
+  ]
 
   it('changes the mark of the field alone, not of another that says the same', () => {
     const validation = setup(body(), 'body')
     const token = Symbol('x')
     validation.blockErrors.value = new Map([['b1', marks]])
-    validation.markInvalid(blockScopeKey('b1'), token, true, 'Amount', 'Number too large.', `${blockScopeKey('b1')}/amount`)
+    validation.markInvalid(
+      blockScopeKey('b1'),
+      token,
+      true,
+      'Amount',
+      'Number too large.',
+      `${blockScopeKey('b1')}/amount`,
+    )
 
-    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Number too large.' }, { field: 'size', message: 'Same cause.' }])
+    expect(validation.blockErrors.value.get('b1')).toEqual([
+      { field: 'amount', message: 'Number too large.' },
+      { field: 'size', message: 'Same cause.' },
+    ])
   })
 
   it('drops the mark of held input once the field holds its value again', () => {

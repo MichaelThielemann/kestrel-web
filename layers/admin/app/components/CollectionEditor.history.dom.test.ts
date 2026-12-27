@@ -29,7 +29,10 @@ const { schema } = vi.hoisted(() => {
       title: { type: 'text', required: false, unique: false, localized: false, label: 'Title' },
       body: { type: 'richtext', required: false, unique: false, localized: false, label: 'Body' },
     },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['body'], tracks: [1] }],
+    fieldLayout: [
+      { kind: 'row', fields: ['title'], tracks: [1] },
+      { kind: 'row', fields: ['body'], tracks: [1] },
+    ],
     capabilities: {
       readAny: { method: 'GET', path: '/admin/notes/:id' },
       update: { method: 'PATCH', path: '/notes/:id' },
@@ -73,7 +76,10 @@ describe('CollectionEditor history keys', () => {
 
   async function openEditor() {
     unregisterAll.push(registerEndpoint('/api/admin/notes/n1', { method: 'GET', handler: () => stored() }))
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'notes', id: 'n1' }, attachTo: document.body })
+    const wrapper = await mountSuspended(CollectionEditor, {
+      props: { collection: 'notes', id: 'n1' },
+      attachTo: document.body,
+    })
     mounted.push(wrapper)
     await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
     const form = () => boundaryCast<EditorExpose>(wrapper.vm, 'json')
@@ -121,15 +127,19 @@ describe('CollectionEditor history keys', () => {
 
   it('runs no page undo while the record is saving', async () => {
     let release: () => void = () => {}
-    const held = new Promise<void>((resolve) => { release = resolve })
-    unregisterAll.push(registerEndpoint('/api/notes/n1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        await held
-        return { ...stored(), ...body }
-      },
-    }))
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/notes/n1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          await held
+          return { ...stored(), ...body }
+        },
+      }),
+    )
     const { wrapper, form, title } = await openEditor()
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')

@@ -6,20 +6,35 @@ import type { IconName } from '../../utils/icons'
 import type { SaveButtonState } from '../../utils/save-button-state'
 import { savedWhenText } from '../../utils/saved-when'
 
-const props = withDefaults(defineProps<{
-  state: SaveButtonState
-  off?: boolean
-  label?: string
-  name?: string
-  tip?: string
-  reason?: string
-  savedAt?: number | null
-  form?: string
-  variant?: 'primary' | 'secondary'
-  type?: 'submit' | 'button'
-  size?: 'sm' | 'md'
-  iconOnly?: boolean
-}>(), { off: false, label: undefined, name: undefined, tip: undefined, reason: undefined, savedAt: null, form: undefined, variant: 'primary', size: 'md', iconOnly: false, type: 'submit' })
+const props = withDefaults(
+  defineProps<{
+    state: SaveButtonState
+    off?: boolean
+    label?: string
+    name?: string
+    tip?: string
+    reason?: string
+    savedAt?: number | null
+    form?: string
+    variant?: 'primary' | 'secondary'
+    type?: 'submit' | 'button'
+    size?: 'sm' | 'md'
+    iconOnly?: boolean
+  }>(),
+  {
+    off: false,
+    label: undefined,
+    name: undefined,
+    tip: undefined,
+    reason: undefined,
+    savedAt: null,
+    form: undefined,
+    variant: 'primary',
+    size: 'md',
+    iconOnly: false,
+    type: 'submit',
+  },
+)
 const emit = defineEmits<{ press: [] }>()
 
 const CLOCK_TICK_MS = 30_000
@@ -31,7 +46,9 @@ const describedId = useId()
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
-  clock = setInterval(() => { now.value = Date.now() }, CLOCK_TICK_MS)
+  clock = setInterval(() => {
+    now.value = Date.now()
+  }, CLOCK_TICK_MS)
 })
 onUnmounted(() => {
   if (clock !== null) clearInterval(clock)
@@ -42,13 +59,26 @@ const saved = computed(() => props.state === 'saved')
 const inactive = computed(() => props.off || props.state !== 'save')
 const word = computed(() => {
   if (props.state === 'saving') return t('editorStatus.word.saving')
-  return saved.value ? t('editorStatus.word.saved') : props.label ?? t('common.save')
+  return saved.value ? t('editorStatus.word.saved') : (props.label ?? t('common.save'))
 })
-const words = computed(() => [...new Set([t('common.save'), t('editorStatus.word.saving'), t('editorStatus.word.saved'), ...(props.label ? [props.label] : [])])])
+const words = computed(() => [
+  ...new Set([
+    t('common.save'),
+    t('editorStatus.word.saving'),
+    t('editorStatus.word.saved'),
+    ...(props.label ? [props.label] : []),
+  ]),
+])
 const icon = computed<IconName>(() => (saved.value ? 'check' : 'save'))
-const when = computed(() => (saved.value && props.savedAt ? savedWhenText(t, lang.value, formatDate, props.savedAt, Math.max(now.value, props.savedAt)) : undefined))
+const when = computed(() =>
+  saved.value && props.savedAt
+    ? savedWhenText(t, lang.value, formatDate, props.savedAt, Math.max(now.value, props.savedAt))
+    : undefined,
+)
 const description = computed(() => (saved.value ? when.value : props.off ? props.reason : undefined))
-const accessibleName = computed(() => (props.state === 'save' && props.name ? props.name : props.iconOnly ? word.value : undefined))
+const accessibleName = computed(() =>
+  props.state === 'save' && props.name ? props.name : props.iconOnly ? word.value : undefined,
+)
 const tooltip = computed(() => {
   if (saved.value) return when.value ?? (props.iconOnly ? word.value : undefined)
   if (props.off) return props.reason
@@ -80,7 +110,13 @@ const tooltip = computed(() => {
               <KestrelUiIcon v-else :name="icon" class="ui-save-button__mark" />
               <span>{{ word }}</span>
             </span>
-            <span v-for="ghost in words" :key="ghost" class="ui-save-button__ghost" :data-word="ghost" aria-hidden="true" />
+            <span
+              v-for="ghost in words"
+              :key="ghost"
+              class="ui-save-button__ghost"
+              :data-word="ghost"
+              aria-hidden="true"
+            />
           </span>
         </template>
       </KestrelUiButton>

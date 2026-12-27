@@ -23,17 +23,26 @@ const extendError = computed(() => {
   if (failure === null) return null
   const lead = t('session.idle.extendFailed')
   const fix = t('session.idle.extendFailed.fix')
-  return failure.error === undefined ? { message: lead, fix } : withOwnFix(apiErrorDisplay(t, failure.error, lead), toApiError(failure.error), fix)
+  return failure.error === undefined
+    ? { message: lead, fix }
+    : withOwnFix(apiErrorDisplay(t, failure.error, lead), toApiError(failure.error), fix)
 })
 
-const stopWarning = watch(warning, (now) => {
-  if (now) announcedMinutes.value = Math.max(1, Math.ceil(idle.secondsLeft.value / 60))
-  else confirming.value = false
-}, { immediate: true })
+const stopWarning = watch(
+  warning,
+  (now) => {
+    if (now) announcedMinutes.value = Math.max(1, Math.ceil(idle.secondsLeft.value / 60))
+    else confirming.value = false
+  },
+  { immediate: true },
+)
 
-const stopExpired = watch(() => idle.state.value, (state) => {
-  if (state === 'expired') void nextTick(focusFirst)
-})
+const stopExpired = watch(
+  () => idle.state.value,
+  (state) => {
+    if (state === 'expired') void nextTick(focusFirst)
+  },
+)
 
 onUnmounted(() => {
   stopWarning()
@@ -43,11 +52,18 @@ onUnmounted(() => {
 async function extend() {
   if (busy.value) return
   busy.value = true
-  try { await idle.extend() } finally { busy.value = false }
+  try {
+    await idle.extend()
+  } finally {
+    busy.value = false
+  }
 }
 
 function signOut() {
-  if (!hasUnsavedChanges()) { void leave(); return }
+  if (!hasUnsavedChanges()) {
+    void leave()
+    return
+  }
   confirming.value = true
   void nextTick(focusFirst)
 }
@@ -60,7 +76,11 @@ function back() {
 async function leave() {
   if (busy.value) return
   busy.value = true
-  try { await logout({ beforeLeaving: allowDiscard }) } finally { busy.value = false }
+  try {
+    await logout({ beforeLeaving: allowDiscard })
+  } finally {
+    busy.value = false
+  }
 }
 
 function onOpen(open: boolean) {
@@ -83,34 +103,64 @@ function onOpenAutoFocus(e: Event) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="idle.noticeOpen.value" :title="title" persistent nested session @update:open="onOpen" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog
+    :open="idle.noticeOpen.value"
+    :title="title"
+    persistent
+    nested
+    session
+    @update:open="onOpen"
+    @open-auto-focus="onOpenAutoFocus"
+  >
     <div class="idle-session">
       <p class="idle-session__status" role="status" aria-live="polite">{{ announcement }}</p>
       <template v-if="warning">
         <p>
           {{ t('session.idle.text', { minutes }) }}
-          <span class="idle-session__sr">{{ t(announcedMinutes === 1 ? 'session.idle.remaining_one' : 'session.idle.remaining_other', { minutes: announcedMinutes }) }}</span>
+          <span class="idle-session__sr">{{
+            t(announcedMinutes === 1 ? 'session.idle.remaining_one' : 'session.idle.remaining_other', {
+              minutes: announcedMinutes,
+            })
+          }}</span>
         </p>
         <p class="idle-session__countdown" aria-hidden="true">
           {{ t('session.idle.countdown') }} <strong>{{ countdownText(idle.secondsLeft.value) }}</strong>
         </p>
         <KestrelUiAlert v-if="confirming" variant="warning">{{ t('session.idle.discardConfirm') }}</KestrelUiAlert>
-        <KestrelUiAlert v-else-if="extendError" variant="error"><KestrelUiMessageLines :text="extendError" /></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="extendError" variant="error"
+          ><KestrelUiMessageLines :text="extendError"
+        /></KestrelUiAlert>
       </template>
       <p v-else>{{ t('session.idle.expiredText', { minutes }) }}</p>
     </div>
     <template #footer>
       <template v-if="warning && confirming">
-        <KestrelUiButton variant="secondary" class="idle-session-focus" :disabled="busy" @click="back">{{ t('session.idle.back') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger-primary" :loading="busy" @click="leave">{{ t('session.idle.discardSignOut') }}</KestrelUiButton>
+        <KestrelUiButton variant="secondary" class="idle-session-focus" :disabled="busy" @click="back">{{
+          t('session.idle.back')
+        }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="busy" @click="leave">{{
+          t('session.idle.discardSignOut')
+        }}</KestrelUiButton>
       </template>
       <template v-else-if="warning">
-        <KestrelUiButton variant="ghost" :disabled="busy" @click="signOut">{{ t('session.idle.signOut') }}</KestrelUiButton>
-        <KestrelUiButton variant="primary" class="idle-session-focus" :loading="busy" @click="extend">{{ t('session.idle.extend') }}</KestrelUiButton>
+        <KestrelUiButton variant="ghost" :disabled="busy" @click="signOut">{{
+          t('session.idle.signOut')
+        }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" class="idle-session-focus" :loading="busy" @click="extend">{{
+          t('session.idle.extend')
+        }}</KestrelUiButton>
       </template>
       <template v-else>
         <KestrelUiButton variant="secondary" @click="idle.dismiss()">{{ t('common.close') }}</KestrelUiButton>
-        <KestrelUiButton variant="primary" icon="external-link" to="/admin/login" target="_blank" rel="noopener" wrap class="idle-session__sign-in idle-session-focus">
+        <KestrelUiButton
+          variant="primary"
+          icon="external-link"
+          to="/admin/login"
+          target="_blank"
+          rel="noopener"
+          wrap
+          class="idle-session__sign-in idle-session-focus"
+        >
           {{ t('session.signInNewTab') }}
         </KestrelUiButton>
       </template>

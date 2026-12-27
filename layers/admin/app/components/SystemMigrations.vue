@@ -46,7 +46,12 @@ async function dryRun() {
   dryRunResult.value = null
   const result = await runAction(migrationsDryRun, {
     deps,
-    ops: { setBusy: (on) => { dryRunBusy.value = on }, busy: () => dryRunBusy.value },
+    ops: {
+      setBusy: (on) => {
+        dryRunBusy.value = on
+      },
+      busy: () => dryRunBusy.value,
+    },
   })
   toastUnexpected(deps, result)
   if (result.ok && result.result) dryRunResult.value = result.result
@@ -56,7 +61,12 @@ async function apply() {
   const r = await runAction(migrationsApply, {
     deps,
     confirmed: confirmApply.value,
-    ops: { setBusy: (on) => { applyBusy.value = on }, busy: () => applyBusy.value },
+    ops: {
+      setBusy: (on) => {
+        applyBusy.value = on
+      },
+      busy: () => applyBusy.value,
+    },
     refresh: load,
   })
   toastUnexpected(deps, r)
@@ -65,7 +75,9 @@ async function apply() {
 }
 
 const { formatDateTime } = useAdminFormat()
-function absolute(ms: number): string { return formatDateTime(ms) }
+function absolute(ms: number): string {
+  return formatDateTime(ms)
+}
 </script>
 
 <template>
@@ -74,14 +86,28 @@ function absolute(ms: number): string { return formatDateTime(ms) }
     <KestrelUiPanel v-if="loadError" :title="t('system.tabs.migrations')">
       <KestrelUiAlert variant="error">
         <KestrelUiMessageLines :text="loadError" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            @click="reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
     </KestrelUiPanel>
 
     <template v-else-if="list">
       <KestrelUiPanel ref="panel" :title="t('migrations.pendingTitle')" flush>
         <template #status>
-          <KestrelUiBadge :variant="list.pending.length === 0 ? 'success' : 'warning'">{{ list.pending.length === 0 ? t('migrations.pillCurrent') : t('migrations.pillPending', { n: list.pending.length }) }}</KestrelUiBadge>
+          <KestrelUiBadge :variant="list.pending.length === 0 ? 'success' : 'warning'">{{
+            list.pending.length === 0
+              ? t('migrations.pillCurrent')
+              : t('migrations.pillPending', { n: list.pending.length })
+          }}</KestrelUiBadge>
         </template>
         <template v-if="canApply" #actions>
           <KestrelUiButton
@@ -112,7 +138,12 @@ function absolute(ms: number): string { return formatDateTime(ms) }
           <template #title>{{ t('migrations.dryRunDoneTitle') }}</template>
           <ul v-if="dryRunResult.changes.length" class="migrations__changes">
             <li v-for="change in dryRunResult.changes" :key="change.id">
-              {{ t(change.documents === 1 ? 'migrations.dryRunChange_one' : 'migrations.dryRunChange_other', { id: change.id, documents: change.documents }) }}
+              {{
+                t(change.documents === 1 ? 'migrations.dryRunChange_one' : 'migrations.dryRunChange_other', {
+                  id: change.id,
+                  documents: change.documents,
+                })
+              }}
             </li>
           </ul>
           <p v-else>{{ t('migrations.dryRunEmpty') }}</p>
@@ -157,11 +188,22 @@ function absolute(ms: number): string { return formatDateTime(ms) }
       </KestrelUiPanel>
     </template>
 
-    <KestrelUiDialog :open="confirmApply" :title="t(`migrations.applyTitle_${pluralRule(lang, pendingCount)}`, { count: pendingCount })" :locked="applyBusy" @update:open="(v) => { if (!v) confirmApply = false }">
+    <KestrelUiDialog
+      :open="confirmApply"
+      :title="t(`migrations.applyTitle_${pluralRule(lang, pendingCount)}`, { count: pendingCount })"
+      :locked="applyBusy"
+      @update:open="
+        (v) => {
+          if (!v) confirmApply = false
+        }
+      "
+    >
       <p>{{ t(`migrations.confirmApply_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</p>
       <template #footer>
         <KestrelUiDialogCancel :disabled="applyBusy" @cancel="confirmApply = false" />
-        <KestrelUiButton variant="danger-primary" :loading="applyBusy" @click="apply">{{ t(`migrations.applyAction_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="applyBusy" @click="apply">{{
+          t(`migrations.applyAction_${pluralRule(lang, pendingCount)}`, { count: pendingCount })
+        }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

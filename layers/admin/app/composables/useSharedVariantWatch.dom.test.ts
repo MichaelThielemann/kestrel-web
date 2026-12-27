@@ -24,12 +24,21 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (_route: { path: string, method: string }, options?: { query?: { ids?: string } }) => {
-  const ids = options?.query?.ids ?? ''
-  apiCalls.push(ids)
-  const page = { items: ids.split(',').filter(Boolean).map((id) => mediaItem(id, counts.get(id) ?? pending())), total: 1 }
-  return (gate.held ?? Promise.resolve()).then(() => page)
-})
+mockNuxtImport(
+  'useAdminApi',
+  () => () => (_route: { path: string; method: string }, options?: { query?: { ids?: string } }) => {
+    const ids = options?.query?.ids ?? ''
+    apiCalls.push(ids)
+    const page = {
+      items: ids
+        .split(',')
+        .filter(Boolean)
+        .map((id) => mediaItem(id, counts.get(id) ?? pending())),
+      total: 1,
+    }
+    return (gate.held ?? Promise.resolve()).then(() => page)
+  },
+)
 
 function pending(): MediaVariantCounts {
   return { done: 1, pending: 2, error: 0, failed: 0 }
@@ -37,9 +46,26 @@ function pending(): MediaVariantCounts {
 
 function mediaItem(id: string, variantCounts: MediaVariantCounts): MediaItem {
   return {
-    id, filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}/a.jpg`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename: 'a.jpg',
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: `/media/${id}/a.jpg`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts,
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
@@ -68,7 +94,9 @@ describe('useSharedVariantWatch', () => {
     vi.useFakeTimers()
     const probes = [await mountProbe(), await mountProbe(), await mountProbe()]
     const ready = probes.map(() => vi.fn())
-    probes.forEach(({ watcher }, index) => { watcher.subscribe('img', { onReady: ready[index] }) })
+    probes.forEach(({ watcher }, index) => {
+      watcher.subscribe('img', { onReady: ready[index] })
+    })
 
     await vi.advanceTimersByTimeAsync(0)
     expect(apiCalls).toEqual(['img'])
@@ -103,7 +131,9 @@ describe('useSharedVariantWatch', () => {
 
   it('asks at once when a hidden tab shows again', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { Reflect.deleteProperty(document, 'hidden') })
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'hidden')
+    })
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
     const probe = await mountProbe()
     probe.watcher.subscribe('img', { onReady: () => {} })
@@ -232,7 +262,9 @@ describe('useSharedVariantWatch', () => {
     const firstReady = vi.fn()
     const secondReady = vi.fn()
     let open = () => {}
-    gate.held = new Promise<void>((resolve) => { open = resolve })
+    gate.held = new Promise<void>((resolve) => {
+      open = resolve
+    })
     counts.set('img', { done: 3, pending: 0, error: 0, failed: 0 })
     first.watcher.subscribe('img', { onReady: firstReady })
     await vi.advanceTimersByTimeAsync(0)

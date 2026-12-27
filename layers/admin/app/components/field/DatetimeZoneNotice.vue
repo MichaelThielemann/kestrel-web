@@ -11,7 +11,12 @@ const props = defineProps<{ fields: Record<string, FieldDef> }>()
 const { t } = useT()
 
 const zone = siteTimeZone()
-const shown = computed(() => zone.state !== 'unset' && hasDatetimeField(props.fields) && (zone.state === 'unknown' || zoneFieldsOf(props.fields).size === 0))
+const shown = computed(
+  () =>
+    zone.state !== 'unset' &&
+    hasDatetimeField(props.fields) &&
+    (zone.state === 'unknown' || zoneFieldsOf(props.fields).size === 0),
+)
 </script>
 
 <template>

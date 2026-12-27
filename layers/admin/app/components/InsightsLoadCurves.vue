@@ -19,12 +19,26 @@ function readout(curve: LoadCurve): string {
       <section v-for="curve in curves" :key="curve.key" class="insights-load-curves__one">
         <h3 class="insights-load-curves__title">{{ curve.label }}</h3>
         <p class="insights-load-curves__readout">{{ readout(curve) }}</p>
-        <KestrelUiTrendLine v-model:active="active" :label="curve.label" :summary="curve.summary" :from="from" :to="to" :top="curve.top" :points="curve.points" :gaps="gaps" :bound="curve.bound" :limit="curve.limit" :ticks="curve.ticks" />
+        <KestrelUiTrendLine
+          v-model:active="active"
+          :label="curve.label"
+          :summary="curve.summary"
+          :from="from"
+          :to="to"
+          :top="curve.top"
+          :points="curve.points"
+          :gaps="gaps"
+          :bound="curve.bound"
+          :limit="curve.limit"
+          :ticks="curve.ticks"
+        />
       </section>
     </div>
     <div class="insights-load-curves__key">
       <KestrelUiTrendKey kind="bound">{{ t('insights.load.boundKey') }}</KestrelUiTrendKey>
-      <KestrelUiTrendKey v-if="curves.some((curve) => curve.limit)" kind="limit">{{ t('insights.load.limitKey') }}</KestrelUiTrendKey>
+      <KestrelUiTrendKey v-if="curves.some((curve) => curve.limit)" kind="limit">{{
+        t('insights.load.limitKey')
+      }}</KestrelUiTrendKey>
       <slot name="gaps" />
     </div>
   </div>

@@ -6,7 +6,17 @@ import KestrelImage from './Image.vue'
 import { pickArtSources } from '../utils/image-variants'
 
 function variant(over: Partial<MediaVariant> = {}): MediaVariant {
-  return { size: 'content', width: 640, height: 360, format: 'webp', bytes: 1000, state: 'done', path: '/media/m1/variants/content.webp', crop: null, ...over }
+  return {
+    size: 'content',
+    width: 640,
+    height: 360,
+    format: 'webp',
+    bytes: 1000,
+    state: 'done',
+    path: '/media/m1/variants/content.webp',
+    crop: null,
+    ...over,
+  }
 }
 
 function item(over: Partial<MediaItem> = {}): MediaItem {
@@ -28,7 +38,9 @@ function item(over: Partial<MediaItem> = {}): MediaItem {
     description: null,
     available: true,
     variants: [],
-    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     ...over,
   }
 }
@@ -36,7 +48,10 @@ function item(over: Partial<MediaItem> = {}): MediaItem {
 function headRules(img: { attributes(name: string): string | undefined }): string {
   const key = img.attributes('data-kestrel-art')
   if (!key) return ''
-  return [...document.head.querySelectorAll('style')].map((style) => style.textContent ?? '').filter((css) => css.includes(`"${key}"`)).join('')
+  return [...document.head.querySelectorAll('style')]
+    .map((style) => style.textContent ?? '')
+    .filter((css) => css.includes(`"${key}"`))
+    .join('')
 }
 
 describe('KestrelImage', () => {
@@ -123,7 +138,10 @@ describe('KestrelImage', () => {
 
   it('lets the attributes of the consumer win over the box of the component', async () => {
     const media = item({ focus: { x: 0.5, y: 0.5, w: 0, h: 0 }, variants: [variant({ width: 640, height: 360 })] })
-    const wrapper = await mountSuspended(KestrelImage, { props: { media, size: 'content' }, attrs: { style: 'object-fit: contain; object-position: 0px 0px', width: '64', height: '64' } })
+    const wrapper = await mountSuspended(KestrelImage, {
+      props: { media, size: 'content' },
+      attrs: { style: 'object-fit: contain; object-position: 0px 0px', width: '64', height: '64' },
+    })
 
     const img = wrapper.get('img')
     expect(img.attributes('width')).toBe('64')
@@ -156,7 +174,9 @@ describe('KestrelImage', () => {
     const art = [{ media: '(min-width: 48rem)', size: 'wide', sizes: '100vw' }]
 
     it('renders a picture with one source per entry and the image of the main size as its fallback', async () => {
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', sizes: '100vw', art } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: artItem(), size: 'tall', sizes: '100vw', art },
+      })
 
       expect(wrapper.find('picture').exists()).toBe(true)
       const sources = wrapper.findAll('picture > source')
@@ -169,19 +189,30 @@ describe('KestrelImage', () => {
     })
 
     it('gives every source a srcset of one aspect ratio and its own width and height', async () => {
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', sizes: '100vw', art } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: artItem(), size: 'tall', sizes: '100vw', art },
+      })
 
       const source = wrapper.get('picture > source')
-      expect(source.attributes('srcset')).toBe('/media/m1/variants/wide-sm.webp 576w, /media/m1/variants/wide.webp 1152w')
+      expect(source.attributes('srcset')).toBe(
+        '/media/m1/variants/wide-sm.webp 576w, /media/m1/variants/wide.webp 1152w',
+      )
       expect(source.attributes('sizes')).toBe('100vw')
       expect(source.attributes('width')).toBe('1152')
       expect(source.attributes('height')).toBe('648')
-      expect(wrapper.get('picture > img').attributes('srcset')).toBe('/media/m1/variants/tall-sm.webp 360w, /media/m1/variants/tall.webp 720w')
+      expect(wrapper.get('picture > img').attributes('srcset')).toBe(
+        '/media/m1/variants/tall-sm.webp 360w, /media/m1/variants/tall.webp 720w',
+      )
     })
 
     it('keeps the order of the list and takes the sizes attribute of the component for entries without one', async () => {
-      const list = [{ media: '(min-width: 80rem)', size: 'wide' }, { media: '(min-width: 48rem)', size: 'tall-sm', sizes: '50vw' }]
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', sizes: '100vw', art: list } })
+      const list = [
+        { media: '(min-width: 80rem)', size: 'wide' },
+        { media: '(min-width: 48rem)', size: 'tall-sm', sizes: '50vw' },
+      ]
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: artItem(), size: 'tall', sizes: '100vw', art: list },
+      })
 
       const sources = wrapper.findAll('picture > source')
       expect(sources.map((source) => source.attributes('media'))).toEqual(['(min-width: 80rem)', '(min-width: 48rem)'])
@@ -197,16 +228,21 @@ describe('KestrelImage', () => {
     })
 
     it('forces the box of the fallback and of every source with rules in the head', async () => {
-      const list = [{ media: '(min-width: 80rem)', size: 'wide' }, { media: '(min-width: 48rem)', size: 'tall-sm' }]
+      const list = [
+        { media: '(min-width: 80rem)', size: 'wide' },
+        { media: '(min-width: 48rem)', size: 'tall-sm' },
+      ]
       const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', art: list } })
 
       const img = wrapper.get('picture > img')
       const selector = `:where(img[data-kestrel-art="${img.attributes('data-kestrel-art')}"])`
-      await vi.waitFor(() => expect(headRules(img)).toBe(
-        `${selector}{display:block;aspect-ratio:720 / 960}`
-        + `@media (min-width: 48rem){${selector}{aspect-ratio:360 / 480}}`
-        + `@media (min-width: 80rem){${selector}{aspect-ratio:1152 / 648}}`,
-      ))
+      await vi.waitFor(() =>
+        expect(headRules(img)).toBe(
+          `${selector}{display:block;aspect-ratio:720 / 960}` +
+            `@media (min-width: 48rem){${selector}{aspect-ratio:360 / 480}}` +
+            `@media (min-width: 80rem){${selector}{aspect-ratio:1152 / 648}}`,
+        ),
+      )
     })
 
     it('forces the same boxes while the variants are pending and their paths serve the original', async () => {
@@ -220,7 +256,11 @@ describe('KestrelImage', () => {
       })
       const wrapper = await mountSuspended(KestrelImage, { props: { media: pending, size: 'tall', art } })
 
-      await vi.waitFor(() => expect(headRules(wrapper.get('picture > img'))).toMatch(/display:block;aspect-ratio:720 \/ 960\}@media \(min-width: 48rem\)\{[^{]*\{aspect-ratio:1152 \/ 648\}\}$/))
+      await vi.waitFor(() =>
+        expect(headRules(wrapper.get('picture > img'))).toMatch(
+          /display:block;aspect-ratio:720 \/ 960\}@media \(min-width: 48rem\)\{[^{]*\{aspect-ratio:1152 \/ 648\}\}$/,
+        ),
+      )
     })
 
     it('renders no rule and no marker for a plain image', async () => {
@@ -231,7 +271,9 @@ describe('KestrelImage', () => {
 
     it('carries the scope attribute of a scoped parent onto the fallback image', async () => {
       const Parent = Object.assign(
-        defineComponent({ render: () => h(KestrelImage, { media: artItem(), size: 'tall', art, class: 'hero-image' }) }),
+        defineComponent({
+          render: () => h(KestrelImage, { media: artItem(), size: 'tall', art, class: 'hero-image' }),
+        }),
         { __scopeId: 'data-v-parent' },
       )
       const wrapper = await mountSuspended(Parent)
@@ -245,10 +287,9 @@ describe('KestrelImage', () => {
         defineComponent({ render: () => h(KestrelImage, { media: artItem(), size: 'tall', art }) }),
         { __scopeId: 'data-v-wrapper' },
       )
-      const Page = Object.assign(
-        defineComponent({ render: () => h(Wrapper, { class: 'hero-image' }) }),
-        { __scopeId: 'data-v-page' },
-      )
+      const Page = Object.assign(defineComponent({ render: () => h(Wrapper, { class: 'hero-image' }) }), {
+        __scopeId: 'data-v-page',
+      })
       const wrapper = await mountSuspended(Page)
 
       const img = wrapper.get('picture > img')
@@ -262,10 +303,7 @@ describe('KestrelImage', () => {
         defineComponent({ render: () => h('div', [h(KestrelImage, { media: artItem(), size: 'tall', art })]) }),
         { __scopeId: 'data-v-wrapper' },
       )
-      const Page = Object.assign(
-        defineComponent({ render: () => h(Wrapper) }),
-        { __scopeId: 'data-v-page' },
-      )
+      const Page = Object.assign(defineComponent({ render: () => h(Wrapper) }), { __scopeId: 'data-v-page' })
       const wrapper = await mountSuspended(Page)
 
       const img = wrapper.get('picture > img')
@@ -275,11 +313,17 @@ describe('KestrelImage', () => {
 
     it('leaves the slot scope attribute of a scoped slot owner on the picture alone, as the server render does', async () => {
       const Card = Object.assign(
-        defineComponent({ render() { return h('div', [renderSlot(this.$slots, 'default')]) } }),
+        defineComponent({
+          render() {
+            return h('div', [renderSlot(this.$slots, 'default')])
+          },
+        }),
         { __scopeId: 'data-v-card' },
       )
       const Page = Object.assign(
-        defineComponent({ render: () => h(Card, null, { default: () => h(KestrelImage, { media: artItem(), size: 'tall', art }) }) }),
+        defineComponent({
+          render: () => h(Card, null, { default: () => h(KestrelImage, { media: artItem(), size: 'tall', art }) }),
+        }),
         { __scopeId: 'data-v-page' },
       )
       const wrapper = await mountSuspended(Page)
@@ -290,7 +334,10 @@ describe('KestrelImage', () => {
     })
 
     it('lets the attributes of the consumer win on the fallback image', async () => {
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', art }, attrs: { style: 'object-fit: contain', width: '64' } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: artItem(), size: 'tall', art },
+        attrs: { style: 'object-fit: contain', width: '64' },
+      })
 
       const img = wrapper.get('picture > img')
       expect(img.attributes('width')).toBe('64')
@@ -304,7 +351,10 @@ describe('KestrelImage', () => {
     })
 
     it('passes class and other attributes to the fallback image', async () => {
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', art }, attrs: { class: 'hero-image', 'data-test': 'x' } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: artItem(), size: 'tall', art },
+        attrs: { class: 'hero-image', 'data-test': 'x' },
+      })
 
       expect(wrapper.get('picture > img').classes()).toContain('hero-image')
       expect(wrapper.get('picture > img').attributes('data-test')).toBe('x')
@@ -322,7 +372,9 @@ describe('KestrelImage', () => {
 
     it('offers the original for an entry whose size has no variant', async () => {
       const bare = item({ variants: [] })
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: bare, size: 'tall', art: [{ media: '(min-width: 48rem)', size: 'wide' }] } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: bare, size: 'tall', art: [{ media: '(min-width: 48rem)', size: 'wide' }] },
+      })
 
       const source = wrapper.get('picture > source')
       expect(source.attributes('srcset')).toBe('/media/m1/photo.jpg')
@@ -338,35 +390,75 @@ describe('KestrelImage', () => {
           variant({ size: 'large', width: 1200, height: 960, path: '/media/m1/variants/large.webp' }),
         ],
       })
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: uncut, size: 'tall', sizes: '100vw', art: [{ media: '(min-width: 48rem)', size: 'hero-wide' }] } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: {
+          media: uncut,
+          size: 'tall',
+          sizes: '100vw',
+          art: [{ media: '(min-width: 48rem)', size: 'hero-wide' }],
+        },
+      })
 
-      expect(wrapper.get('picture > source').attributes('srcset')).toBe('/media/m1/variants/medium.webp 800w, /media/m1/variants/large.webp 1200w')
+      expect(wrapper.get('picture > source').attributes('srcset')).toBe(
+        '/media/m1/variants/medium.webp 800w, /media/m1/variants/large.webp 1200w',
+      )
     })
 
     it('sets no sizes on a source whose srcset is a single URL, whatever the component sets', async () => {
       const bare = item({ variants: [] })
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: bare, size: 'tall', sizes: '100vw', art: [{ media: '(min-width: 48rem)', size: 'wide', sizes: '50vw' }] } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: {
+          media: bare,
+          size: 'tall',
+          sizes: '100vw',
+          art: [{ media: '(min-width: 48rem)', size: 'wide', sizes: '50vw' }],
+        },
+      })
 
       expect(wrapper.get('picture > source').attributes('sizes')).toBeUndefined()
     })
 
     it('restricts every source to the sizes named in only', async () => {
-      const wrapper = await mountSuspended(KestrelImage, { props: { media: artItem(), size: 'tall', only: ['wide', 'tall'], art } })
+      const wrapper = await mountSuspended(KestrelImage, {
+        props: { media: artItem(), size: 'tall', only: ['wide', 'tall'], art },
+      })
 
       expect(wrapper.get('picture > source').attributes('srcset')).toBe('/media/m1/variants/wide.webp 1152w')
       expect(wrapper.get('picture > img').attributes('srcset')).toBe('/media/m1/variants/tall.webp 720w')
     })
 
     it('offers the path of the entry alone, without sizes, when only leaves no variant that shows its picture', () => {
-      const picked = pickArtSources(artItem(), [{ media: '(min-width: 48rem)', size: 'wide' }], ['tall'], sizes, '100vw')
+      const picked = pickArtSources(
+        artItem(),
+        [{ media: '(min-width: 48rem)', size: 'wide' }],
+        ['tall'],
+        sizes,
+        '100vw',
+      )
 
-      expect(picked).toEqual([{ media: '(min-width: 48rem)', srcset: '/media/m1/variants/wide.webp', sizes: undefined, width: 1152, height: 648 }])
+      expect(picked).toEqual([
+        {
+          media: '(min-width: 48rem)',
+          srcset: '/media/m1/variants/wide.webp',
+          sizes: undefined,
+          width: 1152,
+          height: 648,
+        },
+      ])
     })
 
     it('reads the declared sizes of the build to keep the ratios apart', () => {
       const picked = pickArtSources(artItem(), art, undefined, sizes)
 
-      expect(picked).toEqual([{ media: '(min-width: 48rem)', srcset: '/media/m1/variants/wide-sm.webp 576w, /media/m1/variants/wide.webp 1152w', sizes: '100vw', width: 1152, height: 648 }])
+      expect(picked).toEqual([
+        {
+          media: '(min-width: 48rem)',
+          srcset: '/media/m1/variants/wide-sm.webp 576w, /media/m1/variants/wide.webp 1152w',
+          sizes: '100vw',
+          width: 1152,
+          height: 648,
+        },
+      ])
     })
   })
 })

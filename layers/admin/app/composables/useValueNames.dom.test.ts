@@ -8,12 +8,21 @@ import { en } from '#kestrel-admin/i18n/en'
 import { useValueNames } from './useValueNames'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
-const schema = boundaryCast<AdminSchema>({
-  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-  collections: [{ name: 'pages', fields: { title: { type: 'text', required: false, unique: false } }, capabilities: { readAny: { method: 'GET', path: '/admin/pages/:id' } } }],
-  features: [],
-  capabilities: { listMedia: { method: 'GET', path: '/media' } },
-}, 'json')
+const schema = boundaryCast<AdminSchema>(
+  {
+    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+    collections: [
+      {
+        name: 'pages',
+        fields: { title: { type: 'text', required: false, unique: false } },
+        capabilities: { readAny: { method: 'GET', path: '/admin/pages/:id' } },
+      },
+    ],
+    features: [],
+    capabilities: { listMedia: { method: 'GET', path: '/media' } },
+  },
+  'json',
+)
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
@@ -33,12 +42,38 @@ describe('useValueNames', () => {
   })
 
   it('reads the names of the files and records asked for and says where one cannot be named', async () => {
-    unregister.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [{ id: 'file', filename: 'harbour.jpg' }], total: 1 }) }))
-    unregister.push(registerEndpoint('/api/admin/pages/summer', { method: 'GET', handler: () => ({ id: 'summer', title: 'Summer party', short: 'Party' }) }))
-    unregister.push(registerEndpoint('/api/admin/pages/blank', { method: 'GET', handler: () => ({ id: 'blank', title: '' }) }))
-    unregister.push(registerEndpoint('/api/admin/pages/gone', { method: 'GET', handler: () => { throw createError({ statusCode: 404 }) } }))
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: () => ({ items: [{ id: 'file', filename: 'harbour.jpg' }], total: 1 }),
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/pages/summer', {
+        method: 'GET',
+        handler: () => ({ id: 'summer', title: 'Summer party', short: 'Party' }),
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/pages/blank', { method: 'GET', handler: () => ({ id: 'blank', title: '' }) }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/pages/gone', {
+        method: 'GET',
+        handler: () => {
+          throw createError({ statusCode: 404 })
+        },
+      }),
+    )
     let lookUp!: ReturnType<typeof useValueNames>
-    await mountSuspended(defineComponent({ setup() { lookUp = useValueNames(); return () => h('div') } }))
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          lookUp = useValueNames()
+          return () => h('div')
+        },
+      }),
+    )
 
     expect(lookUp('summer', 'pages')).toEqual({ state: 'pending' })
     await vi.waitFor(() => {

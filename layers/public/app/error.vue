@@ -3,7 +3,13 @@ import { defaultLocale, prefixPrimary } from '~~/shared/model'
 import { localePath } from '#kestrel-core/app/utils/locale-path'
 import type { SiteTextKey } from '#kestrel-core/app/utils/site-i18n'
 import { focusMain } from './utils/focus-main'
-import { errorDiagnostic, errorHeadingKey, errorReference, isServerFailure, type SiteErrorLike } from './utils/error-page'
+import {
+  errorDiagnostic,
+  errorHeadingKey,
+  errorReference,
+  isServerFailure,
+  type SiteErrorLike,
+} from './utils/error-page'
 import { splitSitePath } from './composables/useSite'
 import { useSiteBodyClass } from './composables/useSiteBodyClass'
 import { useSiteTexts } from './composables/useSiteTexts'
@@ -13,11 +19,15 @@ const props = defineProps<{ error: SiteErrorLike }>()
 const route = useRoute()
 const nuxtApp = useNuxtApp()
 const hydrating = nuxtApp.isHydrating
-const readFailedPath = (): string => (import.meta.client && !nuxtApp.isHydrating ? window.location.pathname : route.path)
+const readFailedPath = (): string =>
+  import.meta.client && !nuxtApp.isHydrating ? window.location.pathname : route.path
 const failedPath = ref(readFailedPath())
-watch(() => props.error, () => {
-  failedPath.value = readFailedPath()
-})
+watch(
+  () => props.error,
+  () => {
+    failedPath.value = readFailedPath()
+  },
+)
 const isAdmin = computed(() => failedPath.value === '/admin' || failedPath.value.startsWith('/admin/'))
 const locale = computed(() => splitSitePath(failedPath.value).locale)
 
@@ -33,7 +43,9 @@ const elementLang = (key: SiteTextKey): string | undefined => {
 const serverFailure = computed(() => isServerFailure(props.error.statusCode))
 const reference = computed(() => (serverFailure.value ? errorReference(props.error) : null))
 const diagnostic = computed(() => errorDiagnostic(props.error, import.meta.dev))
-const homePath = computed(() => (isAdmin.value ? '/admin' : localePath('/', locale.value, defaultLocale, prefixPrimary)))
+const homePath = computed(() =>
+  isAdmin.value ? '/admin' : localePath('/', locale.value, defaultLocale, prefixPrimary),
+)
 
 useHead(() => ({ htmlAttrs: { lang: documentLang.value }, title: heading.value.text }))
 useSiteBodyClass(() => !isAdmin.value)
@@ -56,12 +68,26 @@ function goHome(): void {
     <main id="site-main" class="site__main site-error__main" tabindex="-1">
       <h1>{{ heading.text }}</h1>
       <p v-if="diagnostic" class="site-error__diagnostic">{{ diagnostic }}</p>
-      <p v-if="serverFailure" class="site-error__hint" :lang="elementLang('retryHint')">{{ texts.text('retryHint') }}</p>
+      <p v-if="serverFailure" class="site-error__hint" :lang="elementLang('retryHint')">
+        {{ texts.text('retryHint') }}
+      </p>
       <div class="site-error__actions">
-        <a class="site-error__link" :href="homePath" :lang="elementLang('home')" @click.prevent="goHome">{{ texts.text('home') }}</a>
-        <button v-if="serverFailure" type="button" class="site-error__link site-error__link--secondary" :lang="elementLang('reload')" @click="reload">{{ texts.text('reload') }}</button>
+        <a class="site-error__link" :href="homePath" :lang="elementLang('home')" @click.prevent="goHome">{{
+          texts.text('home')
+        }}</a>
+        <button
+          v-if="serverFailure"
+          type="button"
+          class="site-error__link site-error__link--secondary"
+          :lang="elementLang('reload')"
+          @click="reload"
+        >
+          {{ texts.text('reload') }}
+        </button>
       </div>
-      <p v-if="reference" class="site-error__reference" :lang="elementLang('reference')">{{ texts.text('reference') }}: <code>{{ reference }}</code></p>
+      <p v-if="reference" class="site-error__reference" :lang="elementLang('reference')">
+        {{ texts.text('reference') }}: <code>{{ reference }}</code>
+      </p>
     </main>
   </div>
 </template>

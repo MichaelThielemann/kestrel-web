@@ -1,6 +1,16 @@
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart, isUnexpectedServerError, type FailureTrace } from './api-failure'
+import {
+  errorIdPart,
+  isAnsweredRefusal,
+  isHeldBack,
+  isScopeTimeout,
+  unwordedAnswer,
+  lacksAnswer,
+  proxyPart,
+  isUnexpectedServerError,
+  type FailureTrace,
+} from './api-failure'
 import { consentCause } from './delete-consent'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import type { IconName } from './icons'
@@ -51,19 +61,27 @@ export type WaitingRow = Pick<ResultRow, 'id' | 'name' | 'to' | 'icon'>
 /** A part of an entry that failed on its own, such as a translation. */
 export type ResultPart = Pick<ResultRow, 'id' | 'reason' | 'refs' | 'refsLabel'>
 
-function notRunMarks(item: EachItemResult<unknown>): { notRun?: true, triable?: false } {
+function notRunMarks(item: EachItemResult<unknown>): { notRun?: true; triable?: false } {
   const pause = item.written === true ? null : pauseOf(item)
   if (pause === null) return {}
   return { notRun: true, ...(pause.retryable ? {} : { triable: false }) }
 }
 
 /** Whether running a failed entry again can go through: not after a refusal, and not where the change is stored already. */
-export const isTriable = (item: EachItemResult<unknown>): boolean => item.written !== true && item.code !== 'NOT_FOUND' && !isVersionUnknown(item) && (item.retryable === true || !isAnsweredRefusal(item))
+export const isTriable = (item: EachItemResult<unknown>): boolean =>
+  item.written !== true &&
+  item.code !== 'NOT_FOUND' &&
+  !isVersionUnknown(item) &&
+  (item.retryable === true || !isAnsweredRefusal(item))
 
 /** Whether the job itself gives the reason, and not a step of the action on the entry. */
 export const isJobReason = (item: EachItemResult<unknown>): boolean => {
   const reason = item.details?.reason
-  return item.step === undefined && reason !== undefined && serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
+  return (
+    item.step === undefined &&
+    reason !== undefined &&
+    serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
+  )
 }
 
 /**
@@ -85,7 +103,9 @@ function withoutIds(text: DisplayText): FailureParts {
 /** `said` with the error id of the request behind `item` apart, unless the server refused it for a reason the admin words. */
 export function withErrorId(t: Translate, item: EachItemResult<unknown>, said: FailureParts): FailureParts {
   const id = isAnsweredRefusal(item) && !said.unworded ? undefined : errorIdPart(t, item)
-  return id === undefined || said.technical?.some((part) => part.errorId !== undefined) ? said : { ...said, technical: [...(said.technical ?? []), id] }
+  return id === undefined || said.technical?.some((part) => part.errorId !== undefined)
+    ? said
+    : { ...said, technical: [...(said.technical ?? []), id] }
 }
 
 /**
@@ -106,7 +126,10 @@ function referencedText(t: Translate, refs: readonly RecordRef[]): FailureParts 
   const form = linking === 1 ? 'one' : 'other'
   const said = { message: t(`error.referenced_${form}`, { n: linking }), fix: t(`list.referenced.fix_${form}`) }
   if (!refs.some(isMountReferrer)) return said
-  return { message: `${said.message} ${t('list.referencedMounted')}`, fix: `${said.fix} ${t('list.referencedMounted.fix')}` }
+  return {
+    message: `${said.message} ${t('list.referencedMounted')}`,
+    fix: `${said.fix} ${t('list.referencedMounted.fix')}`,
+  }
 }
 
 /** Whether nobody knows if the server carried the request out, since no answer to it came. */
@@ -120,17 +143,23 @@ function proxyLine(t: Translate, item: EachItemResult<unknown>): Pick<FailurePar
 }
 
 /** Whether a failure is not about the one entry but about every request: no answer came, the session or the right is gone, or the request was held back for the account. */
-export const stopsRun = (item: EachItemResult<unknown>): boolean => !item.ok && (isUnanswered(item) || item.status === 401 || item.status === 403 || isHeldBack(item.code))
+export const stopsRun = (item: EachItemResult<unknown>): boolean =>
+  !item.ok && (isUnanswered(item) || item.status === 401 || item.status === 403 || isHeldBack(item.code))
 
 function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (isJobReason(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
-  if (item.written === true) return { message: t('list.entryWritten'), fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix') }
+  if (item.written === true)
+    return {
+      message: t('list.entryWritten'),
+      fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix'),
+    }
   if (item.code === 'NOT_FOUND') return { message: t('list.entryGone'), fix: t('list.entryGone.fix') }
   const asked = consentCause(t, item.details)
   if (asked) return asked
   const refs = referrersOf(item.details)
   if (refs.length > 0) return referencedText(t, refs)
-  if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix'), ...proxyLine(t, item) }
+  if (isUnanswered(item))
+    return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix'), ...proxyLine(t, item) }
   if (isUnexpectedServerError(item)) return unexpected(t, item)
   const said = withoutIds(itemReason(t, item))
   if ((item.retryable !== true || isAnsweredRefusal(item)) && (said.fix !== undefined || said.unworded)) return said
@@ -147,7 +176,13 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
 export function entryFailure(item: EachItemResult<unknown>, reason: DisplayText): EntryFailure {
   const refs = referrersOf(item.details)
   return {
-    id: item.id, reason, triable: isTriable(item),
-    ...(item.written === true ? { written: true } : {}), ...(item.unknown === true ? { unknown: true } : {}), ...(refs.length > 0 ? { refs } : {}), ...(item.code === 'NOT_FOUND' ? { gone: true } : {}), ...notRunMarks(item),
+    id: item.id,
+    reason,
+    triable: isTriable(item),
+    ...(item.written === true ? { written: true } : {}),
+    ...(item.unknown === true ? { unknown: true } : {}),
+    ...(refs.length > 0 ? { refs } : {}),
+    ...(item.code === 'NOT_FOUND' ? { gone: true } : {}),
+    ...notRunMarks(item),
   }
 }

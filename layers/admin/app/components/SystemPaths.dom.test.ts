@@ -13,7 +13,9 @@ const schema: AdminSchema = {
 }
 
 function clickDialog(label: string): void {
-  const button = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === label)
+  const button = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')].find(
+    (candidate) => candidate.textContent?.trim() === label,
+  )
   if (!button) throw new Error(`no dialog button "${label}"`)
   button.click()
 }
@@ -28,10 +30,23 @@ describe('SystemPaths', () => {
 
   it('rebuilds the paths and names the page that kept a doubly claimed address and the one left without', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregisterAll.push(registerEndpoint('/api/admin/paths/rebuild', {
-      method: 'POST',
-      handler: () => ({ indexed: 12, conflicts: [{ path: '/team', locale: 'de', winner: { type: 'pages', id: 'p1' }, losers: [{ type: 'pages', id: 'p7' }], reason: 'taken' }] }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/paths/rebuild', {
+        method: 'POST',
+        handler: () => ({
+          indexed: 12,
+          conflicts: [
+            {
+              path: '/team',
+              locale: 'de',
+              winner: { type: 'pages', id: 'p1' },
+              losers: [{ type: 'pages', id: 'p7' }],
+              reason: 'taken',
+            },
+          ],
+        }),
+      }),
+    )
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemPaths, { attachTo: document.body })

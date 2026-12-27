@@ -27,7 +27,9 @@ export function useMediaItem(id: () => string | null, locale: Ref<string>) {
     () => {
       const mediaId = id()
       if (!mediaId) return Promise.resolve(null)
-      return api<MediaAnswer>(`/media/${encodeURIComponent(mediaId)}`, { query: { locale: locale.value } }).catch((e: unknown) => onMediaError(nuxtApp, path, mediaId, e))
+      return api<MediaAnswer>(`/media/${encodeURIComponent(mediaId)}`, { query: { locale: locale.value } }).catch(
+        (e: unknown) => onMediaError(nuxtApp, path, mediaId, e),
+      )
     },
     { watch: [id, locale], default: () => null, transform: (item) => (item ? toPublicMedia(item) : null) },
   )

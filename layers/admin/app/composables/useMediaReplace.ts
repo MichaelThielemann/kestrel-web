@@ -22,7 +22,14 @@ import { refitLines } from '../utils/media-refit'
  * with the same file cannot change keeps `canSubmit` false until another file is chosen. A file of another type is
  * hinted at as soon as it is chosen, and only the server's refusal blocks the button.
  */
-export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>, typeLabel: Ref<string>, onReplaced: (item: MediaItem) => void, onGone: () => void, onChanged: (item: MediaItem) => void) {
+export function useMediaReplace(
+  item: Ref<MediaItem | null>,
+  open: Ref<boolean>,
+  typeLabel: Ref<string>,
+  onReplaced: (item: MediaItem) => void,
+  onGone: () => void,
+  onChanged: (item: MediaItem) => void,
+) {
   const deps = useActionDeps()
   const transport = useUploadTransport()
   const auth = useAuth()
@@ -38,7 +45,9 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
   let controller: AbortController | null = null
 
   const ops: BusyPort = {
-    setBusy: (on) => { busy.value = on },
+    setBusy: (on) => {
+      busy.value = on
+    },
     busy: () => busy.value,
     setError: (message, kind) => {
       error.value = message ?? ''
@@ -47,13 +56,21 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     },
   }
 
-  const canSubmit = computed(() => chosen.value !== null && !busy.value && !refused.value && !signedOut.value && !gone.value)
+  const canSubmit = computed(
+    () => chosen.value !== null && !busy.value && !refused.value && !signedOut.value && !gone.value,
+  )
 
   const stopReporting = beforeAccountLeave(() => {
     const file = chosen.value
     if (!open.value || file === null) return Promise.resolve([])
     if (!busy.value) return Promise.resolve([{ kind: 'lost' as const, what: file.name }])
-    return Promise.resolve([{ kind: 'upload' as const, what: file.name, done: () => !busy.value && error.value === '' && !refused.value && !signedOut.value && !gone.value }])
+    return Promise.resolve([
+      {
+        kind: 'upload' as const,
+        what: file.name,
+        done: () => !busy.value && error.value === '' && !refused.value && !signedOut.value && !gone.value,
+      },
+    ])
   })
   if (getCurrentScope()) onScopeDispose(stopReporting)
 
@@ -113,8 +130,18 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     percent.value = 0
     clear()
     const result = await runAction(replaceMedia, {
-      deps, id: target.id, stored: target, file, typeLabel: typeLabel.value, transport, ops, signal: own.signal, onChanged,
-      onProgress: (value) => { percent.value = value },
+      deps,
+      id: target.id,
+      stored: target,
+      file,
+      typeLabel: typeLabel.value,
+      transport,
+      ops,
+      signal: own.signal,
+      onChanged,
+      onProgress: (value) => {
+        percent.value = value
+      },
       onBusy: (retry) => {
         repeat.value = retry
         percent.value = 0
@@ -138,7 +165,11 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     const refit = refitLines(deps.t, result.result.framingRefit)
     const corrected = correctedIn(deps, [{ answer: result.result, fileName: file.name }], mediaFields(deps.t))
     const along = corrected === null ? [] : [deps.t('corrections.alongLead'), ...linesOf(corrected)]
-    if (refit.length) deps.toast.warning?.(withFix({ message: done, lines: [...refit, ...along] }, deps.t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
+    if (refit.length)
+      deps.toast.warning?.(
+        withFix({ message: done, lines: [...refit, ...along] }, deps.t('mediaReplace.refitFix')),
+        FAILURE_TOAST_MS,
+      )
     else toastDone(deps, done, corrected)
     onReplaced(result.result)
   }
@@ -157,5 +188,19 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     cancel()
   })
 
-  return { chosen, busy, percent, repeat, error, tone, signedOut, gone, canSubmit, choose, cancel, submit, recheckSession }
+  return {
+    chosen,
+    busy,
+    percent,
+    repeat,
+    error,
+    tone,
+    signedOut,
+    gone,
+    canSubmit,
+    choose,
+    cancel,
+    submit,
+    recheckSession,
+  }
 }

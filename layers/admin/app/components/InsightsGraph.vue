@@ -21,28 +21,47 @@ const selectedId = ref<string | null>(null)
 const fullscreen = ref(false)
 const root = ref<HTMLElement | null>(null)
 useKestrelFocusTrap(root, fullscreen)
-const canvas = ref<{ fitView: () => void, zoomIn: () => void, zoomOut: () => void, focusNode: (id: string) => void, zoom?: number } | null>(null)
+const canvas = ref<{
+  fitView: () => void
+  zoomIn: () => void
+  zoomOut: () => void
+  focusNode: (id: string) => void
+  zoom?: number
+} | null>(null)
 
-const graph = computed(() => buildGraph(props.manifest, {
-  contracts: connections.value.includes('contracts'),
-  events: connections.value.includes('events'),
-  pipelines: connections.value.includes('pipelines'),
-  triggers: connections.value.includes('triggers'),
-}))
+const graph = computed(() =>
+  buildGraph(props.manifest, {
+    contracts: connections.value.includes('contracts'),
+    events: connections.value.includes('events'),
+    pipelines: connections.value.includes('pipelines'),
+    triggers: connections.value.includes('triggers'),
+  }),
+)
 
 const selectedNode = computed(() => graph.value.nodes.find((n) => n.id === selectedId.value) ?? null)
 
-const TRIGGER_LABEL_KEYS = { http: 'insights.graph.triggerHttp', event: 'insights.graph.triggerEvent', cron: 'insights.graph.triggerCron' } as const
+const TRIGGER_LABEL_KEYS = {
+  http: 'insights.graph.triggerHttp',
+  event: 'insights.graph.triggerEvent',
+  cron: 'insights.graph.triggerCron',
+} as const
 
-function nodeLabel(node: { kind: 'module' | 'trigger'; label: string; trigger?: { kind: 'http' | 'event' | 'cron'; count: number } }): string {
-  if (node.kind === 'trigger' && node.trigger) return `${t(TRIGGER_LABEL_KEYS[node.trigger.kind])} (${node.trigger.count})`
+function nodeLabel(node: {
+  kind: 'module' | 'trigger'
+  label: string
+  trigger?: { kind: 'http' | 'event' | 'cron'; count: number }
+}): string {
+  if (node.kind === 'trigger' && node.trigger)
+    return `${t(TRIGGER_LABEL_KEYS[node.trigger.kind])} (${node.trigger.count})`
   return node.label
 }
 
 const matchIds = computed(() => {
   const query = search.value.trim().toLowerCase()
   if (query === '') return null
-  return new Set(graph.value.nodes.filter((n) => n.kind === 'module' && n.label.toLowerCase().includes(query)).map((n) => n.id))
+  return new Set(
+    graph.value.nodes.filter((n) => n.kind === 'module' && n.label.toLowerCase().includes(query)).map((n) => n.id),
+  )
 })
 
 function submitSearch() {
@@ -60,7 +79,9 @@ function onEscape(event: KeyboardEvent) {
   if (fullscreen.value && !event.defaultPrevented) fullscreen.value = false
 }
 
-const selectedAnnouncement = computed(() => (selectedNode.value ? t('insights.graph.selected', { name: nodeLabel(selectedNode.value) }) : ''))
+const selectedAnnouncement = computed(() =>
+  selectedNode.value ? t('insights.graph.selected', { name: nodeLabel(selectedNode.value) }) : '',
+)
 
 function selectAndShow(id: string) {
   selectedId.value = id
@@ -71,7 +92,11 @@ watch(graph, (next) => {
   if (selectedId.value !== null && !next.nodes.some((n) => n.id === selectedId.value)) selectedId.value = null
 })
 
-function byConnection(edges: typeof graph.value.edges, arrow: '←' | '→', other: (edge: (typeof graph.value.edges)[number]) => string) {
+function byConnection(
+  edges: typeof graph.value.edges,
+  arrow: '←' | '→',
+  other: (edge: (typeof graph.value.edges)[number]) => string,
+) {
   const found = new Map<string, string[]>()
   for (const edge of edges) {
     const source = graph.value.nodes.find((n) => n.id === other(edge))
@@ -81,13 +106,23 @@ function byConnection(edges: typeof graph.value.edges, arrow: '←' | '→', oth
 }
 
 const textAlternative = computed(() =>
-  graph.value.nodes.filter((n) => n.kind === 'module' && (matchIds.value === null || matchIds.value.has(n.id))).map((node) => ({
-    id: node.id,
-    label: nodeLabel(node),
-    level: node.level,
-    incoming: byConnection(graph.value.edges.filter((e) => e.target === node.id), '←', (e) => e.source),
-    outgoing: byConnection(graph.value.edges.filter((e) => e.source === node.id), '→', (e) => e.target),
-  })),
+  graph.value.nodes
+    .filter((n) => n.kind === 'module' && (matchIds.value === null || matchIds.value.has(n.id)))
+    .map((node) => ({
+      id: node.id,
+      label: nodeLabel(node),
+      level: node.level,
+      incoming: byConnection(
+        graph.value.edges.filter((e) => e.target === node.id),
+        '←',
+        (e) => e.source,
+      ),
+      outgoing: byConnection(
+        graph.value.edges.filter((e) => e.source === node.id),
+        '→',
+        (e) => e.target,
+      ),
+    })),
 )
 
 const listShown = computed(() => view.value === 'list')
@@ -123,20 +158,47 @@ const listShown = computed(() => view.value === 'list')
     <div v-if="!isPhone && view === 'graph'" class="insights-graph__body">
       <div class="insights-graph__stage">
         <div class="insights-graph__canvas-wrap">
-          <KestrelUiEmptyState v-if="graph.nodes.length === 0" icon="graph" :title="t('insights.graph.empty')" :description="t('insights.graph.emptyHint')" />
+          <KestrelUiEmptyState
+            v-if="graph.nodes.length === 0"
+            icon="graph"
+            :title="t('insights.graph.empty')"
+            :description="t('insights.graph.emptyHint')"
+          />
           <ClientOnly v-else>
-            <InsightsGraphCanvas ref="canvas" class="insights-graph__canvas" :nodes="graph.nodes" :edges="graph.edges" :selected-id="selectedId" :dimmed="matchIds" @select="select" />
+            <InsightsGraphCanvas
+              ref="canvas"
+              class="insights-graph__canvas"
+              :nodes="graph.nodes"
+              :edges="graph.edges"
+              :selected-id="selectedId"
+              :dimmed="matchIds"
+              @select="select"
+            />
             <template #fallback>
-              <KestrelUiLoadingText silent class="insights-graph__loading">{{ t('insights.graph.loading') }}</KestrelUiLoadingText>
+              <KestrelUiLoadingText silent class="insights-graph__loading">{{
+                t('insights.graph.loading')
+              }}</KestrelUiLoadingText>
             </template>
           </ClientOnly>
         </div>
       </div>
-      <KestrelInsightsGraphPanel :manifest="manifest" :node="selectedNode" :edges="graph.edges" :label="nodeLabel" @select="selectAndShow" />
+      <KestrelInsightsGraphPanel
+        :manifest="manifest"
+        :node="selectedNode"
+        :edges="graph.edges"
+        :label="nodeLabel"
+        @select="selectAndShow"
+      />
     </div>
 
-    <section class="insights-graph__alt" :class="{ 'insights-graph__alt--shown': listShown }" :aria-label="t('insights.graph.textAlternative')">
-      <KestrelUiAlert class="insights-graph__phone-hint" variant="info">{{ t('insights.graph.phoneHint') }}</KestrelUiAlert>
+    <section
+      class="insights-graph__alt"
+      :class="{ 'insights-graph__alt--shown': listShown }"
+      :aria-label="t('insights.graph.textAlternative')"
+    >
+      <KestrelUiAlert class="insights-graph__phone-hint" variant="info">{{
+        t('insights.graph.phoneHint')
+      }}</KestrelUiAlert>
       <KestrelInsightsGraphTextAlternative :modules="textAlternative" />
     </section>
   </div>

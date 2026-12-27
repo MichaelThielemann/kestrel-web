@@ -49,16 +49,29 @@ export function useImportUpload(options: ImportUploadOptions) {
   const comparing = ref(false)
   const replacing = ref<TransferJob | null>(null)
   let abort: AbortController | null = null
-  let checksum: { file: File, sha256: string } | null = null
+  let checksum: { file: File; sha256: string } | null = null
   let disposed = false
 
   const kept = computed(() => {
     const open = uploading.value ? null : job.value
     return open !== null && isOpenUpload(open.phase) && open.expiresAt > Date.now() ? open : null
   })
-  const keptName = computed(() => (kept.value === null ? null : followed.value?.name ?? null))
+  const keptName = computed(() => (kept.value === null ? null : (followed.value?.name ?? null)))
 
-  const stopReporting = beforeAccountLeave(() => Promise.resolve(uploading.value && file.value !== null ? [{ kind: 'upload' as const, what: file.value.name, done: () => !uploading.value && error.value === null && job.value !== null && job.value.phase !== 'uploading' }] : []))
+  const stopReporting = beforeAccountLeave(() =>
+    Promise.resolve(
+      uploading.value && file.value !== null
+        ? [
+            {
+              kind: 'upload' as const,
+              what: file.value.name,
+              done: () =>
+                !uploading.value && error.value === null && job.value !== null && job.value.phase !== 'uploading',
+            },
+          ]
+        : [],
+    ),
+  )
 
   async function fileOf(chosen: File): Promise<UploadedFile> {
     if (checksum?.file !== chosen) checksum = { file: chosen, sha256: await sha256Of(chosen) }
@@ -98,7 +111,9 @@ export function useImportUpload(options: ImportUploadOptions) {
   async function openFor(chosen: File, abandoned: () => boolean): Promise<TransferJob | null> {
     const { sha256 } = await fileOf(chosen)
     if (abandoned()) return null
-    const opened = await deps.api<TransferJob>(deps.capabilities.route('createTransferUpload'), { body: { size: chosen.size, sha256 } })
+    const opened = await deps.api<TransferJob>(deps.capabilities.route('createTransferUpload'), {
+      body: { size: chosen.size, sha256 },
+    })
     return abandoned() ? null : opened
   }
 
@@ -122,7 +137,9 @@ export function useImportUpload(options: ImportUploadOptions) {
       body.append('file', chosen.slice(received, received + partBytes), chosen.name)
       const next = await send<TransferJob>(deps.capabilities.route('uploadTransferPart', { id: before.id }), body, {
         signal: control.signal,
-        onProgress: (progress) => { sent.value = received + progress.loaded },
+        onProgress: (progress) => {
+          sent.value = received + progress.loaded
+        },
         onBusy: (retry) => {
           repeat.value = retry
           sent.value = received
@@ -142,7 +159,7 @@ export function useImportUpload(options: ImportUploadOptions) {
     if (chosen === null || comparing.value) return
     error.value = null
     const mayBeOpen = id.value !== null && (job.value === null || isOpenUpload(job.value.phase))
-    if (mayBeOpen && !await makeRoom(chosen, agreed)) return
+    if (mayBeOpen && !(await makeRoom(chosen, agreed))) return
     uploading.value = true
     sent.value = 0
     stopped.value = false
@@ -237,5 +254,25 @@ export function useImportUpload(options: ImportUploadOptions) {
     abort?.abort()
   })
 
-  return { file, sent, uploading, repeat, stopped, kept, keptName, comparing, replacing, openUploads, limited, discarding, upload, replaceUpload, keepUpload, stopUpload, choose, clearUpload, discard }
+  return {
+    file,
+    sent,
+    uploading,
+    repeat,
+    stopped,
+    kept,
+    keptName,
+    comparing,
+    replacing,
+    openUploads,
+    limited,
+    discarding,
+    upload,
+    replaceUpload,
+    keepUpload,
+    stopUpload,
+    choose,
+    clearUpload,
+    discard,
+  }
 }

@@ -35,7 +35,7 @@ export interface UseEditDraftOptions {
   /** The changed values as text a person can read and copy. */
   describe?: (changed: Record<string, unknown>) => Promise<string>
   /** What fields hold that is no value yet, which no draft keeps. */
-  held?: () => { label: string, text: string }[]
+  held?: () => { label: string; text: string }[]
   /**
    * Puts one value into the form so that the record is dirty and an undo takes the restore back in one step. `isNull`
    * tells whether the value stands for `null`; `undefined` where the draft does not say.
@@ -84,7 +84,12 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     const changed = opts.dirtyKeys()
     if (changed.length > 0) {
       const kept = Object.fromEntries(changed.map((name) => [name, values[name]]))
-      const entry = { values: snapshotValues(kept), nulls: changed.filter((name) => opts.isNull?.(name) === true), updatedAt: opts.loadedUpdatedAt(), savedAt: Date.now() }
+      const entry = {
+        values: snapshotValues(kept),
+        nulls: changed.filter((name) => opts.isNull?.(name) === true),
+        updatedAt: opts.loadedUpdatedAt(),
+        savedAt: Date.now(),
+      }
       enqueue(() => store.put(draftKeyNow, entry))
     } else {
       enqueue(() => store.remove(draftKeyNow))
@@ -110,14 +115,36 @@ export function useEditDraft(opts: UseEditDraftOptions) {
 
   async function changesReport(what: string): Promise<LeaveItem[]> {
     const changed = Object.fromEntries(opts.dirtyKeys().map((name) => [name, values[name]]))
-    const describe = opts.describe ?? ((entries) => Promise.resolve(Object.entries(entries).map(([name, value]) => `${name}: ${String(value)}`).join('\n')))
+    const describe =
+      opts.describe ??
+      ((entries) =>
+        Promise.resolve(
+          Object.entries(entries)
+            .map(([name, value]) => `${name}: ${String(value)}`)
+            .join('\n'),
+        ))
     const text = await describe(changed)
     const older = offer.value
-    if (older !== null) return [{ kind: 'older-draft', what, text, savedAt: older.savedAt, replace: async () => { offer.value = null; writeNow(); await within(queue) } }]
+    if (older !== null)
+      return [
+        {
+          kind: 'older-draft',
+          what,
+          text,
+          savedAt: older.savedAt,
+          replace: async () => {
+            offer.value = null
+            writeNow()
+            await within(queue)
+          },
+        },
+      ]
     writeNow()
     await within(queue)
     const stored = await within(store.get(key()))
-    return stored !== undefined && valuesEqual(stored.values, snapshotValues(changed)) ? [{ kind: 'kept', what }] : [{ kind: 'lost', what, text }]
+    return stored !== undefined && valuesEqual(stored.values, snapshotValues(changed))
+      ? [{ kind: 'kept', what }]
+      : [{ kind: 'lost', what, text }]
   }
   const stopReporting = beforeAccountLeave(leaveReport)
 
@@ -130,7 +157,9 @@ export function useEditDraft(opts: UseEditDraftOptions) {
 
   async function within<T>(answer: Promise<T>): Promise<T | undefined> {
     let giveUp: ReturnType<typeof setTimeout> | undefined
-    const timeout = new Promise<undefined>((resolve) => { giveUp = setTimeout(() => resolve(undefined), READ_TIMEOUT_MS) })
+    const timeout = new Promise<undefined>((resolve) => {
+      giveUp = setTimeout(() => resolve(undefined), READ_TIMEOUT_MS)
+    })
     try {
       return await Promise.race([answer.catch(() => undefined), timeout])
     } finally {
@@ -143,9 +172,16 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     if (stored) {
       const changes: Record<string, unknown> = {}
       for (const name of opts.fieldKeys()) {
-        if (name in stored.values && !inForm(name, stored.values[name], stored.nulls)) changes[name] = stored.values[name]
+        if (name in stored.values && !inForm(name, stored.values[name], stored.nulls))
+          changes[name] = stored.values[name]
       }
-      if (Object.keys(changes).length > 0) offer.value = { changes, ...(stored.nulls === undefined ? {} : { nulls: stored.nulls }), savedAt: stored.savedAt, stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt() }
+      if (Object.keys(changes).length > 0)
+        offer.value = {
+          changes,
+          ...(stored.nulls === undefined ? {} : { nulls: stored.nulls }),
+          savedAt: stored.savedAt,
+          stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt(),
+        }
       else enqueue(() => store.remove(key()))
     }
     started = true
@@ -182,13 +218,19 @@ export function useEditDraft(opts: UseEditDraftOptions) {
   const offerMatchesForm = computed(() => {
     void opts.valuesRevision?.value
     const pending = offer.value
-    return pending !== null && Object.entries(pending.changes).every(([name, value]) => inForm(name, value, pending.nulls))
+    return (
+      pending !== null && Object.entries(pending.changes).every(([name, value]) => inForm(name, value, pending.nulls))
+    )
   })
-  watch(offerMatchesForm, (matches) => {
-    if (!matches) return
-    offer.value = null
-    schedule()
-  }, { flush: 'sync' })
+  watch(
+    offerMatchesForm,
+    (matches) => {
+      if (!matches) return
+      offer.value = null
+      schedule()
+    },
+    { flush: 'sync' },
+  )
 
   return { offer, begin, restore, discard, keep, afterSave }
 }

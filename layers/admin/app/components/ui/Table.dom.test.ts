@@ -8,13 +8,18 @@ const heads = ref(['Titel', 'Status'])
 const Host = defineComponent({
   props: { stack: { type: Boolean, default: false } },
   setup(props) {
-    return () => h(Table, { stack: props.stack }, {
-      head: () => heads.value.map((label) => h('th', { scope: 'col' }, label)),
-      body: () => [
-        h('tr', [h('td', 'Über uns'), h('td', 'Entwurf')]),
-        h('tr', [h('td', { colspan: 2 }, 'Keine weiteren Seiten')]),
-      ],
-    })
+    return () =>
+      h(
+        Table,
+        { stack: props.stack },
+        {
+          head: () => heads.value.map((label) => h('th', { scope: 'col' }, label)),
+          body: () => [
+            h('tr', [h('td', 'Über uns'), h('td', 'Entwurf')]),
+            h('tr', [h('td', { colspan: 2 }, 'Keine weiteren Seiten')]),
+          ],
+        },
+      )
   },
 })
 

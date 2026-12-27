@@ -29,7 +29,9 @@ describe('field source', () => {
     const text = wrapper.get('.field-source__text')
     expect(text.attributes('tabindex')).toBe('0')
     expect(text.attributes('role')).toBe('region')
-    expect(text.attributes('aria-label')).toBe(en['translationSource.region'].replace('{locale}', 'DE').replace('{field}', 'Meta-Titel'))
+    expect(text.attributes('aria-label')).toBe(
+      en['translationSource.region'].replace('{locale}', 'DE').replace('{field}', 'Meta-Titel'),
+    )
     expect(wrapper.get('button').text()).toBe(en['translationSource.copy'].replace('{field}', 'Meta\u2011Titel'))
   })
 

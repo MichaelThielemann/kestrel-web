@@ -36,17 +36,22 @@ export function useInboxTexts(messages: () => readonly InboxMessage[], inBackgro
   const { locales } = useContentLocales()
 
   const collectionOf = (name: string) => collections.value.find((entry) => entry.name === name)
-  const localeOf = (step: MissedStep): string | undefined => (step.locale !== '' && collectionOf(step.collection)?.translatable !== false ? step.locale : undefined)
+  const localeOf = (step: MissedStep): string | undefined =>
+    step.locale !== '' && collectionOf(step.collection)?.translatable !== false ? step.locale : undefined
 
   function recordOf(step: MissedStep): RecordRef {
     const locale = localeOf(step)
     return { type: step.collection, id: step.id, fields: [], ...(locale === undefined ? {} : { locale }) }
   }
 
-  const hasLanguage = (record: RecordRef): boolean => record.locale === undefined || locales.value.includes(record.locale)
+  const hasLanguage = (record: RecordRef): boolean =>
+    record.locale === undefined || locales.value.includes(record.locale)
 
   const records = computed(() => {
-    const named = messages().flatMap((message) => missedStepOf(message) ?? []).map(recordOf).filter(hasLanguage)
+    const named = messages()
+      .flatMap((message) => missedStepOf(message) ?? [])
+      .map(recordOf)
+      .filter(hasLanguage)
     return [...new Map(named.map((record) => [referrerKey(record), record])).values()]
   })
   const { docOf, canOpen, isLoading } = useReferrerLabels(records, inBackground)
@@ -56,7 +61,9 @@ export function useInboxTexts(messages: () => readonly InboxMessage[], inBackgro
     if (loadingOf(record)) return t('inbox.entry.loading')
     const collection = collectionOf(step.collection)
     const name = recordTitle(collection?.fields ?? {}, docOf(record) ?? {})
-    return name === '' ? t('inbox.entry.unnamed', { collection: collectionTypeLabel(collection, step.collection, lang.value) }) : t('inbox.entry.named', { name })
+    return name === ''
+      ? t('inbox.entry.unnamed', { collection: collectionTypeLabel(collection, step.collection, lang.value) })
+      : t('inbox.entry.named', { name })
   }
 
   function entryOf(step: MissedStep): string {
@@ -69,11 +76,22 @@ export function useInboxTexts(messages: () => readonly InboxMessage[], inBackgro
     const record = recordOf(step)
     const { cause, fix } = missedReason(step.blocked, record.locale, t, lang.value)
     return {
-      text: t('inbox.missed', { entry: entryOf(step), action: transitionLabel(collectionOf(step.collection) ?? {}, step.transition, t, lang.value) }),
-      rest: t(step.blocked.code === 'gone' ? 'inbox.missedWhenGone' : 'inbox.missedWhen', { when: formatMoment(step.plannedAt) }),
+      text: t('inbox.missed', {
+        entry: entryOf(step),
+        action: transitionLabel(collectionOf(step.collection) ?? {}, step.transition, t, lang.value),
+      }),
+      rest: t(step.blocked.code === 'gone' ? 'inbox.missedWhenGone' : 'inbox.missedWhen', {
+        when: formatMoment(step.plannedAt),
+      }),
       detail: cause,
       ...(fix === undefined ? {} : { fix }),
-      to: canOpen(record) ? referrerHref(record, collections.value, record.locale === undefined ? '' : `?locale=${encodeURIComponent(record.locale)}`) : undefined,
+      to: canOpen(record)
+        ? referrerHref(
+            record,
+            collections.value,
+            record.locale === undefined ? '' : `?locale=${encodeURIComponent(record.locale)}`,
+          )
+        : undefined,
       loading: loadingOf(record),
     }
   }
@@ -81,7 +99,11 @@ export function useInboxTexts(messages: () => readonly InboxMessage[], inBackgro
   function jobRow(job: FinishedJob): InboxRow {
     const collection = collectionOf(job.collection)
     const place = worksOnFiles(job) ? t('media.title') : collectionTypeLabel(collection, job.collection, lang.value)
-    return { ...finishedJobText(t, job, shortLabel(t, verbOf({ ...job, body: {} }, collection, t, lang.value)), place), to: jobResultLink(job), loading: false }
+    return {
+      ...finishedJobText(t, job, shortLabel(t, verbOf({ ...job, body: {} }, collection, t, lang.value)), place),
+      to: jobResultLink(job),
+      loading: false,
+    }
   }
 
   function rowOf(message: InboxMessage): InboxRow {

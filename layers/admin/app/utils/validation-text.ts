@@ -21,9 +21,14 @@ function numberText(value: number, lang: string | undefined): string {
   }
 }
 
-const INPUT_BOUNDS: ReadonlySet<ValidationKey> = new Set<ValidationKey>(['validation.min', 'validation.max', 'validation.greaterThan', 'validation.lessThan'])
+const INPUT_BOUNDS: ReadonlySet<ValidationKey> = new Set<ValidationKey>([
+  'validation.min',
+  'validation.max',
+  'validation.greaterThan',
+  'validation.lessThan',
+])
 
-const PLURAL_KEYS: Partial<Record<ValidationKey, { one: string, other: string }>> = {
+const PLURAL_KEYS: Partial<Record<ValidationKey, { one: string; other: string }>> = {
   'validation.decimals': { one: 'validation.decimals_one', other: 'validation.decimals_other' },
   'validation.underItems': { one: 'validation.underItems_one', other: 'validation.underItems_other' },
   'validation.underFiles': { one: 'validation.underFiles_one', other: 'validation.underFiles_other' },
@@ -67,7 +72,8 @@ const FIX_OR_EMPTY_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
   'validation.rule.patternRefused': 'validation.rule.patternRefused.fixOrEmpty',
 }
 
-const fixKey = ({ key, mayStayEmpty }: ValidationProblem): ValidationKey | undefined => (mayStayEmpty ? FIX_OR_EMPTY_KEYS[key] : undefined) ?? FIX_KEYS[key]
+const fixKey = ({ key, mayStayEmpty }: ValidationProblem): ValidationKey | undefined =>
+  (mayStayEmpty ? FIX_OR_EMPTY_KEYS[key] : undefined) ?? FIX_KEYS[key]
 
 /** Every catalog key `validationText` can look up for `problem`: the key itself, or both plural forms of it, and that of its fix. */
 export function validationKeys(problem: ValidationProblem): string[] {
@@ -88,11 +94,23 @@ export const causeAndFix = (t: Translate, cause: string, fix: string): string =>
  * a line of its own what to do about it where the catalog says so.
  */
 export function validationText(t: Translate, lang: string | undefined, problem: ValidationProblem): string {
-  const params = problem.params && Object.fromEntries(Object.entries(problem.params).map(([name, value]) => [name, INPUT_BOUNDS.has(problem.key) ? writeNumberText(value, lang ?? 'en') : numberText(value, lang)]))
+  const params =
+    problem.params &&
+    Object.fromEntries(
+      Object.entries(problem.params).map(([name, value]) => [
+        name,
+        INPUT_BOUNDS.has(problem.key) ? writeNumberText(value, lang ?? 'en') : numberText(value, lang),
+      ]),
+    )
   const plural = PLURAL_KEYS[problem.key]
   const count = problem.params?.count
   const key = plural ? plural[pluralRule(lang, count ?? 0)] : problem.key
-  const cause = t(key, problem.allows === undefined ? params : { ...params, allows: sentence(resolveLocalized(problem.allows, lang ?? 'en') ?? '') })
+  const cause = t(
+    key,
+    problem.allows === undefined
+      ? params
+      : { ...params, allows: sentence(resolveLocalized(problem.allows, lang ?? 'en') ?? '') },
+  )
   const fix = fixKey(problem)
   return fix === undefined ? cause : causeAndFix(t, cause, t(fix))
 }
@@ -101,7 +119,7 @@ export function validationText(t: Translate, lang: string | undefined, problem: 
 export const invalidJsonText = (t: Translate): string => validationText(t, undefined, { key: 'validation.invalidJson' })
 
 /** The text of a mark as its cause and, where it names one, what to do about it. */
-export function validationParts(t: Translate, text: string): { cause: string, fix?: string } {
+export function validationParts(t: Translate, text: string): { cause: string; fix?: string } {
   const [cause = '', ...fixes] = text.split(fixMark(t))
   return { cause, ...(fixes.length ? { fix: fixes.join(' ') } : {}) }
 }

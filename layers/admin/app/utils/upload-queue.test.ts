@@ -1,26 +1,41 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createUploadQueue, isRetryable, summarizeUploads, type QueueEntry, type UploadQueueOptions } from './upload-queue'
+import {
+  createUploadQueue,
+  isRetryable,
+  summarizeUploads,
+  type QueueEntry,
+  type UploadQueueOptions,
+} from './upload-queue'
 
-interface Entry extends QueueEntry { name: string }
+interface Entry extends QueueEntry {
+  name: string
+}
 
 function entry(name: string, over: Partial<Entry> = {}): Entry {
   return { id: name, name, status: 'queued', progress: 0, file: { size: 100 }, ...over }
 }
 
-interface Pending { item: Entry, signal: AbortSignal, cancelled: () => boolean, resolve: () => void, reject: (e: unknown) => void }
+interface Pending {
+  item: Entry
+  signal: AbortSignal
+  cancelled: () => boolean
+  resolve: () => void
+  reject: (e: unknown) => void
+}
 
 function deferredUploads() {
   const pending: Pending[] = []
-  const upload = (item: Entry, signal: AbortSignal, cancelled: () => boolean) => new Promise<void>((resolve, reject) => {
-    item.status = 'uploading'
-    const call: Pending = { item, signal, cancelled, resolve, reject }
-    pending.push(call)
-    signal.addEventListener('abort', () => {
-      pending.splice(pending.indexOf(call), 1)
-      item.status = 'cancelled'
-      resolve()
+  const upload = (item: Entry, signal: AbortSignal, cancelled: () => boolean) =>
+    new Promise<void>((resolve, reject) => {
+      item.status = 'uploading'
+      const call: Pending = { item, signal, cancelled, resolve, reject }
+      pending.push(call)
+      signal.addEventListener('abort', () => {
+        pending.splice(pending.indexOf(call), 1)
+        item.status = 'cancelled'
+        resolve()
+      })
     })
-  })
   const settle = async (name: string, outcome: Partial<Entry>) => {
     const index = pending.findIndex((p) => p.item.name === name)
     if (index === -1) throw new Error(`expected ${name} to be uploading`)
@@ -43,7 +58,9 @@ function setup(items: Entry[], over: Partial<UploadQueueOptions<Entry>> = {}) {
     upload: uploads.upload,
     onItemSettled,
     onIdle,
-    failUnexpected: (item) => { item.message = 'unexpected' },
+    failUnexpected: (item) => {
+      item.message = 'unexpected'
+    },
     stopOn: (item) => item.code === 'UNAUTHENTICATED',
     ...over,
   })
@@ -112,12 +129,20 @@ describe('createUploadQueue', () => {
 
     await queue.start()
 
-    expect(items.map((i) => [i.status, i.message])).toEqual([['failed', 'unexpected'], ['done', undefined]])
+    expect(items.map((i) => [i.status, i.message])).toEqual([
+      ['failed', 'unexpected'],
+      ['done', undefined],
+    ])
   })
 
   it('fails an item the upload left unfinished', async () => {
     const items = [entry('a')]
-    const { queue } = setup(items, { upload: (item) => { item.status = 'uploading'; return Promise.resolve() } })
+    const { queue } = setup(items, {
+      upload: (item) => {
+        item.status = 'uploading'
+        return Promise.resolve()
+      },
+    })
 
     await queue.start()
 
@@ -129,8 +154,13 @@ describe('createUploadQueue', () => {
     const reportError = vi.fn()
     const onIdle = vi.fn()
     const { queue } = setup(items, {
-      upload: (item) => { item.status = 'done'; return Promise.resolve() },
-      onItemSettled: () => { throw new Error('callback broke') },
+      upload: (item) => {
+        item.status = 'done'
+        return Promise.resolve()
+      },
+      onItemSettled: () => {
+        throw new Error('callback broke')
+      },
       onIdle,
       reportError,
     })
@@ -177,7 +207,10 @@ describe('createUploadQueue', () => {
   })
 
   it('retries one failed item and leaves the others alone', async () => {
-    const items = [entry('a', { status: 'failed', code: 'NETWORK', message: 'gone', progress: 40 }), entry('b', { status: 'failed', code: 'NETWORK' })]
+    const items = [
+      entry('a', { status: 'failed', code: 'NETWORK', message: 'gone', progress: 40 }),
+      entry('b', { status: 'failed', code: 'NETWORK' }),
+    ]
     const { queue, uploads } = setup(items)
 
     expect(queue.retry('a')).toBe(true)
@@ -239,7 +272,10 @@ describe('createUploadQueue', () => {
     await idle
 
     expect(running.signal.aborted).toBe(true)
-    expect(items.map((i) => [i.name, i.status])).toEqual([['a', 'done'], ['b', 'cancelled']])
+    expect(items.map((i) => [i.name, i.status])).toEqual([
+      ['a', 'done'],
+      ['b', 'cancelled'],
+    ])
     expect(onIdle).toHaveBeenCalledTimes(1)
   })
 
@@ -398,8 +434,17 @@ describe('summarizeUploads', () => {
     ])
 
     expect(summary).toEqual({
-      total: 6, queued: 1, active: 2, done: 1, failed: 1, cancelled: 1, skipped: 0, settled: 3,
-      bytesTotal: 3000, bytesSent: 1400, finished: false,
+      total: 6,
+      queued: 1,
+      active: 2,
+      done: 1,
+      failed: 1,
+      cancelled: 1,
+      skipped: 0,
+      settled: 3,
+      bytesTotal: 3000,
+      bytesSent: 1400,
+      finished: false,
     })
   })
 
@@ -409,11 +454,23 @@ describe('summarizeUploads', () => {
       entry('b', { status: 'skipped', code: 'TOO_LARGE', file: { size: 9000 } }),
     ])
 
-    expect(summary).toMatchObject({ total: 1, done: 1, skipped: 1, failed: 0, settled: 1, bytesTotal: 1000, bytesSent: 1000, finished: true })
+    expect(summary).toMatchObject({
+      total: 1,
+      done: 1,
+      skipped: 1,
+      failed: 0,
+      settled: 1,
+      bytesTotal: 1000,
+      bytesSent: 1000,
+      finished: true,
+    })
   })
 
   it('counts a file that waits for its repeat as running', () => {
-    const summary = summarizeUploads([entry('a', { status: 'postponed' }), entry('b', { status: 'done', progress: 100 })])
+    const summary = summarizeUploads([
+      entry('a', { status: 'postponed' }),
+      entry('b', { status: 'done', progress: 100 }),
+    ])
     expect([summary.active, summary.done, summary.finished]).toEqual([1, 1, false])
   })
 

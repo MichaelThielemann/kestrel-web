@@ -32,13 +32,38 @@ const blockOptions = (wrapper: Awaited<ReturnType<typeof mountEditor>>['wrapper'
 describe('ui/Richtext toolbar without options', () => {
   it('offers the paragraph and H1 to H6', async () => {
     const { wrapper } = await mountEditor('<p>x</p>')
-    expect(await blockOptions(wrapper)).toEqual(['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6'])
+    expect(await blockOptions(wrapper)).toEqual([
+      'Paragraph',
+      'Heading 1',
+      'Heading 2',
+      'Heading 3',
+      'Heading 4',
+      'Heading 5',
+      'Heading 6',
+    ])
   })
 
   it('offers every mark, both link buttons, every block and no alignment', async () => {
     const { wrapper } = await mountEditor('<p>x</p>')
     const labels = buttonLabels(wrapper)
-    for (const label of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Inline code', 'Highlight', 'Subscript', 'Superscript', 'Link', 'Internal link', 'Bullet list', 'Ordered list', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting']) {
+    for (const label of [
+      'Bold',
+      'Italic',
+      'Underline',
+      'Strikethrough',
+      'Inline code',
+      'Highlight',
+      'Subscript',
+      'Superscript',
+      'Link',
+      'Internal link',
+      'Bullet list',
+      'Ordered list',
+      'Blockquote',
+      'Code block',
+      'Horizontal rule',
+      'Clear formatting',
+    ]) {
       expect(labels).toContain(label)
     }
     expect(labels.filter((label) => /align|justify/i.test(label ?? ''))).toEqual([])
@@ -49,7 +74,24 @@ describe('ui/Richtext toolbar order', () => {
   it('puts the everyday formats first so they stay in view when the rest moves into the menu', async () => {
     const { wrapper } = await mountEditor('<p>x</p>')
     const order = wrapper.findAll('.ui-rt-toolbar__strip button').map((button) => button.attributes('aria-label'))
-    expect(order).toEqual(['Bold', 'Italic', 'Link', 'Bullet list', 'Ordered list', 'Underline', 'Strikethrough', 'Inline code', 'Highlight', 'Subscript', 'Superscript', 'Blockquote', 'Code block', 'Horizontal rule', 'Clear formatting', 'Internal link'])
+    expect(order).toEqual([
+      'Bold',
+      'Italic',
+      'Link',
+      'Bullet list',
+      'Ordered list',
+      'Underline',
+      'Strikethrough',
+      'Inline code',
+      'Highlight',
+      'Subscript',
+      'Superscript',
+      'Blockquote',
+      'Code block',
+      'Horizontal rule',
+      'Clear formatting',
+      'Internal link',
+    ])
   })
 
   it('keeps the toolbar in one row with the block type first', async () => {
@@ -86,7 +128,10 @@ describe('ui/Richtext toolbar with a restricted set', () => {
   })
 
   it('drops content the set does not allow when it loads', async () => {
-    const { editor } = await mountEditor('<h1>Title</h1><h2>Sub</h2><p><strong>b</strong> <em>i</em> <a href="https://x.example">l</a></p><ul><li>item</li></ul>', { headings: [2], formats: ['italic'] })
+    const { editor } = await mountEditor(
+      '<h1>Title</h1><h2>Sub</h2><p><strong>b</strong> <em>i</em> <a href="https://x.example">l</a></p><ul><li>item</li></ul>',
+      { headings: [2], formats: ['italic'] },
+    )
     const html = editor.getHTML()
     expect(html).toContain('<h2>Sub</h2>')
     expect(html).not.toContain('<h1')
@@ -114,7 +159,17 @@ describe('ui/Richtext alignment', () => {
     const dom = wrapper.get('.ProseMirror').element
     for (const key of ['l', 'e', 'r', 'j']) {
       for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
-        dom.dispatchEvent(new KeyboardEvent('keydown', { key: key.toUpperCase(), code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), shiftKey: true, bubbles: true, cancelable: true, ...modifier }))
+        dom.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: key.toUpperCase(),
+            code: `Key${key.toUpperCase()}`,
+            keyCode: key.toUpperCase().charCodeAt(0),
+            shiftKey: true,
+            bubbles: true,
+            cancelable: true,
+            ...modifier,
+          }),
+        )
       }
     }
     expect(editor.getHTML()).toBe('<p>x</p>')
@@ -139,25 +194,37 @@ describe('ui/Richtext link dialog', () => {
     return { wrapper, editor }
   }
 
-  it.each(['javascript:alert(1)', 'legacy:page:7', 'data:text/html,x', 'ftp://example.test/'])('refuses %s with a readable text and keeps the dialog open', async (address) => {
-    const { wrapper, editor } = await typeAddress(address)
-    const error = wrapper.get('.ui-rt-toolbar__link-error')
-    expect(error.text()).toContain('cannot be used as a link')
-    expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-invalid')).toBe('true')
-    expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-describedby')).toBe(error.attributes('id'))
-    expect(error.element.nextElementSibling?.className).toBe('ui-rt-link-actions')
-    expect(editor.getHTML()).toBe('<p>words</p>')
-  })
+  it.each(['javascript:alert(1)', 'legacy:page:7', 'data:text/html,x', 'ftp://example.test/'])(
+    'refuses %s with a readable text and keeps the dialog open',
+    async (address) => {
+      const { wrapper, editor } = await typeAddress(address)
+      const error = wrapper.get('.ui-rt-toolbar__link-error')
+      expect(error.text()).toContain('cannot be used as a link')
+      expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-invalid')).toBe('true')
+      expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-describedby')).toBe(error.attributes('id'))
+      expect(error.element.nextElementSibling?.className).toBe('ui-rt-link-actions')
+      expect(editor.getHTML()).toBe('<p>words</p>')
+    },
+  )
 
   it('ends the panel of a stored link with removing first and applying last', async () => {
-    const { wrapper, editor } = await mountEditor('<p><a href="https://example.test/">words</a></p>', { formats: ['link'] })
+    const { wrapper, editor } = await mountEditor('<p><a href="https://example.test/">words</a></p>', {
+      formats: ['link'],
+    })
     editor.commands.setTextSelection(2)
     await wrapper.get('.ui-rt-toolbar button[aria-label="Link"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.ui-rt-link-actions').exists()).toBe(true))
     expect(wrapper.findAll('.ui-rt-link-actions button').map((button) => button.text())).toEqual(['Remove', 'Apply'])
   })
 
-  it.each(['https://example.test/', 'http://example.test/', 'mailto:a@example.test', 'tel:+4930123', '/about', 'kestrel:pages:abc'])('accepts %s', async (address) => {
+  it.each([
+    'https://example.test/',
+    'http://example.test/',
+    'mailto:a@example.test',
+    'tel:+4930123',
+    '/about',
+    'kestrel:pages:abc',
+  ])('accepts %s', async (address) => {
     const { wrapper, editor } = await typeAddress(address)
     expect(wrapper.find('.ui-rt-toolbar__link-error').exists()).toBe(false)
     expect(editor.getHTML()).toContain(`href="${address}"`)
@@ -184,7 +251,13 @@ describe('ui/Richtext link dialog and what was typed', () => {
 
   it('takes the address as text, so that the browser changes nothing in it', async () => {
     const { input } = await openPanel()
-    expect(input().attributes()).toMatchObject({ type: 'text', inputmode: 'url', autocomplete: 'url', spellcheck: 'false', autocapitalize: 'off' })
+    expect(input().attributes()).toMatchObject({
+      type: 'text',
+      inputmode: 'url',
+      autocomplete: 'url',
+      spellcheck: 'false',
+      autocapitalize: 'off',
+    })
   })
 
   it.each([
@@ -232,11 +305,17 @@ describe('ui/Richtext internal link with nothing selected', () => {
     const { wrapper, editor } = await mountEditor('<p>words</p>', { formats: ['link'] })
     editor.commands.setTextSelection(3)
     await wrapper.get('.ui-rt-toolbar button[aria-label="Internal link"]').trigger('click')
-    const picker = boundaryCast<{ $emit: (event: string, value: string) => void }>(wrapper.findComponent(LinkInternalPicker).vm, 'host')
+    const picker = boundaryCast<{ $emit: (event: string, value: string) => void }>(
+      wrapper.findComponent(LinkInternalPicker).vm,
+      'host',
+    )
     picker.$emit('update:collection', 'pages')
     picker.$emit('update:recordId', 'a')
     await nextTick()
-    await wrapper.findAll('.ui-rt-link-actions button').find((button) => button.text() === 'Apply')!.trigger('click')
+    await wrapper
+      .findAll('.ui-rt-link-actions button')
+      .find((button) => button.text() === 'Apply')!
+      .trigger('click')
     expect(wrapper.get('.ui-rt-toolbar__link-error').text()).toContain('No text is selected')
     expect(wrapper.get('.ui-rt-toolbar__link-error .fix-line').text()).toContain('Select the text.')
     expect(editor.getHTML()).toBe('<p>words</p>')

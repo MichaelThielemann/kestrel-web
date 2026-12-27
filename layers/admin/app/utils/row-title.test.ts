@@ -45,10 +45,20 @@ describe('rowSummary', () => {
   })
 
   it('gives rich text as words, a media field by its ids and a link by its value', () => {
-    const fields: Record<string, FieldDef> = { name: { type: 'text' }, body: { type: 'richtext' }, image: { type: 'media' }, link: { type: 'link' } }
-    expect(rowSummary(fields, { name: 'A', body: '<p>Two <em>words</em></p>' })).toEqual({ kind: 'text', text: 'Two words' })
+    const fields: Record<string, FieldDef> = {
+      name: { type: 'text' },
+      body: { type: 'richtext' },
+      image: { type: 'media' },
+      link: { type: 'link' },
+    }
+    expect(rowSummary(fields, { name: 'A', body: '<p>Two <em>words</em></p>' })).toEqual({
+      kind: 'text',
+      text: 'Two words',
+    })
     expect(rowSummary(fields, { name: 'A', body: '', image: 'm1' })).toEqual({ kind: 'media', ids: ['m1'] })
-    expect(rowSummary(fields, { name: 'A', image: [], link: { type: 'external', url: 'https://example.com' } })).toEqual({ kind: 'link', link: { type: 'external', url: 'https://example.com' } })
+    expect(
+      rowSummary(fields, { name: 'A', image: [], link: { type: 'external', url: 'https://example.com' } }),
+    ).toEqual({ kind: 'link', link: { type: 'external', url: 'https://example.com' } })
   })
 
   it('takes a media or link field that stands before the title, and not twice the file that names a row without one', () => {
@@ -75,7 +85,16 @@ describe('rowSummary', () => {
 describe('rowHeading', () => {
   const fields: Record<string, FieldDef> = {
     name: { type: 'text' },
-    status: { type: 'choice', default: '301', options: { choices: [{ value: '301', label: 'Permanent' }, { value: '410', label: { en: 'Gone', de: 'Entfernt' } }] } },
+    status: {
+      type: 'choice',
+      default: '301',
+      options: {
+        choices: [
+          { value: '301', label: 'Permanent' },
+          { value: '410', label: { en: 'Gone', de: 'Entfernt' } },
+        ],
+      },
+    },
     year: { type: 'number' },
     image: { type: 'media' },
   }

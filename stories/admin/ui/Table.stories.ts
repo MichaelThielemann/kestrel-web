@@ -1,24 +1,24 @@
-import { ref } from "vue";
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Table from "#kestrel-admin/components/ui/Table.vue";
-import { forced, forcedOn } from "../../support/states";
+import { ref } from 'vue'
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Table from '#kestrel-admin/components/ui/Table.vue'
+import { forced, forcedOn } from '../../support/states'
 
 const PAGES = [
-  { id: "p1", title: "Über uns", status: "Veröffentlicht", updated: "12.12.2026" },
-  { id: "p2", title: "Pressemitteilung 2026", status: "Entwurf", updated: "10.12.2026" },
-  { id: "p3", title: "Kontakt", status: "In Prüfung", updated: "08.12.2026" },
-  { id: "p4", title: "Datenschutzerklärung", status: "Veröffentlicht", updated: "01.12.2026" },
-];
+  { id: 'p1', title: 'Über uns', status: 'Veröffentlicht', updated: '12.12.2026' },
+  { id: 'p2', title: 'Pressemitteilung 2026', status: 'Entwurf', updated: '10.12.2026' },
+  { id: 'p3', title: 'Kontakt', status: 'In Prüfung', updated: '08.12.2026' },
+  { id: 'p4', title: 'Datenschutzerklärung', status: 'Veröffentlicht', updated: '01.12.2026' },
+]
 
 const meta = {
-  title: "Admin/UI/Table",
+  title: 'Admin/UI/Table',
   component: Table,
   args: { sticky: true, plain: false },
   render: (args) => ({
     components: { Table },
     setup() {
-      const selected = ref<string[]>(["p2"]);
-      return { args, pages: PAGES, selected };
+      const selected = ref<string[]>(['p2'])
+      return { args, pages: PAGES, selected }
     },
     template: `
       <Table v-bind="args">
@@ -34,15 +34,15 @@ const meta = {
         </template>
       </Table>`,
   }),
-} satisfies Meta<typeof Table>;
+} satisfies Meta<typeof Table>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
-export const RowHover: Story = { parameters: forced("hover") };
+export const Normal: Story = {}
+export const RowHover: Story = { parameters: forced('hover') }
 export const RowFocus: Story = {
-  parameters: forcedOn({ focusVisible: "tbody tr:first-child" }),
+  parameters: forcedOn({ focusVisible: 'tbody tr:first-child' }),
   render: (args) => ({
     components: { Table },
     setup: () => ({ args, pages: PAGES }),
@@ -54,7 +54,7 @@ export const RowFocus: Story = {
         </template>
       </Table>`,
   }),
-};
+}
 export const Numbers: Story = {
   render: (args) => ({
     components: { Table },
@@ -68,8 +68,8 @@ export const Numbers: Story = {
         </template>
       </Table>`,
   }),
-};
-export const Plain: Story = { args: { plain: true } };
+}
+export const Plain: Story = { args: { plain: true } }
 export const Empty: Story = {
   render: (args) => ({
     components: { Table },
@@ -80,7 +80,7 @@ export const Empty: Story = {
         <template #body><tr><td colspan="2">Keine Seiten gefunden.</td></tr></template>
       </Table>`,
   }),
-};
+}
 export const LongText: Story = {
   render: (args) => ({
     components: { Table },
@@ -93,11 +93,18 @@ export const LongText: Story = {
         </Table>
       </div>`,
   }),
-};
+}
 export const ManyRows: Story = {
   render: (args) => ({
     components: { Table },
-    setup: () => ({ args, rows: Array.from({ length: 60 }, (_, i) => ({ id: i, title: `Seite ${i + 1}`, status: i % 3 === 0 ? "Entwurf" : "Veröffentlicht" })) }),
+    setup: () => ({
+      args,
+      rows: Array.from({ length: 60 }, (_, i) => ({
+        id: i,
+        title: `Seite ${i + 1}`,
+        status: i % 3 === 0 ? 'Entwurf' : 'Veröffentlicht',
+      })),
+    }),
     template: `
       <div style="max-height: 20rem; overflow: auto" tabindex="0" role="region" aria-label="Seitenliste">
         <Table v-bind="args">
@@ -106,9 +113,9 @@ export const ManyRows: Story = {
         </Table>
       </div>`,
   }),
-};
+}
 export const StackedNarrow: Story = {
-  globals: { viewport: { value: "phone", isRotated: false } },
+  globals: { viewport: { value: 'phone', isRotated: false } },
   args: { stack: true },
   render: (args) => ({
     components: { Table },
@@ -122,4 +129,4 @@ export const StackedNarrow: Story = {
         </template>
       </Table>`,
   }),
-};
+}

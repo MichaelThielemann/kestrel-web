@@ -11,12 +11,20 @@ const over = (n: number, max: number) => interpolate(en['validation.overLength']
 const FIX = `${en['fix.label']}: ${en['validation.overLength.fix']}`
 const text = (options: Record<string, unknown>): FieldDef => ({ type: 'text', label: 'Title', options })
 
-describe.each([['one line', {}], ['several lines', { multiline: true }]] as const)('a text field of %s with a longest length', (_kind, own) => {
+describe.each([
+  ['one line', {}],
+  ['several lines', { multiline: true }],
+] as const)('a text field of %s with a longest length', (_kind, own) => {
   const mounted: { unmount: () => void }[] = []
-  afterEach(() => { for (const wrapper of mounted.splice(0)) wrapper.unmount() })
+  afterEach(() => {
+    for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  })
 
   async function open(modelValue: string, provide = {}) {
-    const wrapper = await mountSuspended(FieldText, { props: { field: text({ ...own, maxLength: 5 }), name: 'Title', locale: 'en', modelValue }, global: { provide } })
+    const wrapper = await mountSuspended(FieldText, {
+      props: { field: text({ ...own, maxLength: 5 }), name: 'Title', locale: 'en', modelValue },
+      global: { provide },
+    })
     mounted.push(wrapper)
     const input = wrapper.get<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
     const type = async (value: string) => {
@@ -66,14 +74,24 @@ describe.each([['one line', {}], ['several lines', { multiline: true }]] as cons
   })
 
   it('writes both numbers as the message does', async () => {
-    const wrapper = await mountSuspended(FieldText, { props: { field: text({ ...own, maxLength: 2000 }), name: 'Title', locale: 'en', modelValue: 'x'.repeat(2005) } })
+    const wrapper = await mountSuspended(FieldText, {
+      props: { field: text({ ...own, maxLength: 2000 }), name: 'Title', locale: 'en', modelValue: 'x'.repeat(2005) },
+    })
     mounted.push(wrapper)
     expect(wrapper.get('.ui-field__counter').text()).toBe('2,005 / 2,000')
     expect(wrapper.get('.ui-field__warning').text()).toContain('2,005 characters')
   })
 
   it('says what the form says about a text that is not sent', async () => {
-    const wrapper = await mountSuspended(FieldText, { props: { field: text({ ...own, maxLength: 5 }), name: 'Title', locale: 'en', modelValue: 'Too long', gap: 'Too long, saving is still possible.' } })
+    const wrapper = await mountSuspended(FieldText, {
+      props: {
+        field: text({ ...own, maxLength: 5 }),
+        name: 'Title',
+        locale: 'en',
+        modelValue: 'Too long',
+        gap: 'Too long, saving is still possible.',
+      },
+    })
     mounted.push(wrapper)
     expect(wrapper.get('.ui-field__warning').text()).toBe('Too long, saving is still possible.')
     expect(wrapper.get('.ui-field__counter').classes()).toContain('ui-field__counter--warning')

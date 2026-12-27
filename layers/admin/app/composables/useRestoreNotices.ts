@@ -13,7 +13,11 @@ import { replacedLines } from '../utils/replaced-choices'
 import { localesIn, NOTES, noteText, emptyIsDraft, type NotedEntry, type RestoredNotice } from '../utils/restore-notes'
 
 /** What the result of a job says about the entries it wrote: which restored ones came back with empty required fields, with values their choices do not offer, with something there is no field for or with a choice replaced by another one, then what it corrected. */
-export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | undefined, result: () => JobResult | null): ComputedRef<RestoredNotice[]> {
+export function useRestoreNotices(
+  job: () => BulkJob,
+  origin: () => JobOrigin | undefined,
+  result: () => JobResult | null,
+): ComputedRef<RestoredNotice[]> {
   const { t, lang } = useT()
   const { schema } = useSchema()
   const capabilities = useCapabilities()
@@ -22,7 +26,9 @@ export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | 
   function refsOf(entries: readonly NotedEntry[]): RecordRef[] {
     const { collection } = job()
     if (!capabilities.hasVerb(collection, 'readAny')) return []
-    return entries.flatMap(({ documentId, locales }) => (locales.length > 0 ? locales : [undefined]).map((locale) => documentRef(collection, documentId, locale)))
+    return entries.flatMap(({ documentId, locales }) =>
+      (locales.length > 0 ? locales : [undefined]).map((locale) => documentRef(collection, documentId, locale)),
+    )
   }
 
   const noted = computed((): RestoredNotice[] => {
@@ -30,17 +36,38 @@ export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | 
     const { workflow, transitions } = found ?? {}
     const asDrafts = found !== undefined && emptyIsDraft(found)
     const publishes = workflow !== undefined && trashComesBack(transitions, workflow) !== 'draft'
-    const fixes = { incomplete: publishes ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix', unoffered: 'trash.unoffered.fix', undeclared: 'trash.undeclared.fix', replaced: 'trash.replaced.fix' } as const
+    const fixes = {
+      incomplete: publishes ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix',
+      unoffered: 'trash.unoffered.fix',
+      undeclared: 'trash.undeclared.fix',
+      replaced: 'trash.replaced.fix',
+    } as const
     return NOTES.flatMap((note) => {
       const entries = result()?.noted[note] ?? []
       const choices = entries.flatMap((entry) => entry.choices ?? [])
-      return entries.length === 0 ? [] : [{ message: noteText(t, note, entries.length, asDrafts), ...(choices.length === 0 ? {} : { lines: replacedLines(t, lang.value, choices, found ?? { fields: {} }) }), fix: t(fixes[note]), refs: refsOf(entries) }]
+      return entries.length === 0
+        ? []
+        : [
+            {
+              message: noteText(t, note, entries.length, asDrafts),
+              ...(choices.length === 0
+                ? {}
+                : { lines: replacedLines(t, lang.value, choices, found ?? { fields: {} }) }),
+              fix: t(fixes[note]),
+              refs: refsOf(entries),
+            },
+          ]
     })
   })
 
   const corrected = computed((): RestoredNotice[] => {
     const entries = result()?.corrected ?? []
-    const refs = refsOf(entries.map(({ id, documentId, corrections: { corrections: said } }) => ({ documentId: documentId ?? origin()?.documents?.[id] ?? id, locales: localesIn(said) })))
+    const refs = refsOf(
+      entries.map(({ id, documentId, corrections: { corrections: said } }) => ({
+        documentId: documentId ?? origin()?.documents?.[id] ?? id,
+        locales: localesIn(said),
+      })),
+    )
     const notice = corrections.noticeOf(job(), entries, origin(), refs.length > 0)
     return notice === null ? [] : [{ ...notice, tone: 'info', refs }]
   })

@@ -8,8 +8,13 @@ import { useT } from '#kestrel-admin/composables/useT'
 const { t, lang } = useT()
 const capabilities = useCapabilities()
 const railEntries = useRailCollections()
-const railCollections = computed(() => railEntries.value
-  .map((c) => ({ name: c.name, icon: c.icon ?? 'file-text', label: resolveLocalized(c.label?.plural, lang.value) ?? humanizeFieldName(c.name) })))
+const railCollections = computed(() =>
+  railEntries.value.map((c) => ({
+    name: c.name,
+    icon: c.icon ?? 'file-text',
+    label: resolveLocalized(c.label?.plural, lang.value) ?? humanizeFieldName(c.name),
+  })),
+)
 </script>
 
 <template>

@@ -7,7 +7,14 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSigningOut } from '#kestrel-admin/composables/useAuth'
 import { PRESENCE_PEEK_BATCH } from '#kestrel-core/app/utils/presence-peek'
 import { useAccountEpoch } from './useAccountReset'
-import { PRESENCE_ACTIVITY_EVENTS, PRESENCE_EXPIRY_MS, PRESENCE_SETTLE_MS, PRESENCE_TOUCH_MS, presenceActive, presenceNames } from './presenceActivity'
+import {
+  PRESENCE_ACTIVITY_EVENTS,
+  PRESENCE_EXPIRY_MS,
+  PRESENCE_SETTLE_MS,
+  PRESENCE_TOUCH_MS,
+  presenceActive,
+  presenceNames,
+} from './presenceActivity'
 
 const MAX_ID_LENGTH = 200
 const FINAL_STATUSES = new Set([401, 403, 404])
@@ -52,11 +59,18 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
   const accountEpoch = useAccountEpoch()
   const entries = shallowRef<ReadonlyMap<string, Entry>>(new Map())
   const enabled = (collection: string): boolean => capabilities.hasVerb(collection, 'peekPresence')
-  const asked = computed(() => targets()
-    .filter((target) => enabled(target.collection))
-    .map((target) => ({ collection: target.collection, ids: target.ids === undefined ? undefined : [...new Set(target.ids.filter(askable))] }))
-    .filter((target) => target.ids === undefined || target.ids.length > 0))
-  const shown = computed(() => new Set(asked.value.flatMap((target) => (target.ids ?? ['']).map((id) => keyOf(target.collection, id)))))
+  const asked = computed(() =>
+    targets()
+      .filter((target) => enabled(target.collection))
+      .map((target) => ({
+        collection: target.collection,
+        ids: target.ids === undefined ? undefined : [...new Set(target.ids.filter(askable))],
+      }))
+      .filter((target) => target.ids === undefined || target.ids.length > 0),
+  )
+  const shown = computed(
+    () => new Set(asked.value.flatMap((target) => (target.ids ?? ['']).map((id) => keyOf(target.collection, id)))),
+  )
 
   const refused = new Set<string>()
   const running = new Map<string, number>()
@@ -79,9 +93,12 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
     expiry = cancel(expiry)
     if (next.size === 0) return
     const first = Math.min(...[...next.values()].map((entry) => entry.until))
-    expiry = setTimeout(() => {
-      keep(new Map([...entries.value].filter(([, entry]) => entry.until > Date.now())))
-    }, Math.max(0, first - Date.now()))
+    expiry = setTimeout(
+      () => {
+        keep(new Map([...entries.value].filter(([, entry]) => entry.until > Date.now())))
+      },
+      Math.max(0, first - Date.now()),
+    )
   }
 
   function without(dropped: (key: string) => boolean): void {
@@ -103,13 +120,17 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
     const keys = (batch ?? ['']).map((id) => keyOf(collection, id))
     for (const key of keys) running.set(key, mine)
     try {
-      const answer = await api<unknown>(capabilities.verbRoute(collection, 'peekPresence'), { background: true, ...(batch === undefined ? {} : { query: { ids: batch.join(',') } }) })
+      const answer = await api<unknown>(capabilities.verbRoute(collection, 'peekPresence'), {
+        background: true,
+        ...(batch === undefined ? {} : { query: { ids: batch.join(',') } }),
+      })
       if (asking !== generation || disposed || refused.has(collection)) return
       const present: unknown = typeof answer === 'object' && answer !== null ? Reflect.get(answer, 'present') : null
       const next = new Map(entries.value)
       for (const [i, key] of keys.entries()) {
         if (!shown.value.has(key) || (next.get(key)?.request ?? 0) > mine) continue
-        const names = typeof present === 'object' && present !== null ? presenceNames(Reflect.get(present, batch?.[i] ?? '')) : []
+        const names =
+          typeof present === 'object' && present !== null ? presenceNames(Reflect.get(present, batch?.[i] ?? '')) : []
         next.set(key, { names, request: mine, until: Date.now() + PRESENCE_EXPIRY_MS })
       }
       keep(next)
@@ -138,16 +159,24 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
         if (all || !known(keyOf(target.collection, ''))) void request(target.collection, undefined)
       } else {
         const ids = all ? target.ids : target.ids.filter((id) => !known(keyOf(target.collection, id)))
-        for (let i = 0; i < ids.length; i += PRESENCE_PEEK_BATCH) void request(target.collection, ids.slice(i, i + PRESENCE_PEEK_BATCH))
+        for (let i = 0; i < ids.length; i += PRESENCE_PEEK_BATCH)
+          void request(target.collection, ids.slice(i, i + PRESENCE_PEEK_BATCH))
       }
       sent = true
     }
-    if (sent && round === null) round = setTimeout(() => { round = null; ask(true) }, PRESENCE_TOUCH_MS)
+    if (sent && round === null)
+      round = setTimeout(() => {
+        round = null
+        ask(true)
+      }, PRESENCE_TOUCH_MS)
   }
 
   function askSoon(all: boolean): void {
     settle = cancel(settle)
-    settle = setTimeout(() => { settle = null; ask(all) }, PRESENCE_SETTLE_MS)
+    settle = setTimeout(() => {
+      settle = null
+      ask(all)
+    }, PRESENCE_SETTLE_MS)
   }
 
   function onActivity(): void {
@@ -162,21 +191,34 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
   }
 
   onMounted(() => {
-    for (const type of PRESENCE_ACTIVITY_EVENTS) document.addEventListener(type, onActivity, { capture: true, passive: true })
+    for (const type of PRESENCE_ACTIVITY_EVENTS)
+      document.addEventListener(type, onActivity, { capture: true, passive: true })
     document.addEventListener('visibilitychange', onVisibility, { passive: true })
-    stops.push(watch(() => JSON.stringify(asked.value), () => {
-      without((key) => !shown.value.has(key))
-      askSoon(false)
-    }))
-    stops.push(watch(() => signingOut(), (leaving) => {
-      if (leaving) forget()
-      else askSoon(true)
-    }))
-    stops.push(watch(accountEpoch, () => {
-      forget()
-      refused.clear()
-      askSoon(true)
-    }))
+    stops.push(
+      watch(
+        () => JSON.stringify(asked.value),
+        () => {
+          without((key) => !shown.value.has(key))
+          askSoon(false)
+        },
+      ),
+    )
+    stops.push(
+      watch(
+        () => signingOut(),
+        (leaving) => {
+          if (leaving) forget()
+          else askSoon(true)
+        },
+      ),
+    )
+    stops.push(
+      watch(accountEpoch, () => {
+        forget()
+        refused.clear()
+        askSoon(true)
+      }),
+    )
     ask(true)
   })
 
@@ -188,16 +230,20 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
     document.removeEventListener('visibilitychange', onVisibility)
   })
 
-  const namesOf = (collection: string, id: string): string[] | undefined => entries.value.get(keyOf(collection, id))?.names
+  const namesOf = (collection: string, id: string): string[] | undefined =>
+    entries.value.get(keyOf(collection, id))?.names
 
   return {
     enabled,
     of: (collection: string, id = ''): string[] => namesOf(collection, id) ?? [],
     /** Of `ids`, how many the marks show as open and how many they know nothing of, such as those the view does not show; `undefined` for a collection without marks. */
-    countOpen: (collection: string, ids: readonly string[]): { seen: number, unasked: number } | undefined => {
+    countOpen: (collection: string, ids: readonly string[]): { seen: number; unasked: number } | undefined => {
       if (!enabled(collection)) return undefined
       const known = ids.map((id) => namesOf(collection, id))
-      return { seen: known.filter((names) => names !== undefined && names.length > 0).length, unasked: known.filter((names) => names === undefined).length }
+      return {
+        seen: known.filter((names) => names !== undefined && names.length > 0).length,
+        unasked: known.filter((names) => names === undefined).length,
+      }
     },
   }
 }

@@ -8,8 +8,16 @@ import { blockConflictRows } from './conflict-blocks'
 const t = catalogTranslate('en')
 
 const DEFS: Record<string, SerializedBlock> = {
-  quote: { name: 'quote', label: 'Quote', fields: { body: { type: 'text', label: 'Quotation', required: false, unique: false } } },
-  callout: { name: 'callout', label: 'Callout', fields: { body: { type: 'text', label: 'Message', required: false, unique: false } } },
+  quote: {
+    name: 'quote',
+    label: 'Quote',
+    fields: { body: { type: 'text', label: 'Quotation', required: false, unique: false } },
+  },
+  callout: {
+    name: 'callout',
+    label: 'Callout',
+    fields: { body: { type: 'text', label: 'Message', required: false, unique: false } },
+  },
   notice: {
     name: 'notice',
     label: 'Notice',
@@ -19,7 +27,11 @@ const DEFS: Record<string, SerializedBlock> = {
       note: { type: 'text', label: 'Note', required: false, unique: false },
     },
   },
-  prose: { name: 'prose', label: 'Text', fields: { body: { type: 'richtext', label: 'Body', required: false, unique: false } } },
+  prose: {
+    name: 'prose',
+    label: 'Text',
+    fields: { body: { type: 'richtext', label: 'Body', required: false, unique: false } },
+  },
 }
 
 function rows(base: BlockVersion, mine: BlockVersion, stored: BlockVersion) {
@@ -28,22 +40,39 @@ function rows(base: BlockVersion, mine: BlockVersion, stored: BlockVersion) {
   return blockConflictRows(t, 'en', plan, DEFS, true)
 }
 
-const block = (type: string, body: string, extra: Partial<BlockNode> = {}): BlockNode => ({ id: 'a', type, props: { body }, ...extra })
+const block = (type: string, body: string, extra: Partial<BlockNode> = {}): BlockNode => ({
+  id: 'a',
+  type,
+  props: { body },
+  ...extra,
+})
 
 describe('blockConflictRows', () => {
   it('names the type of each version when both sides changed it, also when the props are equal', () => {
-    const [row] = rows({ blocks: [block('prose', 'Hi')] }, { blocks: [block('quote', 'Hi')] }, { blocks: [block('callout', 'Hi')] }).choose
+    const [row] = rows(
+      { blocks: [block('prose', 'Hi')] },
+      { blocks: [block('quote', 'Hi')] },
+      { blocks: [block('callout', 'Hi')] },
+    ).choose
     expect(row?.stored).toBe('Type: Callout')
     expect(row?.mine).toBe('Type: Quote')
   })
 
   it('names both types in the heading of a block whose type changed on both sides', () => {
-    const [row] = rows({ blocks: [block('prose', 'Hi')] }, { blocks: [block('quote', 'Hi')] }, { blocks: [block('callout', 'Hi')] }).choose
+    const [row] = rows(
+      { blocks: [block('prose', 'Hi')] },
+      { blocks: [block('quote', 'Hi')] },
+      { blocks: [block('callout', 'Hi')] },
+    ).choose
     expect(row?.label).toBe('Callout or Quote – Hi (position 1)')
   })
 
-  it('labels the props of each version with the fields of that version\'s own type', () => {
-    const [row] = rows({ blocks: [block('prose', 'Hi')] }, { blocks: [block('quote', 'Mine')] }, { blocks: [block('callout', 'Theirs')] }).choose
+  it("labels the props of each version with the fields of that version's own type", () => {
+    const [row] = rows(
+      { blocks: [block('prose', 'Hi')] },
+      { blocks: [block('quote', 'Mine')] },
+      { blocks: [block('callout', 'Theirs')] },
+    ).choose
     expect(row?.stored).toBe('Type: Callout\nMessage: Theirs')
     expect(row?.mine).toBe('Type: Quote\nQuotation: Mine')
   })
@@ -51,13 +80,21 @@ describe('blockConflictRows', () => {
   it('shows the default of a prop a version does not store, but an emptied one as empty', () => {
     const notice = (props: Record<string, unknown>) => ({ blocks: [{ id: 'a', type: 'notice', props }] })
     const [row] = rows(notice({}), notice({ dated: false }), notice({ heading: 'Theirs' })).choose
-    expect(row).toMatchObject({ label: 'Notice – News (position 1)', stored: 'Show the date: Yes\nHeading: Theirs', mine: 'Show the date: No\nHeading: News' })
+    expect(row).toMatchObject({
+      label: 'Notice – News (position 1)',
+      stored: 'Show the date: Yes\nHeading: Theirs',
+      mine: 'Show the date: No\nHeading: News',
+    })
     const [emptied] = rows(notice({}), notice({ dated: false, heading: null }), notice({ heading: 'Theirs' })).choose
     expect(emptied?.mine).toBe('Show the date: No\nHeading: (empty)')
   })
 
   it('leaves out what the block has no field for, which the dialog names on its own', () => {
-    const [row] = rows({ blocks: [block('quote', 'Hi')] }, { blocks: [block('quote', 'Mine')] }, { blocks: [{ ...block('quote', 'Theirs'), props: { body: 'Theirs', badge: 'New' } }] }).choose
+    const [row] = rows(
+      { blocks: [block('quote', 'Hi')] },
+      { blocks: [block('quote', 'Mine')] },
+      { blocks: [{ ...block('quote', 'Theirs'), props: { body: 'Theirs', badge: 'New' } }] },
+    ).choose
     expect([row?.stored, row?.mine]).toEqual(['Quotation: Theirs', 'Quotation: Mine'])
   })
 
@@ -74,28 +111,58 @@ describe('blockConflictRows', () => {
   it('quotes the blocks a kept container loses without the sentence end of their excerpt', () => {
     const columns = (left: BlockNode[]): BlockNode => ({ id: 'cols', type: 'columns', slots: { left } })
     const plan = mergeBlockTrees(
-      { blocks: [block('prose', 'Start'), columns([{ id: 'x', type: 'prose', props: { body: 'X' } }, { id: 'y', type: 'prose', props: { body: 'Opening hours.' } }])] },
-      { blocks: [block('prose', 'Start'), columns([{ id: 'x', type: 'prose', props: { body: 'X mine' } }, { id: 'y', type: 'prose', props: { body: 'Opening hours.' } }])] },
+      {
+        blocks: [
+          block('prose', 'Start'),
+          columns([
+            { id: 'x', type: 'prose', props: { body: 'X' } },
+            { id: 'y', type: 'prose', props: { body: 'Opening hours.' } },
+          ]),
+        ],
+      },
+      {
+        blocks: [
+          block('prose', 'Start'),
+          columns([
+            { id: 'x', type: 'prose', props: { body: 'X mine' } },
+            { id: 'y', type: 'prose', props: { body: 'Opening hours.' } },
+          ]),
+        ],
+      },
       { blocks: [block('prose', 'Start')] },
     )
     if (plan.kind !== 'choose') throw new Error(`expected a choice, got ${plan.kind}`)
     const [container] = blockConflictRows(t, 'en', plan, DEFS, true).kept
-    expect(container?.note).toContain('Deleted as in the saved version: “Text – Opening hours”. Earlier versions still hold them.')
+    expect(container?.note).toContain(
+      'Deleted as in the saved version: “Text – Opening hours”. Earlier versions still hold them.',
+    )
     expect(container?.loss).toBeUndefined()
     expect(blockConflictRows(t, 'en', plan, DEFS, false).kept[0]?.loss).toBe(t('editor.conflictBlockRemovedNoHistory'))
   })
 
   it('shortens a long excerpt in the block name with an ellipsis character, as the block tree does', () => {
     const long = 'A sentence long enough to be shortened in the name of the block where the dialog lists it'
-    const [row] = rows({ blocks: [block('prose', long)] }, { blocks: [block('prose', `${long} mine`)] }, { blocks: [block('prose', `${long} theirs`)] }).choose
+    const [row] = rows(
+      { blocks: [block('prose', long)] },
+      { blocks: [block('prose', `${long} mine`)] },
+      { blocks: [block('prose', `${long} theirs`)] },
+    ).choose
     expect(row?.label).toMatch(/…/)
     expect(row?.label).not.toContain('...')
   })
 })
 
 describe('a block whose two versions read alike', () => {
-  const defs: Record<string, SerializedBlock> = { cta: { name: 'cta', label: 'Button', fields: { go: { type: 'link', label: 'Goes to', required: false, unique: false } } } }
-  const cta = (id: string) => ({ blocks: [{ id: 'a', type: 'cta', props: { go: { type: 'internal', collection: 'pages', id } } }] })
+  const defs: Record<string, SerializedBlock> = {
+    cta: {
+      name: 'cta',
+      label: 'Button',
+      fields: { go: { type: 'link', label: 'Goes to', required: false, unique: false } },
+    },
+  }
+  const cta = (id: string) => ({
+    blocks: [{ id: 'a', type: 'cta', props: { go: { type: 'internal', collection: 'pages', id } } }],
+  })
 
   it('names the prop that differs, so two targets that cannot be read do not look equal', () => {
     const plan = mergeBlockTrees(cta('p0'), cta('p1'), cta('p2'))
@@ -106,7 +173,13 @@ describe('a block whose two versions read alike', () => {
 })
 
 describe('a list field of a block changed on both sides', () => {
-  const defs: Record<string, SerializedBlock> = { gallery: { name: 'gallery', label: 'Gallery', fields: { images: { type: 'media', label: 'Images', required: false, unique: false } } } }
+  const defs: Record<string, SerializedBlock> = {
+    gallery: {
+      name: 'gallery',
+      label: 'Gallery',
+      fields: { images: { type: 'media', label: 'Images', required: false, unique: false } },
+    },
+  }
   const gallery = (images: string[]) => ({ blocks: [{ id: 'a', type: 'gallery', props: { images } }] })
 
   it('says how many entries differ, also beyond the five it lists', () => {

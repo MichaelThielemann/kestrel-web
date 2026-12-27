@@ -4,7 +4,12 @@ import { reconcileKeys } from './repeater-keys'
 function run(before: string[], after: string[]) {
   let next = 100
   const rows = before.map((label) => ({ label }))
-  return reconcileKeys(rows, rows.map((_, i) => i), after.map((label) => ({ label })), () => next++)
+  return reconcileKeys(
+    rows,
+    rows.map((_, i) => i),
+    after.map((label) => ({ label })),
+    () => next++,
+  )
 }
 
 describe('reconcileKeys', () => {

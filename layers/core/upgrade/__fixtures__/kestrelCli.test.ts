@@ -146,7 +146,7 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
   it("reports a collection fieldLayout that leaves out a declared field as a host error, naming collection and field", async () => {
     const root = playgroundProject();
     const uiFile = join(root, "shared", "collections-ui.ts");
-    const accentRow = '      { kind: "row", fields: ["accent"], tracks: [1] },\n';
+    const accentRow = "        { kind: 'row', fields: ['accent'], tracks: [1] },\n";
     const source = readFileSync(uiFile, "utf8");
     expect(source).toContain(accentRow);
     writeFileSync(uiFile, source.replace(accentRow, ""));

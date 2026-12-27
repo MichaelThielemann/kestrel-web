@@ -16,11 +16,29 @@ async function mountToggled(component: Component, type: string, options: Record<
   const shown = ref(true)
   const field = boundaryCast<FieldDef>({ type, label: 'Held', options }, 'json')
   const value = ref<unknown>(null)
-  const update = (next: unknown) => { value.value = next }
+  const update = (next: unknown) => {
+    value.value = next
+  }
   const Host = defineComponent({
-    render: () => (shown.value ? h(component, { field, name: 'Held', fieldKey: 'held', locale: 'en', id: 'held', modelValue: value.value, 'onUpdate:modelValue': update }) : h('div')),
+    render: () =>
+      shown.value
+        ? h(component, {
+            field,
+            name: 'Held',
+            fieldKey: 'held',
+            locale: 'en',
+            id: 'held',
+            modelValue: value.value,
+            'onUpdate:modelValue': update,
+          })
+        : h('div'),
   })
-  const wrapper = await mountSuspended(Host, { attachTo: document.body, global: { provide: { [editorFormContextKey as symbol]: boundaryCast<EditorFormContext>({ markInvalid, kept }, 'host') } } })
+  const wrapper = await mountSuspended(Host, {
+    attachTo: document.body,
+    global: {
+      provide: { [editorFormContextKey as symbol]: boundaryCast<EditorFormContext>({ markInvalid, kept }, 'host') },
+    },
+  })
   onTestFinished(() => wrapper.unmount())
   const toggle = async () => {
     shown.value = !shown.value
@@ -51,7 +69,12 @@ function expectKept(kept: ReturnType<typeof keptInputs>, typed: string) {
   expect(texts[0]?.text).toContain(typed)
 }
 
-const inputs = () => [...document.body.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type=hidden]):not([aria-hidden])')].filter((element) => element.tabIndex !== -1)
+const inputs = () =>
+  [
+    ...document.body.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      'textarea, input:not([type=hidden]):not([aria-hidden])',
+    ),
+  ].filter((element) => element.tabIndex !== -1)
 
 describe('input a field holds, after it left the screen', () => {
   it.each([
@@ -82,7 +105,8 @@ describe('input a field holds, after it left the screen', () => {
 })
 
 describe('a typed date that makes none, after it left the screen', () => {
-  const segment = (part: string, at: number) => document.body.querySelectorAll<HTMLElement>(`[data-date-part="${part}"]`)[at]
+  const segment = (part: string, at: number) =>
+    document.body.querySelectorAll<HTMLElement>(`[data-date-part="${part}"]`)[at]
   async function typeDate(at: number, day: string, month: string, year: string) {
     for (const [part, digits] of Object.entries({ day, month, year })) {
       segment(part, at)?.focus()

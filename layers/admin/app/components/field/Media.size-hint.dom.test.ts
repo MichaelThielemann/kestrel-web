@@ -15,29 +15,60 @@ const { schema, apiHandler, measured } = vi.hoisted(() => {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [],
     features: [],
-    capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' } },
+    capabilities: {
+      listMedia: { method: 'GET', path: '/media' },
+      listMediaFolders: { method: 'GET', path: '/media/folders' },
+    },
   }
-  const apiHandler = { fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }) }
-  const measured: { size: { width: number, height: number } | null } = { size: null }
+  const apiHandler = {
+    fn: (_path: string, _options?: unknown): Promise<unknown> => Promise.resolve({ items: [], total: 0 }),
+  }
+  const measured: { size: { width: number; height: number } | null } = { size: null }
   return { schema, apiHandler, measured }
 })
 
-vi.mock('#kestrel/image-sizes', () => ({ imageSizes: [
-  { name: 'hero', width: 1920, height: 840, fit: 'cover' },
-  { name: 'column', width: 1200, fit: 'inside' },
-  { name: 'box', width: 800, height: 800, fit: 'inside' },
-  { name: 'square', width: 400, height: 400, fit: 'cover' },
-  { name: 'wide', width: 1600, height: 1200, fit: 'inside' },
-] }))
-vi.mock('../../utils/media-src', async (actual) => ({ ...await actual<typeof import('../../utils/media-src')>(), loadImageSize: () => Promise.resolve(measured.size) }))
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), clear: () => {} }))
+vi.mock('#kestrel/image-sizes', () => ({
+  imageSizes: [
+    { name: 'hero', width: 1920, height: 840, fit: 'cover' },
+    { name: 'column', width: 1200, fit: 'inside' },
+    { name: 'box', width: 800, height: 800, fit: 'inside' },
+    { name: 'square', width: 400, height: 400, fit: 'cover' },
+    { name: 'wide', width: 1600, height: 1200, fit: 'inside' },
+  ],
+}))
+vi.mock('../../utils/media-src', async (actual) => ({
+  ...(await actual<typeof import('../../utils/media-src')>()),
+  loadImageSize: () => Promise.resolve(measured.size),
+}))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 mockNuxtImport('useAdminApi', () => () => (path: string, options?: unknown) => apiHandler.fn(path, options))
 
 function item(id: string, width: number | null, height: number | null, over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id, filename: `${id}.jpg`, folder: '', contentType: 'image/jpeg', size: 1, path: `/media/${id}.jpg`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: 'A picture', title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null,
+    id,
+    filename: `${id}.jpg`,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 1,
+    path: `/media/${id}.jpg`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: 'A picture',
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
     framing: { updatedAt: null, focus: null, crops: {}, width, height, ratios: [] },
     ...over,
   }
@@ -47,15 +78,35 @@ const serve = (...items: MediaItem[]) => {
   apiHandler.fn = () => Promise.resolve({ items, total: items.length })
 }
 
-const media = (options: Record<string, unknown>): FieldDef => ({ type: 'media', label: 'Picture', options: { multiple: false, accept: 'image', ...options } })
+const media = (options: Record<string, unknown>): FieldDef => ({
+  type: 'media',
+  label: 'Picture',
+  options: { multiple: false, accept: 'image', ...options },
+})
 const hero = media({ imageSizes: ['hero'] })
 
-async function mountField(field: FieldDef, value: string | string[], around: { single?: string[] | null, block?: boolean, viewOnly?: boolean } = {}) {
+async function mountField(
+  field: FieldDef,
+  value: string | string[],
+  around: { single?: string[] | null; block?: boolean; viewOnly?: boolean } = {},
+) {
   const Host = defineComponent({
     setup() {
-      if (around.block) provide(blockImageSizesKey, computed(() => around.single ?? []))
-      if (around.single !== undefined) provide(singlePictureSizesKey, computed(() => around.single ?? null))
-      if (around.viewOnly) provide(viewOnlyKey, computed(() => true))
+      if (around.block)
+        provide(
+          blockImageSizesKey,
+          computed(() => around.single ?? []),
+        )
+      if (around.single !== undefined)
+        provide(
+          singlePictureSizesKey,
+          computed(() => around.single ?? null),
+        )
+      if (around.viewOnly)
+        provide(
+          viewOnlyKey,
+          computed(() => true),
+        )
       return () => h(FieldMedia, { field, name: 'picture', locale: 'en', modelValue: value })
     },
   })
@@ -86,10 +137,15 @@ describe('field/Media, a picture that is too small', () => {
   it('names the width alone where no size declares a height, and the site outside a block', async () => {
     serve(item('small', 800, 600))
     const wrapper = await mountField(media({ imageSizes: ['column'] }), 'small')
-    expect(wrapper.find('.ui-field__warning').text()).toContain('It is 800 pixels wide, the site shows it up to 1200 pixels wide.')
+    expect(wrapper.find('.ui-field__warning').text()).toContain(
+      'It is 800 pixels wide, the site shows it up to 1200 pixels wide.',
+    )
   })
 
-  it.each([[600, 1200], [2400, 600]])('says nothing for %i x %i in a box the picture is fitted into, which scales it down', async (width, height) => {
+  it.each([
+    [600, 1200],
+    [2400, 600],
+  ])('says nothing for %i x %i in a box the picture is fitted into, which scales it down', async (width, height) => {
     serve(item('fitted', width, height))
     const wrapper = await mountField(media({ imageSizes: ['box'] }), 'fitted')
     expect(wrapper.text()).not.toContain('resolution')
@@ -119,7 +175,12 @@ describe('field/Media, a picture that is too small', () => {
 
   it.each([
     ['a picture that is large enough', hero, item('big', 1920, 840), {}],
-    ['a field without sizes in a block with several picture fields', media({}), item('small', 800, 600), { block: true, single: null }],
+    [
+      'a field without sizes in a block with several picture fields',
+      media({}),
+      item('small', 800, 600),
+      { block: true, single: null },
+    ],
     ['a field with the hint off', media({ imageSizes: ['hero'], sizeHint: false }), item('small', 800, 600), {}],
     ['an SVG', hero, item('drawing', 100, 100, { contentType: 'image/svg+xml' }), {}],
     ['a picture of unknown size', hero, item('unknown', null, null, { contentType: 'image/webp' }), {}],

@@ -14,7 +14,13 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicationNotesTitleKey, type ReplicationNoteView } from '../utils/replication-notes'
+import {
+  replicationNoteGroups,
+  replicationNoteLabel,
+  replicationNotes,
+  replicationNotesTitleKey,
+  type ReplicationNoteView,
+} from '../utils/replication-notes'
 import { replicationNoteBody } from '../utils/replication-note-body'
 import { pluralRule } from '../utils/validation-text'
 import { CODE_SLOTS, messageParts, restoreCommand, restoreInstant } from '../utils/replication-restore'
@@ -33,7 +39,8 @@ const pointsError = ref<DisplayText | null>(null)
 const notes = computed(() => replicationNotes(status.value))
 const errorNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'error')?.notes ?? [])
 const warningNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'warning')?.notes ?? [])
-const notesTitle = (tone: 'error' | 'warning', n: number) => t(replicationNotesTitleKey(tone, pluralRule(lang.value, n)), { n })
+const notesTitle = (tone: 'error' | 'warning', n: number) =>
+  t(replicationNotesTitleKey(tone, pluralRule(lang.value, n)), { n })
 const snapshotBusy = ref(false)
 const snapshotChecking = ref(false)
 const restoreBusy = ref<string | null>(null)
@@ -60,7 +67,10 @@ const attention = useSystemAttention()
 async function load() {
   const sent = attention.begin('replication')
   try {
-    const [s, p] = await Promise.all([deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')), loadPoints()])
+    const [s, p] = await Promise.all([
+      deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')),
+      loadPoints(),
+    ])
     status.value = s
     sent.answer(s)
     points.value = p
@@ -75,7 +85,13 @@ async function load() {
 const statusPanel = ref<{ focusTitle: () => void } | null>(null)
 const pointsPanel = ref<{ focusTitle: () => void } | null>(null)
 const statusRetry = useLoadRetry(load, () => loadError.value !== null || notFound.value, statusPanel)
-const pointsRetry = useLoadRetry(async () => { points.value = await loadPoints() }, () => pointsError.value !== null, pointsPanel)
+const pointsRetry = useLoadRetry(
+  async () => {
+    points.value = await loadPoints()
+  },
+  () => pointsError.value !== null,
+  pointsPanel,
+)
 const recovered = computed(() => statusRetry.recovered.value || pointsRetry.recovered.value)
 await load()
 
@@ -119,9 +135,18 @@ async function snapshotNow(expected?: string | null) {
   const result = await runAction(replicationSnapshot, {
     deps,
     expected,
-    onNewer: (found) => { refused.push(found) },
-    ops: { setBusy: (on) => { snapshotBusy.value = on }, busy: () => snapshotBusy.value },
-    onNotFound: () => { notFound.value = true },
+    onNewer: (found) => {
+      refused.push(found)
+    },
+    ops: {
+      setBusy: (on) => {
+        snapshotBusy.value = on
+      },
+      busy: () => snapshotBusy.value,
+    },
+    onNotFound: () => {
+      notFound.value = true
+    },
     refresh: load,
   })
   toastUnexpected(deps, result)
@@ -135,14 +160,21 @@ function revealResult() {
   const el = resultAlert.value?.$el
   if (el instanceof HTMLElement) el.focus()
 }
-onUnmounted(() => { if (revealTimer) clearTimeout(revealTimer) })
+onUnmounted(() => {
+  if (revealTimer) clearTimeout(revealTimer)
+})
 
 async function restore(point: RestoreTarget | null, busyKey: string) {
   const r = await runAction(replicationRestore, {
     deps,
     point,
     confirmed: true,
-    ops: { setBusy: (on) => { restoreBusy.value = on ? busyKey : null }, busy: () => restoreBusy.value === busyKey },
+    ops: {
+      setBusy: (on) => {
+        restoreBusy.value = on ? busyKey : null
+      },
+      busy: () => restoreBusy.value === busyKey,
+    },
     refresh: load,
   })
   toastUnexpected(deps, r)
@@ -175,7 +207,9 @@ function restoreToTime(ms: number) {
 
 const confirmAt = computed(() => confirmPoint.value?.at ?? confirmTime.value)
 const confirmOpen = computed(() => confirmPoint.value !== null || confirmTime.value !== null)
-const confirmBusy = computed(() => (confirmPoint.value ? restoreBusy.value === pointBusyKey(confirmPoint.value) : restoreBusy.value === 'time'))
+const confirmBusy = computed(() =>
+  confirmPoint.value ? restoreBusy.value === pointBusyKey(confirmPoint.value) : restoreBusy.value === 'time',
+)
 
 function closeConfirm() {
   confirmPoint.value = null
@@ -191,9 +225,16 @@ const restoreParts = computed(() => {
   const result = restoreResult.value
   if (!result) return []
   const slots = { generation: CODE_SLOTS.first, file: CODE_SLOTS.second, command: CODE_SLOTS.third }
-  const text = result.at === null ? t('replication.restoreDoneUndated', slots) : t('replication.restoreDone', { ...slots, at: absoluteWithZone(result.at) })
+  const text =
+    result.at === null
+      ? t('replication.restoreDoneUndated', slots)
+      : t('replication.restoreDone', { ...slots, at: absoluteWithZone(result.at) })
   const command = restoreCommand(result.at === null ? t('replication.restoreCommandTime') : restoreInstant(result.at))
-  return messageParts(text, { [CODE_SLOTS.first]: result.generation, [CODE_SLOTS.second]: result.file, [CODE_SLOTS.third]: command })
+  return messageParts(text, {
+    [CODE_SLOTS.first]: result.generation,
+    [CODE_SLOTS.second]: result.file,
+    [CODE_SLOTS.third]: command,
+  })
 })
 const pendingFile = computed(() => {
   const file = status.value?.pendingRestore
@@ -217,21 +258,29 @@ const confirmParts = computed(() => {
 const { formatDateTime, formatDateTimeZone, formatSize } = useAdminFormat()
 const bodyOf = (note: ReplicationNoteView) => replicationNoteBody(t, note, formatDateTimeZone)
 const isLong = (note: ReplicationNoteView) => bodyOf(note).procedure !== undefined
-const liveOf = (group: readonly ReplicationNoteView[]) => group.some(isLong) ? 'off' : 'auto'
-const announcement = computed(() => [errorNotes.value, warningNotes.value]
-  .flatMap((group, i) => group.some(isLong) ? [notesTitle(i === 0 ? 'error' : 'warning', group.length)] : [])
-  .join(' '))
+const liveOf = (group: readonly ReplicationNoteView[]) => (group.some(isLong) ? 'off' : 'auto')
+const announcement = computed(() =>
+  [errorNotes.value, warningNotes.value]
+    .flatMap((group, i) => (group.some(isLong) ? [notesTitle(i === 0 ? 'error' : 'warning', group.length)] : []))
+    .join(' '),
+)
 const labelOf = (note: ReplicationNoteView) => replicationNoteLabel(t, note, formatDateTimeZone)
-function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
-function absolute(ms: number | null): string | undefined { return ms === null ? undefined : formatDateTime(ms) }
+function relative(ms: number | null): string {
+  return ms === null ? '—' : humanizeRelativeTime(ms, lang.value)
+}
+function absolute(ms: number | null): string | undefined {
+  return ms === null ? undefined : formatDateTime(ms)
+}
 
-const pill = computed<{ variant: 'success' | 'warning' | 'danger', text: string }>(() => {
+const pill = computed<{ variant: 'success' | 'warning' | 'danger'; text: string }>(() => {
   if (errorNotes.value.length) return { variant: 'danger', text: t('replication.pillError') }
   if (notes.value.length) return { variant: 'warning', text: t('replication.pillNote') }
   if (status.value?.pendingRestore) return { variant: 'warning', text: t('replication.pillRestoreStaged') }
   return { variant: 'success', text: t('replication.pillOk') }
 })
-function absoluteWithZone(ms: number | null): string { return ms === null ? '—' : formatDateTimeZone(ms) }
+function absoluteWithZone(ms: number | null): string {
+  return ms === null ? '—' : formatDateTimeZone(ms)
+}
 
 useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
 </script>
@@ -243,7 +292,17 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('replication.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else variant="error">
         <KestrelUiMessageLines :text="loadError ?? ''" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="statusRetry.reloading.value" @click="statusRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="statusRetry.reloading.value"
+            @click="statusRetry.reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
     </KestrelUiPanel>
 
@@ -253,16 +312,33 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
           <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canSnapshot" #actions>
-          <KestrelUiButton ref="snapshotButton" type="button" variant="primary" size="sm" icon="upload" :loading="snapshotChecking || snapshotBusy" @click="askSnapshot">
+          <KestrelUiButton
+            ref="snapshotButton"
+            type="button"
+            variant="primary"
+            size="sm"
+            icon="upload"
+            :loading="snapshotChecking || snapshotBusy"
+            @click="askSnapshot"
+          >
             {{ t('replication.snapshotNow') }}
           </KestrelUiButton>
         </template>
         <p class="replication__announce" role="status">{{ announcement }}</p>
         <div v-if="restoreResult || status.pendingRestore || notes.length" class="replication__notes">
-          <KestrelUiAlert v-if="restoreResult" ref="resultAlert" class="replication__result" variant="success" tabindex="-1">
+          <KestrelUiAlert
+            v-if="restoreResult"
+            ref="resultAlert"
+            class="replication__result"
+            variant="success"
+            tabindex="-1"
+          >
             <template #title>{{ t('replication.restoreDoneTitle') }}</template>
             <template v-for="(part, n) in restoreParts" :key="n">
-              <KestrelReplicationCommand v-if="part.text === CODE_SLOTS.third && part.code !== undefined" :command="part.code" />
+              <KestrelReplicationCommand
+                v-if="part.text === CODE_SLOTS.third && part.code !== undefined"
+                :command="part.code"
+              />
               <KestrelReplicationCode v-else-if="part.code !== undefined" :value="part.code" />
               <template v-else>{{ part.text }}</template>
             </template>
@@ -270,26 +346,61 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
 
           <KestrelUiAlert v-if="errorNotes.length" class="replication__note" variant="error" :live="liveOf(errorNotes)">
             <template #title>{{ notesTitle('error', errorNotes.length) }}</template>
-            <KestrelReplicationNote v-for="(n, i) in errorNotes" :key="i" :note="n.text" :body="bodyOf(n)" :label="notes.length > 1 ? labelOf(n) : undefined" />
+            <KestrelReplicationNote
+              v-for="(n, i) in errorNotes"
+              :key="i"
+              :note="n.text"
+              :body="bodyOf(n)"
+              :label="notes.length > 1 ? labelOf(n) : undefined"
+            />
           </KestrelUiAlert>
           <KestrelUiAlert v-if="warningCount" class="replication__note" variant="warning" :live="liveOf(warningNotes)">
             <template #title>{{ notesTitle('warning', warningCount) }}</template>
             <p v-if="pendingFile !== null">
               <template v-for="(part, n) in pendingParts" :key="n">
-                <KestrelReplicationCommand v-if="part.text === CODE_SLOTS.second && part.code !== undefined" :command="part.code" />
+                <KestrelReplicationCommand
+                  v-if="part.text === CODE_SLOTS.second && part.code !== undefined"
+                  :command="part.code"
+                />
                 <KestrelReplicationCode v-else-if="part.code !== undefined" :value="part.code" />
                 <template v-else>{{ part.text }}</template>
               </template>
             </p>
-            <KestrelReplicationNote v-for="(n, i) in warningNotes" :key="i" :note="n.text" :body="bodyOf(n)" :label="notes.length > 1 ? labelOf(n) : undefined" />
+            <KestrelReplicationNote
+              v-for="(n, i) in warningNotes"
+              :key="i"
+              :note="n.text"
+              :body="bodyOf(n)"
+              :label="notes.length > 1 ? labelOf(n) : undefined"
+            />
           </KestrelUiAlert>
         </div>
 
         <KestrelUiStatStrip :label="t('replication.statusTitle')">
-          <KestrelUiStat :label="t('replication.generation')" :value="status.generation ?? '—'" plain :mono="status.generation !== null" />
-          <KestrelUiStat :label="t('replication.lastSync')" :value="relative(status.lastSyncAt)" :hint="absolute(status.lastSyncAt)" plain />
-          <KestrelUiStat :label="t('replication.lastSnapshot')" :value="relative(status.lastSnapshotAt)" :hint="absolute(status.lastSnapshotAt)" plain />
-          <KestrelUiStat :label="t('replication.lastCheckpoint')" :value="relative(status.lastCheckpointAt)" :hint="absolute(status.lastCheckpointAt)" plain />
+          <KestrelUiStat
+            :label="t('replication.generation')"
+            :value="status.generation ?? '—'"
+            plain
+            :mono="status.generation !== null"
+          />
+          <KestrelUiStat
+            :label="t('replication.lastSync')"
+            :value="relative(status.lastSyncAt)"
+            :hint="absolute(status.lastSyncAt)"
+            plain
+          />
+          <KestrelUiStat
+            :label="t('replication.lastSnapshot')"
+            :value="relative(status.lastSnapshotAt)"
+            :hint="absolute(status.lastSnapshotAt)"
+            plain
+          />
+          <KestrelUiStat
+            :label="t('replication.lastCheckpoint')"
+            :value="relative(status.lastCheckpointAt)"
+            :hint="absolute(status.lastCheckpointAt)"
+            plain
+          />
           <KestrelUiStat :label="t('replication.walBytes')" :value="formatSize(status.walBytes)" />
         </KestrelUiStatStrip>
       </KestrelUiPanel>
@@ -302,9 +413,17 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
         <p class="replication__effect">{{ t('replication.restoreEffect') }}</p>
         <p class="replication__effect">{{ t('replication.restoreScope') }}</p>
         <div class="replication__restore-time">
-          <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTimeShort') }}</span>
+          <span id="replication-restore-at-label" class="replication__restore-time-label">{{
+            t('replication.restoreToTimeShort')
+          }}</span>
           <KestrelUiControlRow class="replication__restore-row">
-            <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" @incomplete="restoreAtHeld = $event" />
+            <KestrelUiDatePicker
+              v-model="restoreAt"
+              precision="datetime"
+              :locale="lang"
+              labelledby="replication-restore-at-label"
+              @incomplete="restoreAtHeld = $event"
+            />
             <KestrelUiButton
               class="replication__restore"
               type="button"
@@ -325,10 +444,25 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
         </KestrelUiAlert>
       </KestrelUiPanel>
 
-      <KestrelUiPanel v-if="canPoints || pointsError" ref="pointsPanel" :title="t('replication.pointsTitle')" :flush="!pointsError">
+      <KestrelUiPanel
+        v-if="canPoints || pointsError"
+        ref="pointsPanel"
+        :title="t('replication.pointsTitle')"
+        :flush="!pointsError"
+      >
         <KestrelUiAlert v-if="pointsError" variant="error">
           <KestrelUiMessageLines :text="pointsError" />
-          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="pointsRetry.reloading.value" @click="pointsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+          <template #actions
+            ><KestrelUiButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="rotate-cw"
+              :loading="pointsRetry.reloading.value"
+              @click="pointsRetry.reload"
+              >{{ t('common.retry') }}</KestrelUiButton
+            ></template
+          >
         </KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="points.length === 0" icon="history" :title="t('replication.noPoints')" />
         <KestrelUiTableScroll v-else class="replication__points" :label="t('replication.colWhen')">
@@ -337,12 +471,23 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
               <th scope="col">{{ t('replication.colWhen') }}</th>
               <th scope="col">{{ t('replication.colKind') }}</th>
               <th scope="col">{{ t('replication.colGeneration') }}</th>
-              <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+              <th class="ui-table__col--actions">
+                <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
+              </th>
             </template>
             <template #body>
               <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
-                <td><KestrelUiDotList><span>{{ absolute(p.at) }}</span><span class="replication__ago"><KestrelUiRelativeTime :at="p.at" /></span></KestrelUiDotList></td>
-                <td><KestrelUiBadge variant="outline" :tone="p.kind === 'snapshot' ? 'accent' : 'neutral'">{{ t(`replication.kind.${p.kind}`) }}</KestrelUiBadge></td>
+                <td>
+                  <KestrelUiDotList
+                    ><span>{{ absolute(p.at) }}</span
+                    ><span class="replication__ago"><KestrelUiRelativeTime :at="p.at" /></span
+                  ></KestrelUiDotList>
+                </td>
+                <td>
+                  <KestrelUiBadge variant="outline" :tone="p.kind === 'snapshot' ? 'accent' : 'neutral'">{{
+                    t(`replication.kind.${p.kind}`)
+                  }}</KestrelUiBadge>
+                </td>
                 <td><KestrelReplicationCode :value="p.generation" plain /></td>
                 <td class="ui-table__col--actions">
                   <div class="ui-table__actions">
@@ -364,12 +509,23 @@ useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
       </KestrelUiPanel>
     </template>
 
-    <KestrelReplicationSnapshotConfirm :open="confirmSnapshot" :newer="newer" :refusals="refusals" :busy="snapshotBusy" @cancel="confirmSnapshot = false" @confirm="snapshotNow(newer?.generation ?? null)" />
+    <KestrelReplicationSnapshotConfirm
+      :open="confirmSnapshot"
+      :newer="newer"
+      :refusals="refusals"
+      :busy="snapshotBusy"
+      @cancel="confirmSnapshot = false"
+      @confirm="snapshotNow(newer?.generation ?? null)"
+    />
     <KestrelUiDialog
       :open="confirmOpen"
       :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"
       :locked="restoreBusy !== null"
-      @update:open="(v) => { if (!v) closeConfirm() }"
+      @update:open="
+        (v) => {
+          if (!v) closeConfirm()
+        }
+      "
     >
       <p v-if="confirmAt !== null">{{ t('replication.confirmRestore', { at: absoluteWithZone(confirmAt) }) }}</p>
       <p class="replication__confirm-hint">

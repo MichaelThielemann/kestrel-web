@@ -16,16 +16,53 @@ import RepeaterRow from './field/RepeaterRow.vue'
 import RichtextToolbar from './ui/RichtextToolbar.vue'
 
 const { schema, card } = vi.hoisted(() => {
-  const field = (type: string, rest: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, localized: false, ...rest })
-  const rows = (label: string) => field('repeater', { label, options: { fields: { text: field('richtext', { label: 'Row text' }) } } })
-  const card: SerializedBlock = { name: 'card', label: 'Card', fields: { text: field('richtext', { label: 'Text' }), lines: rows('Lines') } }
+  const field = (type: string, rest: Partial<SerializedField> = {}): SerializedField => ({
+    type,
+    required: false,
+    unique: false,
+    localized: false,
+    ...rest,
+  })
+  const rows = (label: string) =>
+    field('repeater', { label, options: { fields: { text: field('richtext', { label: 'Row text' }) } } })
+  const card: SerializedBlock = {
+    name: 'card',
+    label: 'Card',
+    fields: { text: field('richtext', { label: 'Text' }), lines: rows('Lines') },
+  }
   const kept: AdminSchema['collections'][number] = {
-    name: 'kept', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: true, layoutField: false, nav: true, placement: 'rail',
+    name: 'kept',
+    mode: 'multi',
+    translatable: false,
+    routed: false,
+    published: false,
+    hasSlug: false,
+    seo: false,
+    status: true,
+    layoutField: false,
+    nav: true,
+    placement: 'rail',
     blocks: { enabled: true },
     editor: 'blocks',
-    fields: { name: field('text', { label: 'Name' }), rows: rows('Rows'), body: field('json', { label: 'Body' }), status: field('choice', { label: 'Status', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'live', label: 'Live' }] } }) },
+    fields: {
+      name: field('text', { label: 'Name' }),
+      rows: rows('Rows'),
+      body: field('json', { label: 'Body' }),
+      status: field('choice', {
+        label: 'Status',
+        options: {
+          choices: [
+            { value: 'draft', label: 'Draft' },
+            { value: 'live', label: 'Live' },
+          ],
+        },
+      }),
+    },
     workflow: { field: 'status', live: 'live', draft: 'draft' },
-    fieldLayout: [{ kind: 'row', fields: ['name'], tracks: [1] }, { kind: 'row', fields: ['rows'], tracks: [1] }],
+    fieldLayout: [
+      { kind: 'row', fields: ['name'], tracks: [1] },
+      { kind: 'row', fields: ['rows'], tracks: [1] },
+    ],
     editorOwned: ['body'],
     capabilities: {
       readAny: { method: 'GET', path: '/admin/kept/:id' },
@@ -34,7 +71,12 @@ const { schema, card } = vi.hoisted(() => {
       saveWorkingCopy: { method: 'PUT', path: '/admin/kept/:id/working-copy' },
     },
   }
-  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [kept], features: [], capabilities: {} }
+  const schema: AdminSchema = {
+    locales: { all: ['de'], primary: 'de', prefixPrimary: false },
+    collections: [kept],
+    features: [],
+    capabilities: {},
+  }
   return { schema, card }
 })
 
@@ -56,8 +98,14 @@ let refuse: boolean
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
   refuse = false
   let copy: Record<string, unknown> | null = null
@@ -69,17 +117,40 @@ beforeEach(() => {
     }
     if (Number(getQuery(event).expectedUpdatedAt) !== record.updatedAt) {
       setResponseStatus(event, 409)
-      return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: record.updatedAt } }
+      return {
+        error: 'stale',
+        code: 'CONFLICT',
+        retryable: false,
+        details: { reason: 'stale', updatedAt: record.updatedAt },
+      }
     }
     return write(body)
   }
   unregister.push(
     registerEndpoint('/api/admin/kept/e1', { method: 'GET', handler: () => record }),
-    registerEndpoint('/api/kept/e1', { method: 'PATCH', handler: (event) => written(event, (body) => (record = { ...record, ...body, updatedAt: record.updatedAt + 1 })) }),
+    registerEndpoint('/api/kept/e1', {
+      method: 'PATCH',
+      handler: (event) => written(event, (body) => (record = { ...record, ...body, updatedAt: record.updatedAt + 1 })),
+    }),
     registerEndpoint('/api/admin/kept/e1/working-copy', { method: 'GET', handler: () => copy }),
     registerEndpoint('/api/admin/kept/e1/working-copy', {
       method: 'PUT',
-      handler: (event) => written(event, (snapshot) => (copy = { collection: 'kept', documentId: 'e1', locale: 'de', snapshot, updatedAt: record.updatedAt + 1, baseUpdatedAt: record.updatedAt, bytes: 10, baseRevisionId: null, mine: true })),
+      handler: (event) =>
+        written(
+          event,
+          (snapshot) =>
+            (copy = {
+              collection: 'kept',
+              documentId: 'e1',
+              locale: 'de',
+              snapshot,
+              updatedAt: record.updatedAt + 1,
+              baseUpdatedAt: record.updatedAt,
+              bytes: 10,
+              baseRevisionId: null,
+              mine: true,
+            }),
+        ),
     }),
   )
 })
@@ -94,24 +165,40 @@ afterEach(() => {
 
 type Texts = readonly string[]
 const linesOf = (texts: Texts) => texts.map((text) => ({ text }))
-const blockOf = (id: string, text: string, lines: Texts = []) => ({ id, type: 'card', props: { text, lines: linesOf(lines) } })
+const blockOf = (id: string, text: string, lines: Texts = []) => ({
+  id,
+  type: 'card',
+  props: { text, lines: linesOf(lines) },
+})
 
-interface Part { element: Element, vm: { $emit: (event: string, ...given: unknown[]) => void }, props: (name: string) => unknown }
+interface Part {
+  element: Element
+  vm: { $emit: (event: string, ...given: unknown[]) => void }
+  props: (name: string) => unknown
+}
 
 async function open(rows: Texts, body: ReturnType<typeof blockOf>[] = []) {
   record = { id: 'e1', name: 'One', rows: linesOf(rows), body, status: 'draft', createdAt: 0, updatedAt: 1 }
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'kept', id: 'e1' }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'kept', id: 'e1' },
+    attachTo: document.body,
+  })
   mounted.push(wrapper)
   await vi.waitFor(() => expect(wrapper.find('[data-field-key="rows"]').exists()).toBe(true))
   const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'host')
-  const settled = async () => { for (let i = 0; i < 6; i++) await nextTick() }
+  const settled = async () => {
+    for (let i = 0; i < 6; i++) await nextTick()
+  }
   const questions: string[] = []
 
-  const within = (place: Element, component: typeof RichtextToolbar | typeof RepeaterRow): Part[] => boundaryCast<Part[]>(wrapper.findAllComponents(component), 'host').filter(({ element }) => place.contains(element))
+  const within = (place: Element, component: typeof RichtextToolbar | typeof RepeaterRow): Part[] =>
+    boundaryCast<Part[]>(wrapper.findAllComponents(component), 'host').filter(({ element }) => place.contains(element))
   const editors = async (key: string): Promise<Editor[]> => {
     const field = wrapper.get(`[data-field-key="${key}"]`)
     await vi.waitFor(() => expect(field.findAll('.ProseMirror')).toHaveLength(field.findAll('.ui-richtext').length))
-    return within(field.element, RichtextToolbar).map((toolbar) => boundaryCast<Editor>(toolbar.props('editor'), 'host'))
+    return within(field.element, RichtextToolbar).map((toolbar) =>
+      boundaryCast<Editor>(toolbar.props('editor'), 'host'),
+    )
   }
   const press = async (key: string, action: 'duplicate' | 'remove', at: number) => {
     await wrapper.findAll(`[data-field-key="${key}"] .ui-repeater__${action}`)[at]?.trigger('click')
@@ -128,7 +215,7 @@ async function open(rows: Texts, body: ReturnType<typeof blockOf>[] = []) {
     duplicate: (key: string, at: number) => press(key, 'duplicate', at),
     remove: (key: string, at: number) => press(key, 'remove', at),
     write: async (key: string, at: number, text: string) => {
-      (await editors(key))[at]?.commands.insertContentAt(1, text)
+      ;(await editors(key))[at]?.commands.insertContentAt(1, text)
       await settled()
     },
     colleague: async () => {
@@ -139,15 +226,28 @@ async function open(rows: Texts, body: ReturnType<typeof blockOf>[] = []) {
     },
     save: async (): Promise<boolean> => {
       let answer: boolean | undefined
-      void exposed.save().then((saved) => { answer = saved })
-      await vi.waitFor(() => {
-        const question = currentQuestion()?.question
-        if (question) {
-          questions.push((question.warning ?? []).flatMap((part) => (typeof part === 'string' ? [] : part.map(({ name = '', text = '' }) => `${name}${text}`.replaceAll('\u00a0', ' ')))).join('\n'))
-          answerQuestion(true)
-        }
-        expect(answer).toBeDefined()
-      }, { interval: 2, timeout: 5000 })
+      void exposed.save().then((saved) => {
+        answer = saved
+      })
+      await vi.waitFor(
+        () => {
+          const question = currentQuestion()?.question
+          if (question) {
+            questions.push(
+              (question.warning ?? [])
+                .flatMap((part) =>
+                  typeof part === 'string'
+                    ? []
+                    : part.map(({ name = '', text = '' }) => `${name}${text}`.replaceAll('\u00a0', ' ')),
+                )
+                .join('\n'),
+            )
+            answerQuestion(true)
+          }
+          expect(answer).toBeDefined()
+        },
+        { interval: 2, timeout: 5000 },
+      )
       await settled()
       return answer === true
     },
@@ -168,7 +268,10 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
   })
 
   it('does not ask for a deleted row beside a new one with the same words', async () => {
-    const { wrapper, remove, write, save, questions, settled } = await open([`<p>Gate</p>${picture('Harbour')}`, '<p>Quay</p>'])
+    const { wrapper, remove, write, save, questions, settled } = await open([
+      `<p>Gate</p>${picture('Harbour')}`,
+      '<p>Quay</p>',
+    ])
     await remove('rows', 0)
     await wrapper.get('[data-field-key="rows"] .ui-repeater__add').trigger('click')
     await settled()
@@ -177,29 +280,35 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
     expect(questions).toEqual([])
   })
 
-  it.each(['duplicated', 'pasted'])('says at the text of a %s block what goes and asks for it once the block itself is deleted', async (way) => {
-    const { wrapper, ops, write, save, questions, settled } = await open([], [blockOf('b1', picture(''), [picture('')]), blockOf('b2', '<p>Gate</p>')])
-    if (way === 'duplicated') ops().duplicate('b1')
-    else {
-      ops().copy('b1')
-      ops().pasteAfter('b1')
-    }
-    await vi.waitFor(() => expect(wrapper.findAll('[data-block-id]')).toHaveLength(3))
-    ops().remove('b1')
-    await settled()
-    const copy = wrapper.findAll('[data-block-id]')[0]?.attributes('data-block-id') ?? ''
-    ops().select(copy)
-    await settled()
-    await write('text', 0, 'x')
-    await write('lines', 0, 'x')
-    ops().select('b2')
-    await settled()
-    ops().select(copy)
-    await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ui-richtext__loss').exists()).toBe(true))
-    expect(await save()).toBe(true)
-    expect(questions).toEqual([expect.stringContaining('Card (position 1) › Text: 1 image without alt text.')])
-    expect(questions[0]).toContain('Row text: 1 image without alt text.')
-  })
+  it.each(['duplicated', 'pasted'])(
+    'says at the text of a %s block what goes and asks for it once the block itself is deleted',
+    async (way) => {
+      const { wrapper, ops, write, save, questions, settled } = await open(
+        [],
+        [blockOf('b1', picture(''), [picture('')]), blockOf('b2', '<p>Gate</p>')],
+      )
+      if (way === 'duplicated') ops().duplicate('b1')
+      else {
+        ops().copy('b1')
+        ops().pasteAfter('b1')
+      }
+      await vi.waitFor(() => expect(wrapper.findAll('[data-block-id]')).toHaveLength(3))
+      ops().remove('b1')
+      await settled()
+      const copy = wrapper.findAll('[data-block-id]')[0]?.attributes('data-block-id') ?? ''
+      ops().select(copy)
+      await settled()
+      await write('text', 0, 'x')
+      await write('lines', 0, 'x')
+      ops().select('b2')
+      await settled()
+      ops().select(copy)
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ui-richtext__loss').exists()).toBe(true))
+      expect(await save()).toBe(true)
+      expect(questions).toEqual([expect.stringContaining('Card (position 1) › Text: 1 image without alt text.')])
+      expect(questions[0]).toContain('Row text: 1 image without alt text.')
+    },
+  )
 
   it('asks for the same table in another row although the first one was agreed to and the save was refused', async () => {
     const { write, save, questions } = await open([TABLE, TABLE])
@@ -210,7 +319,10 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
     expect(await save()).toBe(false)
     refuse = false
     expect(await save()).toBe(true)
-    expect(questions).toEqual([expect.stringContaining('Row 1 › Row text: 1 table.'), expect.stringContaining('Row 2 › Row text: 1 table.')])
+    expect(questions).toEqual([
+      expect.stringContaining('Row 1 › Row text: 1 table.'),
+      expect.stringContaining('Row 2 › Row text: 1 table.'),
+    ])
   })
 
   it('knows a row whose typing was undone, whatever words of a deleted row it is given afterwards', async () => {
@@ -236,7 +348,10 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
   })
 
   it('asks for a deleted row of a block that a duplicate of the block still has', async () => {
-    const { wrapper, ops, remove, write, save, questions, settled } = await open([], [blockOf('b1', '<p>Mon</p>', [picture('Ferry'), '<p>Quay</p>'])])
+    const { wrapper, ops, remove, write, save, questions, settled } = await open(
+      [],
+      [blockOf('b1', '<p>Mon</p>', [picture('Ferry'), '<p>Quay</p>'])],
+    )
     ops().duplicate('b1')
     await vi.waitFor(() => expect(wrapper.findAll('[data-block-id]')).toHaveLength(2))
     await write('lines', 0, 'x')
@@ -247,17 +362,26 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
     expect(questions).toEqual(['Card (position 2) › Lines › Row 1 › Row text: 1 image (“Ferry”).'])
   })
 
-  it.each([['a table', TABLE], ['plain words', '<p>Gate</p>']])('knows the stored rows when someone else publishes the entry after a row with %s was deleted', async (_name, deleted) => {
-    const { colleague, remove, write, save, questions } = await open([deleted, picture('')])
-    await remove('rows', 0)
-    await write('rows', 0, 'x')
-    await colleague()
-    expect(await save()).toBe(true)
-    expect(questions).toEqual(['Rows › Row 1 › Row text: 1 image without alt text.'])
-  })
+  it.each([
+    ['a table', TABLE],
+    ['plain words', '<p>Gate</p>'],
+  ])(
+    'knows the stored rows when someone else publishes the entry after a row with %s was deleted',
+    async (_name, deleted) => {
+      const { colleague, remove, write, save, questions } = await open([deleted, picture('')])
+      await remove('rows', 0)
+      await write('rows', 0, 'x')
+      await colleague()
+      expect(await save()).toBe(true)
+      expect(questions).toEqual(['Rows › Row 1 › Row text: 1 image without alt text.'])
+    },
+  )
 
   it('knows the rows of a duplicated block by what they were before it was duplicated, whatever their words', async () => {
-    const { wrapper, ops, remove, write, save, questions, settled } = await open([], [blockOf('b1', '<p>Mon</p>', [picture('Ferry'), `<p>Quay</p>${picture('Lock')}`])])
+    const { wrapper, ops, remove, write, save, questions, settled } = await open(
+      [],
+      [blockOf('b1', '<p>Mon</p>', [picture('Ferry'), `<p>Quay</p>${picture('Lock')}`])],
+    )
     ops().select('b1')
     await settled()
     await write('lines', 0, 'Quay')
@@ -270,12 +394,23 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
     await settled()
     await remove('lines', 0)
     expect(await save()).toBe(true)
-    expect(questions[0]?.split('\n')).toEqual(['Card (position 1) › Lines › Row 1 › Row text: 1 image (“Lock”).', 'Card (position 2) › Lines › Row 1 › Row text: 1 image (“Ferry”).'])
+    expect(questions[0]?.split('\n')).toEqual([
+      'Card (position 1) › Lines › Row 1 › Row text: 1 image (“Lock”).',
+      'Card (position 2) › Lines › Row 1 › Row text: 1 image (“Ferry”).',
+    ])
   })
 })
 
-interface Stored { html: string, name: string, mark: string }
-const pictured = (alt: string, words = ''): Stored => ({ html: `${words}${picture(alt)}`, name: `“${alt}”`, mark: `alt="${alt}"` })
+interface Stored {
+  html: string
+  name: string
+  mark: string
+}
+const pictured = (alt: string, words = ''): Stored => ({
+  html: `${words}${picture(alt)}`,
+  name: `“${alt}”`,
+  mark: `alt="${alt}"`,
+})
 const TABLED: Stored = { html: `<p>Gate</p>${TABLE}`, name: '1 table', mark: '<table' }
 const STORED: Record<string, Stored> = {
   row1: pictured('Harbour'),
@@ -288,13 +423,19 @@ const STORED: Record<string, Stored> = {
 const htmlOf = (name: string): string => STORED[name]?.html ?? ''
 
 type Origin = string | null
-interface Origins { rows: Origin[], blocks: Record<string, { text: Origin, lines: Origin[] }> }
-interface FormValues { rows: { text: string }[], body: { id: string, props: { text: string, lines?: { text: string }[] | null } }[] }
+interface Origins {
+  rows: Origin[]
+  blocks: Record<string, { text: Origin; lines: Origin[] }>
+}
+interface FormValues {
+  rows: { text: string }[]
+  body: { id: string; props: { text: string; lines?: { text: string }[] | null } }[]
+}
 
 function randomOf(seed: number) {
   let state = seed
   return (below: number): number => {
-    state = (state + 0x6D2B79F5) | 0
+    state = (state + 0x6d2b79f5) | 0
     let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
     mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
     return Math.floor((((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32) * below)
@@ -302,12 +443,19 @@ function randomOf(seed: number) {
 }
 
 async function sequence(seed: number, length: number) {
-  const { wrapper, within, exposed, settled, questions, ops, colleague, save } = await open(['row1', 'row2', 'row3'].map(htmlOf), [blockOf('b1', htmlOf('text'), ['line1', 'line2'].map(htmlOf))])
+  const { wrapper, within, exposed, settled, questions, ops, colleague, save } = await open(
+    ['row1', 'row2', 'row3'].map(htmlOf),
+    [blockOf('b1', htmlOf('text'), ['line1', 'line2'].map(htmlOf))],
+  )
   const random = randomOf(seed)
   const steps: string[] = []
   let clock = 1_000_000
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
-  const values = () => boundaryCast<FormValues>(JSON.parse(JSON.stringify(boundaryCast<{ values: FormValues }>(wrapper.vm, 'host').values)), 'json')
+  const values = () =>
+    boundaryCast<FormValues>(
+      JSON.parse(JSON.stringify(boundaryCast<{ values: FormValues }>(wrapper.vm, 'host').values)),
+      'json',
+    )
   let origins: Origins = { rows: ['row1', 'row2', 'row3'], blocks: { b1: { text: 'text', lines: ['line1', 'line2'] } } }
   const stateNow = () => JSON.stringify([values().rows, values().body])
   let history = [{ state: stateNow(), origins: structuredClone(origins) }]
@@ -335,7 +483,20 @@ async function sequence(seed: number, length: number) {
     const rows = within(field.element, RepeaterRow)
     const i = random(Math.max(1, rows.length))
     const row = rows[i]
-    const kind = ['add', 'duplicate', 'duplicate', 'remove', 'remove', 'remove', 'move', 'write', 'write', 'write', 'write', 'write'][random(12)]
+    const kind = [
+      'add',
+      'duplicate',
+      'duplicate',
+      'remove',
+      'remove',
+      'remove',
+      'move',
+      'write',
+      'write',
+      'write',
+      'write',
+      'write',
+    ][random(12)]
     if (kind === 'add' || !row) {
       await field.get('.ui-repeater__add').trigger('click')
       known.push(null)
@@ -390,8 +551,13 @@ async function sequence(seed: number, length: number) {
     else exposed.redo()
     await settled()
     const state = stateNow()
-    const found = back ? history.slice(0, at + 1).findLastIndex((entry) => entry.state === state) : history.findIndex((entry, i) => i >= at && entry.state === state)
-    if (found < 0) throw new Error(`${back ? 'undo' : 'redo'} led to a state that never was, after ${steps.join(', ')}\nnow    ${state}\nbefore ${history[at]?.state}`)
+    const found = back
+      ? history.slice(0, at + 1).findLastIndex((entry) => entry.state === state)
+      : history.findIndex((entry, i) => i >= at && entry.state === state)
+    if (found < 0)
+      throw new Error(
+        `${back ? 'undo' : 'redo'} led to a state that never was, after ${steps.join(', ')}\nnow    ${state}\nbefore ${history[at]?.state}`,
+      )
     at = found
     origins = structuredClone(history[at]?.origins ?? origins)
     return back ? 'undo' : 'redo'
@@ -428,7 +594,9 @@ async function sequence(seed: number, length: number) {
     }
     const known = origins.blocks[selectedId()]
     if (!known) return null
-    return kind === 19 ? `text: write ${await write(wrapper.get('[data-field-key="text"]').element)}` : listStep('lines', known.lines)
+    return kind === 19
+      ? `text: write ${await write(wrapper.get('[data-field-key="text"]').element)}`
+      : listStep('lines', known.lines)
   }
 
   for (let i = 0; i < length; i++) {
@@ -446,25 +614,50 @@ async function sequence(seed: number, length: number) {
   const { rows, body } = values()
   const live = [
     ...rows.map(({ text }, i) => ({ text, origin: origins.rows[i] ?? null })),
-    ...body.flatMap(({ id, props }) => [{ text: props.text, origin: origins.blocks[id]?.text ?? null }, ...(props.lines ?? []).map(({ text }, i) => ({ text, origin: origins.blocks[id]?.lines[i] ?? null }))]),
+    ...body.flatMap(({ id, props }) => [
+      { text: props.text, origin: origins.blocks[id]?.text ?? null },
+      ...(props.lines ?? []).map(({ text }, i) => ({ text, origin: origins.blocks[id]?.lines[i] ?? null })),
+    ]),
   ].map(({ text, origin }) => ({ text: text ?? '', origin }))
   const lost = live.filter(({ text, origin }) => origin !== null && !text.includes(STORED[origin]?.mark ?? ''))
-  const missing = Object.keys(STORED).filter((name) => live.some(({ origin }) => origin === name) && live.every(({ text, origin }) => origin !== name || lost.some((one) => one.origin === name && one.text === text)))
-  const saved = !exposed.dirty || await save()
+  const missing = Object.keys(STORED).filter(
+    (name) =>
+      live.some(({ origin }) => origin === name) &&
+      live.every(({ text, origin }) => origin !== name || lost.some((one) => one.origin === name && one.text === text)),
+  )
+  const saved = !exposed.dirty || (await save())
   const namesOf = (origins: Origin[]) => origins.map((origin) => STORED[origin ?? '']?.name ?? '').sort()
-  const asked = (question: string) => namesOf(Object.keys(STORED)).filter((name, i, all) => all.indexOf(name) === i).flatMap((name) => Array.from({ length: question.split(name).length - 1 }, () => name))
-  return { steps, saved, questions, asked: questions.map(asked), missing: namesOf(missing), lost: namesOf(lost.map(({ origin }) => origin)), touched: live.some(({ text, origin }) => origin !== null && text !== htmlOf(origin)) }
+  const asked = (question: string) =>
+    namesOf(Object.keys(STORED))
+      .filter((name, i, all) => all.indexOf(name) === i)
+      .flatMap((name) => Array.from({ length: question.split(name).length - 1 }, () => name))
+  return {
+    steps,
+    saved,
+    questions,
+    asked: questions.map(asked),
+    missing: namesOf(missing),
+    lost: namesOf(lost.map(({ origin }) => origin)),
+    touched: live.some(({ text, origin }) => origin !== null && text !== htmlOf(origin)),
+  }
 }
 
-const without = (names: readonly string[], others: readonly string[]) => others.reduce((left, name) => (left.includes(name) ? left.toSpliced(left.indexOf(name), 1) : left), [...names])
+const without = (names: readonly string[], others: readonly string[]) =>
+  others.reduce((left, name) => (left.includes(name) ? left.toSpliced(left.indexOf(name), 1) : left), [...names])
 
 describe('CollectionEditor after any sequence of steps', () => {
-  it.each([2, 6, 7, 10, 24, 35, 41, 57])('has named every stored table, picture and format that a save takes out of a text, sequence %i', async (seed) => {
-    const { steps, saved, questions, asked, missing, lost, touched } = await sequence(seed, 12)
-    const said = `${steps.join(', ')}\nasked: ${questions.join('\n')}`
-    expect(saved, said).toBe(true)
-    expect(asked.map((names) => without(missing, names)).sort((a, b) => a.length - b.length)[0] ?? missing, said).toEqual([])
-    if (!steps.includes('refused save')) expect(without(asked.at(-1) ?? [], lost), said).toEqual([])
-    if (!steps.includes('refused save') && !touched) expect(questions, said).toEqual([])
-  })
+  it.each([2, 6, 7, 10, 24, 35, 41, 57])(
+    'has named every stored table, picture and format that a save takes out of a text, sequence %i',
+    async (seed) => {
+      const { steps, saved, questions, asked, missing, lost, touched } = await sequence(seed, 12)
+      const said = `${steps.join(', ')}\nasked: ${questions.join('\n')}`
+      expect(saved, said).toBe(true)
+      expect(
+        asked.map((names) => without(missing, names)).sort((a, b) => a.length - b.length)[0] ?? missing,
+        said,
+      ).toEqual([])
+      if (!steps.includes('refused save')) expect(without(asked.at(-1) ?? [], lost), said).toEqual([])
+      if (!steps.includes('refused save') && !touched) expect(questions, said).toEqual([])
+    },
+  )
 })

@@ -84,7 +84,9 @@ describe('the route focus plugin', () => {
     let heading: HTMLElement
 
     beforeEach(() => {
-      useNuxtApp()['~transitionPromise'] = new Promise<void>((resolve) => { end = resolve })
+      useNuxtApp()['~transitionPromise'] = new Promise<void>((resolve) => {
+        end = resolve
+      })
       heading = document.createElement('h2')
       heading.id = 'team'
     })
@@ -168,6 +170,5 @@ describe('the route focus plugin', () => {
       await navigate('/en/about')
       expect(document.activeElement).not.toBe(main)
     })
-
   })
 })

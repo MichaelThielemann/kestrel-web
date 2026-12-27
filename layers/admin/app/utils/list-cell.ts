@@ -1,4 +1,3 @@
-
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import { columnField, type ListColumn } from './list-columns'
 import { resolveLocalized } from './localized'
@@ -25,12 +24,22 @@ function dateTimeIn(adminLang: string | undefined): Intl.DateTimeFormat {
 export function pathIn(paths: unknown, locale: string | undefined): string {
   if (typeof paths !== 'object' || paths === null) return ''
   const entries = Object.entries(paths)
-  const value: unknown = locale !== undefined && Object.hasOwn(paths, locale) ? Reflect.get(paths, locale) : entries.length === 1 ? entries[0]?.[1] : undefined
+  const value: unknown =
+    locale !== undefined && Object.hasOwn(paths, locale)
+      ? Reflect.get(paths, locale)
+      : entries.length === 1
+        ? entries[0]?.[1]
+        : undefined
   return typeof value === 'string' ? value : ''
 }
 
 /** `locale` is the content language that picks the path; `adminLang` is the language the dates are written in. */
-export function cellDisplay(col: ListColumn, row: Record<string, unknown>, locale?: string, adminLang?: string): string {
+export function cellDisplay(
+  col: ListColumn,
+  row: Record<string, unknown>,
+  locale?: string,
+  adminLang?: string,
+): string {
   if (col.key === 'path') return pathIn(row._paths, locale)
   const value = row[columnField(col)]
   if (col.key === 'updatedAt' && typeof value === 'number') return dateTimeIn(adminLang).format(new Date(value))

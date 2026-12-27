@@ -7,11 +7,25 @@ import SeoFields from './SeoFields.vue'
 const { schema, apiHandler } = vi.hoisted(() => {
   const schema: AdminSchema = {
     locales: { all: ['de'], primary: 'de', prefixPrimary: false },
-    collections: [{
-      name: 'settings', mode: 'single', translatable: true, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
-      blocks: { enabled: false }, editor: 'fields', nav: false, placement: 'rail', fields: {},
-      capabilities: { get: { method: 'GET', path: '/settings' } },
-    }],
+    collections: [
+      {
+        name: 'settings',
+        mode: 'single',
+        translatable: true,
+        routed: false,
+        published: false,
+        hasSlug: false,
+        seo: false,
+        status: false,
+        layoutField: false,
+        blocks: { enabled: false },
+        editor: 'fields',
+        nav: false,
+        placement: 'rail',
+        fields: {},
+        capabilities: { get: { method: 'GET', path: '/settings' } },
+      },
+    ],
     features: [],
     capabilities: {},
   }
@@ -30,7 +44,7 @@ mockNuxtImport('useAdminApi', () => () => () => apiHandler.fn())
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-async function mountFields(value: { title?: string, description?: string } = {}) {
+async function mountFields(value: { title?: string; description?: string } = {}) {
   return mountSuspended(SeoFields, { props: { value, locale: 'de', pageTitle: 'About' } })
 }
 

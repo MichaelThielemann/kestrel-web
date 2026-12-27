@@ -7,5 +7,15 @@ defineProps<{ lines: readonly MessageLine[] }>()
 </script>
 
 <template>
-  <UiNoteLine v-for="{ id, tone, text } in lines" :id="id" :key="id" :tone="tone" size="sm" toned class="ui-datepicker__missing" role="alert"><UiMessageLines :text="text" /></UiNoteLine>
+  <UiNoteLine
+    v-for="{ id, tone, text } in lines"
+    :id="id"
+    :key="id"
+    :tone="tone"
+    size="sm"
+    toned
+    class="ui-datepicker__missing"
+    role="alert"
+    ><UiMessageLines :text="text"
+  /></UiNoteLine>
 </template>

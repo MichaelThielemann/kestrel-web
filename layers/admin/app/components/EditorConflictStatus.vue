@@ -42,7 +42,9 @@ function effect(value: unknown): string {
   return t(goesLive ? 'editor.conflictStatusGoesLive' : 'editor.conflictStatusStaysOffline')
 }
 
-const mineTerm = computed(() => t(props.mineValue === props.status.loaded ? 'editor.conflictStatusLoaded' : 'editor.conflictMyValue'))
+const mineTerm = computed(() =>
+  t(props.mineValue === props.status.loaded ? 'editor.conflictStatusLoaded' : 'editor.conflictMyValue'),
+)
 const options = computed(() => [
   { value: 'stored', label: props.storedText },
   { value: 'mine', label: props.mineText },
@@ -65,9 +67,13 @@ function choose(value: string | string[] | null | undefined): void {
     <p :id="labelId" class="conflict-status__label">{{ label }}</p>
     <KestrelUiFactList labels="secondary">
       <dt>{{ t('editor.conflictStatusStored') }}</dt>
-      <dd>{{ storedText }}<span class="conflict-status__effect">{{ effect(storedValue) }}</span></dd>
+      <dd>
+        {{ storedText }}<span class="conflict-status__effect">{{ effect(storedValue) }}</span>
+      </dd>
       <dt>{{ mineTerm }}</dt>
-      <dd>{{ mineText }}<span class="conflict-status__effect">{{ effect(mineValue) }}</span></dd>
+      <dd>
+        {{ mineText }}<span class="conflict-status__effect">{{ effect(mineValue) }}</span>
+      </dd>
     </KestrelUiFactList>
     <KestrelUiButtonGroup
       :model-value="choice ?? null"
@@ -86,7 +92,9 @@ function choose(value: string | string[] | null | undefined): void {
   flex-direction: column;
   gap: var(--k-space-6);
 
-  p { margin: 0; }
+  p {
+    margin: 0;
+  }
 }
 .conflict-status__label {
   font-weight: var(--k-weight-bold);

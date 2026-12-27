@@ -10,19 +10,59 @@ import InsightsConfig from './InsightsConfig.vue'
 const base = boundaryCast<InsightsManifest>(manifestFixture, 'json')
 
 function moduleWith(name: string, variables: InsightsModule['config']['variables']): InsightsModule {
-  return { name, use: name, version: null, provides: [], requires: [], optional: [], emits: [], config: { schema: {}, variables }, steps: [], eventHook: false, atomicScope: false }
+  return {
+    name,
+    use: name,
+    version: null,
+    provides: [],
+    requires: [],
+    optional: [],
+    emits: [],
+    config: { schema: {}, variables },
+    steps: [],
+    eventHook: false,
+    atomicScope: false,
+  }
 }
 
 const manifest: InsightsManifest = {
   ...base,
   modules: [
     moduleWith('blobstore/filesystem', [
-      { path: 'root', type: 'string', required: true, secret: false, set: true, status: 'set', value: '/var/lib/kestrel', redacted: false },
+      {
+        path: 'root',
+        type: 'string',
+        required: true,
+        secret: false,
+        set: true,
+        status: 'set',
+        value: '/var/lib/kestrel',
+        redacted: false,
+      },
       { path: 'bucket', type: 'string', required: true, secret: false, set: false, status: 'missing' },
     ]),
     moduleWith('authn/multi', [
-      { path: 'sessionSecret', type: 'string', required: true, secret: true, set: true, status: 'set', value: null, redacted: true },
-      { path: 'sessionTtlSeconds', type: 'integer', required: false, secret: false, set: false, status: 'default', source: 'preset', default: 86400, value: 86400 },
+      {
+        path: 'sessionSecret',
+        type: 'string',
+        required: true,
+        secret: true,
+        set: true,
+        status: 'set',
+        value: null,
+        redacted: true,
+      },
+      {
+        path: 'sessionTtlSeconds',
+        type: 'integer',
+        required: false,
+        secret: false,
+        set: false,
+        status: 'default',
+        source: 'preset',
+        default: 86400,
+        value: 86400,
+      },
       { path: 'label', type: 'string', required: false, secret: false, set: false, status: 'missing' },
     ]),
     moduleWith('events/inmemory', []),
@@ -38,7 +78,13 @@ describe('InsightsConfig', () => {
     const wrapper = await mountSuspended(InsightsConfig, { props: { manifest } })
 
     expect(wrapper.findAll('table')).toHaveLength(1)
-    expect(wrapper.findAll('th').map((h) => h.text())).toEqual([en['insights.colModule'], en['insights.config.colKey'], en['insights.colDefault'], en['insights.config.colSet'], en['insights.colStatus']])
+    expect(wrapper.findAll('th').map((h) => h.text())).toEqual([
+      en['insights.colModule'],
+      en['insights.config.colKey'],
+      en['insights.colDefault'],
+      en['insights.config.colSet'],
+      en['insights.colStatus'],
+    ])
     expect(paths(wrapper)).toEqual(['bucket', 'sessionTtlSeconds', 'sessionSecret', 'label', 'root'])
     const first = wrapper.get('tbody tr')
     expect(first.classes()).toContain('insights-config-table__row--danger')
@@ -83,10 +129,31 @@ describe('InsightsConfig', () => {
   it('shows a value the preset supplies as the default in effect, never as a set value', async () => {
     const preset: InsightsManifest = {
       ...base,
-      modules: [moduleWith('content/default', [
-        { path: 'types', type: 'record', required: true, secret: false, set: false, status: 'default', source: 'preset', default: 3, value: 90 },
-        { path: 'hash', type: 'string', required: false, secret: true, set: false, status: 'default', source: 'preset', redacted: true },
-      ])],
+      modules: [
+        moduleWith('content/default', [
+          {
+            path: 'types',
+            type: 'record',
+            required: true,
+            secret: false,
+            set: false,
+            status: 'default',
+            source: 'preset',
+            default: 3,
+            value: 90,
+          },
+          {
+            path: 'hash',
+            type: 'string',
+            required: false,
+            secret: true,
+            set: false,
+            status: 'default',
+            source: 'preset',
+            redacted: true,
+          },
+        ]),
+      ],
     }
     const wrapper = await mountSuspended(InsightsConfig, { props: { manifest: preset } })
 
@@ -100,7 +167,20 @@ describe('InsightsConfig', () => {
   it('shows a set value in the set column and the declared default beside it', async () => {
     const set: InsightsManifest = {
       ...base,
-      modules: [moduleWith('content/default', [{ path: 'limit', type: 'integer', required: false, secret: false, set: true, status: 'set', default: 3, value: 5 }])],
+      modules: [
+        moduleWith('content/default', [
+          {
+            path: 'limit',
+            type: 'integer',
+            required: false,
+            secret: false,
+            set: true,
+            status: 'set',
+            default: 3,
+            value: 5,
+          },
+        ]),
+      ],
     }
     const wrapper = await mountSuspended(InsightsConfig, { props: { manifest: set } })
 
@@ -123,7 +203,12 @@ describe('InsightsConfig', () => {
     const wrapper = await mountSuspended(InsightsConfig, { props: { manifest } })
 
     const segments = wrapper.findAll('.ui-btngroup__item')
-    expect(segments.map((s) => s.text().replace(/\s+/g, ' '))).toEqual(['All 5', 'Not OK 1', 'Default active 1', 'OK 3'])
+    expect(segments.map((s) => s.text().replace(/\s+/g, ' '))).toEqual([
+      'All 5',
+      'Not OK 1',
+      'Default active 1',
+      'OK 3',
+    ])
     expect(segments[0]!.attributes('aria-pressed')).toBe('true')
 
     await segments[1]!.trigger('click')
@@ -154,7 +239,12 @@ describe('InsightsConfig', () => {
 
     await input.setValue('var/lib')
     expect(paths(wrapper)).toEqual(['root'])
-    expect(wrapper.findAll('.ui-btngroup__item').map((s) => s.text().replace(/\s+/g, ' '))).toEqual(['All 1', 'Not OK 0', 'Default active 0', 'OK 1'])
+    expect(wrapper.findAll('.ui-btngroup__item').map((s) => s.text().replace(/\s+/g, ' '))).toEqual([
+      'All 1',
+      'Not OK 0',
+      'Default active 0',
+      'OK 1',
+    ])
 
     await input.setValue('authn')
     expect(paths(wrapper)).toEqual(['sessionTtlSeconds', 'sessionSecret', 'label'])
@@ -212,7 +302,14 @@ describe('InsightsConfig', () => {
     expect(many.get('.insights-config-tab__rest button').text()).toBe('2 modules without config')
     many.unmount()
 
-    const single = { ...manifest, modules: [moduleWith('only', [{ path: 'a', type: 'string', required: false, secret: false, set: true, status: 'set', value: 'x' }])] }
+    const single = {
+      ...manifest,
+      modules: [
+        moduleWith('only', [
+          { path: 'a', type: 'string', required: false, secret: false, set: true, status: 'set', value: 'x' },
+        ]),
+      ],
+    }
     const counted = await mountSuspended(InsightsConfig, { props: { manifest: single } })
     expect(counted.get('.insights-bar__count').text()).toBe('1 of 1 variable')
   })

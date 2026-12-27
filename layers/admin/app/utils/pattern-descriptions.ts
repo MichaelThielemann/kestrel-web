@@ -6,7 +6,9 @@ export function patternDescriptions(field: object): Localized[] {
   const { options } = boundaryCast<{ options?: { rules?: unknown } }>(field, 'host')
   const rules = options?.rules
   if (!Array.isArray(rules)) return []
-  return boundaryCast<({ description?: Localized } | string)[]>(rules, 'json').flatMap((rule) => (typeof rule === 'string' || rule.description === undefined ? [] : [rule.description]))
+  return boundaryCast<({ description?: Localized } | string)[]>(rules, 'json').flatMap((rule) =>
+    typeof rule === 'string' || rule.description === undefined ? [] : [rule.description],
+  )
 }
 
 /** The built-in rules of a field whose form an editor has to know before typing. */

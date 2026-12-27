@@ -8,7 +8,9 @@ const SCSS_DIR = fileURLToPath(new URL('../../assets/scss/', import.meta.url))
 function rule(file: string, selector: string): string {
   const source = readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8')
   const block = /<style lang="scss">([\s\S]*?)<\/style>/.exec(source)?.[1] ?? ''
-  const css = compileString(block.replace(/'(?:\.\.\/)+assets\/scss\/([^']+)'/g, `'${SCSS_DIR}$1'`), { loadPaths: [SCSS_DIR] }).css
+  const css = compileString(block.replace(/'(?:\.\.\/)+assets\/scss\/([^']+)'/g, `'${SCSS_DIR}$1'`), {
+    loadPaths: [SCSS_DIR],
+  }).css
   const at = css.indexOf(`${selector} {`)
   return at === -1 ? '' : css.slice(at, css.indexOf('}', at))
 }
@@ -24,7 +26,9 @@ describe('a popover taller than the room beside its trigger', () => {
   })
 
   it('does not scroll a second time around content that fits itself into that room', () => {
-    expect(rule('../BlockPickerDetails.vue', '.block-picker-details')).toContain('max-block-size: calc(var(--reka-popover-content-available-height, 100vh) - 2 * (var(--k-space-8) + var(--k-line)))')
+    expect(rule('../BlockPickerDetails.vue', '.block-picker-details')).toContain(
+      'max-block-size: calc(var(--reka-popover-content-available-height, 100vh) - 2 * (var(--k-space-8) + var(--k-line)))',
+    )
   })
 
   it('shows at the list of failed blocks that it goes on', () => {

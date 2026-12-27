@@ -49,22 +49,38 @@ export function useRecordDelete(input: RecordDeleteInput) {
   const deleteChanged = shallowRef<DisplayText | null>(null)
   const deleteFacts = computed<SelectionFacts | null>(() => {
     const report = deleteReport.value
-    return report === null ? null : { chosen: 1, elsewhere: 0, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: false }
+    return report === null
+      ? null
+      : { chosen: 1, elsewhere: 0, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: false }
   })
   const ops = {
-    setBusy: (on: boolean) => { deleting.value = on },
+    setBusy: (on: boolean) => {
+      deleting.value = on
+    },
     busy: () => deleting.value,
-    setError: (message: DisplayText | null, tone?: 'warning') => { deleteError.value = message; deleteErrorTone.value = message === null ? null : (tone ?? null) },
-    setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
+    setError: (message: DisplayText | null, tone?: 'warning') => {
+      deleteError.value = message
+      deleteErrorTone.value = message === null ? null : (tone ?? null)
+    },
+    setSessionExpired: (on: boolean) => {
+      deleteSessionExpired.value = on
+    },
   }
 
-  const preview = (asking: WithDeps['deps']) => runAction(previewDeleteRecord, {
-    deps: asking, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
-    translationLocale: input.others().length > 0 ? input.locale() : undefined,
-    live: liveProbe(schema.value, input.collection), locales: schema.value?.locales.all, shown: input.locale(),
-    shownState: () => input.editor()?.savedStatus || undefined,
-    copies: copyProbe(schema.value, input.collection, () => input.editor()?.workingCopy.pending),
-  })
+  const preview = (asking: WithDeps['deps']) =>
+    runAction(previewDeleteRecord, {
+      deps: asking,
+      collection: input.collection,
+      ids: [input.id],
+      capability: input.referrers(),
+      many: input.referrersMany?.(),
+      translationLocale: input.others().length > 0 ? input.locale() : undefined,
+      live: liveProbe(schema.value, input.collection),
+      locales: schema.value?.locales.all,
+      shown: input.locale(),
+      shownState: () => input.editor()?.savedStatus || undefined,
+      copies: copyProbe(schema.value, input.collection, () => input.editor()?.workingCopy.pending),
+    })
 
   async function onDelete() {
     if (deleting.value) return
@@ -90,7 +106,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
     if (r.ok && r.result && deleteOpen.value) deleteReport.value = r.result
   }
 
-  usePauseRetry(() => (deleteOpen.value ? deleteReport.value?.pause ?? null : null), recheckDelete)
+  usePauseRetry(() => (deleteOpen.value ? (deleteReport.value?.pause ?? null) : null), recheckDelete)
 
   async function confirmDelete() {
     const release = await confirmBeforeWrite(ask)
@@ -161,5 +177,19 @@ export function useRecordDelete(input: RecordDeleteInput) {
     if (r.ok) deleteOpen.value = false
   }
 
-  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, deleteChanged, deleteFacts, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation }
+  return {
+    deleting,
+    deleteError,
+    deleteErrorTone,
+    deleteConflicts,
+    deleteSessionExpired,
+    deleteOpen,
+    deleteReport,
+    deleteChanged,
+    deleteFacts,
+    onDelete,
+    recheckDelete,
+    confirmDelete,
+    confirmDeleteTranslation,
+  }
 }

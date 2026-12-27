@@ -28,13 +28,22 @@ export function useNumberField(source: NumberFieldSource) {
     return 'problem' in read ? read.problem : 'unreadable'
   }
 
-  const holdInput = useHeldInput<string>(source.fieldKey, source.label, () => reading.messageOf(problemOf(rejected.value)), {
-    listed: true,
-    value: source.value,
-    read: () => (rejected.value === null ? null : { draft: rejected.value, text: rejected.value }),
-    restore: (typed) => { rejected.value = typed },
-    reset: () => { rejected.value = null },
-  })
+  const holdInput = useHeldInput<string>(
+    source.fieldKey,
+    source.label,
+    () => reading.messageOf(problemOf(rejected.value)),
+    {
+      listed: true,
+      value: source.value,
+      read: () => (rejected.value === null ? null : { draft: rejected.value, text: rejected.value }),
+      restore: (typed) => {
+        rejected.value = typed
+      },
+      reset: () => {
+        rejected.value = null
+      },
+    },
+  )
 
   function onReading(next: NumberInputReading): void {
     reading.onReading(next)

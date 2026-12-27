@@ -21,8 +21,15 @@ export function useUploadTiles(options: UseUploadTilesOptions) {
   }
 
   function listedIn(settledFolder: string): string[] {
-    return queue.value.filter((item) => item.status === 'done' && item.folder === settledFolder
-      && item.result !== undefined && listedIds.value.has(item.result.id)).map((item) => item.id)
+    return queue.value
+      .filter(
+        (item) =>
+          item.status === 'done' &&
+          item.folder === settledFolder &&
+          item.result !== undefined &&
+          listedIds.value.has(item.result.id),
+      )
+      .map((item) => item.id)
   }
 
   function promote(ids: readonly string[]) {
@@ -35,17 +42,30 @@ export function useUploadTiles(options: UseUploadTilesOptions) {
     }
   })
 
-  const gridTileUploads = computed(() => (view.value === 'grid'
-    ? queue.value.filter((i) => i.folder === folder.value && (i.status !== 'done' || !promoted.value.has(i.id)))
-    : []))
+  const gridTileUploads = computed(() =>
+    view.value === 'grid'
+      ? queue.value.filter((i) => i.folder === folder.value && (i.status !== 'done' || !promoted.value.has(i.id)))
+      : [],
+  )
 
-  const unlistedDone = computed(() => queue.value.filter((i) => i.status === 'done' && i.folder === folder.value
-    && !promoted.value.has(i.id) && !(i.result && listedIds.value.has(i.result.id))).length)
+  const unlistedDone = computed(
+    () =>
+      queue.value.filter(
+        (i) =>
+          i.status === 'done' &&
+          i.folder === folder.value &&
+          !promoted.value.has(i.id) &&
+          !(i.result && listedIds.value.has(i.result.id)),
+      ).length,
+  )
 
-  const stopReleaseWatch = watch(() => queue.value.map((i) => i.id), (curr, prev) => {
-    const currIds = new Set(curr)
-    for (const id of prev ?? []) if (!currIds.has(id)) preview.release(id)
-  })
+  const stopReleaseWatch = watch(
+    () => queue.value.map((i) => i.id),
+    (curr, prev) => {
+      const currIds = new Set(curr)
+      for (const id of prev ?? []) if (!currIds.has(id)) preview.release(id)
+    },
+  )
 
   onUnmounted(() => {
     stopReleaseWatch()

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -38,7 +37,14 @@ const up = (s: string) => s.toUpperCase()
         class="locale-bar__item locale-bar__item--active"
         :class="{ 'locale-bar__item--missing': !translated(loc), 'locale-bar__item--stale': stale(loc) }"
         aria-current="true"
-      ><KestrelUiIcon name="check" :size="14" />{{ up(loc) }}<template v-if="stale(loc)"><KestrelUiIcon name="triangle-alert" :size="14" class="locale-bar__stale" /><span class="locale-bar__stale-text">{{ t('localeBar.stale', { loc: up(loc) }) }}</span></template></span>
+        ><KestrelUiIcon name="check" :size="14" />{{ up(loc)
+        }}<template v-if="stale(loc)"
+          ><KestrelUiIcon name="triangle-alert" :size="14" class="locale-bar__stale" /><span
+            class="locale-bar__stale-text"
+            >{{ t('localeBar.stale', { loc: up(loc) }) }}</span
+          ></template
+        ></span
+      >
 
       <span
         v-else-if="locked"
@@ -47,14 +53,24 @@ const up = (s: string) => s.toUpperCase()
         role="link"
         aria-disabled="true"
         :aria-label="up(loc)"
-      >{{ up(loc) }}<template v-if="translated(loc)"><KestrelUiIcon v-if="stale(loc)" name="triangle-alert" :size="14" /><KestrelUiIcon name="pencil" :size="14" /></template><KestrelUiIcon v-else name="plus" :size="14" /></span>
+        >{{ up(loc)
+        }}<template v-if="translated(loc)"
+          ><KestrelUiIcon v-if="stale(loc)" name="triangle-alert" :size="14" /><KestrelUiIcon
+            name="pencil"
+            :size="14" /></template
+        ><KestrelUiIcon v-else name="plus" :size="14"
+      /></span>
 
       <KestrelUiTooltip v-else-if="translated(loc) && stale(loc)" side="bottom">
         <NuxtLink
           class="locale-bar__item locale-bar__btn locale-bar__btn--stale"
           :to="linkTo(loc)"
           :aria-label="t(viewOnly ? 'localeBar.showLocaleStale' : 'localeBar.editLocaleStale', { loc: up(loc) })"
-        >{{ up(loc) }}<KestrelUiIcon name="triangle-alert" :size="14" class="locale-bar__stale" /><KestrelUiIcon v-if="!viewOnly" name="pencil" :size="14" /></NuxtLink>
+          >{{ up(loc) }}<KestrelUiIcon name="triangle-alert" :size="14" class="locale-bar__stale" /><KestrelUiIcon
+            v-if="!viewOnly"
+            name="pencil"
+            :size="14"
+        /></NuxtLink>
         <template #content>{{ t('localeBar.stale', { loc: up(loc) }) }}</template>
       </KestrelUiTooltip>
 
@@ -63,7 +79,8 @@ const up = (s: string) => s.toUpperCase()
         class="locale-bar__item locale-bar__btn"
         :to="linkTo(loc)"
         :aria-label="t(viewOnly ? 'localeBar.showLocale' : 'localeBar.editLocale', { loc: up(loc) })"
-      >{{ up(loc) }}<KestrelUiIcon v-if="!viewOnly" name="pencil" :size="14" /></NuxtLink>
+        >{{ up(loc) }}<KestrelUiIcon v-if="!viewOnly" name="pencil" :size="14"
+      /></NuxtLink>
 
       <KestrelUiTooltip v-else-if="viewOnly" side="bottom">
         <span
@@ -72,7 +89,8 @@ const up = (s: string) => s.toUpperCase()
           aria-disabled="true"
           tabindex="0"
           :aria-label="`${up(loc)}, ${t('localeBar.notTranslated')}`"
-        >{{ up(loc) }}</span>
+          >{{ up(loc) }}</span
+        >
         <template #content>{{ t('localeBar.notTranslated') }}</template>
       </KestrelUiTooltip>
 
@@ -81,7 +99,8 @@ const up = (s: string) => s.toUpperCase()
           class="locale-bar__item locale-bar__btn locale-bar__btn--add"
           :to="linkTo(loc)"
           :aria-label="t('localeBar.createTranslation', { loc: up(loc) })"
-        >{{ up(loc) }}<KestrelUiIcon name="plus" :size="14" /></NuxtLink>
+          >{{ up(loc) }}<KestrelUiIcon name="plus" :size="14"
+        /></NuxtLink>
         <template #content>{{ t('localeBar.createTranslation', { loc: up(loc) }) }}</template>
       </KestrelUiTooltip>
     </template>

@@ -74,13 +74,17 @@ async function resolve(missing: string[]) {
   if (!capabilities.has('listMedia')) return
   pending.value = new Set([...pending.value, ...missing])
   try {
-    for (const item of await lookUpMedia(api, capabilities.route('listMedia'), missing, props.locale)) meta.value[item.id] = item
+    for (const item of await lookUpMedia(api, capabilities.route('listMedia'), missing, props.locale))
+      meta.value[item.id] = item
     const unresolved = missing.filter((id) => !meta.value[id])
     const { found, whole } = await searchTrash(api, capabilities, unresolved)
     for (const [id, filename] of found) trashed.value[id] = filename
-    if (whole && seesEveryFile.value) absent.value = new Set([...absent.value, ...unresolved.filter((id) => !found.has(id))])
+    if (whole && seesEveryFile.value)
+      absent.value = new Set([...absent.value, ...unresolved.filter((id) => !found.has(id))])
   } catch (e) {
-    meta.value = Object.fromEntries(Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)))
+    meta.value = Object.fromEntries(
+      Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)),
+    )
     loadFailure.value = apiErrorDisplay(t, e, t('field.media.loadFailed'))
   } finally {
     pending.value = new Set([...pending.value].filter((id) => !missing.includes(id)))
@@ -94,7 +98,8 @@ watch(ids, (list) => resolve(list.filter((id) => !(id in meta.value))), { immedi
 function reresolve(changed: readonly string[]) {
   const held = ids.value.filter((id) => changed.includes(id))
   if (!held.length) return
-  const keep = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([id]) => !held.includes(id)))
+  const keep = <T,>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).filter(([id]) => !held.includes(id)))
   meta.value = keep(meta.value)
   trashed.value = keep(trashed.value)
   absent.value = new Set([...absent.value].filter((id) => !held.includes(id)))
@@ -105,7 +110,13 @@ onMediaChanged(({ restored }) => reresolve(restored))
 
 const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id] ?? null })))
 const viewOnly = useViewOnly()
-const { noteFor, ownSizes, cropSizes } = useMediaSizeHint(() => props.field, () => resolved.value.map((r) => r.item), (id) => { void refresh(id) })
+const { noteFor, ownSizes, cropSizes } = useMediaSizeHint(
+  () => props.field,
+  () => resolved.value.map((r) => r.item),
+  (id) => {
+    void refresh(id)
+  },
+)
 const sizeWarning = computed(() => (multiple.value ? undefined : noteFor(resolved.value[0]?.item ?? null)))
 const canLibrary = computed(() => capabilities.has('listMediaFolders'))
 const canUpload = computed(() => capabilities.has('uploadMedia'))
@@ -114,37 +125,71 @@ const limit = computed(() => limitState(ids.value.length, max.value))
 const atLimit = computed(() => limit.value.full || limit.value.over)
 const counter = computed(() => {
   if (!multiple.value || viewOnly.value) return undefined
-  if (max.value !== undefined) return t(`field.media.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
+  if (max.value !== undefined)
+    return t(`field.media.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
   if (!ids.value.length) return undefined
   return t(`field.media.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length })
 })
 const limitNote = computed(() => {
   if (!multiple.value || viewOnly.value || max.value === undefined) return undefined
-  return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
+  return limit.value.full
+    ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value })
+    : undefined
 })
 const { typeWarning, missingWarning, marks, refusedWhole, problemOf } = useMediaFileProblems({
-  files: resolved, pending, absent, trashed, accept: () => accept.value, multiple: () => multiple.value, viewOnly: () => viewOnly.value, error: () => props.error,
+  files: resolved,
+  pending,
+  absent,
+  trashed,
+  accept: () => accept.value,
+  multiple: () => multiple.value,
+  viewOnly: () => viewOnly.value,
+  error: () => props.error,
 })
-const warning = computed(() => (limit.value.over ? props.gap : undefined) ?? typeWarning.value ?? missingWarning.value ?? props.gap ?? sizeWarning.value)
+const warning = computed(
+  () =>
+    (limit.value.over ? props.gap : undefined) ??
+    typeWarning.value ??
+    missingWarning.value ??
+    props.gap ??
+    sizeWarning.value,
+)
 const tooFew = computed(() => !limit.value.over && !!props.gap && warning.value === props.gap)
 const addable = computed(() => multiple.value && !!ids.value.length && !viewOnly.value && canLibrary.value)
-const listed = computed(() => (loadFailure.value !== null ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
+const listed = computed(() =>
+  loadFailure.value !== null
+    ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined)
+    : resolved.value,
+)
 
 async function refresh(id: string) {
   if (!ids.value.includes(id) || !capabilities.has('listMedia')) return
   try {
-    const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { ids: id, locale: props.locale } })
+    const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
+      query: { ids: id, locale: props.locale },
+    })
     const item = page.items.find((found) => found.id === id)
     if (item && ids.value.includes(id)) meta.value[id] = item
   } catch {
     return
   }
 }
-useMediaSettle(() => resolved.value.map((r) => r.item), (id) => { void refresh(id) })
-const storedHint = computed(() => (resolved.value.some((r) => r.item !== null && !isInsertable(r.item)) ? t('field.media.storedProcessing') : ''))
-const trashedHint = computed(() => (resolved.value.some((r) => r.item === null && trashed.value[r.id] !== undefined) ? t('field.media.trashedHint') : ''))
+useMediaSettle(
+  () => resolved.value.map((r) => r.item),
+  (id) => {
+    void refresh(id)
+  },
+)
+const storedHint = computed(() =>
+  resolved.value.some((r) => r.item !== null && !isInsertable(r.item)) ? t('field.media.storedProcessing') : '',
+)
+const trashedHint = computed(() =>
+  resolved.value.some((r) => r.item === null && trashed.value[r.id] !== undefined) ? t('field.media.trashedHint') : '',
+)
 
-const initialFolder = computed(() => (resolved.value.length ? commonFolder(resolved.value.map((r) => r.item?.folder ?? '')) : undefined))
+const initialFolder = computed(() =>
+  resolved.value.length ? commonFolder(resolved.value.map((r) => r.item?.folder ?? '')) : undefined,
+)
 
 const uploadField: UploadField = {
   name: () => props.name,
@@ -156,29 +201,45 @@ const uploadField: UploadField = {
   apply(items, unchanged) {
     processingError.value = ''
     for (const item of items) meta.value[item.id] = item
-    const result = uploadedEntries(t, lang.value, ids.value, items.map((item) => item.id), { multiple: multiple.value, max: max.value, unchanged })
+    const result = uploadedEntries(
+      t,
+      lang.value,
+      ids.value,
+      items.map((item) => item.id),
+      { multiple: multiple.value, max: max.value, unchanged },
+    )
     if (result.value !== undefined) model.value = result.value
     if (result.notice !== undefined) uploadNotice.value = result.notice
   },
 }
 const uploads = inject(editorFormContextKey, null)?.uploads
-const address = props.fieldKey === undefined ? null : `${inject(rowPathKey, null) ?? inject(fieldScopeKey, null) ?? ''}/${props.fieldKey}`
+const address =
+  props.fieldKey === undefined
+    ? null
+    : `${inject(rowPathKey, null) ?? inject(fieldScopeKey, null) ?? ''}/${props.fieldKey}`
 const session = uploads && address !== null ? uploads.session(address, uploadField) : null
 const uploadNotice = ref(session?.left.value ?? '')
 if (session) {
   session.left.value = ''
   onBeforeUnmount(session.attach(uploadField))
 }
-const intake = session?.intake ?? useMediaFieldUpload({
-  accept: uploadField.accept,
-  multiple: uploadField.multiple,
-  folder: uploadField.folder,
-  snapshot: uploadField.snapshot,
-  onUploaded: uploadField.apply,
-})
+const intake =
+  session?.intake ??
+  useMediaFieldUpload({
+    accept: uploadField.accept,
+    multiple: uploadField.multiple,
+    folder: uploadField.folder,
+    snapshot: uploadField.snapshot,
+    onUploaded: uploadField.apply,
+  })
 const root = ref<HTMLElement | null>(null)
 useUploadRowFocus(root, () => intake.queue.value.map((item) => `${item.id}:${item.status}`).join())
-if (!session) useUnsavedGuard(() => intake.sending.value, () => uploadQuestion(t), { updateDrops: leavesContent })
+if (!session)
+  useUnsavedGuard(
+    () => intake.sending.value,
+    () => uploadQuestion(t),
+    { updateDrops: leavesContent },
+  )
 
 function onFiles(files: File[]) {
   uploadNotice.value = ''
@@ -201,16 +262,26 @@ function onFramed(item: MediaItem) {
 }
 onMediaFramed(onFramed)
 
-const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed.value[id] ?? t(pending.value.has(id) ? 'common.loading' : 'field.media.notFound')
+const nameOf = (id: string, item: MediaItem | null) =>
+  item?.filename ?? trashed.value[id] ?? t(pending.value.has(id) ? 'common.loading' : 'field.media.notFound')
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
-const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {
-  const text = [problemOf(entry), noteFor(entry.item)].filter(Boolean).join('\n')
-  return text ? [[entry.id, text]] : []
-})))
+const warnings = computed(() =>
+  Object.fromEntries(
+    listed.value.flatMap((entry) => {
+      const text = [problemOf(entry), noteFor(entry.item)].filter(Boolean).join('\n')
+      return text ? [[entry.id, text]] : []
+    }),
+  ),
+)
 const itemOf = (id: string) => meta.value[id] ?? null
 function moveItem(from: number, to: number) {
-  model.value = reorderShown(ids.value, listed.value.map((r) => r.id), from, to)
+  model.value = reorderShown(
+    ids.value,
+    listed.value.map((r) => r.id),
+    from,
+    to,
+  )
 }
 
 async function onConfirm(picked: string[]) {
@@ -220,7 +291,8 @@ async function onConfirm(picked: string[]) {
   if (newIds.length && capabilities.has('listMedia')) {
     const found = new Map<string, MediaItem>()
     try {
-      for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
+      for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale))
+        found.set(item.id, item)
     } catch (e) {
       const failure = apiErrorDisplay(t, e, t('field.media.lookupFailed'))
       processingError.value = withOwnFix(failure, toApiError(e), t('field.media.lookupFailed.fix'))
@@ -251,17 +323,43 @@ async function onConfirm(picked: string[]) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter" :counter-warning="multiple && limit.over" :note="limitNote">
+  <KestrelUiField
+    :id="id"
+    :label="name"
+    :hint="hint"
+    :error="error"
+    :warning="warning"
+    :required="required"
+    :counter="counter"
+    :counter-warning="multiple && limit.over"
+    :note="limitNote"
+  >
     <template #default="f">
       <div ref="root" class="field-media" :aria-busy="pending.size > 0 || undefined">
-        <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
-        <KestrelUiAlert v-else-if="intake.problem.value" variant="warning" data-test="media-intake-problem">{{ intake.problem.value }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="processingError" variant="error"
+          ><KestrelUiMessageLines :text="processingError"
+        /></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="intake.problem.value" variant="warning" data-test="media-intake-problem">{{
+          intake.problem.value
+        }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="uploadNotice" variant="warning" data-test="media-upload-kept">{{ uploadNotice }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="uploadNotice" variant="warning" data-test="media-upload-kept">{{
+          uploadNotice
+        }}</KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="loadFailure" variant="warning">
           <KestrelUiMessageLines :text="loadFailure" />
-          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="media-reload" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+          <template #actions
+            ><KestrelUiButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="rotate-cw"
+              data-test="media-reload"
+              @click="reload"
+              >{{ t('common.retry') }}</KestrelUiButton
+            ></template
+          >
         </KestrelUiAlert>
         <KestrelUiSortList
           v-if="multiple && !viewOnly"
@@ -282,32 +380,89 @@ async function onConfirm(picked: string[]) {
         >
           <template #lead="{ item }">
             <KestrelUiTooltip v-if="canCrop(itemOf(item.key))">
-              <KestrelUiButton variant="icon" class="field-media__row-crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)">
-                <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" :version="itemOf(item.key) ?? undefined" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+              <KestrelUiButton
+                variant="icon"
+                class="field-media__row-crop"
+                :disabled="disabled"
+                :aria-label="t('mediaCrop.openFor', { name: item.label })"
+                @click="openCropFor(item.key)"
+              >
+                <KestrelMediaThumb
+                  :path="itemOf(item.key)?.path ?? null"
+                  :version="itemOf(item.key) ?? undefined"
+                  class="field-media__row-thumb"
+                  :content-type="itemOf(item.key)?.contentType"
+                  :alt="''"
+                />
                 <span class="field-media__row-crop-mark"><KestrelUiIcon name="crop" :size="12" /></span>
               </KestrelUiButton>
               <template #content>{{ t('mediaCrop.openFor', { name: item.label }) }}</template>
             </KestrelUiTooltip>
-            <KestrelMediaThumb v-else :path="itemOf(item.key)?.path ?? null" :version="itemOf(item.key) ?? undefined" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+            <KestrelMediaThumb
+              v-else
+              :path="itemOf(item.key)?.path ?? null"
+              :version="itemOf(item.key) ?? undefined"
+              class="field-media__row-thumb"
+              :content-type="itemOf(item.key)?.contentType"
+              :alt="''"
+            />
           </template>
           <template #label="{ item }">
             <KestrelUiClipped class="field-media__filename" :text="item.label">{{ item.label }}</KestrelUiClipped>
           </template>
           <template #meta="{ item }">
-            <span v-if="!itemOf(item.key) && trashed[item.key] !== undefined" class="field-media__trashed field-media__trashed--row">{{ t('field.media.trashed') }}</span>
+            <span
+              v-if="!itemOf(item.key) && trashed[item.key] !== undefined"
+              class="field-media__trashed field-media__trashed--row"
+              >{{ t('field.media.trashed') }}</span
+            >
           </template>
         </KestrelUiSortList>
         <KestrelFieldMediaSingleRow
-          v-for="(r, index) in (multiple && !viewOnly ? [] : listed)" :key="r.id" :item="r.item" :name="name"
-          :trashed-name="trashed[r.id]" :pending="pending.has(r.id)" :disabled="disabled" :readonly="viewOnly"
-          :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="index === 0 ? f.id : undefined" :describedby="f['aria-describedby']" :invalid="!!error" :warning="!!f.class"
-          @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
+          v-for="(r, index) in multiple && !viewOnly ? [] : listed"
+          :key="r.id"
+          :item="r.item"
+          :name="name"
+          :trashed-name="trashed[r.id]"
+          :pending="pending.has(r.id)"
+          :disabled="disabled"
+          :readonly="viewOnly"
+          :can-crop="canCrop(r.item)"
+          :can-replace="canLibrary"
+          :control-id="index === 0 ? f.id : undefined"
+          :describedby="f['aria-describedby']"
+          :invalid="!!error"
+          :warning="!!f.class"
+          @crop="r.item && openCrop(r.item)"
+          @replace="pickerOpen = true"
+          @remove="removeId(r.id)"
         />
-        <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
-        <KestrelUiEmptyText v-else-if="!ids.length && !canLibrary && !canUpload" class="field-media__empty">{{ t('field.media.empty') }}</KestrelUiEmptyText>
+        <KestrelUiTextInput
+          v-if="viewOnly && !ids.length"
+          :id="f.id"
+          class="field-media__read"
+          model-value=""
+          readonly
+          :aria-describedby="f['aria-describedby']"
+        />
+        <KestrelUiEmptyText v-else-if="!ids.length && !canLibrary && !canUpload" class="field-media__empty">{{
+          t('field.media.empty')
+        }}</KestrelUiEmptyText>
         <KestrelFieldMediaDropzone
-          v-else-if="!ids.length" :inert="disabled || undefined" :class="{ 'field-media__locked': disabled }" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
-          :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
+          v-else-if="!ids.length"
+          :inert="disabled || undefined"
+          :class="{ 'field-media__locked': disabled }"
+          :name="name"
+          :multiple="multiple"
+          :accept="accept"
+          :can-library="canLibrary"
+          :can-upload="canUpload"
+          :invalid="!!error"
+          :warning="!!f.class"
+          :control-id="f.id"
+          :describedby="f['aria-describedby']"
+          @library="pickerOpen = true"
+          @files="onFiles"
         />
         <KestrelUiButton
           v-if="addable"
@@ -328,15 +483,44 @@ async function onConfirm(picked: string[]) {
         </KestrelUiButton>
         <KestrelUiLiveStatus :message="intake.notice.value" />
         <KestrelMediaUploadRow
-          v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" :cancellable="intake.canCancel(item)" :dismissible="item.status === 'failed'" framed
-          @retry="intake.retry" @cancel="intake.cancel" @dismiss="intake.dismiss"
+          v-for="item in intake.queue.value"
+          :key="item.id"
+          class="field-media__upload"
+          :item="item"
+          :retryable="intake.canRetry(item)"
+          :cancellable="intake.canCancel(item)"
+          :dismissible="item.status === 'failed'"
+          framed
+          @retry="intake.retry"
+          @cancel="intake.cancel"
+          @dismiss="intake.dismiss"
         />
       </div>
-      <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="cropSizes" :first="ownSizes" @saved="onFramed" />
-      <KestrelMediaPicker v-model:open="pickerOpen" :multiple="multiple" :accept="accept" :initial-folder="initialFolder" :initial-selected="ids" @confirm="onConfirm" />
+      <KestrelMediaCropEditor
+        v-if="cropItem"
+        v-model:open="cropOpen"
+        :item="cropItem"
+        :sizes="cropSizes"
+        :first="ownSizes"
+        @saved="onFramed"
+      />
+      <KestrelMediaPicker
+        v-model:open="pickerOpen"
+        :multiple="multiple"
+        :accept="accept"
+        :initial-folder="initialFolder"
+        :initial-selected="ids"
+        @confirm="onConfirm"
+      />
       <KestrelMediaUploadDialog
-        :open="intake.dialogOpen.value" :uploads="intake.pending.value" :folder="initialFolder ?? ''" :max-bytes="intake.maxUploadBytes.value" :refusal="intake.refusal.value" :types="intake.types.value"
-        @confirm="intake.confirm" @update:open="intake.onDialogOpen"
+        :open="intake.dialogOpen.value"
+        :uploads="intake.pending.value"
+        :folder="initialFolder ?? ''"
+        :max-bytes="intake.maxUploadBytes.value"
+        :refusal="intake.refusal.value"
+        :types="intake.types.value"
+        @confirm="intake.confirm"
+        @update:open="intake.onDialogOpen"
       />
     </template>
   </KestrelUiField>
@@ -345,27 +529,59 @@ async function onConfirm(picked: string[]) {
 <style lang="scss" scoped>
 @use '../../assets/scss/mixins';
 
-.field-media { display: flex; flex-direction: column; gap: var(--k-space-4); align-items: flex-start; }
-.field-media__list { align-self: stretch; }
-.field-media__read { align-self: stretch; }
-.field-media__upload { align-self: stretch; }
-.field-media__pick { align-self: stretch; }
-.field-media__locked { opacity: 0.5; }
+.field-media {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-space-4);
+  align-items: flex-start;
+}
+.field-media__list {
+  align-self: stretch;
+}
+.field-media__read {
+  align-self: stretch;
+}
+.field-media__upload {
+  align-self: stretch;
+}
+.field-media__pick {
+  align-self: stretch;
+}
+.field-media__locked {
+  opacity: 0.5;
+}
 .field-media__pick[aria-invalid='true'] {
   @include mixins.invalid-frame($focus: true);
 }
 .field-media__pick.is-warning {
   @include mixins.warning-frame;
 }
-.field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
-.field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
+.field-media__row-thumb {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  object-fit: cover;
+}
+.field-media__list :deep(.field-media__row-thumb svg) {
+  width: var(--k-icon-md);
+  height: var(--k-icon-md);
+}
 .field-media__trashed {
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
   color: var(--k-warning-text);
 }
-.field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }
-.field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
+.field-media__trashed--row {
+  flex: none;
+  padding-inline: var(--k-space-4);
+}
+.field-media__list :deep(.field-media__filename) {
+  max-width: none;
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+  color: var(--k-text);
+}
 .field-media__row-crop {
   position: relative;
   width: 32px;
@@ -373,7 +589,9 @@ async function onConfirm(picked: string[]) {
   overflow: hidden;
   border-radius: var(--k-radius-sm);
 
-  &:focus-visible { outline-offset: calc(-1 * var(--k-focus-width)); }
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--k-focus-width));
+  }
 }
 .field-media__row-crop-mark {
   position: absolute;
@@ -387,5 +605,7 @@ async function onConfirm(picked: string[]) {
   background: var(--k-bg-surface);
   color: var(--k-text);
 }
-.field-media__row-crop:disabled .field-media__row-crop-mark { color: var(--k-disabled-text); }
+.field-media__row-crop:disabled .field-media__row-crop-mark {
+  color: var(--k-disabled-text);
+}
 </style>

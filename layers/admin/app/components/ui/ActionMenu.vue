@@ -1,6 +1,15 @@
 <script lang="ts">
 import { ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
-import { Primitive, DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
+import {
+  Primitive,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+  DropdownMenuPortal,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
+} from 'reka-ui'
 import UiButton from './Button.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
 import UiTooltip from './Tooltip.vue'
@@ -31,14 +40,22 @@ export interface ActionMenuProps {
 const props = defineProps<ActionMenuProps>()
 const emit = defineEmits<{ select: [string]; closeAutoFocus: [Event] }>()
 const open = ref(false)
-defineExpose({ isOpen: () => open.value, close: () => { open.value = false } })
+defineExpose({
+  isOpen: () => open.value,
+  close: () => {
+    open.value = false
+  },
+})
 defineSlots<ActionMenuSlots>()
 const { target: portalTarget } = useAdminPortal()
 const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
 
-watch(() => props.busy, (busy) => {
-  if (busy) open.value = false
-})
+watch(
+  () => props.busy,
+  (busy) => {
+    if (busy) open.value = false
+  },
+)
 
 function setOpen(value: boolean) {
   open.value = value && !props.busy
@@ -57,7 +74,8 @@ function returnFocus(event: Event) {
   const button: unknown = trigger.value?.$el
   setTimeout(() => {
     const active = document.activeElement
-    if ((active === null || active === document.body || menu.contains(active)) && button instanceof HTMLElement) button.focus()
+    if ((active === null || active === document.body || menu.contains(active)) && button instanceof HTMLElement)
+      button.focus()
   }, 0)
 }
 </script>
@@ -67,13 +85,28 @@ function returnFocus(event: Event) {
     <component :is="tooltip ? UiTooltip : Primitive" v-bind="tooltip ? { side: 'bottom' } : { asChild: true }">
       <DropdownMenuTrigger ref="trigger" as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
         <slot name="trigger">
-          <UiButton variant="icon" :size="size ?? 'sm'" icon="more-horizontal" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex" />
+          <UiButton
+            variant="icon"
+            :size="size ?? 'sm'"
+            icon="more-horizontal"
+            :loading="busy"
+            :disabled="disabled"
+            :aria-label="label"
+            :tabindex="triggerTabindex"
+          />
         </slot>
       </DropdownMenuTrigger>
       <template v-if="tooltip" #content>{{ tooltip }}</template>
     </component>
     <DropdownMenuPortal :to="portalTarget">
-      <DropdownMenuContent class="ui-menu" :reference="tooltip ? trigger?.$el : undefined" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="returnFocus">
+      <DropdownMenuContent
+        class="ui-menu"
+        :reference="tooltip ? trigger?.$el : undefined"
+        align="end"
+        :side-offset="4"
+        :collision-padding="8"
+        @close-auto-focus="returnFocus"
+      >
         <template v-for="it in hintsOnce(dangerLast(items))" :key="it.value">
           <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <DropdownMenuCheckboxItem
@@ -84,14 +117,16 @@ function returnFocus(event: Event) {
             class="ui-menu__item ui-menu__item--choice"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="choose($event, it.value)"
-          ><UiMenuItemBody :item="it" :selection="selection" /></DropdownMenuCheckboxItem>
+            ><UiMenuItemBody :item="it" :selection="selection"
+          /></DropdownMenuCheckboxItem>
           <DropdownMenuItem
             v-else
             :disabled="it.disabled"
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="emit('select', it.value)"
-          ><UiMenuItemBody :item="it" /></DropdownMenuItem>
+            ><UiMenuItemBody :item="it"
+          /></DropdownMenuItem>
         </template>
       </DropdownMenuContent>
     </DropdownMenuPortal>

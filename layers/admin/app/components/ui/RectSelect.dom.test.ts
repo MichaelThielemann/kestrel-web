@@ -35,7 +35,17 @@ function pointer(type: string, clientX: number, clientY: number): Event {
 }
 
 function fakeBox(el: Element, width: number, height: number) {
-  el.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height, x: 0, y: 0, toJSON: () => ({}) })
+  el.getBoundingClientRect = () => ({
+    left: 0,
+    top: 0,
+    right: width,
+    bottom: height,
+    width,
+    height,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  })
 }
 
 describe('KestrelUiRectSelect', () => {
@@ -50,7 +60,9 @@ describe('KestrelUiRectSelect', () => {
     const panel = wrapper.get('.ui-info-toggle__panel')
     expect(panel.attributes('hidden')).toBeDefined()
     expect(panel.text()).toContain(en['rectSelect.help'])
-    expect(wrapper.get('.ui-rect-select__aside button[aria-expanded]').attributes('aria-label')).toBe(en['rectSelect.helpToggle'])
+    expect(wrapper.get('.ui-rect-select__aside button[aria-expanded]').attributes('aria-label')).toBe(
+      en['rectSelect.helpToggle'],
+    )
     expect(wrapper.find('.ui-rect-select__rect').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -121,7 +133,12 @@ describe('KestrelUiRectSelect', () => {
   it('keeps the typed position when x, y, width and height are typed digit by digit in field order', async () => {
     const { wrapper, last } = await mountSelect(null)
 
-    for (const [field, typed] of [['x', '70'], ['y', '60'], ['w', '20'], ['h', '20']] as const) {
+    for (const [field, typed] of [
+      ['x', '70'],
+      ['y', '60'],
+      ['w', '20'],
+      ['h', '20'],
+    ] as const) {
       const input = wrapper.get(`input[data-field="${field}"]`)
       for (let length = 1; length <= typed.length; length++) await input.setValue(typed.slice(0, length))
     }
@@ -250,7 +267,16 @@ describe('KestrelUiRectSelect', () => {
     const { wrapper } = await mountSelect({ x: 0.1, y: 0.1, w: 0.2, h: 0.2 })
 
     const handles = wrapper.findAll('[data-handle]')
-    expect(handles.map((handle) => handle.attributes('data-handle')).sort()).toEqual(['e', 'n', 'ne', 'nw', 's', 'se', 'sw', 'w'])
+    expect(handles.map((handle) => handle.attributes('data-handle')).sort()).toEqual([
+      'e',
+      'n',
+      'ne',
+      'nw',
+      's',
+      'se',
+      'sw',
+      'w',
+    ])
     for (const handle of handles) expect(handle.attributes('aria-hidden')).toBe('true')
     wrapper.unmount()
   })

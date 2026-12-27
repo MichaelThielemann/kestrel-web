@@ -11,10 +11,27 @@ import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 function collection(name: string, plural: string, extra: Partial<AdminCollection> = {}): AdminCollection {
   return {
-    name, mode: 'multi', translatable: false, routed: false, published: false, hasSlug: true, seo: false, status: false, layoutField: false,
-    blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail', label: { singular: plural, plural },
-    fields: { title: { type: 'text', required: false, unique: false }, slug: { type: 'text', required: false, unique: false } }, fieldLayout: [],
-    capabilities: { listAll: { method: 'GET', path: `/${name}` } }, ...extra,
+    name,
+    mode: 'multi',
+    translatable: false,
+    routed: false,
+    published: false,
+    hasSlug: true,
+    seo: false,
+    status: false,
+    layoutField: false,
+    blocks: { enabled: false },
+    editor: 'fields',
+    nav: true,
+    placement: 'rail',
+    label: { singular: plural, plural },
+    fields: {
+      title: { type: 'text', required: false, unique: false },
+      slug: { type: 'text', required: false, unique: false },
+    },
+    fieldLayout: [],
+    capabilities: { listAll: { method: 'GET', path: `/${name}` } },
+    ...extra,
   }
 }
 
@@ -26,7 +43,10 @@ const schema: AdminSchema = {
     collection('private', 'Private', { capabilities: {} }),
   ],
   features: [],
-  capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' } },
+  capabilities: {
+    listMedia: { method: 'GET', path: '/media' },
+    listMediaFolders: { method: 'GET', path: '/media/folders' },
+  },
 }
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
@@ -36,7 +56,9 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 const { navigated } = vi.hoisted(() => ({ navigated: [] as string[] }))
-mockNuxtImport('navigateTo', () => (to: string) => { navigated.push(to) })
+mockNuxtImport('navigateTo', () => (to: string) => {
+  navigated.push(to)
+})
 
 const initialRows = {
   pages: [
@@ -51,9 +73,26 @@ const initialRows = {
 type Row = { id: string; title: string; slug: string; status?: string; _paths?: Record<string, string> }
 const rows: Record<string, Row[]> = structuredClone(initialRows)
 const file = (id: string, filename: string, folder = 'brand'): MediaItem => ({
-  id, filename, folder, contentType: 'image/png', size: 10, path: `/media/${id}/${filename}`, available: true,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-  description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+  id,
+  filename,
+  folder,
+  contentType: 'image/png',
+  size: 10,
+  path: `/media/${id}/${filename}`,
+  available: true,
+  createdAt: 1,
+  updatedAt: 1,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
+  framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
 })
 const requested: string[] = []
 const failing = new Set<string>()
@@ -66,28 +105,36 @@ beforeEach(() => {
   requested.length = 0
   failing.clear()
   for (const name of ['pages', 'posts', 'private']) {
-    unregisterAll.push(registerEndpoint(`/api/${name}`, {
+    unregisterAll.push(
+      registerEndpoint(`/api/${name}`, {
+        method: 'GET',
+        handler: (event) => {
+          requested.push(name)
+          if (failing.has(name)) {
+            setResponseHeader(event, 'x-request-id', 'req-1234')
+            throw createError({ statusCode: 500, statusMessage: 'down' })
+          }
+          const items = rows[name] ?? []
+          return { items, total: items.length }
+        },
+      }),
+    )
+  }
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
       method: 'GET',
       handler: (event) => {
-        requested.push(name)
-        if (failing.has(name)) {
-          setResponseHeader(event, 'x-request-id', 'req-1234')
-          throw createError({ statusCode: 500, statusMessage: 'down' })
-        }
-        const items = rows[name] ?? []
+        const q = String(getQuery(event).q ?? '')
+        if (failing.has('media')) throw createError({ statusCode: 500, statusMessage: 'down' })
+        const items = [
+          file('m1', 'company-logo.png'),
+          file('m2', 'team.jpg'),
+          file('m3', 'company-root.png', ''),
+        ].filter((item) => item.filename.includes(q))
         return { items, total: items.length }
       },
-    }))
-  }
-  unregisterAll.push(registerEndpoint('/api/media', {
-    method: 'GET',
-    handler: (event) => {
-      const q = String(getQuery(event).q ?? '')
-      if (failing.has('media')) throw createError({ statusCode: 500, statusMessage: 'down' })
-      const items = [file('m1', 'company-logo.png'), file('m2', 'team.jpg'), file('m3', 'company-root.png', '')].filter((item) => item.filename.includes(q))
-      return { items, total: items.length }
-    },
-  }))
+    }),
+  )
 })
 
 afterEach(() => {
@@ -102,9 +149,14 @@ async function mountSearch() {
 }
 
 const shortcut = (target: EventTarget = document.body, init: KeyboardEventInit = {}) =>
-  target.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true, ...init }))
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true, ...init }),
+  )
 const input = () => document.body.querySelector<HTMLInputElement>('[role="combobox"]')
-const options = () => [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].map((el) => el.textContent?.replace(/\s+/g, ' ').trim())
+const options = () =>
+  [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].map((el) =>
+    el.textContent?.replace(/\s+/g, ' ').trim(),
+  )
 const groups = () => [...document.body.querySelectorAll('.ui-combobox__group-label')].map((el) => el.textContent)
 
 async function open() {
@@ -176,8 +228,16 @@ describe('the admin search', () => {
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
     expect(delays()).toContain(250)
     expect(groups()).toEqual(['Pages', 'Posts', 'Media library'])
-    expect(options()).toEqual(['Company outing Not published yet', 'Company archive no path', 'About the company /company/about', 'Company news company-news', 'company-logo.png brand', 'company-root.png All media'])
-    for (let step = 0; step < 3; step++) input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    expect(options()).toEqual([
+      'Company outing Not published yet',
+      'Company archive no path',
+      'About the company /company/about',
+      'Company news company-news',
+      'company-logo.png brand',
+      'company-root.png All media',
+    ])
+    for (let step = 0; step < 3; step++)
+      input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(navigated).toEqual(['/admin/posts/n1']))
     await vi.waitFor(() => expect(input()).toBeNull())
@@ -203,7 +263,11 @@ describe('the admin search', () => {
     await open()
     await type('company')
     await vi.waitFor(() => expect(options()).toContain('company-logo.png brand'))
-    const active = () => document.getElementById(input()?.getAttribute('aria-activedescendant') ?? '')?.textContent?.replace(/\s+/g, ' ').trim()
+    const active = () =>
+      document
+        .getElementById(input()?.getAttribute('aria-activedescendant') ?? '')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim()
     expect(active()).toBe('Company outing Not published yet')
     input()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
     await nextTick()
@@ -218,7 +282,9 @@ describe('the admin search', () => {
   it('says so when nothing matches, outside a listbox that stays for the field to control', async () => {
     await open()
     await type('zzz')
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-empty .ui-empty__title')?.textContent).toBe('No results for “zzz”'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-empty .ui-empty__title')?.textContent).toBe('No results for “zzz”'),
+    )
     expect(document.body.querySelector('.ui-combobox__note')).toBeNull()
     const list = document.body.querySelector('[role="listbox"]')
     expect(list?.id).toBe(input()?.getAttribute('aria-controls'))
@@ -230,11 +296,17 @@ describe('the admin search', () => {
     failing.add('posts')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts could not be searched.'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain(
+        'Posts could not be searched.',
+      ),
+    )
     expect(document.body.querySelector('.admin-search__alert')?.textContent).toMatch(/Error ID\s+[0-9a-f]+/)
     expect(options()).toContain('About the company /company/about')
     failing.delete('posts')
-    const retry = [...document.body.querySelectorAll<HTMLElement>('.admin-search__alert button')].find((button) => button.textContent?.includes('Retry'))
+    const retry = [...document.body.querySelectorAll<HTMLElement>('.admin-search__alert button')].find((button) =>
+      button.textContent?.includes('Retry'),
+    )
     retry?.click()
     await vi.waitFor(() => expect(options()).toContain('Company news company-news'))
     expect(document.body.querySelector('.admin-search__alert')).toBeNull()
@@ -254,7 +326,11 @@ describe('the admin search', () => {
     failing.add('media')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Media library could not be searched.'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain(
+        'Media library could not be searched.',
+      ),
+    )
     expect(options()).toContain('Company news company-news')
   })
 
@@ -264,7 +340,9 @@ describe('the admin search', () => {
     await type('company')
     await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')).not.toBeNull())
     failing.delete('posts')
-    const retry = [...document.body.querySelectorAll<HTMLElement>('.admin-search__alert button')].find((button) => button.textContent?.includes('Retry'))
+    const retry = [...document.body.querySelectorAll<HTMLElement>('.admin-search__alert button')].find((button) =>
+      button.textContent?.includes('Retry'),
+    )
     retry?.focus()
     retry?.click()
     await vi.waitFor(() => expect(document.activeElement).toBe(input()))
@@ -287,7 +365,11 @@ describe('the admin search', () => {
     failing.add('media')
     await open()
     await type('company')
-    await vi.waitFor(() => expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain('Posts, Media library could not be searched.'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.admin-search__alert')?.textContent).toContain(
+        'Posts, Media library could not be searched.',
+      ),
+    )
   })
 
   it('clears the text when it is closed', async () => {

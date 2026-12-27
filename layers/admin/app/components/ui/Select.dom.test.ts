@@ -29,7 +29,9 @@ const listbox = () => document.body.querySelector('[role="listbox"]')
 const active = () => document.activeElement?.textContent?.trim()
 
 async function press(target: Element | null, key: string, init: KeyboardEventInit = {}) {
-  target?.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === ' ' ? 'Space' : key, bubbles: true, cancelable: true, ...init }))
+  target?.dispatchEvent(
+    new KeyboardEvent('keydown', { key, code: key === ' ' ? 'Space' : key, bubbles: true, cancelable: true, ...init }),
+  )
   await nextTick()
 }
 
@@ -72,14 +74,23 @@ describe('UiSelect trigger', () => {
     expect(trigger.text()).toBe('Choose a collection…')
     expect(trigger.classes()).toContain('ui-select__field--placeholder')
     wrapper.unmount()
-    const plain = await mountSelect('', { options: [{ label: 'Standard', value: '' }, ...options], placeholder: undefined })
+    const plain = await mountSelect('', {
+      options: [{ label: 'Standard', value: '' }, ...options],
+      placeholder: undefined,
+    })
     expect(plain.trigger.text()).toBe('Standard')
     expect(plain.trigger.classes()).not.toContain('ui-select__field--placeholder')
     plain.wrapper.unmount()
   })
 
   it('moves the field attributes of a form field onto the trigger', async () => {
-    const { wrapper, trigger } = await mountSelect(null, { id: 'f1', 'aria-describedby': 'f1-hint', 'aria-invalid': 'true', required: true, 'data-test': 'pick' })
+    const { wrapper, trigger } = await mountSelect(null, {
+      id: 'f1',
+      'aria-describedby': 'f1-hint',
+      'aria-invalid': 'true',
+      required: true,
+      'data-test': 'pick',
+    })
     expect(trigger.attributes('id')).toBe('f1')
     expect(trigger.attributes('aria-describedby')).toBe('f1-hint')
     expect(trigger.attributes('aria-invalid')).toBe('true')

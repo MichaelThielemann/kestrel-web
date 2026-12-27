@@ -11,12 +11,15 @@ const mounted: { unmount: () => void }[] = []
 
 async function mount(route: string, options: SiteSearchOptions = { fragment: 'suche' }) {
   let search: Search | undefined
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      search = useSiteSearch({ debounceMs: 0, locale: 'de', ...options })
-      return () => h('div')
-    },
-  }), { route })
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        search = useSiteSearch({ debounceMs: 0, locale: 'de', ...options })
+        return () => h('div')
+      },
+    }),
+    { route },
+  )
   mounted.push(wrapper)
   return { wrapper, search: search! }
 }
@@ -27,10 +30,13 @@ const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve
 describe('useSiteSearch with the term in the address fragment', () => {
   beforeEach(async () => {
     requests.length = 0
-    vi.stubGlobal('fetch', vi.fn((url: string) => {
-      requests.push(url)
-      return Promise.resolve(new Response(JSON.stringify(fixture)))
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        requests.push(url)
+        return Promise.resolve(new Response(JSON.stringify(fixture)))
+      }),
+    )
     const reset = await mount('/', {})
     reset.search.clear()
     reset.wrapper.unmount()

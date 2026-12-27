@@ -25,10 +25,14 @@ export function useEvenColumns(target: Readonly<Ref<HTMLElement | null>>, minimu
     }
   }
 
-  const stop = watch(target, (el) => {
-    detach?.()
-    detach = el === null ? null : attach(el)
-  }, { flush: 'post', immediate: true })
+  const stop = watch(
+    target,
+    (el) => {
+      detach?.()
+      detach = el === null ? null : attach(el)
+    },
+    { flush: 'post', immediate: true },
+  )
   onUnmounted(() => {
     stop()
     detach?.()

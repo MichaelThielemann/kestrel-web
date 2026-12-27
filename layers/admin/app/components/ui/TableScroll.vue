@@ -141,7 +141,13 @@ onUnmounted(() => {
     }
 
     &[data-fade-start][data-fade-end] {
-      mask-image: linear-gradient(to right, transparent, currentcolor var(--k-space-24), currentcolor calc(100% - var(--k-space-24)), transparent);
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        currentcolor var(--k-space-24),
+        currentcolor calc(100% - var(--k-space-24)),
+        transparent
+      );
     }
   }
 }

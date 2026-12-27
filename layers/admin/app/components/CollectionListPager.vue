@@ -4,13 +4,23 @@ import { perPageOptionsFor } from '#kestrel-admin/utils/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const props = defineProps<{ page: number; totalPages: number; total: number; perPage: number; maxLimit?: number; hits?: number; hitsOnPage?: boolean }>()
+const props = defineProps<{
+  page: number
+  totalPages: number
+  total: number
+  perPage: number
+  maxLimit?: number
+  hits?: number
+  hitsOnPage?: boolean
+}>()
 const emit = defineEmits<{ 'update:page': [page: number]; 'update:perPage': [perPage: number] }>()
 
 const { t, lang } = useT()
 
 const perPageId = useId()
-const perPageOptions = computed(() => perPageOptionsFor(props.maxLimit).map((n) => ({ label: String(n), value: String(n) })))
+const perPageOptions = computed(() =>
+  perPageOptionsFor(props.maxLimit).map((n) => ({ label: String(n), value: String(n) })),
+)
 const perPageModel = computed<string>({
   get: () => String(props.perPage),
   set: (v) => emit('update:perPage', Number(v)),
@@ -20,7 +30,13 @@ const pageText = computed(() => {
   const { page, totalPages, total, hits, hitsOnPage } = props
   if (hits === undefined) return t('list.page', { page, totalPages, total })
   const one = pluralRule(lang.value, hits) === 'one'
-  const key = hitsOnPage ? (one ? 'list.pageHitsOnPage_one' : 'list.pageHitsOnPage_other') : (one ? 'list.pageHits_one' : 'list.pageHits_other')
+  const key = hitsOnPage
+    ? one
+      ? 'list.pageHitsOnPage_one'
+      : 'list.pageHitsOnPage_other'
+    : one
+      ? 'list.pageHits_one'
+      : 'list.pageHits_other'
   return t(key, { page, totalPages, hits })
 })
 
@@ -36,14 +52,22 @@ function next() {
   <div class="list__pager" data-toast-clear>
     <KestrelUiButton type="button" size="sm" :disabled="page <= 1" @click="prev">{{ t('list.prev') }}</KestrelUiButton>
     <span class="list__page">{{ pageText }}</span>
-    <KestrelUiButton type="button" size="sm" :disabled="page >= totalPages" @click="next">{{ t('list.next') }}</KestrelUiButton>
+    <KestrelUiButton type="button" size="sm" :disabled="page >= totalPages" @click="next">{{
+      t('list.next')
+    }}</KestrelUiButton>
     <span v-if="perPageOptions.length === 1" class="list__perpage" data-test="per-page-fixed">
       <span class="list__perpage-label">{{ t('list.perPage') }}</span>
       <span class="list__perpage-value">{{ perPage }}</span>
     </span>
     <label v-else class="list__perpage" :for="perPageId">
       <span class="list__perpage-label">{{ t('list.perPage') }}</span>
-      <KestrelUiSelect :id="perPageId" v-model="perPageModel" slim :options="perPageOptions" :aria-label="t('list.perPage')" />
+      <KestrelUiSelect
+        :id="perPageId"
+        v-model="perPageModel"
+        slim
+        :options="perPageOptions"
+        :aria-label="t('list.perPage')"
+      />
     </label>
   </div>
 </template>

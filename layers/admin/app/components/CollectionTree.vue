@@ -19,22 +19,56 @@ import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import type { MenuItem } from './ui/Menu.vue'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; checkingId?: string; deleteBlocked?: string; newLabel?: string }>()
+const props = defineProps<{
+  collection: string
+  locale: string
+  localeQuery: string
+  label: string
+  liveLabel: string
+  workflow?: Workflow
+  statusChoices?: StatusChoice[]
+  busy: boolean
+  search?: string
+  canDuplicate?: boolean
+  duplicatingId?: string
+  checkingId?: string
+  deleteBlocked?: string
+  newLabel?: string
+}>()
 const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id: string] }>()
 
 const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
-const { titles, translations, statuses, copies, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
-const nodeLabel = (node: PageTreeNode) => titleText(titles.value[node.id]) || (node.label !== node.id ? titleText(node.label) : '') || t('common.untitled')
+const {
+  titles,
+  translations,
+  statuses,
+  copies,
+  loaded: titlesLoaded,
+  load: loadTitles,
+} = usePageTreeTitles(
+  deps,
+  props.collection,
+  () => props.locale,
+  () => primary.value,
+  () => props.workflow?.field,
+)
+const nodeLabel = (node: PageTreeNode) =>
+  titleText(titles.value[node.id]) || (node.label !== node.id ? titleText(node.label) : '') || t('common.untitled')
 const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
 const query = computed(() => normalizeSearch(props.search ?? ''))
 const filter = () => {
   const q = query.value
   return q ? (node: PageTreeNode) => searchMatches(q, [nodeLabel(node), slugOf(node)]) : null
 }
-const { rows, loading, quiet, error, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel, filter)
-const matchLabel = computed(() => (filtering.value ? t(matchCount.value === 1 ? 'tree.searchResult' : 'tree.searchResults', { total: matchCount.value }) : ''))
+const { rows, loading, quiet, error, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf } =
+  usePageTree(deps, props.collection, nodeLabel, filter)
+const matchLabel = computed(() =>
+  filtering.value
+    ? t(matchCount.value === 1 ? 'tree.searchResult' : 'tree.searchResults', { total: matchCount.value })
+    : '',
+)
 const matchStatus = useSettledText(() => matchLabel.value)
 const isContext = (row: PageTreeRow) => filtering.value && !matchIds.value.has(row.node.id)
 const canEdit = computed(() => deps.capabilities.hasVerb(props.collection, 'readAny'))
@@ -46,8 +80,21 @@ const presence = usePresenceMarks(() => [{ collection: props.collection, ids: ro
 
 function overflowItems(row: PageTreeRow): MenuItem[] {
   return [
-    ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }] : []),
-    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy || !!props.deleteBlocked, ...(props.deleteBlocked ? { hint: props.deleteBlocked } : {}) }] : []),
+    ...(canDuplicateRow(row)
+      ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }]
+      : []),
+    ...(canDelete.value
+      ? [
+          {
+            label: t('common.delete'),
+            value: 'delete',
+            icon: 'trash' as const,
+            danger: true,
+            disabled: props.busy || !!props.deleteBlocked,
+            ...(props.deleteBlocked ? { hint: props.deleteBlocked } : {}),
+          },
+        ]
+      : []),
   ]
 }
 
@@ -64,14 +111,20 @@ function setItem(id: string, el: unknown) {
   else items.delete(id)
 }
 
-const activeId = computed(() => (focusedId.value !== null && rows.value.some((row) => row.node.id === focusedId.value) ? focusedId.value : rows.value[0]?.node.id ?? null))
+const activeId = computed(() =>
+  focusedId.value !== null && rows.value.some((row) => row.node.id === focusedId.value)
+    ? focusedId.value
+    : (rows.value[0]?.node.id ?? null),
+)
 
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
 
 function statusOf(row: PageTreeRow): { live: boolean; label: string; missing?: string } {
   const status = statuses.value[row.node.id]
-  if (props.workflow && status !== undefined) return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
-  if (showsWorkflow.value) return { live: false, label: '', missing: t(translatedIn(row) ? 'tree.statusUnknown' : 'list.noTranslation') }
+  if (props.workflow && status !== undefined)
+    return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
+  if (showsWorkflow.value)
+    return { live: false, label: '', missing: t(translatedIn(row) ? 'tree.statusUnknown' : 'list.noTranslation') }
   return isLive(row) ? { live: true, label: props.liveLabel } : { live: false, label: t('tree.notLive') }
 }
 
@@ -94,9 +147,15 @@ const translatedIn = (row: PageTreeRow): boolean => {
 const canDuplicateRow = (row: PageTreeRow): boolean => props.canDuplicate === true && translatedIn(row)
 const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}${props.localeQuery}`
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
-const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
+const isUntitled = (row: PageTreeRow) =>
+  !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
-const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds, () => quiet.value)
+const { staleIds } = useStaleTranslations(
+  () => props.collection,
+  () => props.locale,
+  nodeIds,
+  () => quiet.value,
+)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
 const hasCopy = (row: PageTreeRow): boolean => copies.value.has(row.node.id)
 const lacksTitle = (row: PageTreeRow) => titlesLoaded.value && !titles.value[row.node.id]
@@ -116,10 +175,18 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
   if (event.target !== event.currentTarget) return
   const list = rows.value
   switch (event.key) {
-    case 'ArrowDown': void focusRow(list[index + 1]?.node.id); break
-    case 'ArrowUp': void focusRow(list[index - 1]?.node.id); break
-    case 'Home': void focusRow(list[0]?.node.id); break
-    case 'End': void focusRow(list.at(-1)?.node.id); break
+    case 'ArrowDown':
+      void focusRow(list[index + 1]?.node.id)
+      break
+    case 'ArrowUp':
+      void focusRow(list[index - 1]?.node.id)
+      break
+    case 'Home':
+      void focusRow(list[0]?.node.id)
+      break
+    case 'End':
+      void focusRow(list.at(-1)?.node.id)
+      break
     case 'ArrowRight':
       if (row.children.length === 0) return
       if (!isOpen(row)) setExpanded(row.node.id, true)
@@ -129,8 +196,11 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
       if (isOpen(row)) setExpanded(row.node.id, false)
       else void focusRow(parentOf(row.node.id))
       break
-    case 'Enter': if (canEdit.value) void navigateTo(editTo(row)); break
-    default: return
+    case 'Enter':
+      if (canEdit.value) void navigateTo(editTo(row))
+      break
+    default:
+      return
   }
   event.preventDefault()
 }
@@ -139,11 +209,20 @@ const empty = ref<{ focusTitle: () => void } | null>(null)
 const { reloading, recovered, reload } = useLoadRetry(
   () => Promise.all([load(), loadTitles()]),
   () => !!error.value,
-  computed(() => ({ focusTitle: () => { if (rows.value.length) void focusRow(activeId.value); else empty.value?.focusTitle() } })),
+  computed(() => ({
+    focusTitle: () => {
+      if (rows.value.length) void focusRow(activeId.value)
+      else empty.value?.focusTitle()
+    },
+  })),
 )
 
-onMounted(() => { void load() })
-onUnmounted(() => { items.clear() })
+onMounted(() => {
+  void load()
+})
+onUnmounted(() => {
+  items.clear()
+})
 defineExpose({
   load: (background = false) => Promise.all([load(background), loadTitles(background)]).then(() => undefined),
   rowIds: () => nodeIds.value,
@@ -158,7 +237,17 @@ defineExpose({
     <KestrelUiLiveStatus :message="recovered" />
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      <template #actions
+        ><KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="rotate-cw"
+          :loading="reloading"
+          @click="reload"
+          >{{ t('common.retry') }}</KestrelUiButton
+        ></template
+      >
     </KestrelUiAlert>
     <KestrelUiEmptyState
       ref="empty"
@@ -175,15 +264,33 @@ defineExpose({
       :description="canCreate ? t('list.empty.desc', { name: label }) : undefined"
     >
       <template #action>
-        <KestrelUiButton v-if="canCreate && newLabel" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus">{{ newLabel }}</KestrelUiButton>
+        <KestrelUiButton
+          v-if="canCreate && newLabel"
+          :to="`/admin/${collection}/new${localeQuery}`"
+          variant="secondary"
+          icon="plus"
+          >{{ newLabel }}</KestrelUiButton
+        >
       </template>
     </KestrelUiEmptyState>
-    <KestrelUiTable v-else role="treegrid" folds="md" :sticky="false" class="collection-tree__grid" :aria-label="t('tree.label', { name: label })" :aria-busy="loading ? 'true' : undefined">
+    <KestrelUiTable
+      v-else
+      role="treegrid"
+      folds="md"
+      :sticky="false"
+      class="collection-tree__grid"
+      :aria-label="t('tree.label', { name: label })"
+      :aria-busy="loading ? 'true' : undefined"
+    >
       <template #head>
         <th class="ui-table__col--name" scope="col">{{ t('list.col.title') }}</th>
         <th scope="col" class="collection-tree__path">{{ t('list.col.path') }}</th>
-        <th scope="col" class="collection-tree__status">{{ t(showsWorkflow ? 'list.col.workflow' : 'tree.col.live') }}</th>
-        <th class="ui-table__col--actions collection-tree__actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
+        <th scope="col" class="collection-tree__status">
+          {{ t(showsWorkflow ? 'list.col.workflow' : 'tree.col.live') }}
+        </th>
+        <th class="ui-table__col--actions collection-tree__actions" scope="col">
+          <span class="ui-table__vh">{{ t('a11y.rowActions') }}</span>
+        </th>
       </template>
       <template #body>
         <tr
@@ -206,25 +313,64 @@ defineExpose({
               <KestrelUiIcon v-if="row.children.length > 0" :name="isOpen(row) ? 'chevron-down' : 'chevron-right'" />
             </span>
             <span class="collection-tree__text">
-              <KestrelRecordName class="collection-tree__label" :name="labelOf(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitled(row)" />
-              <KestrelTitleLocale v-if="lacksTitle(row) || (isUntitled(row) && !translatedIn(row))" :locale="isUntitled(row) ? undefined : primary" :translated="translatedIn(row)" />
-              <KestrelOrphanMark :above="row.node.missingAbove" :collection="collection" :tabindex="row.node.id === activeId ? 0 : -1" />
+              <KestrelRecordName
+                class="collection-tree__label"
+                :name="labelOf(row)"
+                :to="canEdit ? editTo(row) : undefined"
+                :untitled="isUntitled(row)"
+              />
+              <KestrelTitleLocale
+                v-if="lacksTitle(row) || (isUntitled(row) && !translatedIn(row))"
+                :locale="isUntitled(row) ? undefined : primary"
+                :translated="translatedIn(row)"
+              />
+              <KestrelOrphanMark
+                :above="row.node.missingAbove"
+                :collection="collection"
+                :tabindex="row.node.id === activeId ? 0 : -1"
+              />
               <KestrelUiTooltip v-if="staleOf(row)" touch>
-                <KestrelUiBadge variant="warning" class="collection-tree__stale" :tabindex="row.node.id === activeId ? 0 : -1">{{ t('list.translationStale') }}</KestrelUiBadge>
+                <KestrelUiBadge
+                  variant="warning"
+                  class="collection-tree__stale"
+                  :tabindex="row.node.id === activeId ? 0 : -1"
+                  >{{ t('list.translationStale') }}</KestrelUiBadge
+                >
                 <template #content>{{ t('list.translationStaleHint') }}</template>
               </KestrelUiTooltip>
-              <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--wide" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
+              <KestrelPresenceMark
+                v-if="presence.enabled(collection)"
+                class="presence-mark--wide"
+                :names="presence.of(collection, row.node.id)"
+                :label="labelOf(row)"
+                :tabindex="row.node.id === activeId ? 0 : -1"
+              />
               <span class="collection-tree__sub">
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <span v-else>{{ t('tree.noPath') }}</span>
                 <KestrelEntryStatus class="collection-tree__state" :live="statusOf(row).live" :copy="hasCopy(row)">
                   <KestrelUiTooltip v-if="statusOf(row).missing" touch>
-                    <span class="collection-tree__badge collection-tree__unknown" :tabindex="row.node.id === activeId ? 0 : -1"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
+                    <span
+                      class="collection-tree__badge collection-tree__unknown"
+                      :tabindex="row.node.id === activeId ? 0 : -1"
+                      ><KestrelUiEmptyText as="span" :label="statusOf(row).missing"
+                    /></span>
                     <template #content>{{ statusOf(row).missing }}</template>
                   </KestrelUiTooltip>
-                  <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+                  <KestrelUiBadge
+                    v-else
+                    class="collection-tree__badge"
+                    :variant="statusOf(row).live ? 'success' : 'muted'"
+                    >{{ statusOf(row).label }}</KestrelUiBadge
+                  >
                 </KestrelEntryStatus>
-                <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
+                <KestrelPresenceMark
+                  v-if="presence.enabled(collection)"
+                  class="presence-mark--narrow"
+                  :names="presence.of(collection, row.node.id)"
+                  :label="labelOf(row)"
+                  :tabindex="row.node.id === activeId ? 0 : -1"
+                />
               </span>
             </span>
           </td>
@@ -235,15 +381,32 @@ defineExpose({
           <td class="collection-tree__status">
             <KestrelEntryStatus class="collection-tree__state" :live="statusOf(row).live" :copy="hasCopy(row)">
               <KestrelUiTooltip v-if="statusOf(row).missing" touch>
-                <span class="collection-tree__badge collection-tree__unknown" :tabindex="row.node.id === activeId ? 0 : -1"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
+                <span
+                  class="collection-tree__badge collection-tree__unknown"
+                  :tabindex="row.node.id === activeId ? 0 : -1"
+                  ><KestrelUiEmptyText as="span" :label="statusOf(row).missing"
+                /></span>
                 <template #content>{{ statusOf(row).missing }}</template>
               </KestrelUiTooltip>
-              <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+              <KestrelUiBadge
+                v-else
+                class="collection-tree__badge"
+                :variant="statusOf(row).live ? 'success' : 'muted'"
+                >{{ statusOf(row).label }}</KestrelUiBadge
+              >
             </KestrelEntryStatus>
           </td>
           <td class="collection-tree__actions ui-table__col--actions">
             <div class="ui-table__actions">
-              <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
+              <KestrelUiButton
+                v-if="canEdit"
+                :to="editTo(row)"
+                variant="ghost"
+                size="sm"
+                icon="pencil"
+                :tabindex="row.node.id === activeId ? 0 : -1"
+                :aria-label="t('list.rowEdit', { name: labelOf(row) })"
+              />
               <KestrelUiActionMenu
                 v-if="isPhone && overflowItems(row).length > 0"
                 :items="overflowItems(row)"
@@ -254,10 +417,42 @@ defineExpose({
                 @select="(value: string) => onOverflow(row, value)"
               />
               <template v-else>
-                <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
-                <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-                <KestrelUiDisabledHint v-if="canDelete" :reason="deleteBlocked" :tabindex="row.node.id === activeId ? 0 : -1">
-                  <KestrelUiButton variant="icon-danger" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="!!deleteBlocked || (busy && checkingId !== row.node.id)" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
+                <KestrelUiButton
+                  v-if="canDuplicateRow(row)"
+                  variant="ghost"
+                  size="sm"
+                  icon="copy"
+                  :loading="duplicatingId === row.node.id"
+                  :disabled="busy"
+                  :tabindex="row.node.id === activeId ? 0 : -1"
+                  :aria-label="t('list.rowDuplicate', { name: labelOf(row) })"
+                  @click="emit('duplicate', row.node.id)"
+                />
+                <KestrelUiButton
+                  v-else-if="canDuplicate"
+                  variant="ghost"
+                  size="sm"
+                  icon="copy"
+                  disabled
+                  aria-hidden="true"
+                  tabindex="-1"
+                  class="ui-table__action-gap"
+                />
+                <KestrelUiDisabledHint
+                  v-if="canDelete"
+                  :reason="deleteBlocked"
+                  :tabindex="row.node.id === activeId ? 0 : -1"
+                >
+                  <KestrelUiButton
+                    variant="icon-danger"
+                    size="sm"
+                    icon="trash"
+                    :loading="checkingId === row.node.id"
+                    :disabled="!!deleteBlocked || (busy && checkingId !== row.node.id)"
+                    :tabindex="row.node.id === activeId ? 0 : -1"
+                    :aria-label="t('list.rowDelete', { name: labelOf(row) })"
+                    @click="emit('delete', [row.node.id], labelOf(row))"
+                  />
                 </KestrelUiDisabledHint>
               </template>
             </div>

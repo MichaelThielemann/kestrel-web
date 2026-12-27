@@ -9,13 +9,27 @@ import CollectionPage from './index.vue'
 const { schema } = vi.hoisted(() => {
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [{
-      name: 'widgets', label: { plural: 'Widgets', singular: 'Widget' }, mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
-      blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
-      fields: { title: { type: 'text', required: true, unique: false, localized: false, label: 'Title' } },
-      fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
-      capabilities: { listAll: { method: 'GET', path: '/admin/widgets' } },
-    }],
+    collections: [
+      {
+        name: 'widgets',
+        label: { plural: 'Widgets', singular: 'Widget' },
+        mode: 'multi',
+        translatable: false,
+        routed: false,
+        published: false,
+        hasSlug: false,
+        seo: false,
+        status: false,
+        layoutField: false,
+        blocks: { enabled: false },
+        editor: 'fields',
+        nav: true,
+        placement: 'rail',
+        fields: { title: { type: 'text', required: true, unique: false, localized: false, label: 'Title' } },
+        fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
+        capabilities: { listAll: { method: 'GET', path: '/admin/widgets' } },
+      },
+    ],
     features: [],
     capabilities: {},
   }
@@ -28,21 +42,40 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
-mockNuxtImport('useRoute', () => () => ({ params: { collection: 'widgets' }, query: {}, path: '/admin/widgets', fullPath: '/admin/widgets' }))
+mockNuxtImport('useRoute', () => () => ({
+  params: { collection: 'widgets' },
+  query: {},
+  path: '/admin/widgets',
+  fullPath: '/admin/widgets',
+}))
 
 beforeEach(() => {
   window.matchMedia = (media: string): MediaQueryList => ({
-    matches: false, media, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
 function heldRows() {
   let release = () => {}
-  const gate = new Promise<void>((resolve) => { release = resolve })
-  onTestFinished(registerEndpoint('/api/admin/widgets', { method: 'GET', handler: async (): Promise<ListPage<unknown>> => {
-    await gate
-    return { items: [{ id: 'a', title: 'Ada', updatedAt: 0 }], total: 1 }
-  } }))
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  onTestFinished(
+    registerEndpoint('/api/admin/widgets', {
+      method: 'GET',
+      handler: async (): Promise<ListPage<unknown>> => {
+        await gate
+        return { items: [{ id: 'a', title: 'Ada', updatedAt: 0 }], total: 1 }
+      },
+    }),
+  )
   return () => release()
 }
 
@@ -51,7 +84,9 @@ describe('the page of a collection', () => {
     const app = useNuxtApp()
     const before = app.isHydrating
     app.isHydrating = true
-    onTestFinished(() => { app.isHydrating = before })
+    onTestFinished(() => {
+      app.isHydrating = before
+    })
     const release = heldRows()
     onTestFinished(release)
 
@@ -70,8 +105,13 @@ describe('the page of a collection', () => {
   it('waits for the entries when another page is still on screen', async () => {
     const release = heldRows()
     let shown = false
-    const mounting = mountSuspended(CollectionPage).then((wrapper) => { shown = true; return wrapper })
-    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    const mounting = mountSuspended(CollectionPage).then((wrapper) => {
+      shown = true
+      return wrapper
+    })
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50)
+    })
     expect(shown).toBe(false)
 
     release()

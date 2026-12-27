@@ -18,7 +18,7 @@ import { sayCorrections, startFields } from '../actions/steps/corrected'
 export interface BulkStart {
   /** The route the schema names for the action; without one it runs entry by entry. */
   route: Capability | undefined
-  entries: readonly ({ id: string, updatedAt?: number | null } & DeleteConsent)[]
+  entries: readonly ({ id: string; updatedAt?: number | null } & DeleteConsent)[]
   /** What the job is sent in place of `entries` with their versions, for an action that takes them another way. */
   selection?: Readonly<Record<string, unknown>>
   body?: Readonly<Record<string, unknown>>
@@ -37,15 +37,29 @@ export interface StartFailure {
 }
 
 /** The names `ids` go by in a list, with the language to open them in where the start sends none; an entry without a name is left out. */
-export function bulkOriginOf(ids: readonly string[], nameOf: (id: string) => string | undefined, locale?: string): JobOrigin {
-  const names = Object.fromEntries(ids.flatMap((id) => { const name = nameOf(id); return name === undefined ? [] : [[id, name]] }))
+export function bulkOriginOf(
+  ids: readonly string[],
+  nameOf: (id: string) => string | undefined,
+  locale?: string,
+): JobOrigin {
+  const names = Object.fromEntries(
+    ids.flatMap((id) => {
+      const name = nameOf(id)
+      return name === undefined ? [] : [[id, name]]
+    }),
+  )
   return { names, ...(locale === undefined ? {} : { locale }) }
 }
 
 /** Starts an action on many entries as a job of the server. */
 export function useBulkStart(): {
   /** The entries of `ids` the action can take: all, or those of known version where there are more than the `mostInTab` the browser takes. The others are then `leftOut`. */
-  admit: (route: Capability | undefined, ids: readonly string[], versionOf: (id: string) => number | null | undefined, mostInTab: number) => string[]
+  admit: (
+    route: Capability | undefined,
+    ids: readonly string[],
+    versionOf: (id: string) => number | null | undefined,
+    mostInTab: number,
+  ) => string[]
   leftOut: Ref<readonly string[]>
   /** Whether the action runs as a job; a selection with an entry of unknown version does not. */
   asJob: (start: BulkStart) => boolean
@@ -64,20 +78,26 @@ export function useBulkStart(): {
   const starting = ref(false)
   const failure = ref<StartFailure | null>(null)
   const leftOut = shallowRef<readonly string[]>([])
-  let unanswered: { key: string, request: string } | null = null
+  let unanswered: { key: string; request: string } | null = null
 
-  const startable = (route: Capability | undefined, count: number): boolean => jobs.available.value && runsAsJob(route, count, threshold)
+  const startable = (route: Capability | undefined, count: number): boolean =>
+    jobs.available.value && runsAsJob(route, count, threshold)
 
   const admit: ReturnType<typeof useBulkStart>['admit'] = (route, ids, versionOf, mostInTab) => {
-    leftOut.value = startable(route, ids.length) && ids.length > mostInTab ? ids.filter((id) => typeof versionOf(id) !== 'number') : []
+    leftOut.value =
+      startable(route, ids.length) && ids.length > mostInTab
+        ? ids.filter((id) => typeof versionOf(id) !== 'number')
+        : []
     const staying = new Set(leftOut.value)
     return ids.filter((id) => !staying.has(id))
   }
 
   const asJob = ({ route, entries, selection }: BulkStart): boolean =>
-    startable(route, entries.length) && (selection !== undefined || entries.every((entry) => typeof entry.updatedAt === 'number'))
+    startable(route, entries.length) &&
+    (selection !== undefined || entries.every((entry) => typeof entry.updatedAt === 'number'))
 
-  const staysInTab = (route: Capability | undefined, count: number): boolean => isMany(count, threshold) && !startable(route, count)
+  const staysInTab = (route: Capability | undefined, count: number): boolean =>
+    isMany(count, threshold) && !startable(route, count)
 
   async function start({ route, entries, selection: other, body, query, origin }: BulkStart): Promise<boolean> {
     if (route === undefined || starting.value) return false
@@ -88,7 +108,14 @@ export function useBulkStart(): {
     starting.value = true
     failure.value = null
     try {
-      const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) } })
+      const job = await api<BulkJob>(routeFrom(route), {
+        body: {
+          requestKey: key,
+          selection,
+          ...(body === undefined ? {} : { body }),
+          ...(query === undefined ? {} : { query }),
+        },
+      })
       unanswered = null
       sayCorrections({ t, lang: () => lang.value, toast }, [{ answer: job }], startFields(t))
       jobs.note(job, origin)
@@ -96,7 +123,14 @@ export function useBulkStart(): {
     } catch (e) {
       const error = toApiError(e)
       if (error.status >= 400 && error.status < 500) unanswered = null
-      failure.value = { text: failureDisplay(t, jobRequestFailure(t, error, t('bulkJob.startFailed')), { ...error, outcome: outcomeWords(t, 'jobStart') }), signedOut: error.status === 401, refused: isAnsweredRefusal(error) }
+      failure.value = {
+        text: failureDisplay(t, jobRequestFailure(t, error, t('bulkJob.startFailed')), {
+          ...error,
+          outcome: outcomeWords(t, 'jobStart'),
+        }),
+        signedOut: error.status === 401,
+        refused: isAnsweredRefusal(error),
+      }
       return false
     } finally {
       starting.value = false

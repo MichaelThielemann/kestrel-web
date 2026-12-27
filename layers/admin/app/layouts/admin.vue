@@ -1,5 +1,4 @@
 <script setup lang="ts">
-
 import { useAccountWatch } from '#kestrel-admin/composables/useAccountWatch'
 import '#kestrel-admin/assets/scss/main.scss'
 import { EDITOR_RAIL_MIN_PX, RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
@@ -49,7 +48,9 @@ const railResizing = ref(false)
 const railResizable = computed(() => !isPhone.value && !railCollapsed.value)
 const railNav = ref<HTMLElement | null>(null)
 const railNavScrolls = useScrollsDown(railNav)
-const railStyle = computed(() => (railWidth.value === null ? undefined : { '--admin-rail-width': `${railWidth.value}px` }))
+const railStyle = computed(() =>
+  railWidth.value === null ? undefined : { '--admin-rail-width': `${railWidth.value}px` },
+)
 const toggleLabel = computed(() => {
   if (isPhone.value) return railOpen.value ? t('a11y.menuClose') : t('a11y.menuOpen')
   return railCollapsed.value ? t('a11y.expandSidebar') : t('a11y.collapseSidebar')
@@ -81,10 +82,21 @@ useHead(() => ({
   <KestrelAccountChangeDialog v-if="authenticated" />
   <KestrelBootFailure v-if="failed" :error="failure" />
   <KestrelNoRole v-else-if="noRole" />
-  <div v-else class="admin" :class="{ 'admin--rail-collapsed': railCollapsed, 'admin--rail-open': isPhone && railOpen }" :data-theme="theme">
+  <div
+    v-else
+    class="admin"
+    :class="{ 'admin--rail-collapsed': railCollapsed, 'admin--rail-open': isPhone && railOpen }"
+    :data-theme="theme"
+  >
     <a v-if="framed" class="admin__skip" href="#admin-main">{{ t('a11y.skipToContent') }}</a>
     <div v-if="isPhone && railOpen" class="admin__scrim" aria-hidden="true" @click="closeRailOverlay" />
-    <aside v-if="framed" id="admin-rail" class="admin__rail" :class="{ 'admin__rail--resizing': railResizing }" :style="railStyle">
+    <aside
+      v-if="framed"
+      id="admin-rail"
+      class="admin__rail"
+      :class="{ 'admin__rail--resizing': railResizing }"
+      :style="railStyle"
+    >
       <div class="rail__panel">
         <NuxtLink to="/admin" class="rail__brand">
           <KestrelUiBrand />
@@ -97,11 +109,22 @@ useHead(() => ({
 
         <nav class="rail__navigation" :aria-label="t('nav.main')">
           <div ref="railNav" class="rail__nav" :class="{ 'rail__nav--scrolls': railResizable && railNavScrolls }">
-            <KestrelAdminRailLink to="/admin" exact class="rail__item--dashboard" icon="home" :label="t('nav.dashboard')" />
+            <KestrelAdminRailLink
+              to="/admin"
+              exact
+              class="rail__item--dashboard"
+              icon="home"
+              :label="t('nav.dashboard')"
+            />
             <KestrelAdminNav />
           </div>
           <div v-if="capabilities.has('insightsManifest') || hasSystemAccess" class="rail__foot">
-            <KestrelAdminRailLink v-if="capabilities.has('insightsManifest')" to="/admin/insights" icon="chart" :label="t('nav.insights')" />
+            <KestrelAdminRailLink
+              v-if="capabilities.has('insightsManifest')"
+              to="/admin/insights"
+              icon="chart"
+              :label="t('nav.insights')"
+            />
             <KestrelAdminSystemLink v-if="hasSystemAccess" />
           </div>
         </nav>
@@ -122,11 +145,27 @@ useHead(() => ({
           </KestrelAdminRailTip>
         </div>
       </div>
-      <KestrelAdminRailResize v-if="railResizable" :width="railWidth" :limit="railLimit" @resize="setRailWidth" @drag="railResizing = $event" />
+      <KestrelAdminRailResize
+        v-if="railResizable"
+        :width="railWidth"
+        :limit="railLimit"
+        @resize="setRailWidth"
+        @drag="railResizing = $event"
+      />
     </aside>
 
     <KestrelAdminProgress />
-    <main id="admin-main" class="admin__main" :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }" tabindex="-1" :inert="isPhone && railOpen"><KestrelIdleSessionEnded v-if="authenticated" /><KestrelTransferNotice v-if="framed && (capabilities.has('readRunningTransferJobs') || capabilities.has('readRunningTransferExports'))" /><KestrelBulkJobNotice v-if="framed && capabilities.has('listBulkJobs')" :key="accountEpoch" /><slot /></main>
+    <main
+      id="admin-main"
+      class="admin__main"
+      :class="{ 'admin__main--standalone': !framed, 'admin__main--flush': framed && flush }"
+      tabindex="-1"
+      :inert="isPhone && railOpen"
+    >
+      <KestrelIdleSessionEnded v-if="authenticated" /><KestrelTransferNotice
+        v-if="framed && (capabilities.has('readRunningTransferJobs') || capabilities.has('readRunningTransferExports'))"
+      /><KestrelBulkJobNotice v-if="framed && capabilities.has('listBulkJobs')" :key="accountEpoch" /><slot />
+    </main>
     <KestrelAdminSearch v-if="framed" :key="accountEpoch" />
     <KestrelUiToasts />
   </div>

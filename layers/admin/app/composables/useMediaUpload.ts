@@ -7,7 +7,13 @@ import type { PendingUpload } from '../utils/dnd'
 import { humanizeSize } from '../utils/library'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 import { exceedsPixelLimit, imageDimensions, pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
-import { createUploadQueue, isRetryable, summarizeUploads, type QueueEntry, type QueueStatus } from '../utils/upload-queue'
+import {
+  createUploadQueue,
+  isRetryable,
+  summarizeUploads,
+  type QueueEntry,
+  type QueueStatus,
+} from '../utils/upload-queue'
 import { useUploadLimit } from './useUploadLimit'
 import { useUploadTransport } from './useUploadTransport'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -17,7 +23,9 @@ import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 export type UploadStatus = QueueStatus
 
 export interface UploadItem extends QueueEntry {
-  file: File; filename: string; folder: string
+  file: File
+  filename: string
+  folder: string
   /** `null` where the account may not set the origin, so none is sent. */
   provenance?: Provenance | null
   totalKnown?: boolean
@@ -63,8 +71,14 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
 
   const summary = computed(() => summarizeUploads(queue.value))
   const active = computed(() => summary.value.queued + summary.value.active > 0)
-  const sending = computed(() => queue.value.some((item) => item.status === 'queued' || item.status === 'uploading' || item.status === 'postponed'))
-  const counts = computed(() => ({ total: summary.value.total, done: summary.value.done, failed: summary.value.failed }))
+  const sending = computed(() =>
+    queue.value.some((item) => item.status === 'queued' || item.status === 'uploading' || item.status === 'postponed'),
+  )
+  const counts = computed(() => ({
+    total: summary.value.total,
+    done: summary.value.done,
+    failed: summary.value.failed,
+  }))
 
   function notifySettled(item: UploadItem) {
     if (item.status === 'done') options.onReady?.(item)
@@ -79,17 +93,30 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
       const result = await runAction(upload, { deps, item, provenance: item.provenance, transport, signal, cancelled })
       toastUnexpected(deps, result)
     },
-    failUnexpected: (item) => { item.message = deps.t('media.uploadFailedReason') },
+    failUnexpected: (item) => {
+      item.message = deps.t('media.uploadFailedReason')
+    },
     stopOn: (item) => item.code === 'UNAUTHENTICATED',
     onItemSettled: notifySettled,
     onIdle: (run) => options.onSettled?.(run),
   })
   let disposed = false
-  if (getCurrentScope()) onScopeDispose(() => { disposed = true; runner.dispose() })
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      disposed = true
+      runner.dispose()
+    })
 
-  const unsettled = (i: UploadItem) => i.status === 'queued' || i.status === 'uploading' || i.status === 'processing' || i.status === 'postponed'
+  const unsettled = (i: UploadItem) =>
+    i.status === 'queued' || i.status === 'uploading' || i.status === 'processing' || i.status === 'postponed'
 
-  const stopReporting = beforeAccountLeave(() => Promise.resolve(queue.value.filter(unsettled).map((item) => ({ kind: 'upload' as const, what: item.filename, done: () => item.status === 'done' }))))
+  const stopReporting = beforeAccountLeave(() =>
+    Promise.resolve(
+      queue.value
+        .filter(unsettled)
+        .map((item) => ({ kind: 'upload' as const, what: item.filename, done: () => item.status === 'done' })),
+    ),
+  )
   if (getCurrentScope()) onScopeDispose(stopReporting)
 
   function clearFinished() {
@@ -100,13 +127,32 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
     queue.value = queue.value.filter((i) => unsettled(i) || (i.status === 'failed' && isRetryable(i)))
   }
 
-  function addItem(pending: PendingUpload, provenance: Provenance | undefined, max: number | null, size: ImageDimensions | null): UploadItem {
-    const item: UploadItem = { id: `u${++seq}`, file: pending.file, filename: pending.file.name, folder: seesMediaField('folder') ? pending.folder : '', provenance: seesMediaField('provenance') ? provenance : null, status: 'queued', progress: 0 }
+  function addItem(
+    pending: PendingUpload,
+    provenance: Provenance | undefined,
+    max: number | null,
+    size: ImageDimensions | null,
+  ): UploadItem {
+    const item: UploadItem = {
+      id: `u${++seq}`,
+      file: pending.file,
+      filename: pending.file.name,
+      folder: seesMediaField('folder') ? pending.folder : '',
+      provenance: seesMediaField('provenance') ? provenance : null,
+      status: 'queued',
+      progress: 0,
+    }
     if (max !== null && exceedsUploadLimit(pending.file.size, max)) {
       item.status = 'skipped'
       item.code = 'TOO_LARGE'
-      item.message = deps.t('media.upload.tooLargeShort', { size: humanizeSize(pending.file.size, deps.lang?.()), limit: humanizeSize(max, deps.lang?.()) })
-      item.shortMessage = deps.t('media.upload.tooLargeTile', { size: humanizeSize(pending.file.size, deps.lang?.()), limit: humanizeSize(max, deps.lang?.()) })
+      item.message = deps.t('media.upload.tooLargeShort', {
+        size: humanizeSize(pending.file.size, deps.lang?.()),
+        limit: humanizeSize(max, deps.lang?.()),
+      })
+      item.shortMessage = deps.t('media.upload.tooLargeTile', {
+        size: humanizeSize(pending.file.size, deps.lang?.()),
+        limit: humanizeSize(max, deps.lang?.()),
+      })
     } else if (exceedsPixelLimit(size, maxPixels.value)) {
       const refusal = pixelRefusal(deps.t, deps.lang?.(), size, maxPixels.value ?? 0)
       item.status = 'skipped'
@@ -141,7 +187,10 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   }
 
   function enqueue(files: File[], folder: string, provenance?: Provenance) {
-    return enqueueUploads(files.map((file) => ({ file, folder })), provenance)
+    return enqueueUploads(
+      files.map((file) => ({ file, folder })),
+      provenance,
+    )
   }
 
   function reset() {
@@ -155,8 +204,24 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   }
 
   return {
-    queue, active, sending, counts, summary, limitError, maxUploadBytes, maxPixels, ensureUploadLimit,
-    enqueue, enqueueUploads, reset, dismiss, clearFinished,
-    retry: runner.retry, retryFailed: runner.retryFailed, cancel: runner.cancel, cancelItem: runner.cancelItem, canRetry: isRetryable,
+    queue,
+    active,
+    sending,
+    counts,
+    summary,
+    limitError,
+    maxUploadBytes,
+    maxPixels,
+    ensureUploadLimit,
+    enqueue,
+    enqueueUploads,
+    reset,
+    dismiss,
+    clearFinished,
+    retry: runner.retry,
+    retryFailed: runner.retryFailed,
+    cancel: runner.cancel,
+    cancelItem: runner.cancelItem,
+    canRetry: isRetryable,
   }
 }

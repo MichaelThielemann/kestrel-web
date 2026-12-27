@@ -13,8 +13,17 @@ import CollectionEditor from './CollectionEditor.vue'
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
   const statusField: SerializedField = {
-    type: 'choice', required: false, unique: false, localized: true, label: 'Status',
-    options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] },
+    type: 'choice',
+    required: false,
+    unique: false,
+    localized: true,
+    label: 'Status',
+    options: {
+      choices: [
+        { value: 'draft', label: 'draft' },
+        { value: 'published', label: 'published' },
+      ],
+    },
   }
   const posts: AdminSchema['collections'][number] = {
     name: 'posts',
@@ -55,7 +64,15 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 function record(over: Partial<Document> = {}): Document {
-  return { id: 'p1', title: 'Old title', status: 'draft', createdAt: 0, updatedAt: 1, _translations: { en: true }, ...over }
+  return {
+    id: 'p1',
+    title: 'Old title',
+    status: 'draft',
+    createdAt: 0,
+    updatedAt: 1,
+    _translations: { en: true },
+    ...over,
+  }
 }
 
 function dialogText(): string {
@@ -63,7 +80,9 @@ function dialogText(): string {
 }
 
 function dialogButton(name: string): HTMLButtonElement {
-  const found = [...document.body.querySelectorAll('.ui-dialog__content button')].find((el) => el.textContent?.trim() === name)
+  const found = [...document.body.querySelectorAll('.ui-dialog__content button')].find(
+    (el) => el.textContent?.trim() === name,
+  )
   if (!(found instanceof HTMLButtonElement)) throw new Error(`expected a dialog button named ${name}`)
   return found
 }
@@ -73,32 +92,48 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-interface Patch { body: Record<string, unknown>, query: Record<string, unknown> }
+interface Patch {
+  body: Record<string, unknown>
+  query: Record<string, unknown>
+}
 
 function serve(answers: Array<'stale' | 'unavailable' | Document>) {
   const state = { stored: record(), patches: [] as Patch[] }
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => state.stored }))
-  unregisterAll.push(registerEndpoint('/api/posts/p1', {
-    method: 'PATCH',
-    handler: async (event) => {
-      state.patches.push({ body: boundaryCast<Record<string, unknown>>(await readBody(event), 'json'), query: getQuery(event) })
-      const answer = answers.shift() ?? 'unavailable'
-      if (answer === 'stale') {
-        setResponseStatus(event, 409)
-        return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: state.stored.updatedAt } }
-      }
-      if (answer === 'unavailable') {
-        setResponseStatus(event, 503)
-        return { error: 'unavailable', code: 'TRANSIENT', retryable: true }
-      }
-      return answer
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint('/api/posts/p1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        state.patches.push({
+          body: boundaryCast<Record<string, unknown>>(await readBody(event), 'json'),
+          query: getQuery(event),
+        })
+        const answer = answers.shift() ?? 'unavailable'
+        if (answer === 'stale') {
+          setResponseStatus(event, 409)
+          return {
+            error: 'stale',
+            code: 'CONFLICT',
+            retryable: false,
+            details: { reason: 'stale', updatedAt: state.stored.updatedAt },
+          }
+        }
+        if (answer === 'unavailable') {
+          setResponseStatus(event, 503)
+          return { error: 'unavailable', code: 'TRANSIENT', retryable: true }
+        }
+        return answer
+      },
+    }),
+  )
   return state
 }
 
 async function mountEditor() {
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection: 'posts', id: 'p1' },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   return { wrapper, editor: () => boundaryCast<EditorExpose>(wrapper.vm, 'json') }
 }
@@ -199,10 +234,20 @@ describe('CollectionEditor hearing of an outside change while it holds unsaved i
     const { published, capabilities } = posts
     posts.published = true
     posts.capabilities = { ...capabilities, publishStatus: { method: 'GET', path: '/admin/posts/:id/publish-status' } }
-    onTestFinished(() => { Object.assign(posts, { published, capabilities }) })
+    onTestFinished(() => {
+      Object.assign(posts, { published, capabilities })
+    })
     const server = serve([])
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => { reads += 1; return [] } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/publish-status', {
+        method: 'GET',
+        handler: () => {
+          reads += 1
+          return []
+        },
+      }),
+    )
     const { wrapper } = await mountEditor()
     await vi.waitFor(() => expect(reads).toBeGreaterThan(0))
     await wrapper.get('input').setValue('My title')
@@ -221,7 +266,21 @@ describe('CollectionEditor hearing of an outside change while it holds unsaved i
 })
 
 describe('CollectionEditor after a draft save whose delivery failed in the answer', () => {
-  const entry = { type: 'posts', docId: 'p1', locale: 'en', path: '/a', error: null, stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, sourceUpdatedAt: 1 }
+  const entry = {
+    type: 'posts',
+    docId: 'p1',
+    locale: 'en',
+    path: '/a',
+    error: null,
+    stale: false,
+    staleSince: null,
+    staleFailed: false,
+    staleError: null,
+    dependencies: null,
+    withheld: null,
+    updatedAt: 1,
+    sourceUpdatedAt: 1,
+  }
 
   it.each([
     ['was never published', [], 'editorStatus.delivery.failed'],
@@ -233,17 +292,37 @@ describe('CollectionEditor after a draft save whose delivery failed in the answe
     const { published, capabilities } = posts
     posts.published = true
     posts.capabilities = { ...capabilities, publishStatus: { method: 'GET', path: '/admin/posts/:id/publish-status' } }
-    onTestFinished(() => { Object.assign(posts, { published, capabilities }) })
+    onTestFinished(() => {
+      Object.assign(posts, { published, capabilities })
+    })
     serve([])
     let reads = 0
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => { reads += 1; return entries } }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/posts/p1/publish-status', {
+        method: 'GET',
+        handler: () => {
+          reads += 1
+          return entries
+        },
+      }),
+    )
     const { editor } = await mountEditor()
     await vi.waitFor(() => expect(reads).toBeGreaterThan(0))
     await editor().snapshotDelivery()
     useToast().clear()
 
-    await editor().followDelivery({ ...record(), _events: { status: 'error', pipelines: [{ event: 'page.updated', pipeline: 'publishPage', status: 'error', attempts: 1, dead: false, error: null }] } })
+    await editor().followDelivery({
+      ...record(),
+      _events: {
+        status: 'error',
+        pipelines: [
+          { event: 'page.updated', pipeline: 'publishPage', status: 'error', attempts: 1, dead: false, error: null },
+        ],
+      },
+    })
 
-    expect(useToast().items.map((item) => String(item.message))).toEqual([`${en[key]} ${en['editorStatus.delivery.askAdmin']}`])
+    expect(useToast().items.map((item) => String(item.message))).toEqual([
+      `${en[key]} ${en['editorStatus.delivery.askAdmin']}`,
+    ])
   })
 })

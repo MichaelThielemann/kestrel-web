@@ -13,12 +13,15 @@ export function useQuietDisclosure(content?: () => unknown) {
     const inside = event.type === 'click' ? 'summary' : 'details'
     if (event.target instanceof Element && event.target.closest(inside)) quiet.value = true
   }
-  const speakAgain = () => { quiet.value = false }
+  const speakAgain = () => {
+    quiet.value = false
+  }
   if (content) watch(content, speakAgain)
   if (getCurrentInstance()) provide(SPEAK_AGAIN, speakAgain)
   function onLeave(event: FocusEvent) {
     const region = event.currentTarget
-    if (region instanceof Node && !(event.relatedTarget instanceof Node && region.contains(event.relatedTarget))) quiet.value = false
+    if (region instanceof Node && !(event.relatedTarget instanceof Node && region.contains(event.relatedTarget)))
+      quiet.value = false
   }
   return { quiet, onUse, onLeave }
 }

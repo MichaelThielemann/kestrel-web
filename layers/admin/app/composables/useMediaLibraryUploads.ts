@@ -27,24 +27,30 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   const preview = useUploadPreview()
   const variantWatch = useVariantWatch()
   const followed = new Set<string>()
-  watch(files, (list) => {
-    variantWatch.outdate()
-    const present = new Set<string>()
-    for (const { id, variants, variantCounts, available } of list) {
-      present.add(id)
-      if (!variantCounts) continue
-      if (variantCounts.pending > 0) {
-        followed.add(id)
-        variantWatch.track(id)
-      } else if (available !== false) variantWatch.settle(id, { variants, variantCounts, available })
-    }
-    for (const id of followed) {
-      if (present.has(id)) continue
-      followed.delete(id)
-      if (!variantWatch.isAwaited(id)) variantWatch.release(id)
-    }
-  }, { immediate: true })
-  const { message: announcement, announce } = useLiveAnnouncer<VariantResult>((results) => variantAnnouncement(results, t))
+  watch(
+    files,
+    (list) => {
+      variantWatch.outdate()
+      const present = new Set<string>()
+      for (const { id, variants, variantCounts, available } of list) {
+        present.add(id)
+        if (!variantCounts) continue
+        if (variantCounts.pending > 0) {
+          followed.add(id)
+          variantWatch.track(id)
+        } else if (available !== false) variantWatch.settle(id, { variants, variantCounts, available })
+      }
+      for (const id of followed) {
+        if (present.has(id)) continue
+        followed.delete(id)
+        if (!variantWatch.isAwaited(id)) variantWatch.release(id)
+      }
+    },
+    { immediate: true },
+  )
+  const { message: announcement, announce } = useLiveAnnouncer<VariantResult>((results) =>
+    variantAnnouncement(results, t),
+  )
 
   function onReady(item: UploadItem) {
     if (!item.result?.contentType?.startsWith('image/')) return
@@ -55,10 +61,15 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   }
 
   const upload = useMediaUpload({
-    onQueued: (item) => { void preview.generate(item.id, item.file) },
+    onQueued: (item) => {
+      void preview.generate(item.id, item.file)
+    },
     onReady,
     onSettled: ({ stopped }) => {
-      if (stopped) { variantWatch.pause(); return }
+      if (stopped) {
+        variantWatch.pause()
+        return
+      }
       void refreshLibrary(folder.value)
     },
   })
@@ -71,20 +82,27 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
 
   async function refreshLibrary(settledFolder: string) {
     const settled = tiles.doneIn(settledFolder)
-    const refreshed = await fetchLibrary().then(() => true, () => false)
+    const refreshed = await fetchLibrary().then(
+      () => true,
+      () => false,
+    )
     const focused = focusedTileUpload()
     const promoted = [...(refreshed ? settled : []), ...tiles.listedIn(settledFolder)]
     tiles.promote(promoted)
     if (!focused || !promoted.includes(focused.id)) return
     await nextTick()
     if (document.activeElement && document.activeElement !== document.body) return
-    const listed = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-file-id]') ?? []).find((el) => el.dataset.fileId === focused.result?.id)
+    const listed = Array.from(root.value?.querySelectorAll<HTMLElement>('[data-file-id]') ?? []).find(
+      (el) => el.dataset.fileId === focused.result?.id,
+    )
     const target = listed ?? root.value
     target?.focus()
   }
   const tiles = useUploadTiles({ queue: upload.queue, view, folder, listedIds, preview, dismiss: upload.dismiss })
 
-  const followUp = computed(() => announcement.value || (variantWatch.hasPending.value ? t('media.upload.processing') : ''))
+  const followUp = computed(
+    () => announcement.value || (variantWatch.hasPending.value ? t('media.upload.processing') : ''),
+  )
 
   return {
     queue: upload.queue,

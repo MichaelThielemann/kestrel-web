@@ -11,7 +11,7 @@ export interface AliasChange {
    * a block of another language only that one holds. `null` for an id of another language that neither version holds, and
    * for blocks that cannot be told apart.
    */
-  block: { type: string, position: number } | null
+  block: { type: string; position: number } | null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -30,13 +30,23 @@ const text = (alias: unknown): string => (typeof alias === 'string' ? alias : ''
  * compared `locale` first and in the order of the blocks. An alias that came or went with its block is no change, and a
  * version without the field has none to compare.
  */
-export function diffBlockAliases(before: unknown, after: unknown, compared: { locale: string | undefined, blocksBefore: unknown, blocksAfter: unknown }): AliasChange[] {
+export function diffBlockAliases(
+  before: unknown,
+  after: unknown,
+  compared: { locale: string | undefined; blocksBefore: unknown; blocksAfter: unknown },
+): AliasChange[] {
   if (before === undefined || after === undefined) return []
   const earlier = flattenBlockTree(compared.blocksBefore)
   const later = flattenBlockTree(compared.blocksAfter)
-  const places = new Map([...(earlier ?? []).entries(), ...(later ?? []).entries()].map(([index, block]) => [block.id, { type: block.type, position: index + 1 }]))
-  const locales = [...new Set([before, after].flatMap((maps) => (isRecord(maps) ? Object.keys(maps) : [])))]
-    .sort((a, b) => Number(b === compared.locale) - Number(a === compared.locale) || a.localeCompare(b))
+  const places = new Map(
+    [...(earlier ?? []).entries(), ...(later ?? []).entries()].map(([index, block]) => [
+      block.id,
+      { type: block.type, position: index + 1 },
+    ]),
+  )
+  const locales = [...new Set([before, after].flatMap((maps) => (isRecord(maps) ? Object.keys(maps) : [])))].sort(
+    (a, b) => Number(b === compared.locale) - Number(a === compared.locale) || a.localeCompare(b),
+  )
 
   return locales.flatMap((locale) => {
     const was = aliasesIn(before, locale)
@@ -45,8 +55,12 @@ export function diffBlockAliases(before: unknown, after: unknown, compared: { lo
       text(was[id]) === text(now[id]) ? [] : [{ locale, id, before: text(was[id]), after: text(now[id]), block }]
     if (locale === compared.locale && earlier && later) {
       const types = new Map(earlier.map((block) => [block.id, block.type]))
-      return later.flatMap((block, index) => (types.get(block.id) === block.type ? change(block.id, { type: block.type, position: index + 1 }) : []))
+      return later.flatMap((block, index) =>
+        types.get(block.id) === block.type ? change(block.id, { type: block.type, position: index + 1 }) : [],
+      )
     }
-    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((id) => change(id, locale === compared.locale ? null : places.get(id) ?? null))
+    return [...new Set([...Object.keys(was), ...Object.keys(now)])].flatMap((id) =>
+      change(id, locale === compared.locale ? null : (places.get(id) ?? null)),
+    )
   })
 }

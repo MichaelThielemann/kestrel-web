@@ -10,10 +10,13 @@ vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
 vi.mock('#kestrel/field-types', () => ({ default: {} }))
 const blocks = vi.hoisted(() => ({ definitions: [] as unknown[] }))
 vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [] }))
-vi.mock('#kestrel-admin/composables/useBlocks', () => ({ useBlocks: () => ({ blocks: { value: blocks.definitions } }) }))
+vi.mock('#kestrel-admin/composables/useBlocks', () => ({
+  useBlocks: () => ({ blocks: { value: blocks.definitions } }),
+}))
 vi.mock('#kestrel/block-images', () => ({ blockImages: {} }))
 
-const field = (type: string, extra: Record<string, unknown> = {}) => boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
+const field = (type: string, extra: Record<string, unknown> = {}) =>
+  boundaryCast<SerializedField>({ type, required: false, unique: false, ...extra }, 'json')
 const members = {
   title: field('text', { label: 'Title', options: { minLength: 3, maxLength: 5 } }),
   price: field('number', { label: 'Price', options: { decimals: 2 } }),
@@ -22,7 +25,17 @@ const rows = field('repeater', { label: 'Rows', options: { min: 2, max: 3, field
 const code = field('text', { label: 'Code', options: { minLength: 3, maxLength: 5 } })
 const size = field('choice', { label: 'Size', options: { choices: [{ label: 'Small', value: 's' }] } })
 const aside = field('text', { label: 'Aside', options: { maxLength: 5 }, condition: { field: 'size', is: 's' } })
-const tones = field('choice', { label: 'Tones', options: { choices: [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }], multiple: true, min: 2 } })
+const tones = field('choice', {
+  label: 'Tones',
+  options: {
+    choices: [
+      { label: 'A', value: 'a' },
+      { label: 'B', value: 'b' },
+    ],
+    multiple: true,
+    min: 2,
+  },
+})
 const count = field('number', { label: 'Count', options: { min: 10, max: 20 } })
 
 const SHORT = 'Must be at least 3 characters.'
@@ -36,11 +49,25 @@ const NOT_OFFERED = 'The chosen value is not one of the options.\nFix: Choose on
 function open(stored: Record<string, unknown>) {
   const saved = ref<Record<string, unknown>>(structuredClone(stored))
   const values = reactive<Record<string, unknown>>(structuredClone(stored))
-  const written = () => Object.keys(values).filter((name) => JSON.stringify(values[name]) !== JSON.stringify(saved.value[name]))
+  const written = () =>
+    Object.keys(values).filter((name) => JSON.stringify(values[name]) !== JSON.stringify(saved.value[name]))
   const validation = useEditFormValidation({
-    fields: ref({ code, count, size, tones, aside, rows, body: field('json') }), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), lang: () => 'en', written, saved: () => saved.value,
+    fields: ref({ code, count, size, tones, aside, rows, body: field('json') }),
+    values,
+    blocksField: computed(() => 'body'),
+    t: catalogTranslate('en'),
+    lang: () => 'en',
+    written,
+    saved: () => saved.value,
   })
-  const places = () => validation.limitPlaces.value.map(({ where, pointer, kind, blocking, message }) => ({ where, pointer, kind, blocking, message }))
+  const places = () =>
+    validation.limitPlaces.value.map(({ where, pointer, kind, blocking, message }) => ({
+      where,
+      pointer,
+      kind,
+      blocking,
+      message,
+    }))
   const rowMarks = () => Object.entries(validation.rowErrors).flatMap(([name, marks]) => rowProblems(`/${name}`, marks))
   return { values, validation, places, rowMarks }
 }
@@ -49,41 +76,84 @@ const twoRows = (first: Record<string, unknown>, second: Record<string, unknown>
 const inBlock = (props: Record<string, unknown>) => [{ id: 'b1', type: 'box', props }]
 
 beforeEach(() => {
-  blocks.definitions = [{ name: 'box', label: 'Box', fields: { code, rows, tones, note: field('text', { label: 'Note' }) } }]
+  blocks.definitions = [
+    { name: 'box', label: 'Box', fields: { code, rows, tones, note: field('text', { label: 'Note' }) } },
+  ]
 })
 
 describe('the bounds of stored values', () => {
   it('names every value outside a bound with its place, of the document, of its rows and of its blocks', () => {
-    const { places } = open({ code: 'ab', count: 25, rows: twoRows({ title: 'ab', price: 1.234 }), body: inBlock({ code: 'ab', rows: [{ title: 'too long' }] }) })
+    const { places } = open({
+      code: 'ab',
+      count: 25,
+      rows: twoRows({ title: 'ab', price: 1.234 }),
+      body: inBlock({ code: 'ab', rows: [{ title: 'too long' }] }),
+    })
     expect(places()).toEqual([
       { where: 'Code', pointer: '/code', kind: 'bound', blocking: false, message: SHORT },
       { where: 'Count', pointer: '/count', kind: 'bound', blocking: false, message: LARGE },
       { where: 'Rows › Row 1 › Title', pointer: '/rows/0/title', kind: 'bound', blocking: false, message: SHORT },
       { where: 'Rows › Row 1 › Price', pointer: '/rows/0/price', kind: 'bound', blocking: false, message: PLACES },
-      { where: 'Box (position 1) › Code', pointer: '/body/0/props/code', kind: 'bound', blocking: false, message: SHORT },
-      { where: 'Box (position 1) › Rows', pointer: '/body/0/props/rows', kind: 'bound', blocking: false, message: FEW + FEW_FIX },
-      { where: 'Box (position 1) › Rows › Row 1 › Title', pointer: '/body/0/props/rows/0/title', kind: 'length', blocking: false, message: 'This text has 8 characters, more than the 5 allowed.' + LONG_FIX },
+      {
+        where: 'Box (position 1) › Code',
+        pointer: '/body/0/props/code',
+        kind: 'bound',
+        blocking: false,
+        message: SHORT,
+      },
+      {
+        where: 'Box (position 1) › Rows',
+        pointer: '/body/0/props/rows',
+        kind: 'bound',
+        blocking: false,
+        message: FEW + FEW_FIX,
+      },
+      {
+        where: 'Box (position 1) › Rows › Row 1 › Title',
+        pointer: '/body/0/props/rows/0/title',
+        kind: 'length',
+        blocking: false,
+        message: 'This text has 8 characters, more than the 5 allowed.' + LONG_FIX,
+      },
     ])
   })
 
   it('says it at the field as well, without an error', () => {
-    const { validation, rowMarks } = open({ code: 'ab', rows: twoRows({ title: 'ab' }), body: inBlock({ code: 'ab', rows: [{ title: 'ab' }] }) })
+    const { validation, rowMarks } = open({
+      code: 'ab',
+      rows: twoRows({ title: 'ab' }),
+      body: inBlock({ code: 'ab', rows: [{ title: 'ab' }] }),
+    })
     expect(validation.gaps.value).toEqual({ code: SHORT })
-    expect(rowProblems('/rows', validation.quiet.value.rows.rows ?? {})).toEqual([{ pointer: '/rows/0/title', cause: SHORT }])
-    expect(validation.quiet.value.blocks.get('b1')).toEqual([{ field: 'code', message: SHORT }, { field: 'rows', message: FEW + FEW_FIX }, { field: 'rows', message: SHORT, path: ['0', 'title'] }])
+    expect(rowProblems('/rows', validation.quiet.value.rows.rows ?? {})).toEqual([
+      { pointer: '/rows/0/title', cause: SHORT },
+    ])
+    expect(validation.quiet.value.blocks.get('b1')).toEqual([
+      { field: 'code', message: SHORT },
+      { field: 'rows', message: FEW + FEW_FIX },
+      { field: 'rows', message: SHORT, path: ['0', 'title'] },
+    ])
     expect(validation.errors).toEqual({})
     expect(rowMarks()).toEqual([])
   })
 
   it('makes them errors only in a write that carries them, and leaves the others a warning', () => {
-    const { values, validation, places, rowMarks } = open({ code: 'ab', rows: twoRows({ title: 'ab' }), body: inBlock({ code: 'ab', note: 'a' }) })
+    const { values, validation, places, rowMarks } = open({
+      code: 'ab',
+      rows: twoRows({ title: 'ab' }),
+      body: inBlock({ code: 'ab', note: 'a' }),
+    })
     values.count = 15
     expect(validation.validateAll()).toBe(true)
     expect(validation.validateBlocksClientSide()).toBe(true)
 
     values.rows = twoRows({ title: 'ab' }, { title: 'abc' })
     values.body = inBlock({ code: 'ab', note: 'b' })
-    expect(places().filter((place) => place.blocking).map((place) => place.pointer)).toEqual(['/rows/0/title', '/body/0/props/code'])
+    expect(
+      places()
+        .filter((place) => place.blocking)
+        .map((place) => place.pointer),
+    ).toEqual(['/rows/0/title', '/body/0/props/code'])
     expect(validation.validateAll()).toBe(false)
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect(validation.errors.code).toBe('')
@@ -100,7 +170,9 @@ describe('the bounds of stored values', () => {
 
   it('names a value whose field is hidden, with the field to change first and the place that leads there', () => {
     const { validation } = open({ size: null, aside: 'too long' })
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ place: '/aside', pointer: '/size', hiddenBy: ['Size'], kind: 'length' })])
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({ place: '/aside', pointer: '/size', hiddenBy: ['Size'], kind: 'length' }),
+    ])
   })
 })
 
@@ -111,7 +183,9 @@ describe('a value an editor enters', () => {
     validation.leaveField('code')
     expect(places()).toEqual([])
     validation.leaveField('count')
-    expect(places()).toEqual([{ where: 'Count', pointer: '/count', kind: 'bound', blocking: true, message: 'Must be at least 10.' }])
+    expect(places()).toEqual([
+      { where: 'Count', pointer: '/count', kind: 'bound', blocking: true, message: 'Must be at least 10.' },
+    ])
     expect(validation.gaps.value).toEqual({ count: 'Must be at least 10.' })
     values.count = 2
     expect(places()).toHaveLength(1)
@@ -152,7 +226,15 @@ describe('a value an editor enters', () => {
     expect(Object.values(validation.errors).filter(Boolean)).toEqual([])
     expect(rowMarks()).toEqual([])
     expect(validation.blockErrors.value.size).toBe(0)
-    expect(places().map((place) => place.pointer)).toEqual(['/code', '/count', '/rows', '/rows/0/title', '/body/0/props/code', '/body/0/props/rows', '/body/0/props/rows/0/title'])
+    expect(places().map((place) => place.pointer)).toEqual([
+      '/code',
+      '/count',
+      '/rows',
+      '/rows/0/title',
+      '/body/0/props/code',
+      '/body/0/props/rows',
+      '/body/0/props/rows/0/title',
+    ])
   })
 
   it('stays an error after a refused save until it is corrected, and is a warning again when it is back at the stored one', () => {
@@ -188,8 +270,14 @@ describe('a save', () => {
     values.body = inBlock({ rows: twoRows({ title: 'ab', price: 1.234 }) })
     expect(validation.validateAll()).toBe(false)
     expect(validation.validateBlocksClientSide()).toBe(false)
-    expect(rowMarks()).toEqual([{ pointer: '/rows/0/title', cause: SHORT }, { pointer: '/rows/0/price', cause: PLACES }])
-    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'rows', message: SHORT, path: ['0', 'title'] }, { field: 'rows', message: PLACES, path: ['0', 'price'] }])
+    expect(rowMarks()).toEqual([
+      { pointer: '/rows/0/title', cause: SHORT },
+      { pointer: '/rows/0/price', cause: PLACES },
+    ])
+    expect(validation.blockErrors.value.get('b1')).toEqual([
+      { field: 'rows', message: SHORT, path: ['0', 'title'] },
+      { field: 'rows', message: PLACES, path: ['0', 'price'] },
+    ])
     expect(validation.refusedGaps()).toEqual([])
   })
 
@@ -199,7 +287,9 @@ describe('a save', () => {
     for (let round = 0; round < 2; round += 1) {
       expect(validation.validateAll()).toBe(false)
       expect(validation.errors.rows).toBe('This list holds 4 rows, more than the 3 allowed.\nFix: Delete rows.')
-      expect(rowMarks()).toEqual([{ pointer: '/rows/0/title', cause: `This text has 6 characters, more than the 5 allowed.${LONG_FIX}` }])
+      expect(rowMarks()).toEqual([
+        { pointer: '/rows/0/title', cause: `This text has 6 characters, more than the 5 allowed.${LONG_FIX}` },
+      ])
     }
   })
 
@@ -230,8 +320,9 @@ describe('a save', () => {
     const { values, validation } = open({ body: inBlock({}) })
     values.tones = ['x']
     values.body = inBlock({ tones: ['x'] })
-    const both = 'At least one chosen value is not one of the options. 1 option is chosen, fewer than the 2 required.'
-      + '\nFix: Remove every value with a warning triangle (“No longer available”).\nFix: Choose more options or empty the field.'
+    const both =
+      'At least one chosen value is not one of the options. 1 option is chosen, fewer than the 2 required.' +
+      '\nFix: Remove every value with a warning triangle (“No longer available”).\nFix: Choose more options or empty the field.'
     expect([validation.validateAll(), validation.validateBlocksClientSide()]).toEqual([false, false])
     expect(validation.errors.tones).toBe(both)
     expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'tones', message: both }])
@@ -242,8 +333,12 @@ describe('a save', () => {
     validation.blockErrors.value = new Map()
     validation.validateOne('tones')
     markRefused()
-    expect(validation.errors.tones).toBe('1 option is chosen, fewer than the 2 required.\nFix: Choose more options or empty the field.')
-    expect(validation.blockErrors.value.get('b1')?.map(({ message }) => message)).toEqual([expect.stringMatching(/^At least one chosen value is not one of the options\.\nFix: [^\n]+$/)])
+    expect(validation.errors.tones).toBe(
+      '1 option is chosen, fewer than the 2 required.\nFix: Choose more options or empty the field.',
+    )
+    expect(validation.blockErrors.value.get('b1')?.map(({ message }) => message)).toEqual([
+      expect.stringMatching(/^At least one chosen value is not one of the options\.\nFix: [^\n]+$/),
+    ])
   })
 
   it('names an unreadable number once, and not the value behind it as well', () => {
@@ -255,13 +350,22 @@ describe('a save', () => {
       const [block] = boundaryCast<{ props: Record<string, unknown> }[]>(values.body, 'json')
       const rows = boundaryCast<Record<string, unknown>[]>(scope ? block?.props.rows : values.rows, 'json')
       validation.rowMemory.set(list, { rows, keys: [1, 2], next: 3, open: [] })
-      validation.markInvalid(scope || 'rows', Symbol('held'), true, 'Price', 'Not a readable number.', `${list}#1/price`)
+      validation.markInvalid(
+        scope || 'rows',
+        Symbol('held'),
+        true,
+        'Price',
+        'Not a readable number.',
+        `${list}#1/price`,
+      )
     }
     validation.leaveField('rows')
     expect(validation.validateAll()).toBe(false)
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect(rowMarks()).toEqual([])
     expect(validation.heldPlaces()).toEqual([{ pointer: '/rows/0/price', cause: 'Not a readable number.' }])
-    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'rows', message: 'Not a readable number.', path: ['0', 'price'] }])
+    expect(validation.blockErrors.value.get('b1')).toEqual([
+      { field: 'rows', message: 'Not a readable number.', path: ['0', 'price'] },
+    ])
   })
 })

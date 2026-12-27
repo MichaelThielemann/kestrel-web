@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
+import {
+  DialogRoot,
+  DialogPortal,
+  DialogOverlay,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from 'reka-ui'
 import UiIcon from './Icon.vue'
 import { nameParts } from '../../utils/name-parts'
 import { useDialogLayer } from '#kestrel-admin/composables/useDialogLayer'
@@ -27,9 +35,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   'update:open': [boolean]
-  'openAutoFocus': [Event]
-  'escapeKeyDown': [KeyboardEvent]
-  'openerGone': [Event]
+  openAutoFocus: [Event]
+  escapeKeyDown: [KeyboardEvent]
+  openerGone: [Event]
 }>()
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
@@ -38,15 +46,24 @@ const bodyEl = ref<HTMLElement | null>(null)
 const bodyNeedsStop = useScrollStop(bodyEl)
 const more = useMoreBelow(bodyEl)
 
-const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
+const pin = useDialogPin(
+  () => props.open,
+  () => props.anchor !== 'top' && props.size !== 'screen',
+)
 
 const fileAt = computed(() => (props.titleFile ? props.title.indexOf(props.titleFile) : -1))
 
-const FIELDS = '.ui-dialog__body :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, [role="combobox"], [role="spinbutton"]):not(:disabled)'
+const FIELDS =
+  '.ui-dialog__body :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, [role="combobox"], [role="spinbutton"]):not(:disabled)'
 function onOpenAutoFocus(event: Event) {
   emit('openAutoFocus', event)
   const content = event.target
-  if (event.defaultPrevented || !(content instanceof HTMLElement) || !content.querySelector('.ui-button--danger-primary')) return
+  if (
+    event.defaultPrevented ||
+    !(content instanceof HTMLElement) ||
+    !content.querySelector('.ui-button--danger-primary')
+  )
+    return
   const start = content.querySelector<HTMLElement>(FIELDS) ?? content.querySelector<HTMLElement>('[data-dialog-cancel]')
   if (!start) return
   event.preventDefault()
@@ -58,16 +75,26 @@ function onFocusIn(e: Event) {
   if (e.target instanceof HTMLElement) focused = e.target
 }
 useDialogRefocus(bodyEl)
-const { layer, focusOpenedOver } = useDialogLayer(() => props.open, props.session === true, () => { if (focused?.isConnected) focused.focus() })
+const { layer, focusOpenedOver } = useDialogLayer(
+  () => props.open,
+  props.session === true,
+  () => {
+    if (focused?.isConnected) focused.focus()
+  },
+)
 
 const DOUBLE_CLICK_MS = 500
 let openedAt = 0
 const returnTarget = shallowRef<HTMLElement | null>(null)
-const stopOpenWatch = watch(() => props.open, (open) => {
-  if (!open) return
-  openedAt = performance.now()
-  returnTarget.value = focusOrigin()
-}, { immediate: true, flush: 'sync' })
+const stopOpenWatch = watch(
+  () => props.open,
+  (open) => {
+    if (!open) return
+    openedAt = performance.now()
+    returnTarget.value = focusOrigin()
+  },
+  { immediate: true, flush: 'sync' },
+)
 onUnmounted(() => stopOpenWatch())
 
 function focusOrigin(): HTMLElement | null {
@@ -102,7 +129,8 @@ const CLICK_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'checkbox', 'rad
 function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>) {
   const target = e.detail.originalEvent.target
   if (props.ignoreDoubleClick && performance.now() - openedAt < DOUBLE_CLICK_MS) e.preventDefault()
-  if (props.persistent || props.locked || (target instanceof Element && target.closest('.ui-toasts'))) e.preventDefault()
+  if (props.persistent || props.locked || (target instanceof Element && target.closest('.ui-toasts')))
+    e.preventDefault()
 }
 function onEscapeKeyDown(e: KeyboardEvent) {
   if (props.locked) e.preventDefault()
@@ -119,21 +147,30 @@ function onKeydown(e: KeyboardEvent) {
   form.addEventListener('submit', keepPage)
   try {
     form.requestSubmit()
-  }
-  finally {
+  } finally {
     form.removeEventListener('submit', keepPage)
   }
 }
 </script>
 
 <template>
-
   <DialogRoot :open="props.open" @update:open="emit('update:open', $event)">
     <DialogPortal :key="layer" :to="portalTarget">
-      <DialogOverlay class="ui-dialog__overlay" :class="{ 'ui-dialog__overlay--nested': nested, 'ui-dialog__overlay--session': session }" />
+      <DialogOverlay
+        class="ui-dialog__overlay"
+        :class="{ 'ui-dialog__overlay--nested': nested, 'ui-dialog__overlay--session': session }"
+      />
       <DialogContent
         class="ui-dialog__content"
-        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--fill': fill, 'ui-dialog__content--nested': nested, 'ui-dialog__content--session': session, 'ui-dialog__content--top': anchor === 'top' }]"
+        :class="[
+          `ui-dialog__content--${size ?? 'md'}`,
+          {
+            'ui-dialog__content--fill': fill,
+            'ui-dialog__content--nested': nested,
+            'ui-dialog__content--session': session,
+            'ui-dialog__content--top': anchor === 'top',
+          },
+        ]"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @pointerdown.capture="pin"
         @keydown.capture="pin"
@@ -144,11 +181,27 @@ function onKeydown(e: KeyboardEvent) {
         @close-auto-focus="onCloseAutoFocus"
         @interact-outside="onInteractOutside"
       >
-        <header class="ui-dialog__header" :class="{ 'ui-dialog__header--help': $slots.help, 'ui-dialog__header--status': $slots.status }">
-          <DialogTitle class="ui-dialog__title"><template v-if="titleFile && fileAt >= 0">{{ title.slice(0, fileAt) }}<span class="ui-dialog__file"><template v-for="(part, n) in nameParts(titleFile)" :key="n">{{ part }}<wbr></template></span>{{ title.slice(fileAt + titleFile.length) }}</template><template v-else>{{ title }}</template></DialogTitle>
+        <header
+          class="ui-dialog__header"
+          :class="{ 'ui-dialog__header--help': $slots.help, 'ui-dialog__header--status': $slots.status }"
+        >
+          <DialogTitle class="ui-dialog__title"
+            ><template v-if="titleFile && fileAt >= 0"
+              >{{ title.slice(0, fileAt)
+              }}<span class="ui-dialog__file"
+                ><template v-for="(part, n) in nameParts(titleFile)" :key="n">{{ part }}<wbr /></template></span
+              >{{ title.slice(fileAt + titleFile.length) }}</template
+            ><template v-else>{{ title }}</template></DialogTitle
+          >
           <KestrelUiFieldHelp v-if="$slots.help" :name="title" side="bottom"><slot name="help" /></KestrelUiFieldHelp>
           <slot name="status" />
-          <DialogClose data-test="dialog-close" class="ui-dialog__close" :disabled="locked" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
+          <DialogClose
+            data-test="dialog-close"
+            class="ui-dialog__close"
+            :disabled="locked"
+            :aria-label="t('common.close')"
+            ><UiIcon name="x" :size="16"
+          /></DialogClose>
         </header>
         <DialogDescription v-if="description" class="ui-dialog__desc">{{ description }}</DialogDescription>
         <div
@@ -158,7 +211,9 @@ function onKeydown(e: KeyboardEvent) {
           :tabindex="bodyNeedsStop ? 0 : undefined"
           :role="bodyNeedsStop ? 'region' : undefined"
           :aria-label="bodyNeedsStop ? title : undefined"
-        ><slot /></div>
+        >
+          <slot />
+        </div>
         <footer v-if="$slots.footer" class="ui-dialog__footer"><slot name="footer" /></footer>
       </DialogContent>
     </DialogPortal>
@@ -210,20 +265,32 @@ function onKeydown(e: KeyboardEvent) {
     min-width: min(32rem, calc(100vw - 2rem));
     max-width: min(var(--ui-dialog-max), calc(100vw - 2rem));
   }
-  .ui-dialog__content--md { --ui-dialog-max: 32rem; }
-  .ui-dialog__content--lg { --ui-dialog-max: 64rem; }
-  .ui-dialog__content--xl { --ui-dialog-max: 80rem; }
-  .ui-dialog__content--fill { width: min(var(--ui-dialog-max), calc(100vw - 2rem)); }
+  .ui-dialog__content--md {
+    --ui-dialog-max: 32rem;
+  }
+  .ui-dialog__content--lg {
+    --ui-dialog-max: 64rem;
+  }
+  .ui-dialog__content--xl {
+    --ui-dialog-max: 80rem;
+  }
+  .ui-dialog__content--fill {
+    width: min(var(--ui-dialog-max), calc(100vw - 2rem));
+  }
   .ui-dialog__content--lg:not(.ui-dialog__content--fill),
   .ui-dialog__content--xl:not(.ui-dialog__content--fill) {
     .ui-dialog__desc,
     .ui-dialog__body :is(p:not([data-sets-width]), .ui-alert),
-    .ui-dialog__footer p { contain: inline-size; }
+    .ui-dialog__footer p {
+      contain: inline-size;
+    }
 
     .ui-dialog__title,
     .ui-dialog__desc,
     .ui-dialog__body :is(p, dd),
-    .ui-dialog__footer p { max-inline-size: 48rem; }
+    .ui-dialog__footer p {
+      max-inline-size: 48rem;
+    }
   }
   .ui-dialog__content--screen {
     inset: var(--k-space-16);
@@ -277,7 +344,9 @@ function onKeydown(e: KeyboardEvent) {
     flex-direction: column;
     gap: var(--k-space-8);
 
-    > * { margin-block: 0; }
+    > * {
+      margin-block: 0;
+    }
   }
   .ui-dialog__body:focus-visible {
     outline: var(--k-focus-width) solid var(--k-focus-ring);
@@ -288,7 +357,9 @@ function onKeydown(e: KeyboardEvent) {
     flex-direction: column;
   }
   @media (max-width: 48rem) {
-    .ui-dialog__content--screen { inset: var(--k-space-8); }
+    .ui-dialog__content--screen {
+      inset: var(--k-space-8);
+    }
   }
   @media (max-width: 40rem) {
     .ui-dialog__content--screen {
@@ -323,8 +394,12 @@ function onKeydown(e: KeyboardEvent) {
     justify-content: flex-start;
     gap: 0;
 
-    .ui-dialog__title { flex-grow: 0; }
-    .ui-dialog__close { margin-inline-start: auto; }
+    .ui-dialog__title {
+      flex-grow: 0;
+    }
+    .ui-dialog__close {
+      margin-inline-start: auto;
+    }
   }
   .ui-dialog__header--status {
     --ui-control-h: var(--k-h-control-sm);
@@ -366,8 +441,14 @@ function onKeydown(e: KeyboardEvent) {
     color: var(--k-text-secondary);
     border-radius: var(--k-radius-sm);
 
-    @include mixins.hover { background: var(--ui-button-hover, var(--k-bg-subtle)); color: var(--k-text); }
-    &:active { background: var(--k-bg-active); color: var(--k-text); }
+    @include mixins.hover {
+      background: var(--ui-button-hover, var(--k-bg-subtle));
+      color: var(--k-text);
+    }
+    &:active {
+      background: var(--k-bg-active);
+      color: var(--k-text);
+    }
 
     &:disabled {
       background: none;
@@ -390,7 +471,9 @@ function onKeydown(e: KeyboardEvent) {
     }
   }
   @media (max-width: 40rem) {
-    .ui-dialog__footer > p { flex: 0 0 auto; }
+    .ui-dialog__footer > p {
+      flex: 0 0 auto;
+    }
   }
 }
 </style>

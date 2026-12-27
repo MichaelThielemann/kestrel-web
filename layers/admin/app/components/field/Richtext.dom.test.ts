@@ -17,8 +17,10 @@ async function mountField(field: FieldDef) {
   return wrapper
 }
 
-const blockOptions = (wrapper: Awaited<ReturnType<typeof mountField>>) => selectOptionLabels(wrapper.get('.ui-rt-toolbar [role="combobox"]').element)
-const labels = (wrapper: Awaited<ReturnType<typeof mountField>>) => wrapper.findAll('.ui-rt-toolbar button:not([role="combobox"])').map((button) => button.attributes('aria-label'))
+const blockOptions = (wrapper: Awaited<ReturnType<typeof mountField>>) =>
+  selectOptionLabels(wrapper.get('.ui-rt-toolbar [role="combobox"]').element)
+const labels = (wrapper: Awaited<ReturnType<typeof mountField>>) =>
+  wrapper.findAll('.ui-rt-toolbar button:not([role="combobox"])').map((button) => button.attributes('aria-label'))
 
 describe('field/Richtext options', () => {
   it('limits the editor to the headings and formats of the field', async () => {
@@ -39,7 +41,13 @@ describe('field/Richtext notice about formatting the field does not allow', () =
     const baselineGeneration = ref(0)
     const context = boundaryCast<EditorFormContext>({ baselineGeneration, blocksField: ref('') }, 'host')
     const wrapper = await mountSuspended(FieldRichtext, {
-      props: { field: { type: 'richtext', options: { formats: [] } }, name: 'Body', locale: 'en', modelValue: '<p><strong>x</strong></p>', id: 'body' },
+      props: {
+        field: { type: 'richtext', options: { formats: [] } },
+        name: 'Body',
+        locale: 'en',
+        modelValue: '<p><strong>x</strong></p>',
+        id: 'body',
+      },
       attachTo: document.body,
       global: { provide: { [editorFormContextKey as symbol]: context } },
     })
@@ -70,9 +78,13 @@ describe('field/Richtext note about a paste', () => {
     Object.defineProperty(event, 'clipboardData', { value: { getData: (type: string) => data[type] ?? '', files: [] } })
     expect(wrapper.find('.ui-note-line').exists()).toBe(false)
     editor.element.dispatchEvent(event)
-    await vi.waitFor(() => expect(wrapper.get('.ui-note-line').text()).toContain('Not inserted: 1 image. Only text is possible.'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.ui-note-line').text()).toContain('Not inserted: 1 image. Only text is possible.'),
+    )
     expect(editor.attributes('aria-describedby')?.split(' ')).toContain('body-note')
-    await vi.waitFor(() => expect(wrapper.get('.ui-live-status').text()).toContain('Body: Not inserted: 1 image. Only text is possible.'))
+    await vi.waitFor(() =>
+      expect(wrapper.get('.ui-live-status').text()).toContain('Body: Not inserted: 1 image. Only text is possible.'),
+    )
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 })

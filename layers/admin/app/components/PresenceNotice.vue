@@ -15,20 +15,32 @@ function countOf(names: readonly string[]): Map<string, number> {
   return counts
 }
 
-const stopTelling = watch(() => props.names, (names) => {
-  const open = countOf(shown.value)
-  shown.value = [...countOf(names)].flatMap(([name, present]) => {
-    const fresh = Math.max(0, present - (told.get(name) ?? 0))
-    told.set(name, Math.max(told.get(name) ?? 0, present))
-    return Array<string>(Math.min(present, (open.get(name) ?? 0) + fresh)).fill(name)
-  })
-}, { immediate: true })
+const stopTelling = watch(
+  () => props.names,
+  (names) => {
+    const open = countOf(shown.value)
+    shown.value = [...countOf(names)].flatMap(([name, present]) => {
+      const fresh = Math.max(0, present - (told.get(name) ?? 0))
+      told.set(name, Math.max(told.get(name) ?? 0, present))
+      return Array<string>(Math.min(present, (open.get(name) ?? 0) + fresh)).fill(name)
+    })
+  },
+  { immediate: true },
+)
 
 const text = computed(() => (shown.value.length === 0 ? '' : `${presenceText(t, lang.value, shown.value)}.`))
 
 const message = ref('')
-const stopAnnouncing = watch(text, (next) => { message.value = next }, { flush: 'post' })
-onMounted(() => { message.value = text.value })
+const stopAnnouncing = watch(
+  text,
+  (next) => {
+    message.value = next
+  },
+  { flush: 'post' },
+)
+onMounted(() => {
+  message.value = text.value
+})
 onUnmounted(() => {
   stopTelling()
   stopAnnouncing()
@@ -39,8 +51,15 @@ const root = ref<HTMLElement | null>(null)
 async function close(): Promise<void> {
   const self = root.value
   if (!self) return
-  const following = [...self.closest('form')?.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex="0"], [contenteditable="true"]') ?? []]
-    .filter((control) => !self.contains(control) && self.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const following = [
+    ...(self
+      .closest('form')
+      ?.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea, [tabindex="0"], [contenteditable="true"]',
+      ) ?? []),
+  ].filter(
+    (control) => !self.contains(control) && self.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+  )
   shown.value = []
   await nextTick()
   for (const control of following) {

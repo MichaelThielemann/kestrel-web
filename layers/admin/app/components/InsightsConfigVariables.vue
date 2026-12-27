@@ -5,15 +5,28 @@ import { configCategory } from '../utils/insights-config'
 import { useT } from '#kestrel-admin/composables/useT'
 import UiTableScroll from './ui/TableScroll.vue'
 
-const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
+const props = withDefaults(
+  defineProps<{ variables: InsightsConfigVariable[]; labelledBy?: string; scroll?: boolean }>(),
+  { scroll: true },
+)
 const { t } = useT()
 
-const rows = computed(() => props.variables.map((variable) => ({ module: '', variable, category: configCategory(variable) })))
+const rows = computed(() =>
+  props.variables.map((variable) => ({ module: '', variable, category: configCategory(variable) })),
+)
 
 const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights.configScrollRegion') : undefined))
-const wrapper = computed(() => (props.scroll
-  ? { label: t('insights.configScrollRegion') }
-  : { 'class': 'insights-config__scroll', 'role': 'region', 'tabindex': 0, 'aria-labelledby': props.labelledBy, 'aria-label': regionLabel.value }))
+const wrapper = computed(() =>
+  props.scroll
+    ? { label: t('insights.configScrollRegion') }
+    : {
+        class: 'insights-config__scroll',
+        role: 'region',
+        tabindex: 0,
+        'aria-labelledby': props.labelledBy,
+        'aria-label': regionLabel.value,
+      },
+)
 </script>
 
 <template>

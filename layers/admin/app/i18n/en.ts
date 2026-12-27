@@ -5,7 +5,8 @@ export const en = {
   'account.change.lostHeading': 'Lost on reload, copy first:',
   'account.change.lostPlain': 'Reloading loses:',
   'account.change.uploadHeading': 'Aborted on reload, upload again afterwards:',
-  'account.change.olderDraft': '{what}: there is already a local backup from {date}. Reloading discards the new text. Replacing deletes the older backup.',
+  'account.change.olderDraft':
+    '{what}: there is already a local backup from {date}. Reloading discards the new text. Replacing deletes the older backup.',
   'account.change.replaceDraft': 'Replace older backup',
   'account.change.unsaved': 'Unsaved input on this page',
   'account.change.text': 'Unsaved text: {what}',
@@ -19,7 +20,8 @@ export const en = {
   'account.change.reload': 'Reload',
   'account.write.changed': 'This browser is now signed in as another account. Nothing was saved.',
   'account.write.changedPartial': 'This browser is now signed in as another account.',
-  'account.write.refused': 'The server refused the request twice for another account, yet it confirms this one. Nothing was saved.',
+  'account.write.refused':
+    'The server refused the request twice for another account, yet it confirms this one. Nothing was saved.',
   'account.write.refusedPartial': 'The server refused the request twice for another account, yet it confirms this one.',
   'account.write.refusedFix': 'Check that the proxy passes the x-kestrel-account header on unchanged.',
   'account.write.refusedFixAsk': 'An administrator can fix this.',
@@ -96,7 +98,8 @@ export const en = {
   'inbox.loadError': 'The notifications could not be loaded.',
   'inbox.loadMore': 'Show more',
   'inbox.empty': 'No notifications',
-  'inbox.emptyHint': 'Changes to your account, the result of your imports and exports, jobs that did not get everything done, and scheduled steps that were not run appear here.',
+  'inbox.emptyHint':
+    'Changes to your account, the result of your imports and exports, jobs that did not get everything done, and scheduled steps that were not run appear here.',
   'inbox.actionFailed': 'The change could not be saved. The list was loaded again.',
   'inbox.removeAllTitle': 'Delete all notifications?',
   'inbox.removeAllText': 'All your notifications are deleted for good. This cannot be undone.',
@@ -112,9 +115,12 @@ export const en = {
   'inbox.missedWhen': ', scheduled for {when}. Nothing changed online.',
   'inbox.missedWhenGone': ', scheduled for {when}.',
   'inbox.type.unknown': 'You have a new notification.',
-  'inbox.type.account.passwordSet': 'Your password was changed by someone else. If you did not ask for this, contact an administrator.',
-  'inbox.type.account.updated': 'Your account was changed by someone else. If you did not ask for this, contact an administrator.',
-  'inbox.type.account.secondFactorReset': 'Your second factor was reset. If you did not ask for this, contact an administrator.',
+  'inbox.type.account.passwordSet':
+    'Your password was changed by someone else. If you did not ask for this, contact an administrator.',
+  'inbox.type.account.updated':
+    'Your account was changed by someone else. If you did not ask for this, contact an administrator.',
+  'inbox.type.account.secondFactorReset':
+    'Your second factor was reset. If you did not ask for this, contact an administrator.',
   'inbox.type.transfer.finished': 'Your import or export has finished.',
   'inbox.type.transfer.finished.import': 'Your import has finished.',
   'inbox.type.transfer.finished.export': 'Your export is ready.',
@@ -198,8 +204,10 @@ export const en = {
   'ask.removal.more_one': '1 of them is not named here.',
   'ask.removal.more_other': '{n} of them are not named here.',
   'ask.removal.field': '“{field}”',
-  'ask.removal.unread_one': 'The field {fields} is too large or nested too deeply to find all values there is no field for any more.',
-  'ask.removal.unread_other': 'The fields {fields} are too large or nested too deeply to find all values there is no field for any more.',
+  'ask.removal.unread_one':
+    'The field {fields} is too large or nested too deeply to find all values there is no field for any more.',
+  'ask.removal.unread_other':
+    'The fields {fields} are too large or nested too deeply to find all values there is no field for any more.',
   'ask.removal.unreadLost': 'In {fields}, values not named here can go as well.',
   'ask.removal.unreadFix': 'Spread the content over several entries, or nest it less deeply.',
   'ask.removal.again': 'What is stored is not what the question before named.',
@@ -224,7 +232,8 @@ export const en = {
   'ask.file.text': 'The file keeps its saved state.',
   'ask.file.goneText': 'The file was deleted. What you typed is lost.',
   'ask.upload.title': 'Stop the upload and leave the page?',
-  'ask.upload.text': 'Files that are not uploaded yet will be missing from the media library and have to be chosen again.',
+  'ask.upload.text':
+    'Files that are not uploaded yet will be missing from the media library and have to be chosen again.',
   'ask.upload.writeText': 'The entry is saved. Files not uploaded yet are lost and have to be chosen again.',
   'ask.upload.confirm': 'Leave the page',
   'ask.upload.keep': 'Keep uploading',
@@ -240,12 +249,15 @@ export const en = {
   'ask.codes.confirm': 'Leave without codes',
   'ask.codes.keep': 'Stay here',
   'ask.enrollmentCode.title': 'Close without the code?',
-  'ask.enrollmentCode.text': 'It has not been copied yet and is not shown again. It stays valid until a new code is issued.',
+  'ask.enrollmentCode.text':
+    'It has not been copied yet and is not shown again. It stays valid until a new code is issued.',
   'ask.enrollmentCode.confirm': 'Close without the code',
   'ask.enrollmentCode.keep': 'Back to the code',
   'ask.export.title': 'Leave the export?',
-  'ask.export.text': 'The file has not been downloaded yet. After you leave, it cannot be reached here any more and the export has to be started again.',
-  'ask.export.runningText': 'The export keeps running after you leave. Its file can no longer be reached here afterwards, and a new export can only start once this one is done.',
+  'ask.export.text':
+    'The file has not been downloaded yet. After you leave, it cannot be reached here any more and the export has to be started again.',
+  'ask.export.runningText':
+    'The export keeps running after you leave. Its file can no longer be reached here afterwards, and a new export can only start once this one is done.',
   'ask.export.confirm': 'Leave the export',
   'editor.fixPageFields': 'The highlighted fields are invalid.',
   'editor.fixPageFields.fix': 'Fix the highlighted fields.',
@@ -259,20 +271,26 @@ export const en = {
   'editor.translationDeleteFailed': 'Deleting the translation failed.',
   'editor.viewOnly': 'View only. Your role lets you look at this content but not change it.',
   'editor.viewOnlyLead': 'View only.',
-  'editor.viewOnlyPartial': 'View only. You see this content as visitors do, so parts of it can be missing here. Editing it needs the right to see the full content.',
+  'editor.viewOnlyPartial':
+    'View only. You see this content as visitors do, so parts of it can be missing here. Editing it needs the right to see the full content.',
   'editor.noChangesToSave': 'No changes to save',
   'editor.draftTitle': 'Local backup found',
   'editor.draftBody': 'This browser holds a local backup from {date} with changes that were never saved.',
-  'editor.draftStale': 'The saved version has changed since. Restoring the backup and saving it overwrites that change.',
+  'editor.draftStale':
+    'The saved version has changed since. Restoring the backup and saving it overwrites that change.',
   'editor.draftUndoHint': 'Restoring can be undone with Undo; discarding deletes the backup for good.',
   'editor.draftRestore': 'Restore',
   'editor.draftDiscard': 'Discard',
   'editor.conflictTitle': 'Changed meanwhile',
-  'editor.conflictBody': 'This entry was saved elsewhere meanwhile – by someone else or in another tab. These fields were changed there too. Choose for each field which version is saved. All other changes are kept.',
+  'editor.conflictBody':
+    'This entry was saved elsewhere meanwhile – by someone else or in another tab. These fields were changed there too. Choose for each field which version is saved. All other changes are kept.',
   'editor.conflictStatusPublishedBody': 'This entry was published meanwhile – saving puts your changes live at once.',
-  'editor.conflictStatusUnpublishedBody': 'This entry was taken back meanwhile and is no longer live – saving keeps it offline unless you publish it again.',
-  'editor.conflictStatusChangedBody': 'The status of this entry was changed meanwhile. Choose which status applies after saving.',
-  'editor.conflictPublishUnseenBody': 'Since you opened this entry, it was saved elsewhere. If you publish it now, these changes go live with it, although you have not seen them:',
+  'editor.conflictStatusUnpublishedBody':
+    'This entry was taken back meanwhile and is no longer live – saving keeps it offline unless you publish it again.',
+  'editor.conflictStatusChangedBody':
+    'The status of this entry was changed meanwhile. Choose which status applies after saving.',
+  'editor.conflictPublishUnseenBody':
+    'Since you opened this entry, it was saved elsewhere. If you publish it now, these changes go live with it, although you have not seen them:',
   'editor.conflictUnseenBlocks': 'changed',
   'editor.conflictStatusStored': 'Saved meanwhile',
   'editor.conflictStatusLoaded': 'When you opened it',
@@ -289,13 +307,17 @@ export const en = {
   'editor.conflictApply': 'Apply and save',
   'editor.conflictKeepEditing': 'Keep editing',
   'editor.conflictBlocksTitle': 'Blocks changed meanwhile',
-  'editor.conflictBlocksBody': 'The blocks of this entry were saved elsewhere meanwhile – by someone else or in another tab. The two versions cannot be merged block by block: in both versions blocks were moved or added at the same place, or blocks cannot be told apart. Nothing was saved.',
+  'editor.conflictBlocksBody':
+    'The blocks of this entry were saved elsewhere meanwhile – by someone else or in another tab. The two versions cannot be merged block by block: in both versions blocks were moved or added at the same place, or blocks cannot be told apart. Nothing was saved.',
   'editor.conflictAffected': 'Changed here and in the saved version: {fields}.',
-  'editor.conflictBlocksChoice': '“Load saved version” shows the saved version in the form; your version stays as a local backup in this browser and can be restored from the “Local backup found” notice above the form. “Save your version” replaces the saved version.',
+  'editor.conflictBlocksChoice':
+    '“Load saved version” shows the saved version in the form; your version stays as a local backup in this browser and can be restored from the “Local backup found” notice above the form. “Save your version” replaces the saved version.',
   'editor.conflictChooseHint': 'Choose a version for every field.',
   'editor.conflictChooseHintBlocks': 'Choose a version for every field and block; a block is taken as a whole.',
-  'editor.conflictBodyBlocks': 'This entry was saved elsewhere meanwhile – by someone else or in another tab. The fields and blocks listed here were changed in both versions. All other changes are merged.',
-  'editor.conflictKeptBody': 'This entry was saved elsewhere meanwhile – by someone else or in another tab. All changes are merged. The blocks listed here were deleted in one version and edited in the other; they stay and are marked in the block structure after saving. Delete them if they are no longer needed.',
+  'editor.conflictBodyBlocks':
+    'This entry was saved elsewhere meanwhile – by someone else or in another tab. The fields and blocks listed here were changed in both versions. All other changes are merged.',
+  'editor.conflictKeptBody':
+    'This entry was saved elsewhere meanwhile – by someone else or in another tab. All changes are merged. The blocks listed here were deleted in one version and edited in the other; they stay and are marked in the block structure after saving. Delete them if they are no longer needed.',
   'editor.conflictKeptHeading': 'Kept blocks',
   'editor.conflictBlockLabel': '{block} (position {position})',
   'editor.conflictBlockHidden': 'hidden',
@@ -306,15 +328,21 @@ export const en = {
   'editor.conflictBlockKeptMine': 'Deleted in the saved version and edited or moved by you; your version stays.',
   'editor.conflictBlockKeptStored': 'Deleted by you and edited or moved in the saved version; that version stays.',
   'editor.conflictBlockLabelNested': '{block} (position {position} in {parent})',
-  'editor.conflictKeptExplain': 'Deleted in one version and edited in the other; they stay and are marked in the block structure after saving. Delete them if they are no longer needed.',
-  'editor.conflictBodyMixed': 'This entry was saved elsewhere meanwhile – by someone else or in another tab. Choose a version for the fields and blocks changed in both versions. Kept blocks are listed below. All other changes are merged.',
-  'editor.conflictBlockKeptHintEdited': 'Kept on the last save after a conflict: deleted in one version and edited or moved in the other. The mark goes away with the next save.',
-  'editor.conflictBlockKeptHintContainer': 'Kept on the last save after a conflict: deleted in one version; it stays because it holds a block that was edited, moved or added in the other. The mark goes away with the next save.',
+  'editor.conflictKeptExplain':
+    'Deleted in one version and edited in the other; they stay and are marked in the block structure after saving. Delete them if they are no longer needed.',
+  'editor.conflictBodyMixed':
+    'This entry was saved elsewhere meanwhile – by someone else or in another tab. Choose a version for the fields and blocks changed in both versions. Kept blocks are listed below. All other changes are merged.',
+  'editor.conflictBlockKeptHintEdited':
+    'Kept on the last save after a conflict: deleted in one version and edited or moved in the other. The mark goes away with the next save.',
+  'editor.conflictBlockKeptHintContainer':
+    'Kept on the last save after a conflict: deleted in one version; it stays because it holds a block that was edited, moved or added in the other. The mark goes away with the next save.',
   'editor.conflictBlockType': 'Type',
   'editor.conflictBlockVisibility': 'Visibility',
   'editor.conflictChooseHeading': 'Changed in both versions',
-  'editor.conflictBlockKeptContainerStored': 'Deleted by you; it stays because it holds a block that was edited, moved or added in the saved version.',
-  'editor.conflictBlockKeptContainerMine': 'Deleted in the saved version; it stays because it holds a block you edited, moved or added.',
+  'editor.conflictBlockKeptContainerStored':
+    'Deleted by you; it stays because it holds a block that was edited, moved or added in the saved version.',
+  'editor.conflictBlockKeptContainerMine':
+    'Deleted in the saved version; it stays because it holds a block you edited, moved or added.',
   'editor.conflictBlockRemovedMine': 'Deleted as in the saved version: {blocks}.',
   'editor.conflictBlockRemovedStored': 'Deleted as in your version: {blocks}.',
   'editor.conflictBlockQuoted': '“{block}”',
@@ -331,15 +359,19 @@ export const en = {
   'editor.conflictDiffersRows': '{n} of {total} rows differ',
   'editor.conflictDiffersParts': '{parts}',
   'editor.conflictSaveMine': 'Save your version',
-  'editor.conflictSaveMineConfirm': 'Your version replaces the saved version of: {fields}. What was saved there meanwhile is overwritten.',
+  'editor.conflictSaveMineConfirm':
+    'Your version replaces the saved version of: {fields}. What was saved there meanwhile is overwritten.',
   'editor.conflictSaveMineRevisions': 'The replaced version stays under “Versions” and can be restored from there.',
-  'editor.conflictSaveMineNoRevisions': 'This content type keeps no versions: the replaced version cannot be restored afterwards.',
+  'editor.conflictSaveMineNoRevisions':
+    'This content type keeps no versions: the replaced version cannot be restored afterwards.',
   'editor.conflictBack': 'Back',
-  'editor.conflictGoneBodyNoCreate': 'This entry was deleted while you were editing it. Your version is still in the form; your permissions do not allow creating the entry again.',
+  'editor.conflictGoneBodyNoCreate':
+    'This entry was deleted while you were editing it. Your version is still in the form; your permissions do not allow creating the entry again.',
   'editor.conflictLoadStored': 'Load saved version',
   'editor.conflictBlocks': 'Blocks',
   'editor.conflictGoneTitle': 'Entry deleted',
-  'editor.conflictGoneBody': 'This entry was deleted while you were editing it. Your version is still in the form; you can create the entry again from it.',
+  'editor.conflictGoneBody':
+    'This entry was deleted while you were editing it. Your version is still in the form; you can create the entry again from it.',
   'editor.conflictRecreate': 'Create again',
   'editor.conflictGone': 'Not saved: this entry was deleted meanwhile. Your version is still in the form.',
   'editor.conflictOverlap': 'Not saved: this entry was saved elsewhere meanwhile.',
@@ -367,7 +399,8 @@ export const en = {
   'editor.conflictItemMissing': '(not present)',
   'editor.storedChangeTitle': 'Changed meanwhile',
   'editor.storedChangeReloaded': 'This entry was saved meanwhile ({when}). The form now shows the saved version.',
-  'editor.storedChangeKept': 'This entry was saved meanwhile ({when}). Your unsaved changes are based on an older version. Saving merges changes to different fields; for changes to the same field or the same block you choose the version.',
+  'editor.storedChangeKept':
+    'This entry was saved meanwhile ({when}). Your unsaved changes are based on an older version. Saving merges changes to different fields; for changes to the same field or the same block you choose the version.',
   'editor.storedChangeOlder': 'This entry was saved meanwhile ({when}). The form still shows the version you opened.',
   'editor.storedChangeWhenBy': '{date}, by {author}',
   'editor.storedChangeReload': 'Load saved version',
@@ -375,7 +408,8 @@ export const en = {
   'editor.storedChangeFailed.fix': 'Choose “Load saved version” again.',
   'editor.deleteStale.fix': 'Look at the saved version, then delete again.',
   'editor.translationDeleteStale': 'This entry was saved elsewhere meanwhile.',
-  'editor.translationDeleteStale.fix': 'Check the notice above the form, load the saved version there first if the form has unsaved changes, then delete the translation again.',
+  'editor.translationDeleteStale.fix':
+    'Check the notice above the form, load the saved version there first if the form has unsaved changes, then delete the translation again.',
   'editor.translationDeleteBelow': 'Entries published below in {locales} would lose their address.',
   'editor.translationDeleteBelow.fix': 'Unpublish them first.',
   'editor.moreActions': 'More actions',
@@ -410,7 +444,8 @@ export const en = {
   'toast.duplicated': 'Duplicated',
   'toast.duplicatedWithout': 'Duplicated. These fields are left empty because their value must be unique: {fields}.',
   'toast.duplicatedPartial': 'Duplicated. Fields this account does not see are empty in the copy.',
-  'toast.duplicatedPartialWithout': 'Duplicated. In the copy, fields this account does not see are empty, and so are fields whose value must be unique: {fields}.',
+  'toast.duplicatedPartialWithout':
+    'Duplicated. In the copy, fields this account does not see are empty, and so are fields whose value must be unique: {fields}.',
   'editor.duplicate': 'Duplicate',
   'duplicate.suffix': '(copy)',
   'duplicate.running': 'Duplicating the entry',
@@ -440,7 +475,8 @@ export const en = {
   'error.referenced_other': '{n} other entries still refer to it.',
   'error.status.401': 'You are not signed in.',
   'error.status.403': 'You do not have permission for this.',
-  'error.versionHidden': 'This account does not see when this was last saved. Without that, changes made by others would be lost unnoticed.',
+  'error.versionHidden':
+    'This account does not see when this was last saved. Without that, changes made by others would be lost unnoticed.',
   'error.versionHidden.fix': 'Have an administrator grant your role the field “Updated”.',
   'error.versionHidden.fixManager': 'Grant the role the field “Updated” (updatedAt).',
   'error.status.404': 'It could not be found.',
@@ -457,7 +493,8 @@ export const en = {
   'session.idle.signOut': 'Sign out',
   'session.idle.discardConfirm': 'Discard unsaved changes and sign out? Afterwards they are no longer on this page.',
   'session.idle.expiredTitle': 'Session expired',
-  'session.idle.expiredText': 'You were signed out after {minutes} minutes without activity. Your unsaved input stays on this page. Sign in in a new tab, then save here.',
+  'session.idle.expiredText':
+    'You were signed out after {minutes} minutes without activity. Your unsaved input stays on this page. Sign in in a new tab, then save here.',
   'session.idle.endedNotice': 'Unsaved changes are still on this page.',
   'session.idle.endedFix': 'Sign in again in another tab, then save any unsaved changes.',
   'session.idle.discardSignOut': 'Discard and sign out',
@@ -465,27 +502,32 @@ export const en = {
   'session.idle.extendFailed': 'The session could not be extended.',
   'session.idle.extendFailed.fix': 'Try again.',
   'login.idleSignedOut_one': 'You were signed out after {minutes} minute without activity. Sign in again to continue.',
-  'login.idleSignedOut_other': 'You were signed out after {minutes} minutes without activity. Sign in again to continue.',
+  'login.idleSignedOut_other':
+    'You were signed out after {minutes} minutes without activity. Sign in again to continue.',
   'error.id': 'error ID {id}',
   'error.idSegment': 'Error ID {id}',
   'error.unreached': 'The server did not answer.',
   'error.unreached.fix': 'Check the internet connection and try again.',
   'error.unreached.saveFix': 'Check the internet connection and save again.',
-  'error.unreachedWrite.fix': 'Check the internet connection, then check whether the change is there. If it is missing, try again.',
+  'error.unreachedWrite.fix':
+    'Check the internet connection, then check whether the change is there. If it is missing, try again.',
   'error.outcomeUnknown': 'Whether the change was saved is unknown.',
   'error.unavailable': 'The server is not available at the moment.',
   'error.unavailable.fix': 'Try again in a few minutes. If the error stays, tell an administrator.',
   'error.unavailable.saveFix': 'Save again in a few minutes. If the error stays, tell an administrator.',
-  'error.unavailableWrite.fix': 'In a few minutes, check whether the change is there. If it is missing, try again. If the error stays, tell an administrator.',
+  'error.unavailableWrite.fix':
+    'In a few minutes, check whether the change is there. If it is missing, try again. If the error stays, tell an administrator.',
   'error.refusedInFront': 'The request was refused before it reached the server.',
   'error.refusedInFront.fix': 'Try again. If the error stays, tell an administrator.',
   'error.refusedInFront.saveFix': 'Save again. If the error stays, tell an administrator.',
   'outcome.signOut': 'Whether you were signed out is unknown.',
-  'outcome.signOut.fix': 'Open the admin. If it appears without signing in, sign out there. On a device that is not yours, also close the browser window.',
+  'outcome.signOut.fix':
+    'Open the admin. If it appears without signing in, sign out there. On a device that is not yours, also close the browser window.',
   'outcome.sessionEnd': 'Whether the session was ended is unknown.',
   'outcome.sessionEnd.fix': 'Check the list of sessions. If it is still there, end it again.',
   'outcome.passwordChange': 'Whether your password was changed is unknown.',
-  'outcome.passwordChange.fix': 'Sign out and sign in with the new password. If it is refused, the old one still applies.',
+  'outcome.passwordChange.fix':
+    'Sign out and sign in with the new password. If it is refused, the old one still applies.',
   'outcome.factorReset': 'Whether the second factor was reset is unknown.',
   'outcome.factorReset.fix': 'Reset it again. Only the newest enrollment code is valid.',
   'outcome.userUpdate': 'Whether the user was changed is unknown.',
@@ -537,7 +579,8 @@ export const en = {
   'outcome.eventAbandon': 'Whether the run was given up is unknown.',
   'outcome.eventAbandon.fix': 'Check the lists of runs. If it is still there, give it up again.',
   'outcome.jobStart': 'Whether the job was started is unknown.',
-  'outcome.jobStart.fix': 'Check the internet connection and try again. A job that has already started does not start twice.',
+  'outcome.jobStart.fix':
+    'Check the internet connection and try again. A job that has already started does not start twice.',
   'outcome.jobCancel': 'Whether the job was cancelled is unknown.',
   'outcome.jobCancel.fix': 'Check the state of the job. If it is still running, cancel it again.',
   'outcome.jobRetry': 'Whether the job was started again is unknown.',
@@ -681,9 +724,11 @@ export const en = {
   'reason.delivery.reserved.fix': 'Give the page another address.',
   'reason.delivery.no-path': 'The entry has no address in this language.',
   'reason.delivery.no-path.fix': 'Enter an address for the language.',
-  'reason.delivery.value-too-large': 'The content is too large to look for values there is no field for any more. The entry is not delivered.',
+  'reason.delivery.value-too-large':
+    'The content is too large to look for values there is no field for any more. The entry is not delivered.',
   'reason.delivery.value-too-large.fix': 'Spread the content over several entries.',
-  'reason.delivery.paths-replaced': 'The page addresses are being recorded anew. The render waits and goes on by itself.',
+  'reason.delivery.paths-replaced':
+    'The page addresses are being recorded anew. The render waits and goes on by itself.',
   'reason.media.metadata-format': 'The metadata of this file type cannot be removed.',
   'reason.media.metadata-format.fix': 'Save the image as JPEG or PNG and upload that.',
   'reason.media.metadata-unreadable': 'The file cannot be read to its end, so its metadata cannot be removed.',
@@ -751,14 +796,21 @@ export const en = {
   'transfer.refused.plan': 'The stored export no longer says what it reads.',
   'transfer.refused.plan.area': 'The stored export no longer says what it reads from “{area}”.',
   'transfer.refused.plan.fix': 'Start the export again.',
-  'transfer.refused.kept-changing': 'The export stopped because entries kept changing while it read them. No file was written.',
-  'transfer.refused.kept-changing.area': 'The export stopped because entries in “{area}” kept changing while it read them. No file was written.',
+  'transfer.refused.kept-changing':
+    'The export stopped because entries kept changing while it read them. No file was written.',
+  'transfer.refused.kept-changing.area':
+    'The export stopped because entries in “{area}” kept changing while it read them. No file was written.',
   'transfer.refused.kept-changing.fix': 'Start the export again when less is being saved and deleted.',
-  'transfer.refused.media-file-missing': 'The export stopped because media files are missing from the file storage. No file was written.',
-  'transfer.refused.media-file-missing.area': 'The export stopped because files in “{area}” are missing from the file storage. No file was written.',
-  'transfer.refused.media-file-missing.fix': 'Replace the file of each listed item or delete the item, then start the export again.',
-  'transfer.refused.not-a-reference': 'The export stopped because a reference field holds a value that is not a reference.',
-  'transfer.refused.not-a-reference.area': 'The export stopped because a reference field in “{area}” holds a value that is not a reference.',
+  'transfer.refused.media-file-missing':
+    'The export stopped because media files are missing from the file storage. No file was written.',
+  'transfer.refused.media-file-missing.area':
+    'The export stopped because files in “{area}” are missing from the file storage. No file was written.',
+  'transfer.refused.media-file-missing.fix':
+    'Replace the file of each listed item or delete the item, then start the export again.',
+  'transfer.refused.not-a-reference':
+    'The export stopped because a reference field holds a value that is not a reference.',
+  'transfer.refused.not-a-reference.area':
+    'The export stopped because a reference field in “{area}” holds a value that is not a reference.',
   'transfer.refused.not-a-reference.fix': 'Choose the target of the field again, save, and start the export again.',
   'transfer.refused.attempts': 'The work was started several times without finishing.',
   'transfer.refused.attempts.area': 'Reading “{area}” was started several times without finishing.',
@@ -767,7 +819,8 @@ export const en = {
   'transfer.reason.not-a-reference': 'A reference field holds a value that is not a reference.',
   'transfer.reason.changed-since-check': 'It was changed after the check and so was not written over.',
   'transfer.reason.version-not-noted': 'The check did not note its version, so it was not written over.',
-  'transfer.reason.target-not-imported': 'It was written without a reference because the target of it was not imported.',
+  'transfer.reason.target-not-imported':
+    'It was written without a reference because the target of it was not imported.',
   'transfer.reason.incomplete': 'A field required for published content is empty.',
   'transfer.reason.state-not-kept': 'The status from the file was not kept.',
   'transfer.reason.text-kept': 'This site already has other texts, which were kept.',
@@ -785,29 +838,38 @@ export const en = {
   'reason.authn.username': 'Another account holds this user name.',
   'reason.authn.username.fix': 'Choose another user name.',
   'reason.authn.account-beyond-rights': 'This account has rights that the own account lacks.',
-  'reason.authn.account-beyond-rights.fix': 'Have the change made by an account that has all the rights of this account.',
+  'reason.authn.account-beyond-rights.fix':
+    'Have the change made by an account that has all the rights of this account.',
   'reason.authn.role-beyond-rights': 'A selected role gives rights that the own account lacks.',
   'reason.authn.role-beyond-rights.counted_one': 'The role “{roles}” gives rights that the own account lacks.',
   'reason.authn.role-beyond-rights.counted_other': 'The roles {roles} give rights that the own account lacks.',
-  'reason.authn.role-beyond-rights.fix': 'Change the choice of roles, or have it made by an account with the rights needed.',
+  'reason.authn.role-beyond-rights.fix':
+    'Change the choice of roles, or have it made by an account with the rights needed.',
   'reason.authn.roles-fixed': 'The roles of the new account are fixed, so no choice of roles is accepted.',
-  'reason.authn.roles-fixed.adminFix': 'Use the step "authn.createUser" instead of "authn.createUserWithRoles" in the pipeline "createUser".',
+  'reason.authn.roles-fixed.adminFix':
+    'Use the step "authn.createUser" instead of "authn.createUserWithRoles" in the pipeline "createUser".',
   'reason.authn.unknown': 'The account change was refused. The cause is unknown.',
   'reason.authz.unreadable-field': 'The list is sorted, searched or filtered by a field you may not read.',
   'reason.authz.unreadable-field.fix': 'Reset the sorting, the search and the filters.',
-  'reason.authz.value-too-deep': 'A field of the entry holds more than 512 levels inside each other. Which fields you may change cannot be checked.',
-  'reason.authz.value-too-deep.named': 'The field “{field}” holds more than 512 levels inside each other. Which fields you may change cannot be checked.',
+  'reason.authz.value-too-deep':
+    'A field of the entry holds more than 512 levels inside each other. Which fields you may change cannot be checked.',
+  'reason.authz.value-too-deep.named':
+    'The field “{field}” holds more than 512 levels inside each other. Which fields you may change cannot be checked.',
   'reason.authz.value-too-deep.fix': 'Save the field again with fewer levels.',
   'reason.authz.unknown': 'Access was refused. The cause is unknown.',
   'reason.content.undeclared': 'Saving would delete values there is no field for any more. Nothing was saved.',
-  'reason.content.undeclared.counted_one': 'Saving would delete 1 value there is no field for any more. Nothing was saved.',
-  'reason.content.undeclared.counted_other': 'Saving would delete {n} values there is no field for any more. Nothing was saved.',
+  'reason.content.undeclared.counted_one':
+    'Saving would delete 1 value there is no field for any more. Nothing was saved.',
+  'reason.content.undeclared.counted_other':
+    'Saving would delete {n} values there is no field for any more. Nothing was saved.',
   'reason.content.undeclared.unhidden_one': '1 hidden block would then be visible to visitors.',
   'reason.content.undeclared.unhidden_other': '{n} hidden blocks would then be visible to visitors.',
   'reason.content.undeclared.fix': 'Open the entry and save it there; you are asked before these values are deleted.',
-  'reason.bulk.undeclared-consent': 'Values there is no field for any more can only be deleted by saving a single entry. Nothing was started.',
+  'reason.bulk.undeclared-consent':
+    'Values there is no field for any more can only be deleted by saving a single entry. Nothing was started.',
   'reason.bulk.undeclared-consent.fix': 'Start the action again; save the entries it names one by one.',
-  'reason.bulk.reference-consent': 'An action on several entries cannot agree with one number for all that references break. Nothing was started.',
+  'reason.bulk.reference-consent':
+    'An action on several entries cannot agree with one number for all that references break. Nothing was started.',
   'reason.bulk.reference-consent.fix': 'Reload the page and start the action again.',
   'reason.bulk.omit-consent': 'An action on several entries cannot agree to lose parts of them. Nothing was started.',
   'reason.bulk.omit-consent.fix': 'Start the action again; restore the entries it names one by one.',
@@ -818,20 +880,31 @@ export const en = {
   'transfer.entry.undeclaredLeavingOut_other': '{n} values there is no field for are left out.',
   'transfer.entry.undeclaredLeftOut_one': '1 value there is no field for was left out.',
   'transfer.entry.undeclaredLeftOut_other': '{n} values there is no field for were left out.',
-  'transfer.checked.removeUndeclaredInFile': 'Also import entries with values there is no field for; those values are left out',
-  'transfer.checked.removeUndeclaredBoth': 'Also import entries with values there is no field for; those values are left out, and deleted where an entry is replaced',
-  'transfer.confirm.undeclaredInFileSkipped_one': '1 entry of the file has values there is no field for; it is not imported.',
-  'transfer.confirm.undeclaredInFileSkipped_other': '{n} entries of the file have values there is no field for; they are not imported.',
-  'transfer.confirm.undeclaredInFileRemoved_one': '1 entry of the file has values there is no field for; it is imported without those values.',
-  'transfer.confirm.undeclaredInFileRemoved_other': '{n} entries of the file have values there is no field for; they are imported without those values.',
+  'transfer.checked.removeUndeclaredInFile':
+    'Also import entries with values there is no field for; those values are left out',
+  'transfer.checked.removeUndeclaredBoth':
+    'Also import entries with values there is no field for; those values are left out, and deleted where an entry is replaced',
+  'transfer.confirm.undeclaredInFileSkipped_one':
+    '1 entry of the file has values there is no field for; it is not imported.',
+  'transfer.confirm.undeclaredInFileSkipped_other':
+    '{n} entries of the file have values there is no field for; they are not imported.',
+  'transfer.confirm.undeclaredInFileRemoved_one':
+    '1 entry of the file has values there is no field for; it is imported without those values.',
+  'transfer.confirm.undeclaredInFileRemoved_other':
+    '{n} entries of the file have values there is no field for; they are imported without those values.',
   'transfer.confirm.undeclaredLeftOut_one': '1 part is left out.',
   'transfer.confirm.undeclaredLeftOut_other': '{n} parts are left out.',
-  'transfer.reason.undeclared-content': 'The stored entry has values there is no field for any more and that replacing would delete; it was not replaced.',
-  'transfer.checked.removeUndeclared': 'Also replace entries with values there is no field for any more; those values are deleted',
+  'transfer.reason.undeclared-content':
+    'The stored entry has values there is no field for any more and that replacing would delete; it was not replaced.',
+  'transfer.checked.removeUndeclared':
+    'Also replace entries with values there is no field for any more; those values are deleted',
   'transfer.confirm.undeclaredSkipped_one': '1 entry has values there is no field for any more; it stays unchanged.',
-  'transfer.confirm.undeclaredSkipped_other': '{n} entries have values there is no field for any more; they stay unchanged.',
-  'transfer.confirm.undeclaredRemoved_one': '1 entry has values there is no field for any more; replacing it deletes those values.',
-  'transfer.confirm.undeclaredRemoved_other': '{n} entries have values there is no field for any more; replacing them deletes those values.',
+  'transfer.confirm.undeclaredSkipped_other':
+    '{n} entries have values there is no field for any more; they stay unchanged.',
+  'transfer.confirm.undeclaredRemoved_one':
+    '1 entry has values there is no field for any more; replacing it deletes those values.',
+  'transfer.confirm.undeclaredRemoved_other':
+    '{n} entries have values there is no field for any more; replacing them deletes those values.',
   'transfer.confirm.undeclaredParts_one': '1 part is deleted.',
   'transfer.confirm.undeclaredParts_other': '{n} parts are deleted.',
   'transfer.confirm.undeclaredUnhidden_one': '1 hidden block is then visible to visitors.',
@@ -839,23 +912,29 @@ export const en = {
   'reason.content.incomplete': 'A required field would be empty in an entry that is live.',
   'reason.content.incomplete.fix': 'Fill in the empty required fields.',
   'reason.content.exists': 'An entry with this id is already stored.',
-  'reason.content.stale': 'The entry was changed after it was loaded. Nothing was saved. Loading the page again discards unsaved input.',
+  'reason.content.stale':
+    'The entry was changed after it was loaded. Nothing was saved. Loading the page again discards unsaved input.',
   'reason.content.unique': 'Another entry holds the same value in a field that has to be unique.',
   'reason.content.unique.named': 'Another entry has the same value in the field “{field}”. The field has to be unique.',
   'reason.content.unique.fix': 'Enter another value.',
   'reason.content.path': 'The public path of the entry is taken or reserved. The entry stays in the trash.',
   'reason.content.conflict': 'Restoring was refused without a more precise reason. The entry stays in the trash.',
-  'reason.content.confirm': 'The entry would be public again once restored. It stays in the trash until that is confirmed.',
+  'reason.content.confirm':
+    'The entry would be public again once restored. It stays in the trash until that is confirmed.',
   'reason.content.lastTranslation': 'It is the only translation of the entry that is there. It is kept.',
   'reason.content.lastTranslation.fix': 'Fill in another language first.',
-  'reason.content.language-removed': 'The site no longer has the language of this translation. The translation stays in the trash.',
-  'reason.content.language-removed.fix': 'Have an administrator set up the language again, then restore the translation.',
-  'reason.content.language-removed.adminFix': 'Set up the language in the configuration again, then restore the translation.',
+  'reason.content.language-removed':
+    'The site no longer has the language of this translation. The translation stays in the trash.',
+  'reason.content.language-removed.fix':
+    'Have an administrator set up the language again, then restore the translation.',
+  'reason.content.language-removed.adminFix':
+    'Set up the language in the configuration again, then restore the translation.',
   'reason.content.no-field': 'The entry holds content in a field the site no longer has. It stays in the trash.',
   'reason.content.no-field.fix': 'Restore the entry in the trash on its own and confirm that this content is lost.',
   'reason.content.value-mismatch': 'The entry holds a value its field no longer takes. It stays in the trash.',
   'reason.content.value-mismatch.fix': 'Restore the entry in the trash on its own and confirm that this value is lost.',
-  'reason.content.value-taken': 'The entry holds a value that may exist only once and that another entry has by now. It stays in the trash.',
+  'reason.content.value-taken':
+    'The entry holds a value that may exist only once and that another entry has by now. It stays in the trash.',
   'reason.content.value-taken.fix': 'Restore the entry in the trash on its own and confirm that this value is lost.',
   'reason.content.invalid-filter-value': 'A filter value does not fit its field.',
   'reason.content.invalid-filter-value.named': 'A filter value does not fit the field “{field}”.',
@@ -867,26 +946,33 @@ export const en = {
   'reason.content.conflicting-filter-operators.named': 'Two kinds of filter are set on the field “{field}”.',
   'reason.content.conflicting-filter-operators.fix': 'Remove one of the two filters.',
   'reason.content.value-too-deep': 'A field holds more than 512 levels inside each other. It was not saved.',
-  'reason.content.value-too-deep.named': 'The field “{field}” holds more than 512 levels inside each other. It was not saved.',
+  'reason.content.value-too-deep.named':
+    'The field “{field}” holds more than 512 levels inside each other. It was not saved.',
   'reason.content.value-too-deep.fix': 'Take out the inner levels of the field.',
-  'reason.content.value-too-large': 'A field is too large to look for values there is no field for any more. The entry is not delivered.',
-  'reason.content.value-too-large.named': 'The field “{field}” is too large to look for values there is no field for any more. The entry is not delivered.',
+  'reason.content.value-too-large':
+    'A field is too large to look for values there is no field for any more. The entry is not delivered.',
+  'reason.content.value-too-large.named':
+    'The field “{field}” is too large to look for values there is no field for any more. The entry is not delivered.',
   'reason.content.value-too-large.fix': 'Spread the content over several entries.',
   'reason.content.unknown': 'The operation on the entry was refused. The cause is unknown.',
   'reason.kept.kept-field': 'The change concerns a field this account may not change. Nothing was changed.',
   'reason.kept.kept-field.fix': 'Have an account that may change every field do it.',
   'reason.kept.kept-required': 'A required field is empty that this account does not see. Nothing was changed.',
   'reason.kept.kept-required.fix': 'Have an account that sees every field fill it in.',
-  'reason.kept.kept-invalid': 'A field this account may not change holds a value that is not valid. Nothing was changed.',
+  'reason.kept.kept-invalid':
+    'A field this account may not change holds a value that is not valid. Nothing was changed.',
   'reason.kept.kept-invalid.fix': 'Have an account that may change every field correct it.',
-  'reason.kept.kept-undeclared': 'In a field this account may not change, values there is no field for any more would be deleted. Nothing was changed.',
+  'reason.kept.kept-undeclared':
+    'In a field this account may not change, values there is no field for any more would be deleted. Nothing was changed.',
   'reason.kept.kept-undeclared.fix': 'Have an account that may change every field do it.',
   'reason.storage.storage-access-denied': 'The storage denies the server access.',
-  'reason.storage.storage-access-denied.adminFix': 'Allow the server account or access key to read, write, list and delete.',
+  'reason.storage.storage-access-denied.adminFix':
+    'Allow the server account or access key to read, write, list and delete.',
   'reason.storage.storage-credentials-rejected': 'The storage rejects the server credentials.',
   'reason.storage.storage-credentials-rejected.adminFix': 'Enter a valid access key and check the server clock.',
   'reason.storage.storage-credentials-expired': 'The storage credentials have expired.',
-  'reason.storage.storage-credentials-expired.adminFix': 'Enter a new access key, check the server clock and the key rotation.',
+  'reason.storage.storage-credentials-expired.adminFix':
+    'Enter a new access key, check the server clock and the key rotation.',
   'reason.storage.storage-full': 'The storage has no space left.',
   'reason.storage.storage-full.adminFix': 'Free space or raise the quota.',
   'reason.storage.storage-read-only': 'The storage is read-only.',
@@ -917,15 +1003,18 @@ export const en = {
   'reason.markup.markup-too-deep.fix': 'Paste the text again without its formatting.',
   'reason.markup.frames-too-complex': 'The text has more iframe elements and pieces of text in them than allowed.',
   'reason.markup.frames-too-complex.fix': 'Paste the text again.',
-  'reason.markup.formatting-too-complex': 'Formatting, such as bold or a link, goes around more paragraphs than allowed.',
+  'reason.markup.formatting-too-complex':
+    'Formatting, such as bold or a link, goes around more paragraphs than allowed.',
   'reason.markup.formatting-too-complex.fix': 'Take out the formatting around the paragraphs and set it in each one.',
   'reason.svg.markup-too-deep': 'The drawing has more elements inside each other than allowed.',
   'reason.svg.markup-too-deep.fix': 'Ungroup the drawing or export it again.',
   'reason.svg.style-too-complex': 'A style of the file has more rules and declarations than allowed.',
   'reason.svg.style-too-complex.fix': 'Simplify the drawing or export it with attributes instead of styles.',
-  'reason.svg.copied-styles-too-large': 'The styles of the file are over the allowed size once they are copied to the elements.',
+  'reason.svg.copied-styles-too-large':
+    'The styles of the file are over the allowed size once they are copied to the elements.',
   'reason.svg.copied-styles-too-large.fix': 'Export the drawing with attributes instead of styles.',
-  'reason.revisions.stale': 'The working copy or the entry was changed after it was loaded. Nothing was saved. Loading the page again discards unsaved input.',
+  'reason.revisions.stale':
+    'The working copy or the entry was changed after it was loaded. Nothing was saved. Loading the page again discards unsaved input.',
   'reason.revisions.tooLarge': 'The working copy is larger than allowed. It was not saved.',
   'reason.revisions.tooLarge.fix': 'Reduce the content of the entry.',
   'reason.revisions.tooLarge.adminFix': 'Raise maxSnapshotBytes.',
@@ -933,8 +1022,10 @@ export const en = {
   'reason.revisions.sameActor.fix': 'Have another person apply it.',
   'reason.revisions.workingCopy': 'The version is live; its content changes only by applying a working copy.',
   'reason.revisions.workingCopy.fix': 'Save into the working copy and apply it.',
-  'reason.revisions.value-too-deep': 'A field of the working copy holds more than 512 levels inside each other. The copy was not saved.',
-  'reason.revisions.value-too-deep.named': 'The field “{field}” of the working copy holds more than 512 levels inside each other. The copy was not saved.',
+  'reason.revisions.value-too-deep':
+    'A field of the working copy holds more than 512 levels inside each other. The copy was not saved.',
+  'reason.revisions.value-too-deep.named':
+    'The field “{field}” of the working copy holds more than 512 levels inside each other. The copy was not saved.',
   'reason.revisions.value-too-deep.fix': 'Take out the inner levels of the field.',
   'reason.revisions.unknown': 'The version operation was refused. The cause is unknown.',
   'reason.site.taken': 'Another entry holds this path.',
@@ -964,11 +1055,15 @@ export const en = {
   'reason.site.tooDeep.adminFix': 'Raise maxDepth.',
   'reason.site.parentWithoutSlug': 'A page above has no address in this language.',
   'reason.site.parentWithoutSlug.fix': 'Enter an address there first.',
-  'reason.site.publishedBelowLosePath': 'Published pages below would lose their path. Nothing was changed; they stay online.',
+  'reason.site.publishedBelowLosePath':
+    'Published pages below would lose their path. Nothing was changed; they stay online.',
   'reason.site.publishedBelowLosePath.fix': 'Enter an address in this language.',
-  'reason.site.value-too-deep': 'A field of the stored entry holds more than 512 levels inside each other. The entry cannot be read.',
-  'reason.site.value-too-deep.named': 'The field “{field}” of the stored entry holds more than 512 levels inside each other. The entry cannot be read.',
-  'field.path.reason.cascadeTooLarge': 'This change would move {cost} paths (entries × languages), the limit is {maxCascade}.',
+  'reason.site.value-too-deep':
+    'A field of the stored entry holds more than 512 levels inside each other. The entry cannot be read.',
+  'reason.site.value-too-deep.named':
+    'The field “{field}” of the stored entry holds more than 512 levels inside each other. The entry cannot be read.',
+  'field.path.reason.cascadeTooLarge':
+    'This change would move {cost} paths (entries × languages), the limit is {maxCascade}.',
   'reason.site.cascadeTooLarge': 'The save would move more paths than allowed. Nothing was saved.',
   'reason.site.cascadeTooLarge.adminFix': 'Raise maxCascade.',
   'reason.site.ownSlugMissing': 'The entry has no address in the language to publish.',
@@ -976,9 +1071,12 @@ export const en = {
   'languageRefusal.ownSlugMissing': 'The address is missing in {locales}.',
   'languageRefusal.ownSlugMissing.fix': 'Enter the address in {locales}.',
   'reason.site.translationIncomplete': 'A language is online under the shared address and needs its translated texts.',
-  'reason.site.translationIncomplete.fix': 'Keep or fill in the texts. With a shared address and a shared status the entry cannot be online without them.',
-  'languageRefusal.translationIncomplete': '{locales} is online under the shared address and needs its translated texts.',
-  'languageRefusal.translationIncomplete.fix': 'Keep or fill in the texts. With a shared address and a shared status the entry cannot be online without them.',
+  'reason.site.translationIncomplete.fix':
+    'Keep or fill in the texts. With a shared address and a shared status the entry cannot be online without them.',
+  'languageRefusal.translationIncomplete':
+    '{locales} is online under the shared address and needs its translated texts.',
+  'languageRefusal.translationIncomplete.fix':
+    'Keep or fill in the texts. With a shared address and a shared status the entry cannot be online without them.',
   'reason.site.translationFieldsEmpty': 'A language that would go online is missing translated texts.',
   'reason.site.translationFieldsEmpty.fix': 'Fill in the empty fields of that language.',
   'languageRefusal.translationFieldsEmpty': '{locales} has empty translated fields.',
@@ -1005,7 +1103,8 @@ export const en = {
   'reason.site.unknown': 'The change of page paths was refused. The cause is unknown.',
   'reason.bulk.selection-kind': 'The server does not know this kind of selection. Nothing was started.',
   'reason.bulk.selection-kind.fix': 'Reload the page, select again and start the action again.',
-  'reason.bulk.selection-mixed': 'The request names a job and single entries as well, so it is unclear which are meant. Nothing was started.',
+  'reason.bulk.selection-mixed':
+    'The request names a job and single entries as well, so it is unclear which are meant. Nothing was started.',
   'reason.bulk.selection-mixed.fix': 'Reload the page and start the action again.',
   'reason.bulk.no-entries': 'Nothing is selected.',
   'reason.bulk.no-entries.fix': 'Select something first.',
@@ -1013,19 +1112,24 @@ export const en = {
   'reason.bulk.too-many-entries.fix': 'Select less and run the rest in another job.',
   'reason.bulk.duplicate-entry': 'The selection holds something twice. Nothing was started.',
   'reason.bulk.duplicate-entry.fix': 'Reload the page, select again and start the action again.',
-  'reason.bulk.version-missing': 'Part of the selection comes without the version by which the server notices changes made in the meantime. Nothing was started.',
+  'reason.bulk.version-missing':
+    'Part of the selection comes without the version by which the server notices changes made in the meantime. Nothing was started.',
   'reason.bulk.version-missing.fix': 'Reload the page, select again and start the action again.',
   'reason.bulk.folder-missing': 'No target folder is chosen.',
   'reason.bulk.folder-missing.fix': 'Choose a target folder.',
-  'reason.bulk.translation-not-taken': 'One of the selected entries is a translation, and the action restores no translations. Nothing was started.',
+  'reason.bulk.translation-not-taken':
+    'One of the selected entries is a translation, and the action restores no translations. Nothing was started.',
   'reason.bulk.translation-not-taken.fix': 'Deselect the translation and start the action again.',
   'reason.bulk.job-gone': 'The job whose deletions are to be undone no longer exists. Nothing was started.',
   'reason.bulk.job-gone.fix': 'Select the entries in the trash and restore them.',
-  'reason.bulk.job-not-reversible': 'The job deleted no entries of this collection, so there is nothing to undo. Nothing was started.',
+  'reason.bulk.job-not-reversible':
+    'The job deleted no entries of this collection, so there is nothing to undo. Nothing was started.',
   'reason.bulk.job-not-reversible.fix': 'Select the entries in the trash and restore them.',
-  'reason.bulk.body-fixed': 'The request names another value for a field than the one the action sets. Nothing was started.',
+  'reason.bulk.body-fixed':
+    'The request names another value for a field than the one the action sets. Nothing was started.',
   'reason.bulk.body-fixed.fix': 'Reload the page, select again and start the action again.',
-  'reason.bulk.comment-not-taken': 'The status change of this action takes no comment, and one was sent. Nothing was started.',
+  'reason.bulk.comment-not-taken':
+    'The status change of this action takes no comment, and one was sent. Nothing was started.',
   'reason.bulk.comment-not-taken.fix': 'Start the action again without a comment.',
   'reason.bulk.request-key-used': 'The request has the key of another job. Nothing was started.',
   'reason.bulk.request-key-used.fix': 'Reload the page, select again and start the action again.',
@@ -1044,48 +1148,74 @@ export const en = {
   'reason.bulkEntry.run-lost': 'The work was interrupted several times, for example by a restart of the server.',
   'reason.bulkEntry.run-lost.fix': 'Try again.',
   'reason.bulkEntry.run-lost.adminFix': 'Try again. If it fails again, look for a restart in the server log.',
-  'reason.bulkEntry.written-before-lost-outcome': 'The change is stored, and the work was interrupted after it. The public page may be out of date, and the entry in the audit log may be missing.',
-  'reason.bulkEntry.written-before-lost-outcome.fix': 'Open an entry that still exists and save it again. After a deletion, have an administrator render all pages again.',
-  'reason.bulkEntry.written-before-lost-outcome.adminFix': 'Save an entry that still exists again. After a deletion, run “Re-render all pages and collections”.',
+  'reason.bulkEntry.written-before-lost-outcome':
+    'The change is stored, and the work was interrupted after it. The public page may be out of date, and the entry in the audit log may be missing.',
+  'reason.bulkEntry.written-before-lost-outcome.fix':
+    'Open an entry that still exists and save it again. After a deletion, have an administrator render all pages again.',
+  'reason.bulkEntry.written-before-lost-outcome.adminFix':
+    'Save an entry that still exists again. After a deletion, run “Re-render all pages and collections”.',
   'reason.bulkEntry.version-missing': 'The job does not hold the version that was selected. Nothing was changed.',
   'reason.bulkEntry.version-missing.fix': 'Select again and start the action again.',
-  'reason.bulkEntry.document-gone': 'The entry the translation belongs to does not exist. The translation stays in the trash.',
+  'reason.bulkEntry.document-gone':
+    'The entry the translation belongs to does not exist. The translation stays in the trash.',
   'reason.bulkEntry.document-gone.fix': 'Restore the entry first, then the translation.',
-  'reason.bulkEntry.translation-exists': 'The entry has new content in this language by now, which restoring would overwrite. The translation stays in the trash.',
-  'reason.bulkEntry.translation-exists.fix': 'Leave the translation in the trash, or delete the new content in this language and restore the translation then.',
+  'reason.bulkEntry.translation-exists':
+    'The entry has new content in this language by now, which restoring would overwrite. The translation stays in the trash.',
+  'reason.bulkEntry.translation-exists.fix':
+    'Leave the translation in the trash, or delete the new content in this language and restore the translation then.',
   'reason.bulkEntry.translations-failed': 'The entry is restored, but not all of its translations.',
-  'reason.bulkEntry.translations-failed.fix': 'Try the entry again, or restore the translations one by one in the trash.',
+  'reason.bulkEntry.translations-failed.fix':
+    'Try the entry again, or restore the translations one by one in the trash.',
   'reason.bulkStop.account-blocked': 'Your account was deactivated, so the job stopped. The rest is unchanged.',
   'reason.bulkStop.account-blocked.fix': 'Continue the job.',
-  'reason.bulkStop.right-withdrawn': 'Your account lost the right to this action, so the job stopped. The rest is unchanged.',
+  'reason.bulkStop.right-withdrawn':
+    'Your account lost the right to this action, so the job stopped. The rest is unchanged.',
   'reason.bulkStop.right-withdrawn.fix': 'Ask an administrator for the right, then continue the job.',
   'reason.bulkStop.action-gone': 'The website no longer offers this action, so the job stopped. The rest is unchanged.',
   'reason.bulkStop.action-gone.fix': 'Select the rest again and start the action again.',
-  'reason.listSelection.too-many-hits': '“Select all” is not possible: the list has {hits} entries, a job takes at most {most}.',
-  'reason.listSelection.too-many-hits.fix': 'Narrow the list with the search, or work in parts of at most {most} entries.',
-  'reason.listSelection.too-many-hits.adminFix': 'Narrow the list with the search, work in parts of at most {most} entries, or raise `maxEntries` of `bulk-default`.',
+  'reason.listSelection.too-many-hits':
+    '“Select all” is not possible: the list has {hits} entries, a job takes at most {most}.',
+  'reason.listSelection.too-many-hits.fix':
+    'Narrow the list with the search, or work in parts of at most {most} entries.',
+  'reason.listSelection.too-many-hits.adminFix':
+    'Narrow the list with the search, work in parts of at most {most} entries, or raise `maxEntries` of `bulk-default`.',
   'reason.listSelection.too-many-chosen': 'A job takes at most {most} entries. {n} are selected.',
   'reason.listSelection.too-many-chosen.fix': 'Take out at least {over} and handle them in another job.',
-  'reason.listSelection.too-many-here': 'At most {most} entries at once are possible for {actions}, because the action runs in this tab. {n} are selected.',
+  'reason.listSelection.too-many-here':
+    'At most {most} entries at once are possible for {actions}, because the action runs in this tab. {n} are selected.',
   'reason.listSelection.too-many-here.fix': 'Select fewer entries.',
-  'reason.listSelection.too-many-here.adminFix': 'Select fewer entries. With the `bulk` feature the action runs as a job. If it is on, the warning `preset/bulk-not-derivable` in the server log says why this one does not.',
-  'reason.listSelection.hits-changed': 'The list changed while its entries were being selected. {n} of {total} entries were selected.',
+  'reason.listSelection.too-many-here.adminFix':
+    'Select fewer entries. With the `bulk` feature the action runs as a job. If it is on, the warning `preset/bulk-not-derivable` in the server log says why this one does not.',
+  'reason.listSelection.hits-changed':
+    'The list changed while its entries were being selected. {n} of {total} entries were selected.',
   'reason.listSelection.hits-changed.fix': 'Choose “{button}” again.',
-  'reason.listSelection.read-failed': 'The remaining entries could not be loaded. The one selected before stays selected.',
-  'reason.listSelection.read-failedPlural': 'The remaining entries could not be loaded. The {n} selected before stay selected.',
-  'reason.mediaSelection.too-many-hits': '“Select all” is not possible: the list has {hits} files, a job takes at most {most}.',
-  'reason.mediaSelection.too-many-hits.fix': 'Narrow the list with the search or a filter, select the whole folder, or work in parts of at most {most} files.',
-  'reason.mediaSelection.too-many-hits.adminFix': 'Narrow the list with the search or a filter, select the whole folder, work in parts of at most {most} files, or raise `maxEntries` of `bulk-default`.',
-  'reason.mediaSelection.too-many-sifted': '“Select all” is not possible: without the filter by use the list has {hits} files, a job takes at most {most}.',
-  'reason.mediaSelection.too-many-sifted.fix': 'Narrow the list with the search or by file type, or work in parts of at most {most} files.',
-  'reason.mediaSelection.too-many-sifted.adminFix': 'Narrow the list with the search or by file type, work in parts of at most {most} files, or raise `maxEntries` of `bulk-default`.',
+  'reason.listSelection.read-failed':
+    'The remaining entries could not be loaded. The one selected before stays selected.',
+  'reason.listSelection.read-failedPlural':
+    'The remaining entries could not be loaded. The {n} selected before stay selected.',
+  'reason.mediaSelection.too-many-hits':
+    '“Select all” is not possible: the list has {hits} files, a job takes at most {most}.',
+  'reason.mediaSelection.too-many-hits.fix':
+    'Narrow the list with the search or a filter, select the whole folder, or work in parts of at most {most} files.',
+  'reason.mediaSelection.too-many-hits.adminFix':
+    'Narrow the list with the search or a filter, select the whole folder, work in parts of at most {most} files, or raise `maxEntries` of `bulk-default`.',
+  'reason.mediaSelection.too-many-sifted':
+    '“Select all” is not possible: without the filter by use the list has {hits} files, a job takes at most {most}.',
+  'reason.mediaSelection.too-many-sifted.fix':
+    'Narrow the list with the search or by file type, or work in parts of at most {most} files.',
+  'reason.mediaSelection.too-many-sifted.adminFix':
+    'Narrow the list with the search or by file type, work in parts of at most {most} files, or raise `maxEntries` of `bulk-default`.',
   'reason.mediaSelection.too-many-chosen': 'A job takes at most {most} files. {n} are selected.',
   'reason.mediaSelection.too-many-chosen.fix': 'Take out at least {over} and handle them in another job.',
-  'reason.mediaSelection.too-many-here': 'At most {most} files at once are possible for {actions}, because the action runs in this tab. {n} are selected.',
+  'reason.mediaSelection.too-many-here':
+    'At most {most} files at once are possible for {actions}, because the action runs in this tab. {n} are selected.',
   'reason.mediaSelection.too-many-here.fix': 'Select fewer files or the whole folder.',
-  'reason.mediaSelection.too-many-here.adminFix': 'Select fewer files or the whole folder. With the `bulk` feature the action runs as a job. If it is on, the warning `preset/bulk-not-derivable` in the server log says why this one does not.',
-  'reason.mediaSelection.hits-changed': 'The list changed while its files were being selected. {n} of {total} files were selected.',
-  'reason.mediaSelection.hits-moved': 'The list changed while its files were being selected. {n} files were selected, some may be missing.',
+  'reason.mediaSelection.too-many-here.adminFix':
+    'Select fewer files or the whole folder. With the `bulk` feature the action runs as a job. If it is on, the warning `preset/bulk-not-derivable` in the server log says why this one does not.',
+  'reason.mediaSelection.hits-changed':
+    'The list changed while its files were being selected. {n} of {total} files were selected.',
+  'reason.mediaSelection.hits-moved':
+    'The list changed while its files were being selected. {n} files were selected, some may be missing.',
   'reason.mediaSelection.hits-changed.fix': 'Choose “{button}” again.',
   'reason.mediaSelection.read-failed': 'The remaining files could not be loaded. The selection stays as it was.',
   'bulkJob.action': 'Bulk action',
@@ -1149,16 +1279,20 @@ export const en = {
   'bulkJob.away_other': 'The progress cannot be read right now. The jobs go on running on the server.',
   'bulkJob.away.fix': 'Check the internet connection. The display updates as soon as the server answers.',
   'bulkJob.failing_one': 'The progress cannot be read right now, the server answers with an error. The job is kept.',
-  'bulkJob.failing_other': 'The progress cannot be read right now, the server answers with an error. The jobs are kept.',
-  'bulkJob.failing.fix': 'Wait a few minutes, the display updates by itself. If the error stays, tell an administrator.',
-  'bulkJob.failing.adminFix': 'Look up the cause in the server log. The display updates as soon as the server answers properly again.',
+  'bulkJob.failing_other':
+    'The progress cannot be read right now, the server answers with an error. The jobs are kept.',
+  'bulkJob.failing.fix':
+    'Wait a few minutes, the display updates by itself. If the error stays, tell an administrator.',
+  'bulkJob.failing.adminFix':
+    'Look up the cause in the server log. The display updates as soon as the server answers properly again.',
   'bulkJob.signedOut_one': 'Your sign-in has expired. The job goes on running on the server.',
   'bulkJob.signedOut_other': 'Your sign-in has expired. The jobs go on running on the server.',
   'bulkJob.signedOut.fix': 'Sign in in a new tab and come back here.',
   'bulkJob.failedCount': '{n} with errors',
   'bulkJob.showResult': 'View result',
   'bulkJob.leftInTrash': 'Languages or files of the restored entries are still in the trash.',
-  'bulkJob.trashUnchecked': 'Whether languages or files of the restored entries are still in the trash was not checked completely.',
+  'bulkJob.trashUnchecked':
+    'Whether languages or files of the restored entries are still in the trash was not checked completely.',
   'bulkJob.showAll': 'View jobs',
   'bulkJob.runRest': 'Run the rest',
   'bulkJob.continue': 'Continue',
@@ -1166,15 +1300,23 @@ export const en = {
   'bulkJob.undo': 'Undo',
   'bulkJob.undoDelete': 'Undo the delete',
   'bulkJob.undo.live': 'What was published is public again right away.',
-  'bulkJob.undo.unknown': 'What was published is public again only if you are allowed to publish it. Otherwise it comes back as a draft.',
+  'bulkJob.undo.unknown':
+    'What was published is public again only if you are allowed to publish it. Otherwise it comes back as a draft.',
   'bulkJob.undo.draft': 'What was published comes back as a draft, because you may not publish it.',
-  'bulkJob.undo.liveOf_one': '1 of the {n} entries was public. It comes back with the status it had, so it is public again right after the restore.',
-  'bulkJob.undo.liveOf_other': '{live} of the {n} entries were public. They come back with the status they had, so they are public again right after the restore.',
-  'bulkJob.undo.unknownOf_one': '1 of the {n} entries was public. It comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
-  'bulkJob.undo.unknownOf_other': '{live} of the {n} entries were public. Each of them comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
-  'bulkJob.undo.draftOf_one': '1 of the {n} entries was public. You may not publish it, so it comes back as a draft and is not public any more.',
-  'bulkJob.undo.draftOf_other': '{live} of the {n} entries were public. You may not publish them, so they come back as drafts and are not public any more.',
-  'bulkJob.removeHelp': 'Only this result is deleted, the content stays as it is. What is left of it is recorded nowhere afterwards.',
+  'bulkJob.undo.liveOf_one':
+    '1 of the {n} entries was public. It comes back with the status it had, so it is public again right after the restore.',
+  'bulkJob.undo.liveOf_other':
+    '{live} of the {n} entries were public. They come back with the status they had, so they are public again right after the restore.',
+  'bulkJob.undo.unknownOf_one':
+    '1 of the {n} entries was public. It comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
+  'bulkJob.undo.unknownOf_other':
+    '{live} of the {n} entries were public. Each of them comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
+  'bulkJob.undo.draftOf_one':
+    '1 of the {n} entries was public. You may not publish it, so it comes back as a draft and is not public any more.',
+  'bulkJob.undo.draftOf_other':
+    '{live} of the {n} entries were public. You may not publish them, so they come back as drafts and are not public any more.',
+  'bulkJob.removeHelp':
+    'Only this result is deleted, the content stays as it is. What is left of it is recorded nowhere afterwards.',
   'bulkJob.title.running': '{action} is running',
   'bulkJob.title.cancelling': '{action} is being cancelled',
   'bulkJob.title.rests': '{action} rests',
@@ -1192,19 +1334,23 @@ export const en = {
   'bulkJob.resultLoading': 'Loading the result…',
   'bulkJob.resultFailed': 'The result could not be loaded.',
   'bulkJob.resultReload': 'Reload the result',
-  'bulkJob.gone': 'This result is no longer there: it was closed or deleted when its time was up. That changes nothing about the content.',
+  'bulkJob.gone':
+    'This result is no longer there: it was closed or deleted when its time was up. That changes nothing about the content.',
   'reason.workflow.blocked': 'A condition of the status change is not met. The status stays as it is.',
   'reason.workflow.comment': 'The status change requires a comment.',
   'reason.workflow.comment.fix': 'Enter a comment.',
-  'reason.workflow.comment-not-taken': 'This status change takes no comment, and one was sent. The status stays as it is.',
+  'reason.workflow.comment-not-taken':
+    'This status change takes no comment, and one was sent. The status stays as it is.',
   'reason.workflow.comment-not-taken.fix': 'Change the status without a comment.',
-  'reason.workflow.stale': 'The entry was changed after it was loaded. The status stays as it is. Loading the page again discards unsaved input.',
+  'reason.workflow.stale':
+    'The entry was changed after it was loaded. The status stays as it is. Loading the page again discards unsaved input.',
   'reason.workflow.state': 'This status change does not start from the current status of the entry.',
   'reason.workflow.live': 'The translation is live and was not deleted.',
   'reason.workflow.live.fix': 'Take the translation offline first.',
   'reason.workflow.locked': 'The content is locked in this status. Nothing was saved.',
   'reason.workflow.locked.fix': 'Change the status first.',
-  'reason.workflow.transition-required': 'The status changes only through the status actions, not by saving. Nothing was saved.',
+  'reason.workflow.transition-required':
+    'The status changes only through the status actions, not by saving. Nothing was saved.',
   'reason.workflow.no-workflow': 'The collection has no approval workflow.',
   'reason.workflow.unknown-locale': 'The language is not part of the content model.',
   'reason.workflow.unknown': 'The status change was refused. The cause is unknown.',
@@ -1264,10 +1410,12 @@ export const en = {
   'validation.rule.noEmptyContent.fixOrEmpty': 'Enter some text, or clear the field.',
   'validation.rule.email': 'This is not a valid e-mail address.',
   'validation.rule.email.fix': 'Enter exactly one address without spaces or umlauts, such as name@example.org.',
-  'validation.rule.email.fixOrEmpty': 'Enter exactly one address without spaces or umlauts, such as name@example.org, or clear the field.',
+  'validation.rule.email.fixOrEmpty':
+    'Enter exactly one address without spaces or umlauts, such as name@example.org, or clear the field.',
   'validation.rule.url': 'This is not a complete web address.',
   'validation.rule.url.fix': 'Enter a web address that starts with http:// or https://, without spaces.',
-  'validation.rule.url.fixOrEmpty': 'Enter a web address that starts with http:// or https://, without spaces, or clear the field.',
+  'validation.rule.url.fixOrEmpty':
+    'Enter a web address that starts with http:// or https://, without spaces, or clear the field.',
   'validation.rule.pattern': 'This text does not have the allowed form. Allowed: {allows}',
   'validation.rule.patternRefused': 'This text does not have the allowed form.',
   'validation.rule.pattern.fix': 'Change the text to the allowed form.',
@@ -1341,7 +1489,8 @@ export const en = {
   'list.bulkUnpublish': 'Unpublish',
   'list.publishTitle': 'Publish “{name}”?',
   'list.publishTitlePlural': 'Publish {n} entries?',
-  'list.publishIntro': 'The saved version goes live, with every change saved so far – including changes by others that you may not have seen.',
+  'list.publishIntro':
+    'The saved version goes live, with every change saved so far – including changes by others that you may not have seen.',
   'list.publishLocale': 'Language: {locale}',
   'list.publishChangedLead': 'Entries with their last change:',
   'list.publishChangedLeadPart': 'Entries with their last change ({shown} of {total}):',
@@ -1396,7 +1545,8 @@ export const en = {
   'list.copies.publish_one': '{n} has a working copy; it does not go live.',
   'list.copies.publish_other': '{n} have a working copy; it does not go live.',
   'list.copies.trash_single': 'The entry has a working copy; it comes back when the entry is restored.',
-  'list.copies.trashTranslation': 'The {locale} translation has a working copy; it comes back when the translation is restored.',
+  'list.copies.trashTranslation':
+    'The {locale} translation has a working copy; it comes back when the translation is restored.',
   'list.copies.trash_one': '{n} has a working copy; it comes back when the entry is restored.',
   'list.copies.trash_other': '{n} have a working copy; it comes back when the entry is restored.',
   'list.copyGoesLive': 'A working copy goes live when you open the entry and choose “{button}”.',
@@ -1405,8 +1555,10 @@ export const en = {
   'list.copiesLost_one': 'The working copy of {n} entry is deleted too.',
   'list.copiesLost_other': 'The working copies of {n} entries are deleted too.',
   'list.copiesLostUnknown_single': 'The working copies could not be read. It is not known whether one is deleted too.',
-  'list.copiesLostUnknown_one': 'The working copies could not all be read. For {n} entry it is not known whether one is deleted too.',
-  'list.copiesLostUnknown_other': 'The working copies could not all be read. For {n} entries it is not known whether one is deleted too.',
+  'list.copiesLostUnknown_one':
+    'The working copies could not all be read. For {n} entry it is not known whether one is deleted too.',
+  'list.copiesLostUnknown_other':
+    'The working copies could not all be read. For {n} entries it is not known whether one is deleted too.',
   'list.copiesUnknown_single': 'It is not known whether the entry has a working copy.',
   'list.copiesUnknown_one': 'It is not known whether {n} entry has a working copy.',
   'list.copiesUnknown_other': 'It is not known whether {n} entries have a working copy.',
@@ -1479,8 +1631,10 @@ export const en = {
   'list.entryUnanswered': 'The server did not answer. Whether the entry was changed is unknown.',
   'list.entryUnanswered.fix': 'Look in the list whether the change is there. If it is missing, try again.',
   'list.entryWritten': 'The change is stored, but a step after it failed. The public page may be out of date.',
-  'list.entryWritten.fix': 'Open an entry that still exists and save it again. After a delete, have an administrator render every page again.',
-  'list.entryWritten.adminFix': 'Save an entry that still exists again. After a delete, run “Re-render all pages and collections”.',
+  'list.entryWritten.fix':
+    'Open an entry that still exists and save it again. After a delete, have an administrator render every page again.',
+  'list.entryWritten.adminFix':
+    'Save an entry that still exists again. After a delete, run “Re-render all pages and collections”.',
   'list.forbidden.fix': 'Ask an administrator for the permission.',
   'list.referenced.fix_one': 'Remove the links in this entry first.',
   'list.referenced.fix_other': 'Remove the links in these entries first.',
@@ -1532,7 +1686,8 @@ export const en = {
   'list.deleteUsed_other': '{n} entries refer to “{name}”.',
   'list.deleteUsedUnnamed_one': '{n} entry refers to what is deleted.',
   'list.deleteUsedUnnamed_other': '{n} entries refer to what is deleted.',
-  'list.deleteUsedEffect': 'After deleting, links to it become plain text, and pictures and selection fields stay empty there. The places are then listed under “Broken references”.',
+  'list.deleteUsedEffect':
+    'After deleting, links to it become plain text, and pictures and selection fields stay empty there. The places are then listed under “Broken references”.',
   'list.deleteUsedRestore': 'Restoring repairs them.',
   'list.deleteUsedHidden_one': 'and {n} more without read permission',
   'list.deleteUsedHidden_other': 'and {n} more without read permission',
@@ -1547,8 +1702,10 @@ export const en = {
   'list.deleteUsedByPlaceOnly_other': '{n} entries refer to it as subpages or a mount.',
   'list.deleteUsedUnread': 'The permission to read it is missing.',
   'list.trashUntilPlural': 'Deleted for good on {date}, including what is still used then.',
-  'list.deleteAddressesUnread.pages': 'Whether the home page is deleted, or redirects lead to an error page afterwards, could not be checked because the addresses could not be read.',
-  'list.deleteAddressesUnread.redirects': 'Whether redirects lead to an error page afterwards could not be checked because they could not be read.',
+  'list.deleteAddressesUnread.pages':
+    'Whether the home page is deleted, or redirects lead to an error page afterwards, could not be checked because the addresses could not be read.',
+  'list.deleteAddressesUnread.redirects':
+    'Whether redirects lead to an error page afterwards could not be checked because they could not be read.',
   'list.deleteLosing.fix': 'Choose another place first if they are to stay reachable.',
   'list.deleteHome': 'The home page is deleted. Afterwards the address “/” shows an error page.',
   'list.deleteRedirects_one': '{n} redirect leads to an error page afterwards: {from}.',
@@ -1556,24 +1713,32 @@ export const en = {
   'list.deleteChanged_one': 'Not deleted, because {n} entry instead of {m} refers to it by now.',
   'list.deleteChanged_other': 'Not deleted, because {n} instead of {m} entries refer to it by now.',
   'list.deleteChangedAddresses_one': 'Not deleted, because {n} entry instead of {m} would lose its address by now.',
-  'list.deleteChangedAddresses_other': 'Not deleted, because {n} instead of {m} entries would lose their address by now.',
+  'list.deleteChangedAddresses_other':
+    'Not deleted, because {n} instead of {m} entries would lose their address by now.',
   'list.deleteChanged.fix': 'Check the list and delete again.',
   'error.losing_one': '{n} entry would lose its address.',
   'error.losing_other': '{n} entries would lose their address.',
   'list.trashUntil': 'It is deleted for good on {date}, even if it is still used then.',
-  'list.deleteRefsUndecided_one': '{n} entry links to what you delete. Whether it can be deleted is decided when you delete; if it is, the links to it will break.',
-  'list.deleteRefsUndecided_other': '{n} entries link to what you delete. Whether it can be deleted is decided when you delete; if it is, the links to it will break.',
+  'list.deleteRefsUndecided_one':
+    '{n} entry links to what you delete. Whether it can be deleted is decided when you delete; if it is, the links to it will break.',
+  'list.deleteRefsUndecided_other':
+    '{n} entries link to what you delete. Whether it can be deleted is decided when you delete; if it is, the links to it will break.',
   'list.deleteShowEntries': 'Show entries',
   'list.deleteAllBlocked': 'This applies to every language of this entry.',
   'list.deleteBlockedAll': 'The reasons are listed with the {n} entries.',
   'list.deleteReferrersWarnOne': 'One of the {total} selected entries cannot be deleted and stays.',
   'list.deleteReferrersWarn': '{n} of the {total} selected entries cannot be deleted and stay.',
-  'list.deleteRefsUnverified': 'References could not be checked. The server may refuse to delete this entry, or links to it may break.',
-  'list.deleteRefsUnverifiedAll': 'References could not be checked. The server may refuse to delete this entry in all languages, or links to it may break.',
-  'list.deleteRefsUnverified_one': 'The references of {n} entry could not be checked. The server may refuse to delete it, or links to it may break.',
-  'list.deleteRefsUnverified_other': 'The references of {n} entries could not be checked. The server may refuse to delete them, or links to them may break.',
+  'list.deleteRefsUnverified':
+    'References could not be checked. The server may refuse to delete this entry, or links to it may break.',
+  'list.deleteRefsUnverifiedAll':
+    'References could not be checked. The server may refuse to delete this entry in all languages, or links to it may break.',
+  'list.deleteRefsUnverified_one':
+    'The references of {n} entry could not be checked. The server may refuse to delete it, or links to it may break.',
+  'list.deleteRefsUnverified_other':
+    'The references of {n} entries could not be checked. The server may refuse to delete them, or links to them may break.',
   'list.deleteRefsUnverified.fix': 'Cancel and start the delete again.',
-  'list.deleteTranslationIntro': '{locale} is one of {n} languages this entry has. You can delete just this translation, or delete the entry in every language. This cannot be undone.',
+  'list.deleteTranslationIntro':
+    '{locale} is one of {n} languages this entry has. You can delete just this translation, or delete the entry in every language. This cannot be undone.',
   'translationRefusal.title': '“{name}”',
   'translationRefusal.and': '{names} and {last}',
   'translationRefusal.andOneMore': '{names} and one more page',
@@ -1587,12 +1752,14 @@ export const en = {
   'translationRefusal.belowMany': '{n} pages below would lose their address in {locale}.',
   'translationRefusal.belowMany.fix': 'Unpublish these pages first.',
   'translationRefusal.lastTranslation': '{locale} is the only language of this entry that is there.',
-  'translationRefusal.lastTranslation.fix': 'Fill in another language first, or delete the whole entry with all its languages.',
+  'translationRefusal.lastTranslation.fix':
+    'Fill in another language first, or delete the whole entry with all its languages.',
   'translationRefusal.live': '{locale} is live.',
   'translationRefusal.live.fix': 'Unpublish this language first, then delete it.',
   'translationRefusal.ownSlugMissing': '{locale} would stay published without an address.',
   'translationRefusal.ownSlugMissing.fix': 'Give that language an address or unpublish it first.',
-  'translationRefusal.translationIncomplete': '{locale} would stay published, but without {removed} required details would be missing.',
+  'translationRefusal.translationIncomplete':
+    '{locale} would stay published, but without {removed} required details would be missing.',
   'translationRefusal.translationIncomplete.fix': 'Fill in the required fields in {locale} or unpublish it.',
   'translationRefusal.ownParent': 'This entry is chosen as its own parent page.',
   'translationRefusal.ownParent.fix': 'Choose another one first.',
@@ -1606,17 +1773,21 @@ export const en = {
   'translationRefusal.cycle.fix': 'Choose another one first.',
   'translationRefusal.tooDeep': 'This entry lies too deep in the page tree.',
   'translationRefusal.tooDeep.fix': 'Choose a higher parent page first.',
-  'translationRefusal.taken': 'Without {removed}, this entry or a page below it would get an address that is already taken.',
+  'translationRefusal.taken':
+    'Without {removed}, this entry or a page below it would get an address that is already taken.',
   'translationRefusal.taken.fix': 'Change the address first.',
   'translationRefusal.reserved': 'Without {removed}, this entry or a page below it would get a reserved address.',
   'translationRefusal.reserved.fix': 'Change the address first.',
-  'translationRefusal.locale': 'Without {removed}, this entry or a page below it would get an address that starts with a language code.',
+  'translationRefusal.locale':
+    'Without {removed}, this entry or a page below it would get an address that starts with a language code.',
   'translationRefusal.locale.fix': 'Change the address first.',
   'translationRefusal.other': '{locale} cannot be deleted on its own at the moment.',
-  'list.translationRefusedIntro': '{locale} is one of {n} languages this entry has. This translation cannot be deleted on its own at the moment.',
+  'list.translationRefusedIntro':
+    '{locale} is one of {n} languages this entry has. This translation cannot be deleted on its own at the moment.',
   'translationRefusal.publishedInAll': 'This entry is published in all languages.',
   'translationRefusal.publishedInAll.fix': 'Unpublish it first.',
-  'list.trashWholeNote': 'If you delete the whole entry, it moves to the trash with all its languages and versions. You can restore it there until it is deleted for good.',
+  'list.trashWholeNote':
+    'If you delete the whole entry, it moves to the trash with all its languages and versions. You can restore it there until it is deleted for good.',
   'list.deleteWholeIrreversible': 'Deleting in all languages cannot be undone.',
   'field.parent.reason.removeParent': 'Remove the parent page.',
   'field.parent.reason.chooseHigher': 'Choose a higher page.',
@@ -1631,7 +1802,8 @@ export const en = {
   'list.deleteTranslationOnly': 'Delete only the {locale} translation',
   'list.deleteAllLocales': 'Delete the entry in all languages ({locales})',
   'list.deleteLastTranslationNote': 'This is the only translation; deleting it deletes the entry.',
-  'list.deleteOnlyPresentNote': '{locale} is the only language that is there; begun: {locales}. {locale} cannot be deleted alone. Deleting deletes the entry with the begun languages.',
+  'list.deleteOnlyPresentNote':
+    '{locale} is the only language that is there; begun: {locales}. {locale} cannot be deleted alone. Deleting deletes the entry with the begun languages.',
 
   'preview.ariaLabel': 'Live preview',
   'preview.show': 'Show preview',
@@ -1666,24 +1838,35 @@ export const en = {
   'field.slug.spacesRemoved': 'Spaces removed.',
   'field.slug.taken.fix': 'Enter another address.',
   'field.slug.taken': 'This address is taken: {path} ({locale}) belongs to "{label}".',
-  'field.slug.shadows': '{path} shows "{label}" in its fallback language; once this page is published it replaces it there.',
+  'field.slug.shadows':
+    '{path} shows "{label}" in its fallback language; once this page is published it replaces it there.',
   'field.slug.exposesParent': 'This address includes the part of "{label}", which is not published in this language.',
   'field.slug.unreachable': 'Visitors cannot reach this address: {reason}',
-  'field.slug.redirected': 'The redirect rule “{from}” to “{to}” redirects this address. Changes to this page do not appear at {path}.',
+  'field.slug.redirected':
+    'The redirect rule “{from}” to “{to}” redirects this address. Changes to this page do not appear at {path}.',
   'redirects.note.open': 'Open the redirects',
-  'redirects.rule.coversPage': 'This source also matches the published page “{title}” ({path}). This address is redirected; changes to the page no longer appear there.',
-  'redirects.rule.coversPageExact': 'This source matches the published page “{title}” ({path}). This address is redirected; changes to the page no longer appear there.',
-  'redirects.rule.coversPages': 'This source also matches {n} published pages. These addresses are redirected; changes to the pages no longer appear there:',
-  'redirects.rule.coversPath': 'This source also matches the published page {path}. This address is redirected; changes to the page no longer appear there.',
-  'redirects.rule.coversPathExact': 'This source matches the published page {path}. This address is redirected; changes to the page no longer appear there.',
+  'redirects.rule.coversPage':
+    'This source also matches the published page “{title}” ({path}). This address is redirected; changes to the page no longer appear there.',
+  'redirects.rule.coversPageExact':
+    'This source matches the published page “{title}” ({path}). This address is redirected; changes to the page no longer appear there.',
+  'redirects.rule.coversPages':
+    'This source also matches {n} published pages. These addresses are redirected; changes to the pages no longer appear there:',
+  'redirects.rule.coversPath':
+    'This source also matches the published page {path}. This address is redirected; changes to the page no longer appear there.',
+  'redirects.rule.coversPathExact':
+    'This source matches the published page {path}. This address is redirected; changes to the page no longer appear there.',
   'field.slug.reason.locale': '"{slug}" is a language code and cannot start an address.',
   'field.slug.reason.reserved': 'The address {path} lies under {reserved}, which the system uses.',
   'field.slug.reason.parentWithoutSlug': 'A parent page above it has no URL segment in this language.',
   'field.slug.reason.parentMissing': 'The parent page does not exist. Choose another one.',
-  'field.slug.reason.homeHasSubpagesOne': 'This page has one subpage and therefore cannot become the home page. Move the subpage first.',
-  'field.slug.reason.homeHasSubpagesMany': 'This page has {count} subpages and therefore cannot become the home page. Move the subpages first.',
-  'field.slug.reason.homeHoldsMount': 'The collection “{collection}” is mounted on this page, so it cannot become the home page. Mount the collection on another page in the settings first.',
-  'field.mounts.homeHoldsMount': 'The collection “{collection}” cannot be mounted on the home page. Choose another page.',
+  'field.slug.reason.homeHasSubpagesOne':
+    'This page has one subpage and therefore cannot become the home page. Move the subpage first.',
+  'field.slug.reason.homeHasSubpagesMany':
+    'This page has {count} subpages and therefore cannot become the home page. Move the subpages first.',
+  'field.slug.reason.homeHoldsMount':
+    'The collection “{collection}” is mounted on this page, so it cannot become the home page. Mount the collection on another page in the settings first.',
+  'field.mounts.homeHoldsMount':
+    'The collection “{collection}” cannot be mounted on the home page. Choose another page.',
   'field.parent.reason.homeHasNoChildren': 'No pages may lie below the home page. Choose another parent page.',
   'field.parent.reason.homeHasNoParent': 'The home page cannot have a parent page. Remove the parent page.',
   'field.parent.reason.depthOne': 'One level is allowed.',
@@ -1725,10 +1908,13 @@ export const en = {
   'editorStatus.word.error': 'Error',
   'editorStatus.word.redirected': 'Redirected',
   'editorStatus.word.gone': 'Address removed',
-  'editorStatus.live.redirectedKept': 'The address {path} redirects to {target}. Its static file stays as last rendered.',
-  'editorStatus.live.redirectedRemoved': 'The address {path} redirects to {target}, so the page is not delivered as a static file.',
+  'editorStatus.live.redirectedKept':
+    'The address {path} redirects to {target}. Its static file stays as last rendered.',
+  'editorStatus.live.redirectedRemoved':
+    'The address {path} redirects to {target}, so the page is not delivered as a static file.',
   'editorStatus.live.gone': 'The website reports the address {path} as removed, so the page is not delivered.',
-  'editorStatus.live.redirected': 'A redirect rule redirects this address. Changes to this page do not appear at {path}.',
+  'editorStatus.live.redirected':
+    'A redirect rule redirects this address. Changes to this page do not appear at {path}.',
   'editorStatus.live.liveLocal': 'Live – page written to the static output.',
   'editorStatus.live.error': 'Rendering the page failed.',
   'editorStatus.live.errorCause': 'Rendering the page failed: {cause}.',
@@ -1757,15 +1943,19 @@ export const en = {
   'editorStatus.failure.partsOne': '1 part of the page could not be rendered.',
   'editorStatus.failure.parts': '{count} parts of the page could not be rendered.',
   'editorStatus.failure.more': 'More parts of the page could not be rendered.',
-  'editorStatus.failure.fixBlock': 'Hide the block (the page then shows without it) or correct its content, then {step}.',
+  'editorStatus.failure.fixBlock':
+    'Hide the block (the page then shows without it) or correct its content, then {step}.',
   'editorStatus.failure.fixHide': 'Hide the block (the page then shows without it), then {step}.',
-  'editorStatus.failure.fixBlockSource': 'Render page again once the data source is reachable. Or hide the block (the page then shows without it), then {step}.',
+  'editorStatus.failure.fixBlockSource':
+    'Render page again once the data source is reachable. Or hide the block (the page then shows without it), then {step}.',
   'editorStatus.failure.fixSource': 'Render page again once the data source is reachable.',
-  'editorStatus.failure.fixBlockError': 'Hide the block (the page then shows without it) or correct its content, then {step}. Or render page again once the error is repaired.',
+  'editorStatus.failure.fixBlockError':
+    'Hide the block (the page then shows without it) or correct its content, then {step}. Or render page again once the error is repaired.',
   'editorStatus.failure.fixError': 'Render page again once the error is repaired.',
   'editorStatus.failure.fixText': 'Paste the text again without its formatting, then {step}.',
   'editorStatus.failure.fixFrames': 'Paste the text again, then {step}.',
-  'editorStatus.failure.fixFormatting': 'Take out the formatting around the paragraphs and set it in each one, then {step}.',
+  'editorStatus.failure.fixFormatting':
+    'Take out the formatting around the paragraphs and set it in each one, then {step}.',
   'editorStatus.failure.fixCode': 'Look up the cause in the server log and repair it in the code of the website.',
   'editorStatus.failure.fixLayout': 'Choose another layout, then {step}.',
   'editorStatus.failure.logOne': 'The cause is in the server log.',
@@ -1781,17 +1971,26 @@ export const en = {
   'editorStatus.failure.live.block': 'Error in the block of the live version.',
   'editorStatus.failure.live.unknown': 'Unknown block type in the live version.',
   'editorStatus.failure.live.text': 'A text of the live version is over a limit of the server and missing on the page.',
-  'editorStatus.failure.live.markup-too-deep': 'The text of the live version has more HTML elements inside each other than allowed.',
-  'editorStatus.failure.live.frames-too-complex': 'The text of the live version has more iframe elements and pieces of text in them than allowed.',
-  'editorStatus.failure.live.formatting-too-complex': 'In the live version, formatting such as bold or a link goes around more paragraphs than allowed.',
+  'editorStatus.failure.live.markup-too-deep':
+    'The text of the live version has more HTML elements inside each other than allowed.',
+  'editorStatus.failure.live.frames-too-complex':
+    'The text of the live version has more iframe elements and pieces of text in them than allowed.',
+  'editorStatus.failure.live.formatting-too-complex':
+    'In the live version, formatting such as bold or a link goes around more paragraphs than allowed.',
   'editorStatus.failure.live.layout': 'The layout of the live version could not be rendered.',
-  'editorStatus.failure.copy.fixBlock': 'Hide the block in the working copy (the page then shows without it) or correct its content, if not done yet, then {step}.',
-  'editorStatus.failure.copy.fixHide': 'Hide the block in the working copy (the page then shows without it), if not done yet, then {step}.',
-  'editorStatus.failure.copy.fixBlockSource': 'Render page again once the data source is reachable. Or hide the block in the working copy (the page then shows without it), then {step}.',
-  'editorStatus.failure.copy.fixBlockError': 'Hide the block in the working copy (the page then shows without it) or correct its content, if not done yet, then {step}. Or render page again once the error is repaired.',
-  'editorStatus.failure.copy.fixText': 'Paste the text again without its formatting in the working copy, if not done yet, then {step}.',
+  'editorStatus.failure.copy.fixBlock':
+    'Hide the block in the working copy (the page then shows without it) or correct its content, if not done yet, then {step}.',
+  'editorStatus.failure.copy.fixHide':
+    'Hide the block in the working copy (the page then shows without it), if not done yet, then {step}.',
+  'editorStatus.failure.copy.fixBlockSource':
+    'Render page again once the data source is reachable. Or hide the block in the working copy (the page then shows without it), then {step}.',
+  'editorStatus.failure.copy.fixBlockError':
+    'Hide the block in the working copy (the page then shows without it) or correct its content, if not done yet, then {step}. Or render page again once the error is repaired.',
+  'editorStatus.failure.copy.fixText':
+    'Paste the text again without its formatting in the working copy, if not done yet, then {step}.',
   'editorStatus.failure.copy.fixFrames': 'Paste the text again in the working copy, if not done yet, then {step}.',
-  'editorStatus.failure.copy.fixFormatting': 'Take out the formatting around the paragraphs in the working copy and set it in each one, if not done yet, then {step}.',
+  'editorStatus.failure.copy.fixFormatting':
+    'Take out the formatting around the paragraphs in the working copy and set it in each one, if not done yet, then {step}.',
   'editorStatus.failure.copy.fixLayout': 'Choose another layout in the working copy, if not done yet, then {step}.',
   'editorStatus.live.referenceLabel': 'Error ID',
   'editorStatus.live.referenceCopy': 'Copy error ID',
@@ -1817,17 +2016,23 @@ export const en = {
   'editorStatus.delivery.askAdmin': 'Inform an administrator.',
   'editorStatus.delivery.overdueAdmin': 'Rendering is taking longer than expected. Inform an administrator.',
   'editorStatus.delivery.withdrawFailed': 'Unpublishing failed, the page is still online.',
-  'editorStatus.delivery.withdrawRetrying': 'Unpublishing failed, the page is still online. It is retried automatically.',
-  'editorStatus.delivery.stale': 'This page will be re-rendered shortly because content it shows or a redirect changed.',
+  'editorStatus.delivery.withdrawRetrying':
+    'Unpublishing failed, the page is still online. It is retried automatically.',
+  'editorStatus.delivery.stale':
+    'This page will be re-rendered shortly because content it shows or a redirect changed.',
   'editorStatus.delivery.staleFailed': 'Re-rendering this page failed.',
-  'editorStatus.delivery.goneWaiting': 'This address was reported as removed when last rendered. The page will be re-rendered shortly.',
-  'editorStatus.delivery.redirectedWaiting': 'This address was redirected when last rendered. The page will be re-rendered shortly.',
+  'editorStatus.delivery.goneWaiting':
+    'This address was reported as removed when last rendered. The page will be re-rendered shortly.',
+  'editorStatus.delivery.redirectedWaiting':
+    'This address was redirected when last rendered. The page will be re-rendered shortly.',
   'editorStatus.word.waiting': 'Delivery pending',
   'editorStatus.word.staleFailed': 'Re-render failed',
 
   'seo.sectionLabel': 'SEO & GEO',
-  'seo.sectionHint': 'Search engines and AI answer engines read the same fields: the meta description doubles as the entry summary in llms.txt, noindex removes the entry from both.',
-  'seo.sectionHintSearch': 'Search engines and AI answer engines read the same fields: the meta description doubles as the entry summary in llms.txt, noindex removes the entry from both and from the search of this website.',
+  'seo.sectionHint':
+    'Search engines and AI answer engines read the same fields: the meta description doubles as the entry summary in llms.txt, noindex removes the entry from both.',
+  'seo.sectionHintSearch':
+    'Search engines and AI answer engines read the same fields: the meta description doubles as the entry summary in llms.txt, noindex removes the entry from both and from the search of this website.',
   'seo.metaTitle': 'Meta title',
   'seo.metaDescription': 'Meta description',
   'seo.noindexLabel': 'Hide from search engines',
@@ -1837,7 +2042,8 @@ export const en = {
   'field.boolean.yes': 'Yes',
   'field.boolean.no': 'No',
   'field.customType.unregistered': 'Field type "{type}" has no editor yet – editing the stored value directly.',
-  'field.unsupported': 'Field type "{type}" is not available in this admin. Admin and backend are probably on versions that do not match.',
+  'field.unsupported':
+    'Field type "{type}" is not available in this admin. Admin and backend are probably on versions that do not match.',
   'editor.unsupported': 'No editor is registered for type “{type}”.',
 
   'localeBar.fieldLabel': 'Language',
@@ -1863,7 +2069,8 @@ export const en = {
   'revisions.restoreFailed': 'Restoring the version failed.',
   'revisions.restoreRefusedTitle': 'Not restored',
   'revisions.restoreStale': 'This entry was saved elsewhere meanwhile.',
-  'revisions.restoreStale.fix': 'Check the notice above the form, load the saved version there first if the form has unsaved changes, then restore the version again.',
+  'revisions.restoreStale.fix':
+    'Check the notice above the form, load the saved version there first if the form has unsaved changes, then restore the version again.',
   'revisions.labelFailed': 'Saving the label failed.',
   'revisions.empty': 'No versions yet',
   'revisions.emptyHint': 'The next save of this entry creates its first version.',
@@ -1951,7 +2158,8 @@ export const en = {
   'revisions.wordsFolded': 'Show {n} unchanged words',
   'revisions.previewAction': 'Preview',
   'revisions.previewTitle': 'Preview of the version of {date}',
-  'revisions.previewNote': 'The stored content as the website shows it. Nothing in the editor changes. Deleted images and files are missing: depending on the block, a placeholder, a gap or a broken image takes their place. Block types the site no longer has show with a label.',
+  'revisions.previewNote':
+    'The stored content as the website shows it. Nothing in the editor changes. Deleted images and files are missing: depending on the block, a placeholder, a gap or a broken image takes their place. Block types the site no longer has show with a label.',
   'revisions.previewLoading': 'Loading the preview…',
   'revisions.previewFrameTitle': 'Preview of the stored version',
   'revisions.previewUnavailable': 'This version carries no content to preview.',
@@ -1964,11 +2172,13 @@ export const en = {
   'revisions.labelSaved': 'Name saved',
   'revisions.labelCleared': 'Name removed',
   'revisions.restoreAction': 'Restore',
-  'revisions.restoreExplainer': 'Content, status and address of this version apply at once; the entry goes live or offline accordingly. Newer versions stay.',
+  'revisions.restoreExplainer':
+    'Content, status and address of this version apply at once; the entry goes live or offline accordingly. Newer versions stay.',
   'revisions.restoreByHand.fix': 'Copy the content you want over by hand. “{button}” shows it.',
   'revisions.restoreDirtyWarning': 'The editor has unsaved changes. Restoring discards them.',
   'revisions.confirmTitle': 'Restore this version?',
-  'revisions.confirmBody': 'The entry is saved with the content of this version. No version is deleted: a new branch starts here.',
+  'revisions.confirmBody':
+    'The entry is saved with the content of this version. No version is deleted: a new branch starts here.',
   'revisions.consequencesTitle': 'This changes at once',
   'revisions.consequenceOffline': 'The entry goes offline in this language at once.',
   'revisions.consequenceLive': 'The entry goes live in this language at once with the content of this version.',
@@ -1982,7 +2192,8 @@ export const en = {
   'revisions.restoreBlockUnnamed': 'Block {n}',
   'revisions.pathClaimed': 'The address was just taken by another entry.',
   'revisions.pathClaimed.fix': 'Try again.',
-  'revisions.consequenceRepublish': 'The entry is live and is published again at once with the content of this version.',
+  'revisions.consequenceRepublish':
+    'The entry is live and is published again at once with the content of this version.',
   'revisions.consequenceAddress': 'The address of this language changes from {from} to {to}',
   'revisions.consequenceParent': 'The entry moves with its subpages.',
   'revisions.consequenceAllLocales': 'This applies to every language.',
@@ -2012,7 +2223,8 @@ export const en = {
   'blocks.hiddenMarker': 'Hidden',
   'blocks.hiddenWithParent': 'hidden with its parent block',
   'blocks.showOnSite': 'Visible on website',
-  'blocks.hiddenNote': 'Hidden does not mean confidential: the block stays in the saved content, in earlier versions and in exports, and media it uses stay reachable at their address.',
+  'blocks.hiddenNote':
+    'Hidden does not mean confidential: the block stays in the saved content, in earlier versions and in exports, and media it uses stay reachable at their address.',
   'blocks.notOfferedNote': 'This block is no longer offered when you add one. Existing ones are kept.',
   'blocks.showOnlyNote': 'Blocks cannot be hidden here. Once shown, this block cannot be hidden again.',
   'blocks.hiddenAnnounce': '"{name}" hidden: visitors do not see the block.',
@@ -2057,7 +2269,8 @@ export const en = {
   'blocks.addInto': 'Add to {slot}',
   'blocks.noFields': 'This block has no editable fields.',
   'blocks.fieldsLabel': 'Block fields',
-  'blocks.structureHelp': 'New blocks go to the end of the list. To move one, drag it or use the menu of its row. “Off” marks blocks that do not appear on the page.',
+  'blocks.structureHelp':
+    'New blocks go to the end of the list. To move one, drag it or use the menu of its row. “Off” marks blocks that do not appear on the page.',
   'blocks.structureTitle': 'Structure',
   'blocks.treeLabel': 'Block structure',
   'blocks.inspectorActions': 'Actions for {name}',
@@ -2120,10 +2333,12 @@ export const en = {
   'blocks.aliasLabel': 'Alias',
   'blocks.aliasHint': 'Optional name for editors. It appears in the block tree and in search, never on the website.',
 
-
-  'pause.indexBuilding': 'The uses of content are being recorded anew. Until that is done, nothing can be deleted that might still be in use.',
-  'pause.indexBuilding.percent': 'The uses of content are being recorded anew ({percent}\u00a0%). Until that is done, nothing can be deleted that might still be in use.',
-  'pause.indexFailed': 'Recording the uses of content failed and is repeated automatically. Until it succeeds, nothing can be deleted that might still be in use.',
+  'pause.indexBuilding':
+    'The uses of content are being recorded anew. Until that is done, nothing can be deleted that might still be in use.',
+  'pause.indexBuilding.percent':
+    'The uses of content are being recorded anew ({percent}\u00a0%). Until that is done, nothing can be deleted that might still be in use.',
+  'pause.indexFailed':
+    'Recording the uses of content failed and is repeated automatically. Until it succeeds, nothing can be deleted that might still be in use.',
   'pause.indexFailed.fix': 'If the message stays, tell an administrator.',
   'pause.indexFailed.adminFix': 'Read the server log and remove the cause it names.',
   'pause.wait.fix': 'Wait a moment, then try again.',
@@ -2144,19 +2359,26 @@ export const en = {
   'refs.progressLabel': 'Recording the uses of content',
   'refs.pillWaiting': 'Being recorded',
   'refs.pillFailed': 'Failed, retrying',
-  'pause.migrationPending': 'A migration of the database has not been applied yet. Until that is done, nothing can be deleted that might still be in use.',
+  'pause.migrationPending':
+    'A migration of the database has not been applied yet. Until that is done, nothing can be deleted that might still be in use.',
   'pause.migrationPending.fix': 'Apply the migration.',
   'pause.informAdmin.fix': 'Tell an administrator.',
-  'reason.site.site-paths-building': 'The page addresses are being recorded anew. Until that is done, nothing with an address of its own can be saved, deleted or mounted.',
-  'pause.pathsBuilding.percent': 'The page addresses are being recorded anew ({percent}\u00a0%). Until that is done, nothing with an address of its own can be saved, deleted or mounted.',
-  'pause.pathsFailed': 'Recording the page addresses failed and is repeated automatically. Until it succeeds, nothing with an address of its own can be saved, deleted or mounted.',
-  'reason.site.rebuild-outdated': 'More than 500 entries were saved while the paths were computed. Nothing was changed.',
+  'reason.site.site-paths-building':
+    'The page addresses are being recorded anew. Until that is done, nothing with an address of its own can be saved, deleted or mounted.',
+  'pause.pathsBuilding.percent':
+    'The page addresses are being recorded anew ({percent}\u00a0%). Until that is done, nothing with an address of its own can be saved, deleted or mounted.',
+  'pause.pathsFailed':
+    'Recording the page addresses failed and is repeated automatically. Until it succeeds, nothing with an address of its own can be saved, deleted or mounted.',
+  'reason.site.rebuild-outdated':
+    'More than 500 entries were saved while the paths were computed. Nothing was changed.',
   'reason.site.rebuild-outdated.fix': 'Compute the paths again.',
   'reason.delivery.paths-building': 'The page addresses were not recorded in time. Nothing was re-rendered.',
   'reason.delivery.paths-building.fix': 'Render again later.',
-  'reason.delivery.paths-failed': 'Recording the page addresses failed and is repeated by itself. Nothing was re-rendered.',
+  'reason.delivery.paths-failed':
+    'Recording the page addresses failed and is repeated by itself. Nothing was re-rendered.',
   'reason.delivery.paths-failed.adminFix': 'Read the server log, remove the cause it names and render again.',
-  'reason.delivery.paths-stopping': 'The server stopped before the page addresses were recorded. Nothing was re-rendered.',
+  'reason.delivery.paths-stopping':
+    'The server stopped before the page addresses were recorded. Nothing was re-rendered.',
   'reason.delivery.paths-stopping.fix': 'Render again after the restart.',
   'refs.title': 'Broken references',
   'refs.loadError': "Couldn't load the references report.",
@@ -2168,7 +2390,6 @@ export const en = {
   'refs.colTarget': 'Links to',
   'refs.dashAlert_one': '1 broken reference – review',
   'refs.dashAlert_other': '{n} broken references – review',
-
 
   'media.title': 'Media library',
   'media.picker.titleSingle': 'Select a file',
@@ -2275,12 +2496,16 @@ export const en = {
   'media.remove.itemsInUse_other': '{n} of {total} selected items are still in use or hold files that are.',
   'media.remove.inUse.fixPlural': 'Remove the files from the entries named.',
   'media.remove.inUse.fix': 'Remove the file from the entries named.',
-  'media.remove.someInUseItems': '{used} of {total} selected items are still in use or hold files that are in use, and will not be deleted.',
-  'media.remove.someInUseItemsOne': 'One of {total} selected items is still in use or holds files that are in use, and will not be deleted.',
+  'media.remove.someInUseItems':
+    '{used} of {total} selected items are still in use or hold files that are in use, and will not be deleted.',
+  'media.remove.someInUseItemsOne':
+    'One of {total} selected items is still in use or holds files that are in use, and will not be deleted.',
   'media.remove.someInUse': '{used} of {total} files are still in use and will not be deleted.',
   'media.remove.someInUseOne': 'One of {total} files is still in use and will not be deleted.',
-  'media.remove.someFoldersInUse': '{used} of {total} folders hold files that are still in use and will not be deleted.',
-  'media.remove.someFoldersInUseOne': 'One of {total} folders holds files that are still in use and will not be deleted.',
+  'media.remove.someFoldersInUse':
+    '{used} of {total} folders hold files that are still in use and will not be deleted.',
+  'media.remove.someFoldersInUseOne':
+    'One of {total} folders holds files that are still in use and will not be deleted.',
   'media.remove.someInUseTrash': '{used} of {total} files are still in use and stay in the trash.',
   'media.remove.someInUseTrashOne': '1 of {total} files is still in use and stays in the trash.',
   'media.remove.contentsDelete': 'Also delete the contents of the folder',
@@ -2312,8 +2537,10 @@ export const en = {
   'media.remove.usedOn': 'Used in',
   'media.remove.leavesSite': 'The file leaves the website at once, also on published pages.',
   'media.remove.leavesSitePlural': 'The files leave the website at once, also on published pages.',
-  'media.remove.usedPurge': 'The places where the file is missing stay empty and are listed under “Broken references” until something else is chosen. It can no longer be restored afterwards.',
-  'media.remove.usedPurgePlural': 'The places where the files are missing stay empty and are listed under “Broken references” until something else is chosen. They can no longer be restored afterwards.',
+  'media.remove.usedPurge':
+    'The places where the file is missing stay empty and are listed under “Broken references” until something else is chosen. It can no longer be restored afterwards.',
+  'media.remove.usedPurgePlural':
+    'The places where the files are missing stay empty and are listed under “Broken references” until something else is chosen. They can no longer be restored afterwards.',
   'media.remove.askUsed': 'Delete {what} anyway',
   'media.remove.checking': 'Checking whether the files are in use…',
   'media.remove.counting': 'counting the files…',
@@ -2338,7 +2565,8 @@ export const en = {
   'media.remove.trashHint': 'The file goes to the trash and can be restored from there.',
   'media.remove.trashHintPlural': 'The files go to the trash and can be restored from there.',
   'media.remove.purgeHint': 'This cannot be undone. Files that are still in use stay in the trash.',
-  'media.remove.emptyHint': 'Everything in the trash is deleted for good, except files that are still in use. This cannot be undone.',
+  'media.remove.emptyHint':
+    'Everything in the trash is deleted for good, except files that are still in use. This cannot be undone.',
   'media.remove.progress': 'Deleting',
   'media.remove.progressText': '{done} of {total} steps',
   'media.remove.stop': 'Stop',
@@ -2357,7 +2585,8 @@ export const en = {
   'media.trash.notTried': 'Not tried, because another file could not be deleted.',
   'media.trash.notTried.fix': 'Delete it permanently again.',
   'media.trash.moveFailed.fix': 'Try again.',
-  'media.trash.deleteUnfinished.fix': 'Delete it permanently again. If it stays, an administrator can check the storage.',
+  'media.trash.deleteUnfinished.fix':
+    'Delete it permanently again. If it stays, an administrator can check the storage.',
   'media.trash.deleteUnfinished.adminFix': 'Delete it permanently again. If it stays, check the server log.',
   'media.trash.reason.referenced': 'Still in use',
   'media.trash.reason.notFound': 'No longer there',
@@ -2400,7 +2629,8 @@ export const en = {
   'media.trash.title': 'Trash',
   'media.trash.back': 'Media library',
   'media.trash.help': 'Until then the files stay with their texts and folder, and you can restore them.',
-  'media.trash.lede': 'Once their time in the trash is over, files are deleted for good, even if they are still in use.',
+  'media.trash.lede':
+    'Once their time in the trash is over, files are deleted for good, even if they are still in use.',
   'media.trash.empty': 'The trash is empty',
   'media.trash.emptyAll': 'Empty trash',
   'media.trash.restore': 'Restore',
@@ -2414,7 +2644,8 @@ export const en = {
   'media.trash.deleteBegun': 'Deletion has begun',
   'media.topLevel': 'All media',
   'field.media.trashed': 'In the trash',
-  'field.media.trashedHint': 'A file in this field is in the trash. Pages show nothing in its place until it is restored from the media trash.',
+  'field.media.trashedHint':
+    'A file in this field is in the trash. Pages show nothing in its place until it is restored from the media trash.',
   'media.dropToUpload': 'Drop to upload',
   'media.newFolder': 'New folder',
   'media.folderName': 'Folder name',
@@ -2433,10 +2664,14 @@ export const en = {
   'media.typeFolder': 'Folder',
   'media.typeFile': 'File',
   'mediaSize.badge': 'Too small',
-  'mediaSize.causeBlockBoth': 'The resolution of this picture does not fit: It is {size} pixels, the block shows it up to {needSize} pixels. It can look blurry.',
-  'mediaSize.causeBlockWidth': 'The resolution of this picture does not fit: It is {width} pixels wide, the block shows it up to {needWidth} pixels wide. It can look blurry.',
-  'mediaSize.causeSiteBoth': 'The resolution of this picture does not fit: It is {size} pixels, the site shows it up to {needSize} pixels. It can look blurry.',
-  'mediaSize.causeSiteWidth': 'The resolution of this picture does not fit: It is {width} pixels wide, the site shows it up to {needWidth} pixels wide. It can look blurry.',
+  'mediaSize.causeBlockBoth':
+    'The resolution of this picture does not fit: It is {size} pixels, the block shows it up to {needSize} pixels. It can look blurry.',
+  'mediaSize.causeBlockWidth':
+    'The resolution of this picture does not fit: It is {width} pixels wide, the block shows it up to {needWidth} pixels wide. It can look blurry.',
+  'mediaSize.causeSiteBoth':
+    'The resolution of this picture does not fit: It is {size} pixels, the site shows it up to {needSize} pixels. It can look blurry.',
+  'mediaSize.causeSiteWidth':
+    'The resolution of this picture does not fit: It is {width} pixels wide, the site shows it up to {needWidth} pixels wide. It can look blurry.',
   'mediaSize.fixBoth': 'Choose a picture of at least {needSize} pixels.',
   'mediaSize.fixWidth': 'Choose a picture at least {needWidth} pixels wide.',
   'media.altMissing': 'Alt text missing',
@@ -2512,13 +2747,15 @@ export const en = {
   'richtext.linkNoSelection': 'No text is selected, so there is nothing to link.',
   'richtext.linkNoSelectionFix': 'Select the text.',
   'richtext.linkCorrectedApply': 'Not applied yet: choose “Apply” again.',
-  'richtext.linkSchemeRefused': 'This address cannot be used as a link. Use an address starting with https://, http://, mailto: or tel:, or a path on this website.',
+  'richtext.linkSchemeRefused':
+    'This address cannot be used as a link. Use an address starting with https://, http://, mailto: or tel:, or a path on this website.',
   'richtext.removeLink': 'Remove link',
   'richtext.removeShort': 'Remove',
   'removal.gone.after': 'Removed when you change {after} and save: {items}.',
   'removal.after.blocks': 'the blocks',
   'removal.after.field': '“{field}”',
-  'cleaned.lead.stored_other': 'Content of {n} texts is removed when you change {after} and save, because it is not allowed there:',
+  'cleaned.lead.stored_other':
+    'Content of {n} texts is removed when you change {after} and save, because it is not allowed there:',
   'cleaned.lead.stored_one': 'Removed when you change {after} and save, because it is not allowed in texts:',
   'cleaned.lead.edited_other': 'Content of {n} texts is removed when you save, because it is not allowed there:',
   'cleaned.lead.edited_one': 'Removed when you save, because it is not allowed in texts:',
@@ -2563,11 +2800,13 @@ export const en = {
   'stray.copy': 'Copy {name}',
   'stray.place': '{place}: {items}',
   'stray.lead.stored_one': 'Removed when you change {after} and save, because there is no field for it any more:',
-  'stray.lead.stored_other': '{n} values are removed when you change {after} and save, because there is no field for them any more:',
+  'stray.lead.stored_other':
+    '{n} values are removed when you change {after} and save, because there is no field for them any more:',
   'stray.lead.edited_one': 'Removed when you save, because there is no field for it any more:',
   'stray.lead.edited_other': '{n} values are removed when you save, because there is no field for them any more:',
   'stray.missing.lead_one': '1 stored value without a field is no longer in the form. It is removed when you save:',
-  'stray.missing.lead_other': '{n} stored values without a field are no longer in the form. They are removed when you save:',
+  'stray.missing.lead_other':
+    '{n} stored values without a field are no longer in the form. They are removed when you save:',
   'stray.missing.undo': 'Bring them back with “Undo”, or enter what you still need in another field before you save.',
   'stray.cleared': 'Saving no longer removes any value.',
   'stray.type.title.stored': 'The blocks cannot be saved',
@@ -2575,10 +2814,14 @@ export const en = {
   'stray.type.titleViewed': 'About this block',
   'stray.type.text': 'The website no longer knows the type of this block.',
   'stray.type.fixHere': 'Copy the content into other blocks, then delete this block.',
-  'stray.type.lead.stored_one': 'Changes to the blocks cannot be saved, because the website no longer knows the type of this block:',
-  'stray.type.lead.stored_other': 'Changes to the blocks cannot be saved, because the website no longer knows the type of these blocks:',
-  'stray.type.lead.edited_one': 'The entry cannot be saved, because the website no longer knows the type of this block:',
-  'stray.type.lead.edited_other': 'The entry cannot be saved, because the website no longer knows the type of these blocks:',
+  'stray.type.lead.stored_one':
+    'Changes to the blocks cannot be saved, because the website no longer knows the type of this block:',
+  'stray.type.lead.stored_other':
+    'Changes to the blocks cannot be saved, because the website no longer knows the type of these blocks:',
+  'stray.type.lead.edited_one':
+    'The entry cannot be saved, because the website no longer knows the type of this block:',
+  'stray.type.lead.edited_other':
+    'The entry cannot be saved, because the website no longer knows the type of these blocks:',
   'stray.type.fix': 'Copy the content into other blocks, then delete the ones named here.',
   'stray.type.cleared': 'No block stops a save any more.',
   'stray.type.refused': 'Nothing was saved, because the website no longer knows the type of {names}.',
@@ -2664,15 +2907,21 @@ export const en = {
   'richtext.paste.file_other': '{n} files',
   'richtext.paste.rule_one': '{n} horizontal rule',
   'richtext.paste.rule_other': '{n} horizontal rules',
-  'richtext.paste.picture.fix_one': 'If there is an image field, upload the image there or choose it from the media library.',
-  'richtext.paste.picture.fix_other': 'If there is an image field, upload the images there or choose them from the media library.',
-  'richtext.paste.table_one': 'Table turned into paragraphs: one row per paragraph, cells separated by vertical bars ({separator}). Tables are not possible.',
-  'richtext.paste.table_other': '{n} tables turned into paragraphs: one row per paragraph, cells separated by vertical bars ({separator}). Tables are not possible.',
+  'richtext.paste.picture.fix_one':
+    'If there is an image field, upload the image there or choose it from the media library.',
+  'richtext.paste.picture.fix_other':
+    'If there is an image field, upload the images there or choose them from the media library.',
+  'richtext.paste.table_one':
+    'Table turned into paragraphs: one row per paragraph, cells separated by vertical bars ({separator}). Tables are not possible.',
+  'richtext.paste.table_other':
+    '{n} tables turned into paragraphs: one row per paragraph, cells separated by vertical bars ({separator}). Tables are not possible.',
   'richtext.paste.plain_one': 'Inserted as plain text: {formats}. The field does not offer this format.',
   'richtext.paste.plain_other': 'Inserted as plain text: {formats}. The field does not offer these formats.',
   'richtext.paste.numbering': 'Not inserted: {items}. The list is numbered in sequence.',
-  'richtext.paste.link_one': '{n} link inserted as plain text. Only addresses with https://, http://, mailto: or tel: and paths on this website are allowed.',
-  'richtext.paste.link_other': '{n} links inserted as plain text. Only addresses with https://, http://, mailto: or tel: and paths on this website are allowed.',
+  'richtext.paste.link_one':
+    '{n} link inserted as plain text. Only addresses with https://, http://, mailto: or tel: and paths on this website are allowed.',
+  'richtext.paste.link_other':
+    '{n} links inserted as plain text. Only addresses with https://, http://, mailto: or tel: and paths on this website are allowed.',
 
   'mediaToolbar.searchPlaceholder': 'Search files',
   'mediaToolbar.searchAriaLabel': 'Search files in all folders',
@@ -2725,7 +2974,8 @@ export const en = {
   'field.datetime.unreadable': 'The stored value cannot be shown here; a new entry replaces it. Stored: {value}',
   'field.datetime.unreadableStored': 'The stored value cannot be shown here. Stored: {value}',
   'field.datetime.clearStored': 'Remove the stored value',
-  'field.datetime.zone_unknown': 'This browser does not know the site time zone "{zone}", so fields with a date cannot be shown or changed here; fields with only a time of day still work. Use a current browser or ask the site operator to check the time zone setting.',
+  'field.datetime.zone_unknown':
+    'This browser does not know the site time zone "{zone}", so fields with a date cannot be shown or changed here; fields with only a time of day still work. Use a current browser or ask the site operator to check the time zone setting.',
   'field.datetime.zone_unavailable': 'Not available, see the notice above.',
   'field.datetime.zone_hint': 'Site time zone: {zone}',
   'field.zone.label': 'Time zone',
@@ -2735,15 +2985,19 @@ export const en = {
   'field.zone.other': 'Other',
   'field.zone.chooseFirst': 'Choose the time zone first.',
   'field.zone.moves': 'Changing the time zone keeps the entered date and time and moves the point in time.',
-  'field.zone.unknown': 'This browser does not know the stored time zone "{zone}"; dates fall back to the site time zone. Choose another zone to replace it.',
-  'field.zone.unknownFallback': 'This browser does not know the stored time zone "{zone}", so dates are shown in {site}. Choose another zone to replace it.',
+  'field.zone.unknown':
+    'This browser does not know the stored time zone "{zone}"; dates fall back to the site time zone. Choose another zone to replace it.',
+  'field.zone.unknownFallback':
+    'This browser does not know the stored time zone "{zone}", so dates are shown in {site}. Choose another zone to replace it.',
   'field.zone.utcLabel': '{label} (UTC)',
   'field.zone.keptUntilChosen': 'The stored point in time is kept; choose the time zone first.',
-  'field.zone.unknownNoSite': 'This browser does not know the stored time zone "{zone}". Choose another zone to replace it.',
+  'field.zone.unknownNoSite':
+    'This browser does not know the stored time zone "{zone}". Choose another zone to replace it.',
   'field.time.showTimes': '{name}: show times',
   'paths.rebuildEffect': 'Rewrites the stored address of every page.',
   'paths.rebuildLoss': 'Pages whose address is claimed twice can lose it.',
-  'paths.confirmRebuild': 'Every page gets its public path computed again. Pages whose path is claimed more than once can lose their stored path.',
+  'paths.confirmRebuild':
+    'Every page gets its public path computed again. Pages whose path is claimed more than once can lose their stored path.',
   'delivery.repairPublicEffect': 'Adds missing copies and deletes copies of files that no longer exist.',
   'images.pruneEffect': '“Delete orphaned permanently” deletes the files of the orphaned sizes.',
   'media.reconcile.deleteEffect': 'Deleting orphaned files removes them for good.',
@@ -2865,7 +3119,8 @@ export const en = {
   'hint.controlCharacters': 'control characters',
   'hint.controlAt': 'The text contains a control character ({name}) {at}. On the website it can appear as a box.',
   'hint.control': 'The text contains a control character ({name}). On the website it can appear as a box.',
-  'hint.controls': 'The text contains control characters in {n} places: {found}. On the website they can appear as boxes.',
+  'hint.controls':
+    'The text contains control characters in {n} places: {found}. On the website they can appear as boxes.',
   'hint.controlFix_one': 'Remove the character.',
   'hint.controlFix_other': 'Remove the characters.',
   'hint.controlRemove_one': 'Remove character',
@@ -2892,8 +3147,10 @@ export const en = {
   'corrections.contentUnnamed': 'Content that is not allowed was removed.',
   'corrections.markupAttribute': '{attribute} in {element}',
   'corrections.markupTimes': '{name} (×{n})',
-  'gaps.fix.elsewhere_one': 'Open {locales} in a new tab, fill in the empty required field there and save. Then save or publish here again.',
-  'gaps.fix.elsewhere': 'Open {locales} in a new tab, fill in the empty required fields there and save. Then save or publish here again.',
+  'gaps.fix.elsewhere_one':
+    'Open {locales} in a new tab, fill in the empty required field there and save. Then save or publish here again.',
+  'gaps.fix.elsewhere':
+    'Open {locales} in a new tab, fill in the empty required fields there and save. Then save or publish here again.',
   'gaps.fix.hidden': 'Change {fields} to show the hidden field, then fill it in.',
   'gaps.fix.version': 'Choose another version.',
   'gaps.fix.row': 'Fill in the empty required fields or delete the row.',
@@ -2936,7 +3193,8 @@ export const en = {
   'field.media.lookupFailed.fix': 'Choose again.',
   'field.media.loadFailed': 'The media of this field could not be loaded.',
   'field.media.processing': 'This file is still being processed. Choose it again in a moment.',
-  'field.media.storedProcessing': 'A file in this field is still being processed. It stays here; until then the page shows its original.',
+  'field.media.storedProcessing':
+    'A file in this field is still being processed. It stays here; until then the page shows its original.',
   'field.media.drop': 'Drag a file here',
   'field.media.dropMany': 'Drag files here',
   'field.media.library': 'Library',
@@ -2950,18 +3208,22 @@ export const en = {
   'field.media.limit_reached_one': 'Limit reached: at most {count} file. Remove it to add another.',
   'field.media.limit_reached_other': 'Limit reached: at most {count} files. Remove one to add another.',
   'field.media.uploadCapped_one': 'Added {count} of {total} files (limit {max}); the remaining file is in the library.',
-  'field.media.uploadCapped_other': 'Added {count} of {total} files (limit {max}); the remaining files are in the library.',
+  'field.media.uploadCapped_other':
+    'Added {count} of {total} files (limit {max}); the remaining files are in the library.',
   'field.media.uploadFull': 'There was no room for the uploaded files (limit {max}); they are in the library.',
   'field.media.pickCapped_one': 'Only room for {count} more file (limit {max}). Your selection was shortened.',
   'field.media.pickCapped_other': 'Only room for {count} more files (limit {max}). Your selection was shortened.',
   'field.media.pickFull': 'There was no room for more files (limit {max}). Your selection was not added.',
-  'field.media.uploadKept': 'The field changed while the file was uploading, so your choice stays. The uploaded file is in the library.',
+  'field.media.uploadKept':
+    'The field changed while the file was uploading, so your choice stays. The uploaded file is in the library.',
   'field.media.uploadNamed': '“{name}”:',
   'field.media.uploadFailed': 'Upload failed: {name}.',
   'field.media.oneFile': 'This field takes one file. Choose or drop a single file.',
   'field.media.uploadGone.fix': 'Choose it from the media library where it is needed.',
-  'field.media.uploadRowGone_one': '“{name}” was not inserted. The row in the field “{field}” has been changed or deleted meanwhile.',
-  'field.media.uploadRowGone_other': '“{name}” were not inserted. The row in the field “{field}” has been changed or deleted meanwhile.',
+  'field.media.uploadRowGone_one':
+    '“{name}” was not inserted. The row in the field “{field}” has been changed or deleted meanwhile.',
+  'field.media.uploadRowGone_other':
+    '“{name}” were not inserted. The row in the field “{field}” has been changed or deleted meanwhile.',
   'field.media.uploadReplaced_one': '“{name}” was not inserted. The field “{field}” holds another file by now.',
   'field.media.uploadReplaced_other': '“{name}” were not inserted. The field “{field}” holds another file by now.',
   'field.media.uploadReplaced.fix': 'Choose the file from the media library.',
@@ -3001,21 +3263,25 @@ export const en = {
   'sortList.cancelled': 'Move cancelled, {label} stays at position {pos} of {total}.',
   'sortList.removed': '{label} removed',
   'sortList.warning': 'Needs attention',
-  'rectSelect.help': 'Drag across the image to draw the area, drag the area to move it and its handles to resize it; a double-click sets a point. With the keyboard: the arrow keys move the area, with Shift in larger steps, Alt and the arrow keys resize it, Enter creates it and Delete removes it.',
+  'rectSelect.help':
+    'Drag across the image to draw the area, drag the area to move it and its handles to resize it; a double-click sets a point. With the keyboard: the arrow keys move the area, with Shift in larger steps, Alt and the arrow keys resize it, Enter creates it and Delete removes it.',
   'rectSelect.fields': 'Area in percent of the image',
   'rectSelect.x': 'Left',
   'rectSelect.y': 'Top',
   'rectSelect.w': 'Width',
   'rectSelect.h': 'Height',
-  'cropFrame.help': 'Drag the image to move the crop. The wheel zooms finely, with Shift in large steps; two fingers, the trackpad and the slider zoom as well. With the keyboard: the arrow keys move the crop, with Shift in larger steps, plus and minus zoom.',
+  'cropFrame.help':
+    'Drag the image to move the crop. The wheel zooms finely, with Shift in large steps; two fingers, the trackpad and the slider zoom as well. With the keyboard: the arrow keys move the crop, with Shift in larger steps, plus and minus zoom.',
   'cropFrame.fields': 'Position in percent of the image and zoom',
   'cropFrame.x': 'Left',
   'cropFrame.y': 'Top',
   'cropFrame.zoom': 'Zoom',
   'cropFrame.zoomIn': 'Zoom in',
   'cropFrame.zoomOut': 'Zoom out',
-  'cropFrame.snapHelp': 'Dragging, pinching with two fingers and the wheel snap the middle of the image to the middle of the frame and the centre of the focus to the middle and the thirds of the frame; the keyboard, the slider and the number fields stay exact. Hold Alt to place the image freely. A label at the line names what snapped.',
-  'rectSelect.keys': 'The arrow keys move the area, with Shift further; Alt and the arrow keys resize it; Enter creates it and Delete removes it.',
+  'cropFrame.snapHelp':
+    'Dragging, pinching with two fingers and the wheel snap the middle of the image to the middle of the frame and the centre of the focus to the middle and the thirds of the frame; the keyboard, the slider and the number fields stay exact. Hold Alt to place the image freely. A label at the line names what snapped.',
+  'rectSelect.keys':
+    'The arrow keys move the area, with Shift further; Alt and the arrow keys resize it; Enter creates it and Delete removes it.',
   'rectSelect.helpToggle': 'Help',
   'cropFrame.keys': 'The arrow keys move the crop, with Shift further; plus and minus zoom.',
   'cropFrame.helpToggle': 'Help',
@@ -3026,8 +3292,10 @@ export const en = {
   'mediaReplace.open': 'Replace file',
   'mediaReplace.title': 'Replace “{name}”?',
   'mediaReplace.warning': 'The current version is overwritten for good. This cannot be undone.',
-  'mediaReplace.effectReferences': 'The address, name, folder and texts stay the same. Every page that uses the file keeps pointing at it and is published again with the new version.',
-  'mediaReplace.effectVariants': 'The image sizes are generated again from the new file. The focus and the crops are carried over: a crop that no longer has its ratio is narrowed. One that does not fit at all is removed. Check them afterwards.',
+  'mediaReplace.effectReferences':
+    'The address, name, folder and texts stay the same. Every page that uses the file keeps pointing at it and is published again with the new version.',
+  'mediaReplace.effectVariants':
+    'The image sizes are generated again from the new file. The focus and the crops are carried over: a crop that no longer has its ratio is narrowed. One that does not fit at all is removed. Check them afterwards.',
   'mediaReplace.effectType': 'The new file must be of the same type ({type}).',
   'mediaReplace.effectCache': 'Browsers that loaded the file earlier may keep showing the old version for a while.',
   'mediaReplace.field': 'New file',
@@ -3038,7 +3306,8 @@ export const en = {
   'mediaReplace.sending': 'Replacing the file',
   'mediaReplace.progress': '{percent} % sent',
   'mediaReplace.stop': 'Stop',
-  'mediaReplace.typeHint': 'The new version should have the same file type ({type}). Another type is refused when the file is sent.',
+  'mediaReplace.typeHint':
+    'The new version should have the same file type ({type}). Another type is refused when the file is sent.',
   'mediaReplace.stopped': 'Sending stopped. The file was replaced only if the upload had already finished.',
   'mediaReplace.stoppedKept': 'Sending stopped. The file was not replaced.',
   'mediaReplace.stoppedDone': 'Sending stopped, but the file had already been replaced.',
@@ -3047,8 +3316,10 @@ export const en = {
   'mediaReplace.gone': 'This file no longer exists.',
   'mediaReplace.busyFailed': 'The server was busy with other requests, the file was not replaced.',
   'mediaReplace.changed': 'The file was not replaced. It was changed elsewhere while the upload waited for the server.',
-  'mediaReplace.changed.fix': 'Close the dialog and look at the current version. To replace it all the same, choose the file again.',
-  'mediaReplace.unchecked': 'The file was not replaced. The server was busy, and before the repeat it was not possible to tell whether the file had been changed in the meantime.',
+  'mediaReplace.changed.fix':
+    'Close the dialog and look at the current version. To replace it all the same, choose the file again.',
+  'mediaReplace.unchecked':
+    'The file was not replaced. The server was busy, and before the repeat it was not possible to tell whether the file had been changed in the meantime.',
   'mediaReplace.failed': 'The file could not be replaced.',
   'mediaReplace.done': 'File replaced.',
   'mediaReplace.refitLimited_one': 'The crop for {keys} did not fit the new picture and was narrowed.',
@@ -3057,10 +3328,13 @@ export const en = {
   'mediaReplace.refitRemoved_other': 'The crops for {keys} did not fit the new picture and were removed.',
   'mediaReplace.refitFix': 'Check the crops on the new picture.',
   'mediaReplace.doneImage': 'File replaced. The image sizes are being generated again.',
-  'mediaConflict.body': '“{name}” was saved elsewhere meanwhile – by someone else or in another tab. These fields were changed there too. Choose for every field which version is saved. All other changes are kept.',
+  'mediaConflict.body':
+    '“{name}” was saved elsewhere meanwhile – by someone else or in another tab. These fields were changed there too. Choose for every field which version is saved. All other changes are kept.',
   'mediaConflict.goneTitle': 'File deleted',
-  'mediaConflict.goneBody': '“{name}” was deleted while you were editing the file. Your input was not saved and is still in the form. It is lost when you leave this view.',
-  'mediaConflict.gone': 'Your input was not saved: this file was deleted meanwhile. The input is lost when you leave this view.',
+  'mediaConflict.goneBody':
+    '“{name}” was deleted while you were editing the file. Your input was not saved and is still in the form. It is lost when you leave this view.',
+  'mediaConflict.gone':
+    'Your input was not saved: this file was deleted meanwhile. The input is lost when you leave this view.',
   'mediaConflict.goneFix': 'Copy your input. If the file is in the trash, restore it there in another tab.',
   'mediaConflict.open': 'Your texts are not saved yet: this file was changed elsewhere meanwhile.',
   'mediaConflict.openFix': 'Save again and choose a version for every field.',
@@ -3077,7 +3351,8 @@ export const en = {
   'mediaConflict.copy': 'Copy input',
   'mediaConflict.copied': 'Copied',
   'mediaConflict.copyFailed': 'The input could not be copied and now stands in the message about the file.',
-  'mediaConflict.versionUnknown': 'You cannot change the texts of this file: your role may not read when the file was last changed. Without that, texts of other people would be overwritten unnoticed.',
+  'mediaConflict.versionUnknown':
+    'You cannot change the texts of this file: your role may not read when the file was last changed. Without that, texts of other people would be overwritten unnoticed.',
   'mediaConflict.versionUnknownFix': 'An administrator can grant your role the media field “Changed”.',
   'mediaConflict.versionUnknownFixManager': 'Grant the role the media field “Changed” (updatedAt).',
   'mediaCrop.open': 'Crop',
@@ -3094,23 +3369,29 @@ export const en = {
   'mediaCrop.miss.wide': 'Focus too wide',
   'mediaCrop.miss.covered': 'Crop hides the focus',
   'mediaCrop.missCount': 'Misses {n} of {total}',
-  'mediaCrop.advice.tall': 'The focus is taller than the largest {key} crop, so part of it is cut off at the top or bottom. Draw the focus flatter, or accept the cut in this ratio.',
-  'mediaCrop.advice.wide': 'The focus is wider than the largest {key} crop, so part of it is cut off at the left or right. Draw the focus narrower, or accept the cut in this ratio.',
-  'mediaCrop.advice.covered': 'The crop cuts off part of the focus although it would fit. Move the crop, zoom out or reset it to automatic.',
+  'mediaCrop.advice.tall':
+    'The focus is taller than the largest {key} crop, so part of it is cut off at the top or bottom. Draw the focus flatter, or accept the cut in this ratio.',
+  'mediaCrop.advice.wide':
+    'The focus is wider than the largest {key} crop, so part of it is cut off at the left or right. Draw the focus narrower, or accept the cut in this ratio.',
+  'mediaCrop.advice.covered':
+    'The crop cuts off part of the focus although it would fit. Move the crop, zoom out or reset it to automatic.',
   'mediaCrop.missIn.tall': 'Too tall for {keys}: draw the focus flatter or accept the cut there.',
   'mediaCrop.missIn.wide': 'Too wide for {keys}: draw the focus narrower or accept the cut there.',
   'mediaCrop.missIn.covered': 'Hidden by a manual crop in {keys}: pick its tile, then move the crop or reset it.',
-  'mediaCrop.smaller.cause': 'The resolution of this crop does not fit: It is {size} pixels, for “{use}” it is shown up to {needSize} pixels. It can look blurry.',
+  'mediaCrop.smaller.cause':
+    'The resolution of this crop does not fit: It is {size} pixels, for “{use}” it is shown up to {needSize} pixels. It can look blurry.',
   'mediaCrop.smaller.fixZoom': 'Zoom out.',
   'mediaCrop.smaller.fixPicture': 'Choose a picture of at least {needSize} pixels.',
-  'mediaCrop.focusIntro': 'Mark the part of the image that must stay visible. Every crop keeps it in view where it fits.',
+  'mediaCrop.focusIntro':
+    'Mark the part of the image that must stay visible. Every crop keeps it in view where it fits.',
   'mediaCrop.focusLabel': 'Focus area of the image',
   'mediaCrop.focusSet': 'Crops are centred on the focus.',
   'mediaCrop.noFocus': 'No focus: crops are taken from the centre.',
   'mediaCrop.clearFocus': 'Remove focus',
   'mediaCrop.measuring': 'Loading the image…',
   'mediaCrop.measureFailed': "The image couldn't be loaded, so its focus and crops can't be edited here.",
-  'mediaCrop.noCover': 'No image size of this site crops to a fixed ratio, so there is no crop to fine-tune. The focus still keeps its part of the image in view wherever a page fills a box with it.',
+  'mediaCrop.noCover':
+    'No image size of this site crops to a fixed ratio, so there is no crop to fine-tune. The focus still keeps its part of the image in view wherever a page fills a box with it.',
   'mediaCrop.tiles': 'Focus and ratios',
   'mediaCrop.ratioTitle': 'Ratio {key}',
   'mediaCrop.auto': 'Automatic',
@@ -3124,18 +3405,23 @@ export const en = {
   'mediaCrop.rendered': 'Crop saved. The variants are generated.',
   'mediaCrop.renderFailed': "Crop saved, but some variants couldn't be generated. Retry them under System → Images.",
   'mediaCrop.renderFailedAsk': "Crop saved, but some variants couldn't be generated. An administrator can retry them.",
-  'mediaCrop.renderStalled': 'Crop saved. Generating the variants is taking longer than expected. Check the status under System → Images.',
-  'mediaCrop.renderStalledAsk': 'Crop saved. Generating the variants is taking longer than expected. An administrator can check the status.',
+  'mediaCrop.renderStalled':
+    'Crop saved. Generating the variants is taking longer than expected. Check the status under System → Images.',
+  'mediaCrop.renderStalledAsk':
+    'Crop saved. Generating the variants is taking longer than expected. An administrator can check the status.',
   'mediaCrop.savedShort': 'Crop saved.',
   'mediaCrop.saved': 'Crop saved. Changed variants are generated again.',
   'mediaCrop.saveFailed': "Couldn't save the crop.",
-  'mediaCrop.conflict.body': '“{name}” was saved elsewhere meanwhile. The focus or crops were changed there too. Choose which version of each is saved. All other changes are kept.',
+  'mediaCrop.conflict.body':
+    '“{name}” was saved elsewhere meanwhile. The focus or crops were changed there too. Choose which version of each is saved. All other changes are kept.',
   'mediaCrop.conflict.choose': 'Choose a version of each.',
-  'mediaCrop.conflict.replacedBody': '“{name}” was replaced by another picture meanwhile. Choose which version of each is saved.',
+  'mediaCrop.conflict.replacedBody':
+    '“{name}” was replaced by another picture meanwhile. Choose which version of each is saved.',
   'mediaCrop.conflict.replaced': '“{name}” was replaced by another picture meanwhile.',
   'mediaCrop.conflict.smaller': '{text}, smaller than in the other version',
   'mediaCrop.conflict.larger': '{text}, larger than in the other version',
-  'mediaCrop.conflict.goneBody': '“{name}” was deleted while you were editing its crop. The focus and crops were not saved. They are lost when you leave this view.',
+  'mediaCrop.conflict.goneBody':
+    '“{name}” was deleted while you were editing its crop. The focus and crops were not saved. They are lost when you leave this view.',
   'mediaCrop.conflict.refitLimited_one': 'Your crop for {keys} did not fit the new picture and was narrowed.',
   'mediaCrop.conflict.refitLimited_other': 'Your crops for {keys} did not fit the new picture and were narrowed.',
   'mediaCrop.conflict.refitRemoved_one': 'Your crop for {keys} did not fit the new picture and was removed.',
@@ -3155,7 +3441,8 @@ export const en = {
   'mediaCrop.place.left': 'left',
   'mediaCrop.place.right': 'right',
   'mediaCrop.place.center': 'in the centre',
-  'mediaCrop.versionUnknown': 'You cannot save the focus and crops of this image: your role may not read when they were last changed.',
+  'mediaCrop.versionUnknown':
+    'You cannot save the focus and crops of this image: your role may not read when they were last changed.',
   'mediaCrop.versionUnknownFix': 'An administrator can grant your role the change time of the crops.',
   'mediaCrop.versionUnknownFixManager': 'Grant the role the media field “Crops changed” (framing.updatedAt).',
 
@@ -3195,7 +3482,8 @@ export const en = {
   'datePicker.timeMissing.fix': 'Add a time or clear the date.',
   'numberInput.decreaseNamed': 'Decrease {label}',
   'numberInput.increaseNamed': 'Increase {label}',
-  'numberInput.unreadable': 'Not a readable number. Expected: a point before the decimals, commas only between thousands.',
+  'numberInput.unreadable':
+    'Not a readable number. Expected: a point before the decimals, commas only between thousands.',
   'numberInput.unreadable.fix': 'Enter the number only.',
   'numberInput.tooLarge': 'Number too large. Beyond 9007199254740991 digits are lost when it is stored.',
   'numberInput.tooLarge.fix': 'Enter a number with fewer digits.',
@@ -3207,8 +3495,10 @@ export const en = {
   'numberInput.limitedRange': 'Limited to {value}, possible are {min} to {max}.',
   'validation.jsonRounded': 'A number in the JSON cannot be stored exactly. A rounded number would be stored.',
   'validation.jsonRounded.fix': 'Put the number in quotes or shorten it.',
-  'validation.jsonRepeated': 'The key “{key}” appears more than once in the same object. Only its last value would be stored.',
-  'validation.jsonRepeatedEmpty': 'An empty key appears more than once in the same object. Only its last value would be stored.',
+  'validation.jsonRepeated':
+    'The key “{key}” appears more than once in the same object. Only its last value would be stored.',
+  'validation.jsonRepeatedEmpty':
+    'An empty key appears more than once in the same object. Only its last value would be stored.',
   'validation.jsonRepeated.fix': 'Remove or rename the surplus entries with this key.',
   'numberInput.decrease': 'Decrease',
   'numberInput.increase': 'Increase',
@@ -3303,7 +3593,8 @@ export const en = {
   'media.upload.countSkipped': '{n}\u00a0skipped',
   'media.upload.wasSkipped': 'Skipped',
   'media.upload.exists': 'A file with this name already exists in this folder.',
-  'media.upload.existsShortened': 'The name is shortened to store it, and this folder already has a file named “{name}”.',
+  'media.upload.existsShortened':
+    'The name is shortened to store it, and this folder already has a file named “{name}”.',
   'media.upload.exists.fix': 'Rename the file or choose another folder.',
   'media.upload.existsShort': 'Already exists',
   'media.upload.overall': 'Overall upload progress',
@@ -3325,14 +3616,17 @@ export const en = {
   'upload.busy.fix': 'Try again in a few minutes.',
   'media.upload.closePanel': 'Close uploads',
   'media.upload.tooLargeShort': 'Too large ({size}, limit {limit})',
-  'media.upload.tooManyPixels': 'Too many pixels: the image is {size} pixels ({pixels} megapixels), at most {limit} megapixels are allowed.',
+  'media.upload.tooManyPixels':
+    'Too many pixels: the image is {size} pixels ({pixels} megapixels), at most {limit} megapixels are allowed.',
   'media.upload.tooManyPixels.fix': 'Scale it down to about {edge} pixels on the longer side.',
   'media.upload.tooLargeTile': 'Too large ({size}, max. {limit})',
   'media.upload.endingRefused': '{ending} files are not allowed.',
   'media.upload.contentRefused': 'File content not allowed (does not match the ending {ending}).',
-  'media.upload.metadataFormat': '{type} images keep their metadata, such as the place the photo was taken, so they are not accepted.',
+  'media.upload.metadataFormat':
+    '{type} images keep their metadata, such as the place the photo was taken, so they are not accepted.',
   'media.upload.metadataFormat.fix': 'Convert the image to JPEG or PNG and upload that.',
-  'media.upload.metadataDamaged': 'The image could not be read to its end, so its metadata cannot be removed and it was not stored.',
+  'media.upload.metadataDamaged':
+    'The image could not be read to its end, so its metadata cannot be removed and it was not stored.',
   'media.upload.metadataDamaged.fix': 'Save or export the image again as JPEG, PNG, WebP or GIF and upload that.',
   'media.upload.metadataFormatTile': 'Convert to JPEG or PNG',
   'media.upload.metadataDamagedTile': 'Damaged image',
@@ -3409,7 +3703,8 @@ export const en = {
   'account.sessions.confirmOneTitle': 'End this session?',
   'account.sessions.confirmOneBody': 'Whoever uses it is signed out and must sign in again.',
   'account.sessions.confirmOthersTitle': 'End all other sessions?',
-  'account.sessions.confirmOthersBody': 'Every other session of your account is ended and signed out. This session stays.',
+  'account.sessions.confirmOthersBody':
+    'Every other session of your account is ended and signed out. This session stays.',
   'account.sessions.confirmCurrentTitle': 'Sign out of this session?',
   'account.sessions.confirmCurrentBody': 'This is the session you are using now. Ending it signs you out immediately.',
   'account.sessions.confirmUnsaved': 'Unsaved changes on this page will be lost.',
@@ -3424,12 +3719,14 @@ export const en = {
   'secondFactor.confirm': 'Sign in',
   'secondFactor.invalid': 'The code is wrong or was already used.',
   'secondFactor.setupTitle': 'Set up a second factor',
-  'secondFactor.setupHint': 'Your account needs a second factor. Scan the code with an authenticator app, then enter the six-digit code it shows.',
+  'secondFactor.setupHint':
+    'Your account needs a second factor. Scan the code with an authenticator app, then enter the six-digit code it shows.',
   'secondFactor.qrLabel': 'QR code for your authenticator app',
   'secondFactor.manualHint': 'Or enter this key in the app by hand:',
   'secondFactor.confirmSetup': 'Sign in',
   'secondFactor.recoveryTitle': 'Keep your recovery codes',
-  'secondFactor.recoveryHint': 'Each code signs you in once in place of the app, for when you lose your device. They are shown only now: print them or store them in a password manager.',
+  'secondFactor.recoveryHint':
+    'Each code signs you in once in place of the app, for when you lose your device. They are shown only now: print them or store them in a password manager.',
   'secondFactor.recoveryKept': 'I have stored these codes',
   'secondFactor.continue': 'Continue',
   'users.colSecondFactor': 'Second factor',
@@ -3440,25 +3737,30 @@ export const en = {
   'users.secondFactorLoadFailed': 'The second-factor state could not be loaded.',
   'users.resetSecondFactor': 'Reset second factor',
   'users.resetSecondFactorTitle': 'Reset the second factor of “{name}”?',
-  'users.resetSecondFactorConfirm': '{username} is signed out everywhere and sets up a new second factor at the next sign-in.',
+  'users.resetSecondFactorConfirm':
+    '{username} is signed out everywhere and sets up a new second factor at the next sign-in.',
   'users.resetSecondFactorDone': 'Second factor reset',
   'users.issueEnrollmentCode': 'Issue enrollment code',
   'users.enrollmentCodeTitle': 'Enrollment code for “{name}”',
   'users.issueEnrollmentCodeTitle': 'Issue an enrollment code for “{name}”?',
-  'users.issueEnrollmentCodeConfirm': '{username} has no second factor set up. A new enrollment code replaces one issued before, which stops working. {username} is signed out everywhere and needs the new code to set up a second factor.',
+  'users.issueEnrollmentCodeConfirm':
+    '{username} has no second factor set up. A new enrollment code replaces one issued before, which stops working. {username} is signed out everywhere and needs the new code to set up a second factor.',
   'users.issueEnrollmentCodeDone': 'Enrollment code issued',
   'users.issueEnrollmentCodeFailed': 'Issuing the enrollment code failed.',
   'secondFactor.enrollmentTitle': 'Enter your enrollment code',
-  'secondFactor.enrollmentHint': 'Your second factor was reset. Enter the enrollment code your administrator gave you to set up a new one.',
+  'secondFactor.enrollmentHint':
+    'Your second factor was reset. Enter the enrollment code your administrator gave you to set up a new one.',
   'secondFactor.enrollmentCode': 'Enrollment code',
   'secondFactor.enrollmentInvalid': 'The enrollment code is wrong.',
-  'users.enrollmentCodeHint': 'Hand this one-time enrollment code to {username}, preferably not by e-mail. It is shown only now; {username} needs it to set up the new second factor.',
+  'users.enrollmentCodeHint':
+    'Hand this one-time enrollment code to {username}, preferably not by e-mail. It is shown only now; {username} needs it to set up the new second factor.',
   'users.enrollmentCodeDone': 'Done',
   'users.enrollmentCodeCopy': 'Copy enrollment code',
   'users.enrollmentCodeCopied': 'Enrollment code copied',
   'users.enrollmentCodeCopyFailed': 'The enrollment code could not be copied.',
   'noRole.title': 'No access yet',
-  'noRole.message': 'You are signed in as {username}, but your account has no role, so there is nothing you may open here. Ask an administrator to assign you a role, then sign in again.',
+  'noRole.message':
+    'You are signed in as {username}, but your account has no role, so there is nothing you may open here. Ask an administrator to assign you a role, then sign in again.',
   'reauth.title': 'Enter your password again',
   'reauth.intro': 'This action changes accounts or restores data. Enter your password again to continue.',
   'reauth.password': 'Password',
@@ -3499,10 +3801,12 @@ export const en = {
   'users.viewOnly': 'View only. This account has rights that the own account lacks, so it cannot be changed.',
   'users.beyondRightsHint': 'Has rights that the own account lacks',
   'users.rolesBeyondHint_one': 'The role "{roles}" is not offered: it has rights that the own account lacks.',
-  'users.rolesBeyondHint_other': 'These roles are not offered, as they have rights that the own account lacks: {roles}.',
+  'users.rolesBeyondHint_other':
+    'These roles are not offered, as they have rights that the own account lacks: {roles}.',
   'users.rolesNoneGrantable': 'The own account cannot give any role.',
   'users.roleNotGrantable': 'cannot be given',
-  'users.roleNotGrantableHint': 'A role marked "cannot be given" is kept while it is ticked. Once unticked and saved, the own account cannot give it again.',
+  'users.roleNotGrantableHint':
+    'A role marked "cannot be given" is kept while it is ticked. Once unticked and saved, the own account cannot give it again.',
   'users.rowActions': 'Actions for {username}',
   'users.saved': 'User saved',
   'users.savedNamed': 'User “{name}” saved',
@@ -3510,8 +3814,10 @@ export const en = {
   'users.deletedAnonymized': 'User deleted, the author reference is anonymised.',
   'users.deletedReassigned': 'User deleted, the author reference now points to {username}.',
   'users.deletedFollowUpFailed': 'User deleted, but a follow-up task failed: {pipelines}.',
-  'users.deletedAnonymizedQueued': 'User deleted. Follow-up tasks running in the background anonymise the author reference.',
-  'users.deletedReassignedQueued': 'User deleted. Follow-up tasks running in the background move the author reference to {username}.',
+  'users.deletedAnonymizedQueued':
+    'User deleted. Follow-up tasks running in the background anonymise the author reference.',
+  'users.deletedReassignedQueued':
+    'User deleted. Follow-up tasks running in the background move the author reference to {username}.',
   'users.followUpSeeEvents': ' Details under System → {tab}.',
   'users.deleteConfirm': '{username} is deleted for good, together with all their sessions. This cannot be undone.',
   'users.deleteKeepsContent': 'Pages, media and versions stay. Only the name on them changes.',
@@ -3531,11 +3837,14 @@ export const en = {
   'users.selfDelete': 'You cannot delete your own account.',
   'users.passwordOptionalHint': 'Leave empty to keep the current password, otherwise at least {n} characters.',
   'users.rolesHint': 'Only roles defined in the project configuration can be assigned.',
-  'users.rolesUnavailable': 'The roles of the project configuration could not be loaded, so only the roles the account already has are shown and none can be added right now.',
-  'users.rolesUnavailableNew': 'The roles of the project configuration could not be loaded, so no role can be assigned right now.',
+  'users.rolesUnavailable':
+    'The roles of the project configuration could not be loaded, so only the roles the account already has are shown and none can be added right now.',
+  'users.rolesUnavailableNew':
+    'The roles of the project configuration could not be loaded, so no role can be assigned right now.',
   'users.rolesLoading': 'Loading roles…',
   'users.rolesNotConfigured': 'no longer configured',
-  'users.rolesNotConfiguredHint': 'A role marked "no longer configured" cannot be saved. Untick it to remove it from the account.',
+  'users.rolesNotConfiguredHint':
+    'A role marked "no longer configured" cannot be saved. Untick it to remove it from the account.',
   'users.passwordHintPending': 'The minimum length is loading…',
   'users.passwordOptionalHintPending': 'Leave empty to keep the current password.',
   'users.unknownRoles_one': 'Unknown role: {names}. Only configured roles are allowed.',
@@ -3587,7 +3896,8 @@ export const en = {
 
   'mediaSuggest.request': 'Suggest texts',
   'mediaSuggest.retry': 'Retry',
-  'mediaSuggest.confirm': 'Suggestions need a one-time download of {size}. It starts when you continue and can be cancelled.',
+  'mediaSuggest.confirm':
+    'Suggestions need a one-time download of {size}. It starts when you continue and can be cancelled.',
   'mediaSuggest.confirmGo': 'Download',
   'mediaSuggest.loadingDownload': 'Downloading',
   'mediaSuggest.loadingSuggest': 'Creating a suggestion',
@@ -3665,7 +3975,8 @@ export const en = {
   'translationSource.copy': 'Use source (replaces «{field}»)',
   'translationSource.websiteSource': 'If the field stays empty, the website shows the content from {locale}.',
   'translationSource.websiteNothing': 'If the field stays empty, the website shows nothing here.',
-  'translationSource.websiteUnpublished': 'If the field stays empty, the website shows nothing here while {locale} is not published.',
+  'translationSource.websiteUnpublished':
+    'If the field stays empty, the website shows nothing here while {locale} is not published.',
   'translationSource.showSource': 'Show the content from {locale} on the website',
   'translationSource.showSourceNamed': 'Show the content from {locale} on the website: {field}',
   'translationSource.blocksSummary': 'Missing blocks from {locale}',
@@ -3677,7 +3988,8 @@ export const en = {
   'localeBar.editLocaleStale': 'Edit {loc}, out of date',
   'localeBar.showLocaleStale': 'Show {loc}, out of date',
   'editor.translationSourceRetry': 'Retry',
-  'editor.translationSourceFailed': 'You can still edit the translation, only without the source view. The source ({locale}) could not be loaded.',
+  'editor.translationSourceFailed':
+    'You can still edit the translation, only without the source view. The source ({locale}) could not be loaded.',
   'editor.translationStaleReader': 'The source ({locale}) changed after this translation was saved.',
   'editor.translationStale': 'Source ({locale}) changed since. Please check the translation.',
   'editor.translationCurrent': 'Mark as up to date',
@@ -3696,13 +4008,15 @@ export const en = {
   'list.noTranslation': 'No translation in this language.',
   'list.missingTranslation': 'No translation in this language – the title of the primary language is shown.',
   'list.emptyTitle': 'The title is empty in this language – the title of the primary language is shown.',
-  'editor.publishNeedsTranslation': 'Create the translation first – save a title and URL segment in this language before publishing.',
+  'editor.publishNeedsTranslation':
+    'Create the translation first – save a title and URL segment in this language before publishing.',
   'editorStatus.word.loading': 'Loading…',
   'editorStatus.live.unknown': 'Delivery status not known yet.',
   'editorStatus.live.livePath': 'Live – served at {path}.',
   'system.tabs.delivery': 'Delivery',
   'delivery.title': 'Static delivery',
-  'delivery.desc': 'Queue every published page for a re-render. Pages are rendered in the background, one after another.',
+  'delivery.desc':
+    'Queue every published page for a re-render. Pages are rendered in the background, one after another.',
   'delivery.publishAll': 'Re-render all pages and collections',
   'delivery.publishAllEffect': 'Queues every published page for a re-render in the background.',
   'delivery.repairPanelTitle': 'Media copies',
@@ -3712,15 +4026,21 @@ export const en = {
   'delivery.waiting': '{n} pages wait to be re-rendered because content they show or redirects changed.',
   'delivery.failedRendersOne': '{n} page could not be rendered.',
   'delivery.failedRenders': '{n} pages could not be rendered.',
-  'delivery.unknownOne': '{n} page was rendered before changes were tracked; it is re-rendered on every change until one render has recorded what it shows.',
-  'delivery.unknown': '{n} pages were rendered before changes were tracked; they are re-rendered on every change until one render has recorded what they show.',
+  'delivery.unknownOne':
+    '{n} page was rendered before changes were tracked; it is re-rendered on every change until one render has recorded what it shows.',
+  'delivery.unknown':
+    '{n} pages were rendered before changes were tracked; they are re-rendered on every change until one render has recorded what they show.',
   'delivery.upToDate': 'Every published page shows its current content.',
-  'delivery.upToDateOthersOne': 'Apart from {n} redirected or removed address, every published page shows its current content.',
-  'delivery.upToDateOthers': 'Apart from {n} redirected or removed addresses, every published page shows its current content.',
+  'delivery.upToDateOthersOne':
+    'Apart from {n} redirected or removed address, every published page shows its current content.',
+  'delivery.upToDateOthers':
+    'Apart from {n} redirected or removed addresses, every published page shows its current content.',
   'delivery.redirectedKeptOne': '{n} page is redirected at its address. Its static file stays as last rendered.',
   'delivery.redirectedKept': '{n} pages are redirected at their address. Their static files stay as last rendered.',
-  'delivery.redirectedRemovedOne': '{n} page is redirected at its address and therefore not delivered as a static file.',
-  'delivery.redirectedRemoved': '{n} pages are redirected at their address and therefore not delivered as static files.',
+  'delivery.redirectedRemovedOne':
+    '{n} page is redirected at its address and therefore not delivered as a static file.',
+  'delivery.redirectedRemoved':
+    '{n} pages are redirected at their address and therefore not delivered as static files.',
   'delivery.redirectedMixedOne': '{n} page is redirected at its address.',
   'delivery.redirectedMixed': '{n} pages are redirected at their address.',
   'delivery.goneOne': 'The website reports {n} page as removed at its address; it is not delivered.',
@@ -3745,7 +4065,8 @@ export const en = {
   'delivery.orphansLog': 'The server log names the addresses (`orphaned-files`).',
   'delivery.noRetry': 'no further attempts',
   'delivery.withheldMore': 'and {n} more',
-  'delivery.undelivered': 'On {at}, pages were taken offline because their type or language is no longer delivered. Number of pages by type and language:',
+  'delivery.undelivered':
+    'On {at}, pages were taken offline because their type or language is no longer delivered. Number of pages by type and language:',
   'delivery.undeliveredType': '{type}: {n}',
   'delivery.undeliveredTypeLocale': '{type}, {language}: {n}',
   'delivery.progress': 'Re-rendering progress',
@@ -3761,26 +4082,33 @@ export const en = {
   'delivery.indexExportWritten': 'Exported at {at}, {n}\u00a0entries.',
   'delivery.withoutText': '{n} pages are in it without their text.',
   'delivery.withoutTextOne': '1 page is in it without its text.',
-  'delivery.withoutTextCause': 'Lists, quotes or formatted texts are inside each other too deep there to be converted to Markdown.',
+  'delivery.withoutTextCause':
+    'Lists, quotes or formatted texts are inside each other too deep there to be converted to Markdown.',
   'delivery.withoutTextFix': 'Paste the text again without its formatting, then publish the page again.',
   'delivery.indexExportFailed': 'Export failed at {at}:',
   'delivery.indexExportFailedHint': 'Retried automatically.',
-  'delivery.exportSkippedOne': 'Skipped at {at}: published pages have no rendered output yet, so {file} was left as it is.',
-  'delivery.exportSkippedMany': 'Skipped at {at}: published pages have no rendered output yet, so {files} were left as they are.',
+  'delivery.exportSkippedOne':
+    'Skipped at {at}: published pages have no rendered output yet, so {file} was left as it is.',
+  'delivery.exportSkippedMany':
+    'Skipped at {at}: published pages have no rendered output yet, so {files} were left as they are.',
   'delivery.indexExportRobotsWritten': 'robots.txt was written.',
   'delivery.indexExportNone': 'No export recorded yet.',
   'delivery.searchIndexName': 'Search index',
-  'delivery.searchExportFailedHint': 'Search shows the last successful export; without one it is not available. Retried automatically.',
-  'delivery.searchExportSkipped': 'Skipped at {at}: published pages have no rendered output yet, so the search index was left as it is.',
+  'delivery.searchExportFailedHint':
+    'Search shows the last successful export; without one it is not available. Retried automatically.',
+  'delivery.searchExportSkipped':
+    'Skipped at {at}: published pages have no rendered output yet, so the search index was left as it is.',
   'delivery.dataFilesName': 'Data files of the collections',
-  'delivery.dataExportFailedHint': 'The site shows the last successful export; without one the entries are missing. Retried automatically.',
+  'delivery.dataExportFailedHint':
+    'The site shows the last successful export; without one the entries are missing. Retried automatically.',
   'delivery.robotsPolicyName': 'robots.txt policy',
   'delivery.robotsPolicyAllow': 'Search engines may index the site.',
   'delivery.robotsPolicyDisallow': 'Search engines are asked to stay away.',
   'delivery.robotsSourceConfig': 'Set in the configuration.',
   'delivery.robotsSourceEnv': 'Set by `KESTREL_ROBOTS_POLICY`.',
   'delivery.robotsSourceDefault': 'Not set, so the default applies.',
-  'delivery.robotsPolicyHint': 'Set `robots.policy` or `KESTREL_ROBOTS_POLICY` explicitly: `allow` on the live site, `disallow` on a staging server. Otherwise pages of a staging server can end up in search results.',
+  'delivery.robotsPolicyHint':
+    'Set `robots.policy` or `KESTREL_ROBOTS_POLICY` explicitly: `allow` on the live site, `disallow` on a staging server. Otherwise pages of a staging server can end up in search results.',
   'delivery.statusCurrent': 'Up to date',
   'delivery.statusWaiting': 'Waiting',
   'delivery.statusRendering': 'Rendering',
@@ -3798,7 +4126,8 @@ export const en = {
   'replication.lastSnapshot': 'Last snapshot',
   'replication.lastCheckpoint': 'Last checkpoint',
   'replication.walBytes': 'WAL size',
-  'replication.pendingRestore': 'A restore is staged: {file}. On the same disk, the next server restart applies it. On an ephemeral disk a restart does not apply it; run this instead, with the time you want: {command}',
+  'replication.pendingRestore':
+    'A restore is staged: {file}. On the same disk, the next server restart applies it. On an ephemeral disk a restart does not apply it; run this instead, with the time you want: {command}',
   'replication.noteTitle_one': 'Replication reports a notice',
   'replication.noteTitle_other': 'Replication reports {n} notices',
   'replication.errorTitle_one': 'Replication reports an error',
@@ -3806,24 +4135,32 @@ export const en = {
   'replication.noteAction': 'The backup may not be up to date.',
   'replication.notes.restore-prepared': 'The prepared restore takes effect only when the server restarts on this disk.',
   'replication.notes.restore-rejected': 'The prepared restore did not pass its check and was set aside.',
-  'replication.notes.wal-lost': 'A file of the database was deleted or replaced while the server ran, and writes are refused.',
+  'replication.notes.wal-lost':
+    'A file of the database was deleted or replaced while the server ran, and writes are refused.',
   'replication.notes.earlier-loss': 'A file of the database was lost during an earlier run.',
   'replication.notes.files-check-failed': 'The server could not check that the files of the database are still there.',
-  'replication.notes.empty-start': 'The database started empty because the backup held no snapshot. That is expected on the very first start.',
+  'replication.notes.empty-start':
+    'The database started empty because the backup held no snapshot. That is expected on the very first start.',
   'replication.notes.sync-behind': 'The backup has not been updated for several sync intervals.',
   'replication.notes.other-writer': 'Another server writes to the same backup. Only one server may back up into it.',
-  'replication.notes.superseded-generation': 'At start, the database was restored from the backup. Two servers had written to the same backup: taken over is the data of the server that had written the newest snapshot; what only the other server, which had ended before, saved is missing.',
-  'replication.notes.restore-elsewhere': 'Another server writes to the same backup, and a restore has been placed there. Kestrel cannot tell which server should stay.',
+  'replication.notes.superseded-generation':
+    'At start, the database was restored from the backup. Two servers had written to the same backup: taken over is the data of the server that had written the newest snapshot; what only the other server, which had ended before, saved is missing.',
+  'replication.notes.restore-elsewhere':
+    'Another server writes to the same backup, and a restore has been placed there. Kestrel cannot tell which server should stay.',
   'replication.notes.database-size': 'The database file is larger than the configured warning limit.',
   'replication.notes.lock-check-failed': 'The server could not check that it still holds the database alone.',
   'replication.notes.lock-lost': 'The server no longer holds the database alone and reports itself as not healthy.',
-  'replication.notes.replica-unused': 'The database was missing and was restored from the backup, not from the replica, because `backup-blobstore` is listed before `replication-sqlite` in `kestrel.config.modules`.',
-  'replication.notes.replica-unused.at': 'The database was missing and was restored from the backup with data from {at}, not from the replica, because `backup-blobstore` is listed before `replication-sqlite` in `kestrel.config.modules`.',
+  'replication.notes.replica-unused':
+    'The database was missing and was restored from the backup, not from the replica, because `backup-blobstore` is listed before `replication-sqlite` in `kestrel.config.modules`.',
+  'replication.notes.replica-unused.at':
+    'The database was missing and was restored from the backup with data from {at}, not from the replica, because `backup-blobstore` is listed before `replication-sqlite` in `kestrel.config.modules`.',
   'replication.replicaUnused.unchecked': 'Whether the replica holds newer data could not be checked.',
   'replication.replicaUnused.details': 'The generation and the date are in the technical details.',
   'replication.restoreApplied.file': 'Previous database',
-  'replication.replicaUnused.checkEphemeral': 'Under “Restore points”, compare the generations and restore one newer than the backup with `kestrel restore --generation <name>`.',
-  'replication.replicaUnused.checkRestore': 'If there is a generation newer than the backup, restore it before changing the order.',
+  'replication.replicaUnused.checkEphemeral':
+    'Under “Restore points”, compare the generations and restore one newer than the backup with `kestrel restore --generation <name>`.',
+  'replication.replicaUnused.checkRestore':
+    'If there is a generation newer than the backup, restore it before changing the order.',
   'replication.replicaUnused.ephemeral0': 'Note down or print the generation, the date and the command of step 3.',
   'replication.note.commandFor': 'command for {title}',
   'replication.note.keptUntil': 'Kept at least until',
@@ -3834,18 +4171,22 @@ export const en = {
   'replication.note.copyFailed': 'Copying failed.',
   'replication.supersededGeneration.label': 'Generation of the ended server',
   'replication.supersededGeneration.title': 'Restore the data of the ended server',
-  'replication.supersededGeneration.loses': 'Restoring replaces the database; everything the generation of the ended server does not hold is lost, the changes since this start included.',
-  'replication.supersededGeneration.same1': 'Under “Restore points”, restore the newest point of the generation of the ended server.',
+  'replication.supersededGeneration.loses':
+    'Restoring replaces the database; everything the generation of the ended server does not hold is lost, the changes since this start included.',
+  'replication.supersededGeneration.same1':
+    'Under “Restore points”, restore the newest point of the generation of the ended server.',
   'replication.supersededGeneration.gone': 'The backup no longer holds the generation of the ended server.',
   'replication.replicaUnused.title': 'Restore the data of the replica',
   'replication.replicaUnused.loses': 'Restoring loses the changes made since this start.',
-  'replication.replicaUnused.same1': 'Under “Restore points”, restore the newest point of this generation, not the newest of all (that one holds the data of the backup).',
+  'replication.replicaUnused.same1':
+    'Under “Restore points”, restore the newest point of this generation, not the newest of all (that one holds the data of the backup).',
   'replication.replicaUnused.same3': 'Only then list `replication-sqlite` before `backup-blobstore`.',
   'replication.replicaUnused.ephemeral1': 'List `replication-sqlite` before `backup-blobstore` and deploy.',
   'replication.replicaUnused.ephemeral2': 'Run:',
   'replication.replicaUnused.checkTitle': 'Check the replica',
   'replication.replicaUnused.check1': 'Fix the cause shown in the technical details.',
-  'replication.replicaUnused.check2': 'Under “Restore points”, compare the generations from before this start while they are kept.',
+  'replication.replicaUnused.check2':
+    'Under “Restore points”, compare the generations from before this start while they are kept.',
   'replication.replicaUnused.check3': 'List `replication-sqlite` before `backup-blobstore`.',
   'replication.restoreApplied.title': 'Go back to the previous database',
   'replication.restoreApplied.loses': 'Going back loses the changes made since this start.',
@@ -3857,28 +4198,45 @@ export const en = {
   'replication.restoreSuperseded.kept': 'The file that was not applied is kept as `.restore-superseded-<time>`.',
   'replication.restoreSuperseded.title': 'Apply the backup after all',
   'replication.restoreSuperseded.loses': 'Applying it replaces everything written since the data of the backup.',
-  'replication.restoreSuperseded.same1': 'Call the project\'s pipeline with the step `backup.restore`, with the version from before this start as `key` (without `key` the newest is fetched). The step `backup.listVersions` lists the versions; the name of each ends with the time it was saved (UTC).',
-  'replication.notes.restore-applied': 'A restore prepared by the backup was applied at start and replaced the database.',
-  'replication.notes.restore-superseded': 'The restore of the backup was not applied because one of the replication was prepared too.',
-  'replication.notes.write-back-failed': 'The write-ahead log cannot be written back into the database file, cause unknown. It grows, and no snapshot is taken. Changes are still backed up.',
-  'replication.notes.write-back-failed.storage-full': 'The write-ahead log cannot be written back into the database file: the server’s disk is full. It grows, and no snapshot is taken. Changes are still backed up.',
-  'replication.notes.write-back-failed.storage-read-only': 'The write-ahead log cannot be written back into the database file: the server’s disk is read-only. It grows, and no snapshot is taken. Changes are still backed up.',
-  'replication.notes.write-back-failed.storage-access-denied': 'The write-ahead log cannot be written back into the database file: the server may not write to the file. It grows, and no snapshot is taken. Changes are still backed up.',
-  'replication.notes.write-back-failed.storage-io-failed': 'The write-ahead log cannot be written back into the database file: the server’s disk reports a read or write error. It grows, and no snapshot is taken. Changes are still backed up.',
-  'replication.notes.write-back-failed.held': 'Writing works again, but a reading connection holds part of the write-ahead log. The database file does not have those changes yet; snapshots are taken again.',
+  'replication.restoreSuperseded.same1':
+    "Call the project's pipeline with the step `backup.restore`, with the version from before this start as `key` (without `key` the newest is fetched). The step `backup.listVersions` lists the versions; the name of each ends with the time it was saved (UTC).",
+  'replication.notes.restore-applied':
+    'A restore prepared by the backup was applied at start and replaced the database.',
+  'replication.notes.restore-superseded':
+    'The restore of the backup was not applied because one of the replication was prepared too.',
+  'replication.notes.write-back-failed':
+    'The write-ahead log cannot be written back into the database file, cause unknown. It grows, and no snapshot is taken. Changes are still backed up.',
+  'replication.notes.write-back-failed.storage-full':
+    'The write-ahead log cannot be written back into the database file: the server’s disk is full. It grows, and no snapshot is taken. Changes are still backed up.',
+  'replication.notes.write-back-failed.storage-read-only':
+    'The write-ahead log cannot be written back into the database file: the server’s disk is read-only. It grows, and no snapshot is taken. Changes are still backed up.',
+  'replication.notes.write-back-failed.storage-access-denied':
+    'The write-ahead log cannot be written back into the database file: the server may not write to the file. It grows, and no snapshot is taken. Changes are still backed up.',
+  'replication.notes.write-back-failed.storage-io-failed':
+    'The write-ahead log cannot be written back into the database file: the server’s disk reports a read or write error. It grows, and no snapshot is taken. Changes are still backed up.',
+  'replication.notes.write-back-failed.held':
+    'Writing works again, but a reading connection holds part of the write-ahead log. The database file does not have those changes yet; snapshots are taken again.',
   'replication.notes.write-back-failed.fix.storage-full': 'Free space on the server’s disk.',
   'replication.notes.write-back-failed.fix.storage-read-only': 'Mount the disk with write access.',
-  'replication.notes.write-back-failed.fix.storage-access-denied': 'Give the server’s user account write access to the database file.',
+  'replication.notes.write-back-failed.fix.storage-access-denied':
+    'Give the server’s user account write access to the database file.',
   'replication.notes.write-back-failed.fix.storage-io-failed': 'Check the disk.',
-  'reason.references.reference-index-taken-over': 'Another process has taken over collecting the uses of content, so this run was given up.',
-  'reason.references.reference-index-taken-over.adminFix': 'End the processes that still run with another configuration or release, then collect the uses anew.',
-  'reason.replication.wal-index-missing': 'The server has no index of the write-ahead log. Changes and snapshots do not reach the backup; a start on an empty disk loses the missing changes.',
+  'reason.references.reference-index-taken-over':
+    'Another process has taken over collecting the uses of content, so this run was given up.',
+  'reason.references.reference-index-taken-over.adminFix':
+    'End the processes that still run with another configuration or release, then collect the uses anew.',
+  'reason.replication.wal-index-missing':
+    'The server has no index of the write-ahead log. Changes and snapshots do not reach the backup; a start on an empty disk loses the missing changes.',
   'reason.replication.wal-index-missing.adminFix': 'Put the database on a local disk.',
-  'reason.replication.wal-index-invalid': 'The index of the write-ahead log is invalid. Changes and snapshots do not reach the backup; a start on an empty disk loses the missing changes.',
-  'reason.replication.wal-index-invalid.adminFix': 'Save something so the index is rebuilt, and keep other programs away from the database files.',
-  'reason.replication.restored-image-damaged': 'The database rebuilt from the backup is damaged, so nothing was restored. A restore to an earlier time loses everything saved after it.',
+  'reason.replication.wal-index-invalid':
+    'The index of the write-ahead log is invalid. Changes and snapshots do not reach the backup; a start on an empty disk loses the missing changes.',
+  'reason.replication.wal-index-invalid.adminFix':
+    'Save something so the index is rebuilt, and keep other programs away from the database files.',
+  'reason.replication.restored-image-damaged':
+    'The database rebuilt from the backup is damaged, so nothing was restored. A restore to an earlier time loses everything saved after it.',
   'reason.replication.restored-image-damaged.adminFix': 'Restore to a time before the damage.',
-  'replication.notes.local-start': 'The database is neither backed up nor restored from the backup because this server was started locally on a copy of the data (`KESTREL_LOCAL_START`).',
+  'replication.notes.local-start':
+    'The database is neither backed up nor restored from the backup because this server was started locally on a copy of the data (`KESTREL_LOCAL_START`).',
   'replication.notes.unknown': 'Another hint of the replication.',
   'replication.noteDetails': 'Technical details',
   'replication.detailsCopy': 'Copy technical details',
@@ -3886,11 +4244,16 @@ export const en = {
   'replication.dashTitle': '{title} – review',
   'replication.snapshotConfirmTitle': 'Create a snapshot of this server?',
   'replication.snapshotArrived': 'A newer state has arrived in the backup in the meantime.',
-  'replication.snapshotNewer.other-process': 'The backup holds a newer state than this server’s: from another server, last changed {at}.',
-  'replication.snapshotNewer.placed-restore': 'A restore placed {at} is waiting in the backup. It is newer than the state of this server.',
-  'replication.snapshotNewer.unknown': 'The backup holds a newer state, last changed {at}, that does not come from this server.',
-  'replication.snapshotEffect': 'After the snapshot, a start on an empty disk restores the data of this server. The other data is not used at the next start and is only kept for a limited time.',
-  'replication.snapshotCondition.other-process': 'Confirm only if this server should stay and the other one has been stopped.',
+  'replication.snapshotNewer.other-process':
+    'The backup holds a newer state than this server’s: from another server, last changed {at}.',
+  'replication.snapshotNewer.placed-restore':
+    'A restore placed {at} is waiting in the backup. It is newer than the state of this server.',
+  'replication.snapshotNewer.unknown':
+    'The backup holds a newer state, last changed {at}, that does not come from this server.',
+  'replication.snapshotEffect':
+    'After the snapshot, a start on an empty disk restores the data of this server. The other data is not used at the next start and is only kept for a limited time.',
+  'replication.snapshotCondition.other-process':
+    'Confirm only if this server should stay and the other one has been stopped.',
   'replication.snapshotCondition.placed-restore': 'Confirm only if the placed restore should be discarded.',
   'replication.snapshotCondition.unknown': 'Confirm only if the data of this server should stay.',
   'replication.snapshotNow': 'Snapshot now',
@@ -3902,19 +4265,25 @@ export const en = {
   'replication.restoreToTime': 'Restore to time',
   'replication.restoreToTimeShort': 'Time',
   'replication.restore': 'Restore',
-  'replication.restoreHint': 'Restart the server to apply a staged restore on the same disk. On a host with an ephemeral disk, such as Cloud Foundry or another container platform, a restart does not apply it, because a replaced instance never sees the staged file.',
+  'replication.restoreHint':
+    'Restart the server to apply a staged restore on the same disk. On a host with an ephemeral disk, such as Cloud Foundry or another container platform, a restart does not apply it, because a replaced instance never sees the staged file.',
   'replication.restoreHintCommand': 'On an ephemeral disk, restore from the command line:',
-  'replication.restoreHintScope': 'Restoring from the command line takes the database as the replica held it at that time, but leaves originals and the delivery prefix as they are: outputs of pages created or moved after that time stay online until they are removed, and originals deleted for good since then stay missing.',
+  'replication.restoreHintScope':
+    'Restoring from the command line takes the database as the replica held it at that time, but leaves originals and the delivery prefix as they are: outputs of pages created or moved after that time stay online until they are removed, and originals deleted for good since then stay missing.',
   'replication.restoreCommandTime': '<time>',
   'replication.restoreEffect': 'Changes made after the chosen time are lost.',
-  'replication.restoreScope': 'Pages created or moved after that time stay online, and originals deleted for good since then stay missing.',
+  'replication.restoreScope':
+    'Pages created or moved after that time stay online, and originals deleted for good since then stay missing.',
   'replication.restoreToPoint': 'Restore to this point',
   'replication.restoreNotFound': 'No snapshot exists before that point in time.',
   'replication.restoreDoneTitle': 'Restore staged',
-  'replication.restoreDone': 'Restored to generation {generation} ({at}) – staged as {file}. On the same disk, restart the server to apply it. On an ephemeral disk a restart does not apply it; run this instead: {command}',
-  'replication.restoreDoneUndated': 'Restored to generation {generation} – staged as {file}. On the same disk, restart the server to apply it. On an ephemeral disk a restart does not apply it; run this instead, with the time you want: {command}',
+  'replication.restoreDone':
+    'Restored to generation {generation} ({at}) – staged as {file}. On the same disk, restart the server to apply it. On an ephemeral disk a restart does not apply it; run this instead: {command}',
+  'replication.restoreDoneUndated':
+    'Restored to generation {generation} – staged as {file}. On the same disk, restart the server to apply it. On an ephemeral disk a restart does not apply it; run this instead, with the time you want: {command}',
   'replication.confirmRestore': 'Restore the database to {at}?',
-  'replication.confirmRestoreHint': 'This stages the restore next to the live database. Changes after {at} are lost. Pages created or moved after that time stay online, and originals deleted for good since then stay missing. On the same disk, a restart of the server applies the restore; on an ephemeral disk a restart does not, so run this there: {command}',
+  'replication.confirmRestoreHint':
+    'This stages the restore next to the live database. Changes after {at} are lost. Pages created or moved after that time stay online, and originals deleted for good since then stay missing. On the same disk, a restart of the server applies the restore; on an ephemeral disk a restart does not, so run this there: {command}',
   'replication.colWhen': 'When',
   'replication.colKind': 'Kind',
   'replication.colGeneration': 'Generation',
@@ -3933,7 +4302,8 @@ export const en = {
   'replication.note.untilRestart': 'Shown only until the next restart.',
   'replication.note.noteSteps': 'Note down or print these steps.',
   'replication.note.restart': 'Restart the server.',
-  'replication.effect.restore-prepared': 'On a disk that does not survive a restart (such as Cloud Foundry) it has no effect.',
+  'replication.effect.restore-prepared':
+    'On a disk that does not survive a restart (such as Cloud Foundry) it has no effect.',
   'replication.effect.restore-rejected': 'The server started with the database it had.',
   'replication.fix.restore-rejected': 'Check the prepared file.',
   'replication.effect.wal-lost': 'A restart before the check discards saved changes.',
@@ -3946,9 +4316,12 @@ export const en = {
   'replication.fix.other-writer': 'Stop the server that should not stay. Then take a snapshot on the other one.',
   'replication.fix.lock-check-failed': 'Check the disk of the database if this persists.',
   'replication.fix.lock-lost': 'Check the server now.',
-  'replication.effect.other-writer': 'What only the other server saves is missing from this database. A start on an empty disk can restore its data, without the changes of this server.',
-  'replication.effect.superseded-generation': 'The data of the ended server is in a generation of its own in the backup.',
-  'replication.effect.restore-elsewhere': 'A start on an empty disk takes the newest snapshot; each server also writes them on its own.',
+  'replication.effect.other-writer':
+    'What only the other server saves is missing from this database. A start on an empty disk can restore its data, without the changes of this server.',
+  'replication.effect.superseded-generation':
+    'The data of the ended server is in a generation of its own in the backup.',
+  'replication.effect.restore-elsewhere':
+    'A start on an empty disk takes the newest snapshot; each server also writes them on its own.',
   'replication.effect.local-start': 'Saved changes are only in the database file of this server.',
   'replication.fix.superseded-generation': 'Only if the ended server had the wanted data: restore its generation.',
   'replication.fix.restore-elsewhere': 'Stop the server that should not stay. Then take a snapshot on the other one.',
@@ -3972,13 +4345,19 @@ export const en = {
   'editor.refusedRow.fix': 'Check the rows in every list that has them.',
   'editor.refusedRow.fix_one': 'Check the row in every list that has it.',
   'editor.blocksJumpToFirst': 'Jump to the first block with problems',
-  'editor.limit.saveable_one': '{count} place breaks the rules of its field. A change to this field can be saved only after it is corrected:',
-  'editor.limit.saveable_other': '{count} places break the rules of their fields. Changes to these fields can be saved only after they are corrected:',
-  'editor.limit.saveableInside_one': '{count} place breaks the rules of its field. Changes {where} can be saved only after it is corrected:',
-  'editor.limit.saveableInside_other': '{count} places break the rules of their fields. Changes {where} can be saved only after they are corrected:',
-  'editor.limit.saveableMixed_other': '{count} places break the rules of their fields. Changes to these fields and {where} can be saved only after they are corrected:',
+  'editor.limit.saveable_one':
+    '{count} place breaks the rules of its field. A change to this field can be saved only after it is corrected:',
+  'editor.limit.saveable_other':
+    '{count} places break the rules of their fields. Changes to these fields can be saved only after they are corrected:',
+  'editor.limit.saveableInside_one':
+    '{count} place breaks the rules of its field. Changes {where} can be saved only after it is corrected:',
+  'editor.limit.saveableInside_other':
+    '{count} places break the rules of their fields. Changes {where} can be saved only after they are corrected:',
+  'editor.limit.saveableMixed_other':
+    '{count} places break the rules of their fields. Changes to these fields and {where} can be saved only after they are corrected:',
   'editor.limit.blocked_one': 'This change cannot be saved yet, because {count} place breaks the rules of its field:',
-  'editor.limit.blocked_other': 'This change cannot be saved yet, because {count} places break the rules of their fields:',
+  'editor.limit.blocked_other':
+    'This change cannot be saved yet, because {count} places break the rules of their fields:',
   'editor.limit.fieldName': '“{name}”',
   'editor.limit.inFields': 'in {names}',
   'editor.limit.inBlocks': 'to the blocks',
@@ -4042,16 +4421,22 @@ export const en = {
   'editor.unshown.fix.others.both': 'Clear or remove the rest here.',
   'editor.unshown.fix.stuck_one': 'Tell an administrator about {fields}.',
   'editor.unshown.fix.stuck_other': 'Tell an administrator about {fields}.',
-  'editor.unshown.fix.stuckAdmin_one': 'Take the field {fields} out of `editorOwned` in `shared/collections-ui.ts`, so that the form shows it.',
-  'editor.unshown.fix.stuckAdmin_other': 'Take the fields {fields} out of `editorOwned` in `shared/collections-ui.ts`, so that the form shows them.',
+  'editor.unshown.fix.stuckAdmin_one':
+    'Take the field {fields} out of `editorOwned` in `shared/collections-ui.ts`, so that the form shows it.',
+  'editor.unshown.fix.stuckAdmin_other':
+    'Take the fields {fields} out of `editorOwned` in `shared/collections-ui.ts`, so that the form shows them.',
   'delivery.exportTitle': 'Media export',
-  'delivery.exportDesc': 'Copy every file, plus its generated image variants, to `data/export/<folder>/<filename>` for external tools. Unchanged files are skipped; name clashes get a numeric suffix.',
+  'delivery.exportDesc':
+    'Copy every file, plus its generated image variants, to `data/export/<folder>/<filename>` for external tools. Unchanged files are skipped; name clashes get a numeric suffix.',
   'delivery.export': 'Export media',
-  'delivery.exportDone_one': '{written} written, {skipped} skipped, {missing} missing, {conflicts} renamed – {variantsWritten} variant file written, {variantsSkipped} skipped.',
-  'delivery.exportDone_other': '{written} written, {skipped} skipped, {missing} missing, {conflicts} renamed – {variantsWritten} variant files written, {variantsSkipped} skipped.',
+  'delivery.exportDone_one':
+    '{written} written, {skipped} skipped, {missing} missing, {conflicts} renamed – {variantsWritten} variant file written, {variantsSkipped} skipped.',
+  'delivery.exportDone_other':
+    '{written} written, {skipped} skipped, {missing} missing, {conflicts} renamed – {variantsWritten} variant files written, {variantsSkipped} skipped.',
   'delivery.exportFailed': 'Export failed.',
   'delivery.repairPublic': 'Repair public media copies',
-  'delivery.repairPublicDesc': 'Write missing copies of media files to the static output and delete copies of files that no longer exist.',
+  'delivery.repairPublicDesc':
+    'Write missing copies of media files to the static output and delete copies of files that no longer exist.',
   'delivery.repairPublicDone': '{written} copies written, {removed} deleted, {missing} originals missing.',
   'delivery.repairPublicFailed': 'Repairing the media copies failed.',
 
@@ -4133,7 +4518,8 @@ export const en = {
   'images.pruneSizes_one': 'Size:',
   'images.pruneSizes_other': 'Sizes:',
   'images.pruneConfirmAction': 'Delete {n} sizes permanently',
-  'images.prunePublishedLoss': 'Published pages that show images in these sizes lose those sizes: the files are deleted from the site and those pages can show a broken image in their place.',
+  'images.prunePublishedLoss':
+    'Published pages that show images in these sizes lose those sizes: the files are deleted from the site and those pages can show a broken image in their place.',
   'images.pruneDone': 'Orphaned variants deleted.',
   'images.pruneFailed': 'Deleting orphaned variants failed.',
   'images.registryMissing_one': '{count} declared size is not yet registered.',
@@ -4143,7 +4529,8 @@ export const en = {
   'images.registryConflict_other': '{count} sizes declared differently than the config',
   'images.loadError': "Couldn't load the image status.",
   'images.failedTitle': 'Failed variants',
-  'images.failedDesc': 'Variants that gave up after the configured number of attempts. Retrying puts them back in the queue.',
+  'images.failedDesc':
+    'Variants that gave up after the configured number of attempts. Retrying puts them back in the queue.',
   'images.failedCount_one': '1 failed variant.',
   'images.failedCount_other': '{variants} failed variants, showing the most recent {shown}.',
   'images.failedCountNewest': '{variants} failed variants, showing the most recent one.',
@@ -4169,13 +4556,15 @@ export const en = {
   'images.colError': 'Error',
   'images.colWhen': 'When',
   'images.failureGeneric': 'Cause unknown.',
-  'images.failure.undecodable': 'The original cannot be read as an image: damaged header or too many pixels. Retrying does not help.',
+  'images.failure.undecodable':
+    'The original cannot be read as an image: damaged header or too many pixels. Retrying does not help.',
   'images.failure.render-timeout': 'Generating took longer than allowed and was stopped.',
   'images.failure.content-mismatch': 'The content of the file does not match its image type.',
   'images.failure.render-failed': 'The image library could not decode, resize or encode the original.',
   'images.failure.empty-render': 'Generating returned an empty image. Details are in the server log.',
   'images.failure.storage-write-failed': 'The image could not be written to the file storage.',
-  'images.failure.attempts-exhausted': 'Generating was started too often without finishing, usually because the server ended during it. Details are in the server log.',
+  'images.failure.attempts-exhausted':
+    'Generating was started too often without finishing, usually because the server ended during it. Details are in the server log.',
   'images.fixAsk': 'An administrator can check this.',
   'images.dashFailed_one': '1 failed variant – review',
   'images.dashFailed_other': '{n} failed variants – review',
@@ -4188,16 +4577,19 @@ export const en = {
   'images.dashLoadError': 'The state of the variants could not be loaded:',
   'images.fix.undecodable': 'Use an intact file, or raise `limitInputPixels`, restart the server and upload it again.',
   'images.fixEditor.undecodable': 'Use an intact file or one with smaller dimensions.',
-  'images.fix.render-timeout': 'Raise `renderTimeoutMs`, restart the server and retry, or use a file with smaller dimensions.',
+  'images.fix.render-timeout':
+    'Raise `renderTimeoutMs`, restart the server and retry, or use a file with smaller dimensions.',
   'images.fixEditor.content-mismatch': 'Use a file of the matching type.',
   'images.fix.content-mismatch': 'Use a file of the matching type.',
-  'images.failure.render-crashed': 'The generating process ended: the image library crashed or the process was killed, on Linux often for lack of memory. Details are in the server log.',
+  'images.failure.render-crashed':
+    'The generating process ended: the image library crashed or the process was killed, on Linux often for lack of memory. Details are in the server log.',
   'images.failure.render-over-memory': 'Generating needed more memory than allowed.',
   'images.failureEditor.attempts-exhausted': 'Generating was started too often without finishing.',
   'images.failureEditor.empty-render': 'Generating returned an empty image.',
   'images.failureEditor.render-crashed': 'Generating was aborted.',
   'images.failureEditor.render-failed': 'The file is damaged or has an unsupported format.',
-  'images.fix.render-over-memory': 'Raise `isolation.memoryLimitMb`, restart the server and retry, or use a file with smaller dimensions.',
+  'images.fix.render-over-memory':
+    'Raise `isolation.memoryLimitMb`, restart the server and retry, or use a file with smaller dimensions.',
   'images.fixEditor.render-over-memory': 'Use a file with smaller dimensions.',
   'images.fix.render-failed': 'Use a newly exported file.',
   'images.fixEditor.render-failed': 'Upload the file again or tell an administrator.',
@@ -4217,7 +4609,8 @@ export const en = {
   'images.pillPending': '{n} pending',
 
   'media.reconcile.title': 'Storage check',
-  'media.reconcile.desc': 'Compare the stored files with the media entries: files without an entry, and entries whose file is missing.',
+  'media.reconcile.desc':
+    'Compare the stored files with the media entries: files without an entry, and entries whose file is missing.',
   'media.reconcile.check': 'Check',
   'media.reconcile.clean': 'Files and entries match.',
   'media.reconcile.pillClean': 'Matching',
@@ -4226,13 +4619,15 @@ export const en = {
   'media.reconcile.blobsWithoutRow_other': '{count} files without a media entry',
   'media.reconcile.rowsWithoutBlob_one': '1 media entry without a file',
   'media.reconcile.rowsWithoutBlob_other': '{count} media entries without a file',
-  'media.reconcile.rowsHint': 'Entries without a file are never deleted – an entry is the only evidence that the file was meant to exist.',
+  'media.reconcile.rowsHint':
+    'Entries without a file are never deleted – an entry is the only evidence that the file was meant to exist.',
   'media.reconcile.delete': 'Delete orphaned files permanently',
   'media.reconcile.deleteConfirmAction': 'Delete {count} files permanently',
   'media.reconcile.deleteTitle_one': 'Delete 1 orphaned file permanently?',
   'media.reconcile.deleteTitle_other': 'Delete {count} orphaned files permanently?',
   'media.reconcile.deleteConfirm_one': '1 file that no media entry points at is deleted. This cannot be undone.',
-  'media.reconcile.deleteConfirm_other': '{count} files that no media entry points at are deleted. This cannot be undone.',
+  'media.reconcile.deleteConfirm_other':
+    '{count} files that no media entry points at are deleted. This cannot be undone.',
   'media.reconcile.deleteDone_one': '1 orphaned file deleted.',
   'media.reconcile.deleteDone_other': '{count} orphaned files deleted.',
   'media.reconcile.keysRefused_one': 'At least 1 file was left in the storage.',
@@ -4242,12 +4637,15 @@ export const en = {
   'media.reconcile.keys.fix': 'Delete again. If it stays, check the file storage.',
   'media.reconcile.failed': 'The storage check failed.',
   'media.strip.title': 'Image metadata',
-  'media.strip.desc': 'Remove location data, camera details and other embedded metadata from the images stored before the removal was switched on. Images without metadata stay as they are.',
+  'media.strip.desc':
+    'Remove location data, camera details and other embedded metadata from the images stored before the removal was switched on. Images without metadata stay as they are.',
   'media.strip.effect': 'Rewrites stored originals.',
   'media.strip.run': 'Remove metadata',
   'media.strip.confirmTitle': 'Remove the metadata from the originals?',
-  'media.strip.confirm': 'Every stored JPEG, PNG, WebP and GIF original that still carries metadata is rewritten under the same address. The embedded metadata, such as location and camera details, is deleted for good and the earlier file is overwritten. This cannot be undone.',
-  'media.strip.confirmWalk': 'The whole media library is worked through in batches; a large one takes a while. It can be stopped between two batches.',
+  'media.strip.confirm':
+    'Every stored JPEG, PNG, WebP and GIF original that still carries metadata is rewritten under the same address. The embedded metadata, such as location and camera details, is deleted for good and the earlier file is overwritten. This cannot be undone.',
+  'media.strip.confirmWalk':
+    'The whole media library is worked through in batches; a large one takes a while. It can be stopped between two batches.',
   'media.strip.busy': 'Cleaning images…',
   'media.strip.progress': 'Checking batch {page}. So far: {scanned} checked, {changed} cleaned, {failed} failed.',
   'media.strip.progressLabel': 'Cleaning the stored images',
@@ -4270,8 +4668,10 @@ export const en = {
   'media.strip.pending_other': '{count} originals still wait for cleaning.',
   'media.strip.noneLeft': 'No stored original waits for cleaning.',
   'media.strip.nothingToDo': 'No stored image carried metadata.',
-  'media.strip.stopped': 'Stopped after batch {pages}. Running it again continues; images cleaned already stay cleaned.',
-  'media.strip.interrupted': 'Interrupted after batch {pages}. Running it again continues; images cleaned already stay cleaned.',
+  'media.strip.stopped':
+    'Stopped after batch {pages}. Running it again continues; images cleaned already stay cleaned.',
+  'media.strip.interrupted':
+    'Interrupted after batch {pages}. Running it again continues; images cleaned already stay cleaned.',
   'media.strip.moreFailed': 'and {n} more',
   'media.failureReason.missing': 'The stored file is missing.',
   'media.failureReason.unreadable': 'The file is damaged or cannot be read.',
@@ -4323,14 +4723,16 @@ export const en = {
 
   'system.tabs.events': 'Events',
   'events.notAvailable': 'The events queue is not available on this server.',
-  'events.atLeastOnce': 'Delivery is at least once – listeners must be idempotent. The counts cover every process; the worker state is this process\'s.',
+  'events.atLeastOnce':
+    "Delivery is at least once – listeners must be idempotent. The counts cover every process; the worker state is this process's.",
   'events.dashDead_one': 'Events: 1 failed delivery – review',
   'events.dashDead_other': 'Events: {n} failed deliveries – review',
   'events.dashFailedInline_one': 'Events: 1 failed delivery in this process – review',
   'events.dashFailedInline_other': 'Events: {n} failed deliveries in this process – review',
   'events.dashLoadError': 'The event delivery status could not be loaded:',
   'events.deliveryNotAvailable': 'The event delivery status is not available on this server.',
-  'events.inlineNote': 'Events are delivered inline: each subscribed pipeline runs once, inside the request that raised the event. The count covers this process since it started; another process of the same site counts its own.',
+  'events.inlineNote':
+    'Events are delivered inline: each subscribed pipeline runs once, inside the request that raised the event. The count covers this process since it started; another process of the same site counts its own.',
   'events.inlineLoss': 'A failed delivery is not retried.',
   'events.failedInline': 'Failed deliveries',
   'events.since': 'Counting since',
@@ -4379,7 +4781,8 @@ export const en = {
   'events.pillStopped': 'Worker stopped here',
   'events.pillBlocked': '{n} blocked',
   'events.blockedTitle': 'Blocked runs',
-  'events.blockedIntro': 'These runs on this server have gone on longer than the run limit. Each holds up its queue until it ends; the run itself keeps going.',
+  'events.blockedIntro':
+    'These runs on this server have gone on longer than the run limit. Each holds up its queue until it ends; the run itself keeps going.',
   'events.blockedMain': 'Main queue',
   'events.blockedLane': 'Queue “{lane}”',
   'events.blockedIn': 'in',
@@ -4390,9 +4793,11 @@ export const en = {
   'events.abandonConfirm': 'The run of the event {event} is given up.',
   'events.abandonConfirmIn': 'The run of the event {event} in the pipeline {pipeline} is given up.',
   'events.abandonEffect': 'The event moves to “{list}”, where you can retry it.',
-  'events.abandonStillRuns': 'The run itself is not stopped. It keeps going on this server and holds up its queue until it ends.',
+  'events.abandonStillRuns':
+    'The run itself is not stopped. It keeps going on this server and holds up its queue until it ends.',
   'events.abandoned': 'Run given up. The event is listed under “{list}” and can be retried there.',
-  'events.abandonRetryLater': 'Retry the event only after the abandoned run has ended; otherwise it is delivered twice.',
+  'events.abandonRetryLater':
+    'Retry the event only after the abandoned run has ended; otherwise it is delivered twice.',
   'events.abandonedNote': 'Given up. The event is listed under “{list}”.',
   'events.abandonGone': 'This event is no longer waiting or running. It has already finished or been given up.',
   'events.abandonGoneNote': 'The event is no longer waiting or running.',
@@ -4424,7 +4829,8 @@ export const en = {
   'insights.bootWarnings.hintNotes': 'Found at startup.',
   'insights.bootWarnings.note': 'Note',
   'insights.bootWarnings.noteHint': 'Not a fault. Before a change, weigh what it gives up.',
-  'insights.bootWarnings.help': 'The website runs anyway. They come from the configuration of the website and from its modules, for example a missing address of the website, or an event that nothing sends.',
+  'insights.bootWarnings.help':
+    'The website runs anyway. They come from the configuration of the website and from its modules, for example a missing address of the website, or an event that nothing sends.',
   'insights.bootWarnings.field.module': 'Module',
   'insights.bootWarnings.field.check': 'Check',
   'insights.bootWarnings.field.pipeline': 'Pipeline',
@@ -4501,7 +4907,8 @@ export const en = {
   'insights.modulesWithoutConfig_one': '{count} module without config',
   'insights.modulesWithoutConfig_other': '{count} modules without config',
   'insights.config.statusFilter': 'Filter by status',
-  'insights.config.statusFilterHelp': 'Not OK: a required value is missing. Default active: nothing is set and the default applies. OK: a value is set, or the variable is optional and left empty.',
+  'insights.config.statusFilterHelp':
+    'Not OK: a required value is missing. Default active: nothing is set and the default applies. OK: a value is set, or the variable is optional and left empty.',
   'insights.config.filter.all': 'All',
   'insights.config.filter.notOk': 'Not OK',
   'insights.config.filter.default': 'Default active',
@@ -4571,28 +4978,35 @@ export const en = {
   'insights.noEvents': 'No events recorded yet',
   'insights.colMax': 'Longest run',
   'insights.load.title': 'Server load',
-  'insights.load.help': 'Shows what the server runs short of: memory, computing time, event loop or database. When a value was over its warning level in the last 60 minutes, the top of the page says what that means. One sample is taken every minute. The samples are kept in this process only and start over after a restart.',
+  'insights.load.help':
+    'Shows what the server runs short of: memory, computing time, event loop or database. When a value was over its warning level in the last 60 minutes, the top of the page says what that means. One sample is taken every minute. The samples are kept in this process only and start over after a restart.',
   'insights.load.loadError': 'The server load could not be loaded.',
   'insights.load.memory': 'Memory',
-  'insights.load.memoryHelp': 'Memory of the server at the end of the last minute (RSS). Shows whether it gets near the memory limit, over which the system ends the server. When the curve never falls over hours, memory is not freed again. When a process of its own renders the images, its memory comes on top.',
+  'insights.load.memoryHelp':
+    'Memory of the server at the end of the last minute (RSS). Shows whether it gets near the memory limit, over which the system ends the server. When the curve never falls over hours, memory is not freed again. When a process of its own renders the images, its memory comes on top.',
   'insights.load.memoryOf': '{share} of {limit}',
   'insights.load.memoryNoLimit': 'no memory limit',
   'insights.load.peak': 'Peak memory',
-  'insights.load.peakHelp': 'Highest memory measured since the start. Shows how near the server has been to the memory limit, even when the memory is free again.',
+  'insights.load.peakHelp':
+    'Highest memory measured since the start. Shows how near the server has been to the memory limit, even when the memory is free again.',
   'insights.load.sinceStart': 'since the start',
   'insights.load.cpu': 'CPU',
-  'insights.load.cpuHelp': 'Computing time in the last minute, measured against one core. When the server uses several cores, the value is over 100%. Shows whether computing power gets short.',
+  'insights.load.cpuHelp':
+    'Computing time in the last minute, measured against one core. When the server uses several cores, the value is over 100%. Shows whether computing power gets short.',
   'insights.load.cpuHint': 'of one core',
   'insights.load.loop': 'Event loop',
-  'insights.load.loopHelp': 'Share of the last minute in which the server was busy. It works on requests one after the other: the nearer to 100%, the longer each one waits. The longest pause is the longest time without a break in which it accepted no request.',
+  'insights.load.loopHelp':
+    'Share of the last minute in which the server was busy. It works on requests one after the other: the nearer to 100%, the longer each one waits. The longest pause is the longest time without a break in which it accepted no request.',
   'insights.load.loopHint': 'longest pause {time}',
   'insights.load.loopDelay': 'Longest pause',
   'insights.load.database': 'Database',
-  'insights.load.databaseHelp': 'Share of the last minute in which calls to the database ran. An atomic group holds the database for itself, and every other call waits that long. Shows whether the database slows requests down. The replication uses a connection of its own and is not counted.',
+  'insights.load.databaseHelp':
+    'Share of the last minute in which calls to the database ran. An atomic group holds the database for itself, and every other call waits that long. Shows whether the database slows requests down. The replication uses a connection of its own and is not counted.',
   'insights.load.databaseHint': '{share} in atomic groups',
   'insights.load.held': 'Database in atomic groups',
   'insights.load.wait': 'Longest wait',
-  'insights.load.waitHelp': 'Longest wait of a call to the database since the start, without atomic groups. Below it is the share of the calls since the start that waited longer than 10 ms. A call that waits too long gives up, and the reading or saving fails.',
+  'insights.load.waitHelp':
+    'Longest wait of a call to the database since the start, without atomic groups. Below it is the share of the calls since the start that waited longer than 10 ms. A call that waits too long gives up, and the reading or saving fails.',
   'insights.load.waitHint': '{share} over 10 ms',
   'insights.load.waitTimedOut': '{count} given up since the start',
   'insights.load.range': 'Period',
@@ -4612,14 +5026,19 @@ export const en = {
   'insights.load.summaryGaps': '{time} without a measurement',
   'insights.load.boundKey': 'Warning level',
   'insights.load.limitKey': 'Memory limit',
-  'insights.load.merged': 'Each point stands for up to {time}: memory and pauses with their peak, everything else with its average.',
-  'insights.load.gapKeyHour': 'No measurement ({time} in all). When the server could not measure, the cause is in its log.',
-  'insights.load.gapKeyStart': 'In these stretches {time} are missing in all, the exact place is not known. When the server could not measure, the cause is in its log.',
+  'insights.load.merged':
+    'Each point stands for up to {time}: memory and pauses with their peak, everything else with its average.',
+  'insights.load.gapKeyHour':
+    'No measurement ({time} in all). When the server could not measure, the cause is in its log.',
+  'insights.load.gapKeyStart':
+    'In these stretches {time} are missing in all, the exact place is not known. When the server could not measure, the cause is in its log.',
   'insights.load.gapRow': 'No measurement for {time}',
   'insights.load.stale': 'last measured {time}',
-  'insights.load.staleSince': 'No current measurement, the last one was {time}. When the server could not measure, the cause is in its log.',
+  'insights.load.staleSince':
+    'No current measurement, the last one was {time}. When the server could not measure, the cause is in its log.',
   'insights.load.staleSpoken': 'No current measurement.',
-  'insights.load.countersStaleSince': 'No current counters, they were last read {time}. The server has not answered the new request yet.',
+  'insights.load.countersStaleSince':
+    'No current counters, they were last read {time}. The server has not answered the new request yet.',
   'insights.load.countersStaleSpoken': 'No current counters.',
   'insights.load.colHeap': 'Heap',
   'insights.load.colExternal': 'Outside the heap',
@@ -4633,32 +5052,46 @@ export const en = {
   'insights.load.failed': 'Something failed in the last 60 minutes',
   'insights.load.back': 'Back to the notice',
   'insights.load.finding.memoryTitle': 'The memory is almost full',
-  'insights.load.finding.memory': '{used} of {limit} are in use ({share}). Over the memory limit the system ends the server, and nothing can be reached until it has restarted.',
+  'insights.load.finding.memory':
+    '{used} of {limit} are in use ({share}). Over the memory limit the system ends the server, and nothing can be reached until it has restarted.',
   'insights.load.finding.memoryPeakTitle': 'The memory was almost full',
-  'insights.load.finding.memoryPeak': 'In the last 60 minutes up to {used} of {limit} were in use ({share}). Over the memory limit the system ends the server, and nothing can be reached until it has restarted.',
+  'insights.load.finding.memoryPeak':
+    'In the last 60 minutes up to {used} of {limit} were in use ({share}). Over the memory limit the system ends the server, and nothing can be reached until it has restarted.',
   'insights.load.finding.memoryFix': 'Raise the memory limit of the server',
   'insights.load.finding.abortedGroupsTitle': 'Changes were not saved',
-  'insights.load.finding.abortedGroups_one': 'In the last 60 minutes {count} atomic group did not get its turn or ran into the time limit, last at {time}.',
-  'insights.load.finding.abortedGroups_other': 'In the last 60 minutes {count} atomic groups did not get their turn or ran into the time limit, last at {time}.',
+  'insights.load.finding.abortedGroups_one':
+    'In the last 60 minutes {count} atomic group did not get its turn or ran into the time limit, last at {time}.',
+  'insights.load.finding.abortedGroups_other':
+    'In the last 60 minutes {count} atomic groups did not get their turn or ran into the time limit, last at {time}.',
   'insights.load.finding.mostAborted': 'Most often since the start: {group}.',
-  'insights.load.finding.slowestStepOf': 'Since the start the step {step} ran longest in this group ({time}): this may be the cause.',
+  'insights.load.finding.slowestStepOf':
+    'Since the start the step {step} ran longest in this group ({time}): this may be the cause.',
   'insights.load.finding.groupName': '{pipeline}, group {group}',
   'insights.load.finding.groupOthers_one': '{count} more group was aborted since the start, see "{groups}".',
   'insights.load.finding.groupOthers_other': '{count} more groups were aborted since the start, see "{groups}".',
   'insights.load.finding.timedOutCallsTitle': 'Calls to the database failed',
-  'insights.load.finding.timedOutCalls_one': 'In the last 60 minutes {count} call waited too long for the database and gave up, last at {time}. Its reading or saving failed.',
-  'insights.load.finding.timedOutCalls_other': 'In the last 60 minutes {count} calls waited too long for the database and gave up, last at {time}. Their reading or saving failed.',
+  'insights.load.finding.timedOutCalls_one':
+    'In the last 60 minutes {count} call waited too long for the database and gave up, last at {time}. Its reading or saving failed.',
+  'insights.load.finding.timedOutCalls_other':
+    'In the last 60 minutes {count} calls waited too long for the database and gave up, last at {time}. Their reading or saving failed.',
   'insights.load.finding.loopTitle': 'The server is at full load',
-  'insights.load.finding.loop': 'In {minutes} of {of} measured minutes the event loop was busy for at least 90% of the time. Pages and admin then answer slowly.',
-  'insights.load.finding.slowestPipeline': 'Since the start the pipeline {pipeline} ran longest ({time}): this may be the cause.',
+  'insights.load.finding.loop':
+    'In {minutes} of {of} measured minutes the event loop was busy for at least 90% of the time. Pages and admin then answer slowly.',
+  'insights.load.finding.slowestPipeline':
+    'Since the start the pipeline {pipeline} ran longest ({time}): this may be the cause.',
   'insights.load.finding.stallTitle': 'The server accepts no request at times',
-  'insights.load.finding.stall': 'In {minutes} of {of} measured minutes the server stood still for at least 1 second, once for {time}.',
-  'insights.load.finding.slowestStep': 'Since the start the step {step} of the pipeline {pipeline} ran longest ({time}): this may be the cause.',
+  'insights.load.finding.stall':
+    'In {minutes} of {of} measured minutes the server stood still for at least 1 second, once for {time}.',
+  'insights.load.finding.slowestStep':
+    'Since the start the step {step} of the pipeline {pipeline} ran longest ({time}): this may be the cause.',
   'insights.load.finding.queueTitle': 'Calls to the database queue up',
-  'insights.load.finding.queue': 'In {minutes} of {of} measured minutes atomic groups held the database for more than half of the time. Reading and saving wait that long.',
-  'insights.load.finding.longestGroup': 'Since the start {group} held the database longest ({time}): this may be the cause.',
+  'insights.load.finding.queue':
+    'In {minutes} of {of} measured minutes atomic groups held the database for more than half of the time. Reading and saving wait that long.',
+  'insights.load.finding.longestGroup':
+    'Since the start {group} held the database longest ({time}): this may be the cause.',
   'insights.groups.title': 'Atomic groups',
-  'insights.groups.help': 'The steps of an atomic group are saved together or none of them is. While it runs it holds the database for itself. The table shows which group makes other calls wait longest, that one first. "Failed" counts the groups that did not get their turn and those whose saving or undoing failed. Marked is what ran for over 1 second or was cut off at the time limit.',
+  'insights.groups.help':
+    'The steps of an atomic group are saved together or none of them is. While it runs it holds the database for itself. The table shows which group makes other calls wait longest, that one first. "Failed" counts the groups that did not get their turn and those whose saving or undoing failed. Marked is what ran for over 1 second or was cut off at the time limit.',
   'insights.groups.empty': 'No atomic group recorded yet',
   'insights.groups.colGroup': 'Group',
   'insights.groups.colRollbacks': 'Rolled back',
@@ -4679,7 +5112,8 @@ export const en = {
   'insights.graph.config_other': '{count} config values',
   'insights.graph.errors_one': '{count} error code',
   'insights.graph.errors_other': '{count} error codes',
-  'insights.graph.errorsHint': 'Number of distinct error codes the steps of this module declare, not errors that occurred at runtime.',
+  'insights.graph.errorsHint':
+    'Number of distinct error codes the steps of this module declare, not errors that occurred at runtime.',
   'insights.graph.eventHook': 'Event hook',
   'insights.graph.provides': 'Provides',
   'insights.graph.requires': 'Requires',
@@ -4697,7 +5131,8 @@ export const en = {
   'insights.graph.show.events': 'Events',
   'insights.graph.show.pipelines': 'Pipelines',
   'insights.graph.show.triggers': 'Triggers',
-  'insights.graph.help': 'Arrows point from the module that provides a contract to the module that requires it, and from the module that starts a pipeline sending an event (or lists it in its emits) to the module whose pipeline the event starts. Select a module to highlight its connections. The list shows the same data as text. A solid grey line is a required contract, a thin long-dashed grey one an optional contract.',
+  'insights.graph.help':
+    'Arrows point from the module that provides a contract to the module that requires it, and from the module that starts a pipeline sending an event (or lists it in its emits) to the module whose pipeline the event starts. Select a module to highlight its connections. The list shows the same data as text. A solid grey line is a required contract, a thin long-dashed grey one an optional contract.',
   'insights.graph.searchLabel': 'Search modules',
   'insights.graph.searchPlaceholder': 'Search modules',
   'insights.graph.matches_one': '{count} match',
@@ -4719,7 +5154,8 @@ export const en = {
   'insights.graph.panel.startsPipeline': 'starts pipeline {pipeline}',
   'insights.graph.panel.sentBy': 'sent by pipeline {pipeline}',
   'insights.graph.lane.level': 'Level {level}',
-  'insights.graph.lane.levelFirst': 'Modules without dependencies: they require no contract that another module provides.',
+  'insights.graph.lane.levelFirst':
+    'Modules without dependencies: they require no contract that another module provides.',
   'insights.graph.lane.levelNext': 'Modules whose deepest dependency is in level {previous}.',
   'insights.graph.lane.triggers': 'Triggers',
   'insights.graph.lane.triggersHelp': 'What starts a pipeline: an HTTP request, an event or a schedule.',
@@ -4751,18 +5187,25 @@ export const en = {
   'redirects.auto.unpublished': 'Not published.',
   'redirects.auto.unpublishedCount': '{n} not published',
   'redirects.auto.unpublishedSpoken': 'Automatic redirects: {n} not published.',
-  'redirects.auto.waiting.notDelivered': 'Not published yet: the page is not delivered until its new address is rendered.',
-  'redirects.auto.waiting.stillAnswered': 'Not published yet: the old address shows the last version of the page until the new address is rendered.',
-  'redirects.auto.waiting.targetRedirected': 'Not published yet: the new address is not rendered yet and the previous one is redirected.',
+  'redirects.auto.waiting.notDelivered':
+    'Not published yet: the page is not delivered until its new address is rendered.',
+  'redirects.auto.waiting.stillAnswered':
+    'Not published yet: the old address shows the last version of the page until the new address is rendered.',
+  'redirects.auto.waiting.targetRedirected':
+    'Not published yet: the new address is not rendered yet and the previous one is redirected.',
   'redirects.auto.leadsTo': 'Still leads to {path} until the new address is rendered.',
-  'redirects.auto.leftOut.wildcard': 'Not published: the old address contains “*”. In static delivery, it answers “not found”.',
-  'redirects.auto.leftOut.reservedPath': 'Not published: the old address is at a reserved path the server answers itself.',
+  'redirects.auto.leftOut.wildcard':
+    'Not published: the old address contains “*”. In static delivery, it answers “not found”.',
+  'redirects.auto.leftOut.reservedPath':
+    'Not published: the old address is at a reserved path the server answers itself.',
   'redirects.auto.leftOut.ruleOnFrom': 'Not published: the rule “{rule}” redirects the old address.',
-  'redirects.auto.leftOut.ruleOnTo': 'Not published: the rule “{rule}” redirects the new address. The old address answers “not found”.',
+  'redirects.auto.leftOut.ruleOnTo':
+    'Not published: the rule “{rule}” redirects the new address. The old address answers “not found”.',
   'redirects.auto.leftOut.ruleOnTo.fix': 'Change the rule so that it does not redirect {to}.',
   'system.tabs.paths': 'Paths',
   'paths.rebuildTitle': 'Public paths',
-  'paths.rebuildDesc': 'Recomputes every page\'s public address from the stored content. Use it after content was changed outside the admin; moved addresses get redirects as after a save.',
+  'paths.rebuildDesc':
+    "Recomputes every page's public address from the stored content. Use it after content was changed outside the admin; moved addresses get redirects as after a save.",
   'paths.rebuild': 'Rebuild paths',
   'paths.rebuildConfirmTitle': 'Rebuild all paths?',
   'paths.rebuildShort': 'Rebuild',
@@ -4770,7 +5213,8 @@ export const en = {
   'paths.rebuildFailed': 'Rebuilding the paths failed.',
   'paths.rebuilt': '{n} paths computed.',
   'paths.noConflicts': 'Every page holds its address.',
-  'paths.conflictsHint': 'These addresses are claimed more than once or cannot be used. A page whose address was lost cannot be saved until its URL segment or parent page changes.',
+  'paths.conflictsHint':
+    'These addresses are claimed more than once or cannot be used. A page whose address was lost cannot be saved until its URL segment or parent page changes.',
   'paths.colPath': 'Address',
   'paths.colReason': 'Problem',
   'paths.colWinner': 'Kept by',
@@ -4788,7 +5232,8 @@ export const en = {
   'tree.loadError': 'The page tree could not be loaded.',
   'tree.noPath': 'no path',
   'field.mounts.label': 'Mounted collections',
-  'field.mounts.hint': 'Choose the page each collection\'s entries appear under. Without a page they get top-level addresses. A change moves the address of every entry of the collection, with a redirect from each old one.',
+  'field.mounts.hint':
+    "Choose the page each collection's entries appear under. Without a page they get top-level addresses. A change moves the address of every entry of the collection, with a redirect from each old one.",
   'field.mounts.topLevel': 'Top level (no page)',
   'field.mounts.path': 'Addresses like {path}',
   'field.mounts.noPath': 'No addresses while the page is missing',
@@ -4805,10 +5250,14 @@ export const en = {
   'tree.live': 'Published',
   'tree.notLive': 'Not published',
   'redirects.auto.confirmTitle': 'Delete the redirect?',
-  'redirects.auto.confirm': '{from} stops redirecting and answers "not found" again. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
-  'redirects.auto.confirmStillAnswered': 'The redirect from {from} to {to} will then not be published later either. {from} answers “not found” as soon as the new address is rendered. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
-  'redirects.auto.confirmWaiting': 'The redirect from {from} to {to} will then not be published later either. {from} keeps answering “not found”. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
-  'redirects.auto.confirmUnpublished': 'The redirect from {from} to {to} will then not be published later either. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
+  'redirects.auto.confirm':
+    '{from} stops redirecting and answers "not found" again. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
+  'redirects.auto.confirmStillAnswered':
+    'The redirect from {from} to {to} will then not be published later either. {from} answers “not found” as soon as the new address is rendered. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
+  'redirects.auto.confirmWaiting':
+    'The redirect from {from} to {to} will then not be published later either. {from} keeps answering “not found”. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
+  'redirects.auto.confirmUnpublished':
+    'The redirect from {from} to {to} will then not be published later either. A deleted automatic redirect cannot be restored here; only a later move of a page away from this address creates a new one.',
   'redirects.auto.removeConfirm': 'Delete redirect',
   'redirects.reason.from.blank': '"From" must not be empty.',
   'redirects.reason.onlySlashes': 'The address consists of slashes only.',
@@ -4848,10 +5297,14 @@ export const en = {
   'redirects.reason.to.placeholderOutOfRange.fix': 'Add a wildcard to "From" or remove the placeholder.',
   'redirects.reason.to.placeholderSyntax': '"To" must write a placeholder as $1, not as ${1}.',
   'redirects.reason.to.placeholderSyntax.fix': 'Leave out the curly brackets.',
-  'redirects.reason.to.automaticRedirectChain': '"To" points at {path}, which is already redirected automatically. This would chain two redirects.',
-  'redirects.reason.to.automaticRedirectChainAny': '"To" points at an address that is already redirected automatically. This would chain two redirects.',
-  'redirects.reason.to.redirectLoop': '"To" {path} leads into a redirect loop or a chain of more than 20 redirects through these rules.',
-  'redirects.reason.to.redirectLoopAny': '"To" leads into a redirect loop or a chain of more than 20 redirects through these rules.',
+  'redirects.reason.to.automaticRedirectChain':
+    '"To" points at {path}, which is already redirected automatically. This would chain two redirects.',
+  'redirects.reason.to.automaticRedirectChainAny':
+    '"To" points at an address that is already redirected automatically. This would chain two redirects.',
+  'redirects.reason.to.redirectLoop':
+    '"To" {path} leads into a redirect loop or a chain of more than 20 redirects through these rules.',
+  'redirects.reason.to.redirectLoopAny':
+    '"To" leads into a redirect loop or a chain of more than 20 redirects through these rules.',
   'redirects.reason.to.chain.fix': 'Point it at the final address instead.',
   'redirects.reason.status.invalidStatus': '"Status" must be 301, 302, 307 or 308.',
   'redirects.reason.status.invalidStatus.fix': 'Choose one of these values.',
@@ -4881,8 +5334,10 @@ export const en = {
   'transfer.export.locales': 'Languages',
   'transfer.export.localesHint': 'Leave every language chosen for a complete copy.',
   'transfer.export.omitHiddenBlocks': 'Leave hidden blocks out',
-  'transfer.export.omitHiddenBlocksOn': 'Blocks hidden in the editor are not written into the file. A site that imports it with “Replace” deletes its own hidden blocks of these entries only after a separate confirmation.',
-  'transfer.export.omitHiddenBlocksOff': 'Blocks hidden in the editor are written into the file and stay hidden after the import.',
+  'transfer.export.omitHiddenBlocksOn':
+    'Blocks hidden in the editor are not written into the file. A site that imports it with “Replace” deletes its own hidden blocks of these entries only after a separate confirmation.',
+  'transfer.export.omitHiddenBlocksOff':
+    'Blocks hidden in the editor are written into the file and stay hidden after the import.',
   'transfer.export.start': 'Start export',
   'transfer.export.chooseArea': 'Choose at least one area to export.',
   'transfer.export.chooseLocale': 'Choose at least one language.',
@@ -4953,7 +5408,8 @@ export const en = {
   'transfer.reason.links-no-outcome': 'The entry is imported, but its links may be missing.',
   'transfer.reason.links-no-outcome.fix': 'Check the links.',
   'transfer.reason.relink-not-run': 'Its links could not be completed.',
-  'transfer.reason.exists-possibly-written-by-this-job': 'It already existed; this import may have written it before an interruption.',
+  'transfer.reason.exists-possibly-written-by-this-job':
+    'It already existed; this import may have written it before an interruption.',
   'transfer.reason.written-before-lost-outcome': 'It was written before an interruption.',
   'transfer.reason.invalid': 'The entry is not valid on this site.',
   'transfer.reason.unknownCheck': 'The reason is not known to this view.',
@@ -4972,7 +5428,8 @@ export const en = {
   'transfer.failure.VALIDATION.fields': 'Its content does not meet the rules of this site: {fields}',
   'transfer.unreadFix.markup-too-deep': 'Paste the text again without its formatting at the source, then export again.',
   'transfer.unreadFix.frames-too-complex': 'Paste the text again at the source, then export again.',
-  'transfer.unreadFix.formatting-too-complex': 'Take out the formatting around the paragraphs at the source, set it in each one, then export again.',
+  'transfer.unreadFix.formatting-too-complex':
+    'Take out the formatting around the paragraphs at the source, set it in each one, then export again.',
   'transfer.failure.FORBIDDEN': 'Your account may not change “{area}”.',
   'transfer.failure.CONFLICT': 'It collides with an entry that already exists on this site.',
   'transfer.failure.NOT_FOUND': 'Something it needs no longer exists.',
@@ -5000,12 +5457,15 @@ export const en = {
   'transfer.refused.unsupported.area': 'The part “{area}” of the file is packed in a way this site cannot read.',
   'transfer.refused.file-missing': 'A prepared media file is missing from the file storage. Nothing was written.',
   'transfer.refused.file-missing.fix': 'Upload the file again.',
-  'transfer.refused.forbidden': 'Your account may not read everything you chose, so the export stopped. No file was written.',
+  'transfer.refused.forbidden':
+    'Your account may not read everything you chose, so the export stopped. No file was written.',
   'transfer.refused.forbidden.fix': 'Leave out the areas you may not read and export again.',
   'transfer.refused.forbidden.fix.area': 'Leave out “{area}” and export again.',
   'transfer.refused.forbidden.area': 'Your account may not read “{area}”, so the export stopped. No file was written.',
-  'transfer.refused.withheld-fields': 'This account does not see every field of the areas you chose, so the export stopped. No file was written.',
-  'transfer.refused.withheld-fields.area': 'This account does not see every field of “{area}”, so the export stopped. No file was written.',
+  'transfer.refused.withheld-fields':
+    'This account does not see every field of the areas you chose, so the export stopped. No file was written.',
+  'transfer.refused.withheld-fields.area':
+    'This account does not see every field of “{area}”, so the export stopped. No file was written.',
   'transfer.refused.withheld-fields.fix': 'Leave the area out or export with an account that sees every field.',
   'transfer.refused.unauthenticated': 'Your sign-in ran out, so the export stopped.',
   'transfer.refused.unauthenticated.area': 'Your sign-in ran out while “{area}” was read, so the export stopped.',
@@ -5043,7 +5503,8 @@ export const en = {
   'transfer.phase.cancelled.fix.import': 'Start the import again.',
   'transfer.phase.cancelled.fix.export': 'Start the export again.',
   'transfer.refused.expired.lastRead': 'It last got further on {time}.',
-  'transfer.reason.matches': 'Its unique values match {n} different stored entries, so it is not imported in any language.',
+  'transfer.reason.matches':
+    'Its unique values match {n} different stored entries, so it is not imported in any language.',
   'transfer.refused.other': 'The file could not be handled.',
   'transfer.refused.other.area': 'The part “{area}” of the file could not be handled.',
   'transfer.error.tooLarge': 'The file is larger than this site accepts.',
@@ -5051,7 +5512,8 @@ export const en = {
   'transfer.error.upload': 'Uploading the file failed.',
   'transfer.error.check': 'Starting the check failed.',
   'transfer.error.confirm': 'Starting the import failed.',
-  'transfer.error.phase': 'The import has moved on in the meantime, for example because it was started or discarded in another tab. The page now shows its current state.',
+  'transfer.error.phase':
+    'The import has moved on in the meantime, for example because it was started or discarded in another tab. The page now shows its current state.',
   'transfer.error.cancel': 'Cancelling failed.',
   'transfer.error.retry': 'Retrying the failed entries failed.',
   'transfer.error.report': 'The report could not be loaded.',
@@ -5063,29 +5525,37 @@ export const en = {
   'transfer.error.download': 'Downloading the file failed.',
   'transfer.entry.incompleteWillBeOffline': 'Will be imported offline. Required fields are empty: {places}.',
   'transfer.entry.incompleteWillSkip': 'Will not be imported. Required fields are empty: {places}.',
-  'transfer.entry.incompleteIfReplacedSkip': 'When replaced it would not be imported. Required fields are empty: {places}.',
-  'transfer.entry.incompleteIfReplacedOffline': 'When replaced it would be imported offline. Required fields are empty: {places}.',
-  'transfer.entry.incompleteImported': 'Imported as “{written}” instead of “{value}”, so offline. Required fields are empty: {places}.',
+  'transfer.entry.incompleteIfReplacedSkip':
+    'When replaced it would not be imported. Required fields are empty: {places}.',
+  'transfer.entry.incompleteIfReplacedOffline':
+    'When replaced it would be imported offline. Required fields are empty: {places}.',
+  'transfer.entry.incompleteImported':
+    'Imported as “{written}” instead of “{value}”, so offline. Required fields are empty: {places}.',
   'transfer.entry.incompleteOffline': 'Imported offline. Required fields are empty: {places}.',
   'transfer.entry.incompleteSkipped': 'Not imported. Required fields are empty: {places}.',
   'transfer.entry.incompleteSkippedKept': 'Not imported, the stored entry stays. Required fields are empty: {places}.',
   'transfer.entry.untitled': 'Untitled',
-  'transfer.entry.brokenImported': 'It was imported although it refers to something that is neither in the file nor on this site. The places are listed under “Broken references”.',
+  'transfer.entry.brokenImported':
+    'It was imported although it refers to something that is neither in the file nor on this site. The places are listed under “Broken references”.',
   'transfer.entry.brokenPlaces': 'Fields: {places}',
   'transfer.entry.hiddenBlocksUnknown': 'The stored entry could not be read; it may hold hidden blocks the file lacks.',
   'transfer.entry.hiddenBlocks_one': 'The stored entry has 1 hidden block the file lacks.',
   'transfer.entry.hiddenBlocks_other': 'The stored entry has {n} hidden blocks the file lacks.',
-  'transfer.entry.hiddenBlocksUnknownKept': 'The stored entry could not be read; it may hold hidden blocks the file lacks, so it was not replaced.',
+  'transfer.entry.hiddenBlocksUnknownKept':
+    'The stored entry could not be read; it may hold hidden blocks the file lacks, so it was not replaced.',
   'transfer.entry.hiddenBlocksKept_one': 'The stored entry has 1 hidden block the file lacks; it was not replaced.',
-  'transfer.entry.hiddenBlocksKept_other': 'The stored entry has {n} hidden blocks the file lacks; it was not replaced.',
+  'transfer.entry.hiddenBlocksKept_other':
+    'The stored entry has {n} hidden blocks the file lacks; it was not replaced.',
   'transfer.entry.unknownState': 'unknown',
   'transfer.entry.more': 'And {n} more entries; the report download lists them all.',
-  'transfer.note.textKept': '{field}: “{written}” is already here and was kept. “{value}” from the file was not taken over.',
+  'transfer.note.textKept':
+    '{field}: “{written}” is already here and was kept. “{value}” from the file was not taken over.',
   'transfer.note.textKept.fix': 'To use a text from the file, enter it in the media library.',
   'transfer.note.framingKept.fix': 'To use those of the file, set them in the media library.',
   'transfer.note.other': 'A value of the file was not taken over.',
   'transfer.note.incomplete': 'Imported as “{written}” instead of “{value}”, so offline. Required fields are empty.',
-  'transfer.note.stateNotKept': 'Imported as “{written}” instead of “{value}”: your account may not set that state, so the entry is offline until someone publishes it.',
+  'transfer.note.stateNotKept':
+    'Imported as “{written}” instead of “{value}”: your account may not set that state, so the entry is offline until someone publishes it.',
   'transfer.upload.other': 'Choose another',
   'transfer.upload.choose': 'Choose file',
   'transfer.upload.chosen': '{name} ({size})',
@@ -5097,14 +5567,18 @@ export const en = {
   'transfer.upload.stopped': 'The upload was stopped.',
   'transfer.upload.open': 'Open upload: {sent} of {size} uploaded.',
   'transfer.upload.openNamed': 'Open upload “{name}”: {sent} of {size} uploaded.',
-  'transfer.upload.kept': 'The server keeps it until {until}. With the same file the upload continues where it stopped, also if you left this page in the meantime.',
+  'transfer.upload.kept':
+    'The server keeps it until {until}. With the same file the upload continues where it stopped, also if you left this page in the meantime.',
   'transfer.replaceUpload.title': 'Discard the open upload?',
-  'transfer.replaceUpload.text': '“{name}” is another file. If it is uploaded, the open upload is discarded and cannot be continued.',
+  'transfer.replaceUpload.text':
+    '“{name}” is another file. If it is uploaded, the open upload is discarded and cannot be continued.',
   'transfer.replaceUpload.keep': 'Keep the upload',
   'transfer.replaceUpload.confirm': 'Discard and upload',
-  'transfer.upload.stay': 'Stay on this page until the upload is done. If you leave it, the upload stops and continues later with the same file.',
+  'transfer.upload.stay':
+    'Stay on this page until the upload is done. If you leave it, the upload stops and continues later with the same file.',
   'transfer.openUploads.title': 'Open uploads',
-  'transfer.openUploads.note': 'A discarded upload cannot be continued. If it still runs in another window, it stops there.',
+  'transfer.openUploads.note':
+    'A discarded upload cannot be continued. If it still runs in another window, it stops there.',
   'transfer.openUploads.started': 'Started: {time}',
   'transfer.openUploads.discard': 'Discard',
   'transfer.openUploads.discardName': 'Discard: upload of {time}, {size}',
@@ -5119,14 +5593,16 @@ export const en = {
   'transfer.mode.migration': 'Migration',
   'transfer.mode.import': 'Import',
   'transfer.mode.migrationHint': 'Keeps the identities of the file. Use it to move a site to a new environment.',
-  'transfer.mode.importHint': 'Gives every entry a new identity. Use it to add content to a site that already has its own.',
+  'transfer.mode.importHint':
+    'Gives every entry a new identity. Use it to add content to a site that already has its own.',
   'transfer.conflict.label': 'Existing entries',
   'transfer.conflict.skip': 'Leave as they are',
   'transfer.conflict.overwrite': 'Replace',
   'transfer.conflict.stop': 'Stop the import',
   'transfer.conflict.skipHint': 'Changed and colliding entries keep their content on this site.',
   'transfer.conflict.overwriteHint': 'Changed and colliding entries get the content of the file.',
-  'transfer.conflict.stopHint': 'The import does not start while the check found changed, colliding or invalid entries, and it stops at the first failure.',
+  'transfer.conflict.stopHint':
+    'The import does not start while the check found changed, colliding or invalid entries, and it stops at the first failure.',
   'transfer.again': 'Start over',
   'transfer.checking.label': 'Checking the file',
   'transfer.importing.label': 'Importing',
@@ -5146,14 +5622,19 @@ export const en = {
   'transfer.cancel.discard.open': 'Discard check',
   'transfer.cancel.discard.title': 'Discard the check?',
   'transfer.cancel.discard.confirm': 'Discard check',
-  'transfer.checked.lead.migration': 'The check is done. Nothing was written yet. A migration keeps the identities of the file.',
-  'transfer.checked.lead.import': 'The check is done. Nothing was written yet. An import gives every entry a new identity.',
+  'transfer.checked.lead.migration':
+    'The check is done. Nothing was written yet. A migration keeps the identities of the file.',
+  'transfer.checked.lead.import':
+    'The check is done. Nothing was written yet. An import gives every entry a new identity.',
   'transfer.checked.summary': 'Result of the check',
   'transfer.checked.problems': 'Entries with notes',
   'transfer.checked.includeBroken': 'Import entries with broken references',
-  'transfer.checked.removeHiddenBlocks': 'Also replace entries whose hidden blocks the file lacks; those blocks are deleted',
-  'transfer.checked.stopBlocked_one': 'The check found 1 changed, colliding or invalid entry, so “Stop the import” does not start.',
-  'transfer.checked.stopBlocked_other': 'The check found {n} changed, colliding or invalid entries, so “Stop the import” does not start.',
+  'transfer.checked.removeHiddenBlocks':
+    'Also replace entries whose hidden blocks the file lacks; those blocks are deleted',
+  'transfer.checked.stopBlocked_one':
+    'The check found 1 changed, colliding or invalid entry, so “Stop the import” does not start.',
+  'transfer.checked.stopBlocked_other':
+    'The check found {n} changed, colliding or invalid entries, so “Stop the import” does not start.',
   'transfer.checked.stopBlocked.fix': 'Choose another option or fix the file.',
   'transfer.checked.import': 'Import…',
   'transfer.confirm.title': 'Start the import?',
@@ -5162,11 +5643,15 @@ export const en = {
   'transfer.confirm.replacedRevisions': 'Earlier versions can be restored under “Versions”.',
   'transfer.confirm.replacedLost': 'The current content of these entries will be lost.',
   'transfer.confirm.replacedList': 'Entries that will be replaced',
-  'transfer.confirm.parallelEditors': 'Changes other editors save to these entries during the import can be replaced too.',
-  'transfer.confirm.hiddenBlocksRemoved_one': '1 entry has hidden blocks the file lacks; replacing it deletes those blocks.',
-  'transfer.confirm.hiddenBlocksRemoved_other': '{n} entries have hidden blocks the file lacks; replacing them deletes those blocks.',
+  'transfer.confirm.parallelEditors':
+    'Changes other editors save to these entries during the import can be replaced too.',
+  'transfer.confirm.hiddenBlocksRemoved_one':
+    '1 entry has hidden blocks the file lacks; replacing it deletes those blocks.',
+  'transfer.confirm.hiddenBlocksRemoved_other':
+    '{n} entries have hidden blocks the file lacks; replacing them deletes those blocks.',
   'transfer.confirm.hiddenBlocksSkipped_one': '1 entry has hidden blocks the file lacks; it is left as it is.',
-  'transfer.confirm.hiddenBlocksSkipped_other': '{n} entries have hidden blocks the file lacks; they are left as they are.',
+  'transfer.confirm.hiddenBlocksSkipped_other':
+    '{n} entries have hidden blocks the file lacks; they are left as they are.',
   'transfer.confirm.incompleteOffline_one': '1 entry has empty required fields and is imported offline.',
   'transfer.confirm.incompleteOffline_other': '{n} entries have empty required fields and are imported offline.',
   'transfer.confirm.incompleteSkipped_one': '1 entry has empty required fields and is not imported.',
@@ -5177,12 +5662,18 @@ export const en = {
   'transfer.confirm.incompleteSkippedPart_one': '{n} is not imported',
   'transfer.confirm.incompleteSkippedPart_other': '{n} are not imported',
   'transfer.confirm.incomplete.fix': 'Fill in the fields in the file and check it again.',
-  'transfer.confirm.brokenIncluded_one': '1 entry refers to something that is neither in the file nor on this site; it is imported with that reference broken.',
-  'transfer.confirm.brokenIncluded_other': '{n} entries refer to something that is neither in the file nor on this site; they are imported with those references broken.',
-  'transfer.confirm.brokenSkipped_one': '1 entry refers to something that is neither in the file nor on this site; it is skipped.',
-  'transfer.confirm.brokenSkipped_other': '{n} entries refer to something that is neither in the file nor on this site; they are skipped.',
-  'transfer.confirm.migrationDates': 'Creation, change and upload dates are set to the time of the import. Versions and the audit log are not transferred.',
-  'transfer.confirm.migrationStates': 'Entries with a status you may not set start in the first status and are offline afterwards.',
+  'transfer.confirm.brokenIncluded_one':
+    '1 entry refers to something that is neither in the file nor on this site; it is imported with that reference broken.',
+  'transfer.confirm.brokenIncluded_other':
+    '{n} entries refer to something that is neither in the file nor on this site; they are imported with those references broken.',
+  'transfer.confirm.brokenSkipped_one':
+    '1 entry refers to something that is neither in the file nor on this site; it is skipped.',
+  'transfer.confirm.brokenSkipped_other':
+    '{n} entries refer to something that is neither in the file nor on this site; they are skipped.',
+  'transfer.confirm.migrationDates':
+    'Creation, change and upload dates are set to the time of the import. Versions and the audit log are not transferred.',
+  'transfer.confirm.migrationStates':
+    'Entries with a status you may not set start in the first status and are offline afterwards.',
   'transfer.confirm.notUndone': 'The import is not undone automatically. Cancelling keeps what was imported so far.',
   'transfer.confirm.tick_one': 'I understand that 1 existing entry is replaced.',
   'transfer.confirm.tick_other': 'I understand that {n} existing entries are replaced.',
@@ -5200,12 +5691,15 @@ export const en = {
   'transfer.report.corrected': 'Adjusted entries',
   'transfer.report.summary': 'Result of the import',
   'transfer.report.problems': 'Entries to check',
-  'transfer.report.gapsFix.both': 'Fill in empty required fields in the entry and publish it; for entries not imported, fill them in in the file and import again.',
-  'transfer.report.gapsFix.skipped': 'Fill in the empty required fields of the entries not imported in the file and import again.',
+  'transfer.report.gapsFix.both':
+    'Fill in empty required fields in the entry and publish it; for entries not imported, fill them in in the file and import again.',
+  'transfer.report.gapsFix.skipped':
+    'Fill in the empty required fields of the entries not imported in the file and import again.',
   'transfer.report.gapsFix.written': 'Fill in the empty required fields in the entry and publish it.',
   'transfer.report.retry': 'Retry failed',
   'transfer.report.download': 'Download report',
-  'transfer.report.partialList': 'The list shows only the first affected entries; the report holds {n} entries. The downloaded report names them all.',
+  'transfer.report.partialList':
+    'The list shows only the first affected entries; the report holds {n} entries. The downloaded report names them all.',
   'transfer.notice.uploading': 'An import is running: the file is being uploaded.',
   'transfer.notice.uploaded': 'Import waiting: file uploaded, not read yet.',
   'transfer.notice.staging': 'An import is running: the file is being read.',
@@ -5272,10 +5766,12 @@ export const en = {
   'trash.refusal.path': 'The address {path} belongs to another entry now.',
   'trash.refusal.path.fix': 'Give the other entry another address, then restore this one.',
   'trash.refusal.pathUnknown': 'The address is taken or reserved.',
-  'trash.refusal.pathUnknown.fix': 'Change the address of the other entry, then restore this one. If it is reserved, ask an administrator.',
+  'trash.refusal.pathUnknown.fix':
+    'Change the address of the other entry, then restore this one. If it is reserved, ask an administrator.',
   'trash.refusal.unique': 'Another entry has a value that may exist only once.',
   'trash.refusal.unique.fix': 'Change the value of the other entry, then restore this one.',
-  'trash.refusal.uniqueField': 'Another entry has the same value in the field “{field}”, and that value may exist only once.',
+  'trash.refusal.uniqueField':
+    'Another entry has the same value in the field “{field}”, and that value may exist only once.',
   'trash.refusal.uniqueField.fix': 'Change the value in the field “{field}” of the other entry, then restore this one.',
   'trash.refusal.exists': 'An entry with the same identity exists again.',
   'trash.refusal.exists.fix': 'Keep using the entry that is there, or delete it and then restore this one.',
@@ -5289,10 +5785,14 @@ export const en = {
   'trash.refusal.references.fix': 'Restore the missing entries or files first, then this entry.',
   'trash.refusal.languageFix': 'Take the entry offline, then restore the translation.',
   'trash.refusal.mediaType': 'The file is {type}, but the field takes only {types}.',
-  'trash.refusal.rules.fix': 'Have an administrator loosen the rules of the named fields, restore again, then correct the fields.',
-  'trash.refusal.rules.adminFix': 'Loosen the rules of the named fields in the configuration, restore again, then correct the fields.',
-  'trash.refusal.rules.othersFix': 'For the other named fields: enter allowed values, or have an administrator loosen their rules.',
-  'trash.refusal.rules.othersAdminFix': 'For the other named fields: enter allowed values, or loosen their rules in the configuration.',
+  'trash.refusal.rules.fix':
+    'Have an administrator loosen the rules of the named fields, restore again, then correct the fields.',
+  'trash.refusal.rules.adminFix':
+    'Loosen the rules of the named fields in the configuration, restore again, then correct the fields.',
+  'trash.refusal.rules.othersFix':
+    'For the other named fields: enter allowed values, or have an administrator loosen their rules.',
+  'trash.refusal.rules.othersAdminFix':
+    'For the other named fields: enter allowed values, or loosen their rules in the configuration.',
   'trash.refusal.link.fix': 'Create the entry again with an allowed link.',
   'trash.unreadFix.markup-too-deep': 'Create it again and paste the text without its formatting.',
   'trash.unreadFix.frames-too-complex': 'Create it again without the iframe elements in the text.',
@@ -5304,13 +5804,18 @@ export const en = {
   'trash.dialog.emptyWarn': 'All {n} entries in the trash are deleted for good, except those still in use.',
   'trash.dialog.emptyWarnOne': 'The one entry in the trash is deleted for good, unless it is still in use.',
   'trash.dialog.purgeWarn': 'The entries below are deleted for good.',
-  'trash.dialog.history': 'Their translations in the trash and their versions, with the names of the people who edited them, are deleted with them.',
+  'trash.dialog.history':
+    'Their translations in the trash and their versions, with the names of the people who edited them, are deleted with them.',
   'trash.dialog.more': 'And {n} more.',
   'trash.dialog.checking': 'Checking whether the entries are in use…',
-  'trash.dialog.unverified': 'Whether anything refers to this could not be checked. What is still in use stays in the trash.',
-  'trash.dialog.used': '1 entry is still in use. The places stay empty and are listed under “Broken references” until something else is chosen. It can no longer be restored afterwards.',
-  'trash.dialog.usedPlural': '{n} entries are still in use. The places stay empty and are listed under “Broken references” until something else is chosen. They can no longer be restored afterwards.',
-  'trash.dialog.addresses': 'Subpages and mounted collections stay without an address until another place is chosen there.',
+  'trash.dialog.unverified':
+    'Whether anything refers to this could not be checked. What is still in use stays in the trash.',
+  'trash.dialog.used':
+    '1 entry is still in use. The places stay empty and are listed under “Broken references” until something else is chosen. It can no longer be restored afterwards.',
+  'trash.dialog.usedPlural':
+    '{n} entries are still in use. The places stay empty and are listed under “Broken references” until something else is chosen. They can no longer be restored afterwards.',
+  'trash.dialog.addresses':
+    'Subpages and mounted collections stay without an address until another place is chosen there.',
   'trash.outcome.usedTitle': 'Not everything deleted',
   'trash.outcome.used': 'One entry is still in use and was not deleted.',
   'trash.outcome.usedPlural': '{n} entries are still in use and were not deleted.',
@@ -5323,11 +5828,15 @@ export const en = {
   'trash.more.translationsPlural': '{n} more languages are still in the trash',
   'trash.more.files': 'A file in use is in the trash and missing on the website',
   'trash.more.filesPlural': '{n} files in use are in the trash and missing on the website',
-  'trash.more.gone': 'One reference leads to something that is deleted for good. The place stays empty and is listed under “Broken references”.',
-  'trash.more.gonePlural': '{n} references lead to something that is deleted for good. The places stay empty and are listed under “Broken references”.',
+  'trash.more.gone':
+    'One reference leads to something that is deleted for good. The place stays empty and is listed under “Broken references”.',
+  'trash.more.gonePlural':
+    '{n} references lead to something that is deleted for good. The places stay empty and are listed under “Broken references”.',
   'trash.more.gone.fix': 'Choose something else in the entry or remove the reference.',
-  'trash.more.waiting': 'One reference leads to an entry that is still in the trash. The place stays empty until it is restored.',
-  'trash.more.waitingPlural': '{n} references lead to entries that are still in the trash. The places stay empty until they are restored.',
+  'trash.more.waiting':
+    'One reference leads to an entry that is still in the trash. The place stays empty until it is restored.',
+  'trash.more.waitingPlural':
+    '{n} references lead to entries that are still in the trash. The places stay empty until they are restored.',
   'trash.more.waiting.fix': 'Restore them in the trash of their collection.',
   'trash.more.in': '“{name}”: {places}',
   'trash.more.place': '{field} (“{name}”)',
@@ -5339,10 +5848,14 @@ export const en = {
   'trash.more.partial.fix': 'Look in the trash.',
   'trash.more.openTrash': 'Open the trash',
   'trash.more.openFileTrash': 'Open the trash of the files',
-  'list.trashSummary': 'It moves to the trash with all its languages and versions. You can restore it there until it is deleted for good.',
-  'list.trashSummaryOnly': 'It moves to the trash with its versions. You can restore it there until it is deleted for good.',
-  'list.trashSummaryPlural': 'The entries move to the trash with all their languages and versions. You can restore them there until they are deleted for good.',
-  'list.trashTranslationIntro': '{locale} is one of {n} languages this entry has. You can delete just this translation, or delete the entry in every language. Either way what you delete moves to the trash, where you can restore it.',
+  'list.trashSummary':
+    'It moves to the trash with all its languages and versions. You can restore it there until it is deleted for good.',
+  'list.trashSummaryOnly':
+    'It moves to the trash with its versions. You can restore it there until it is deleted for good.',
+  'list.trashSummaryPlural':
+    'The entries move to the trash with all their languages and versions. You can restore them there until they are deleted for good.',
+  'list.trashTranslationIntro':
+    '{locale} is one of {n} languages this entry has. You can delete just this translation, or delete the entry in every language. Either way what you delete moves to the trash, where you can restore it.',
   'toast.movedToTrash': 'Moved to the trash',
   'toast.translationMovedToTrash': 'Translation moved to the trash',
   'trash.problems.titleNone': 'Nothing was restored',
@@ -5353,14 +5866,19 @@ export const en = {
   'trash.refusal.confirm': 'It was public and would be public again at once. That is not confirmed yet.',
   'trash.refusal.confirm.fix': 'Restore it again and confirm.',
   'trash.refusal.omit': 'Parts of it cannot come back.',
-  'trash.refusal.omit.fix': 'Restore it on its own and confirm that these parts are lost, or have the removed fields set up again before.',
+  'trash.refusal.omit.fix':
+    'Restore it on its own and confirm that these parts are lost, or have the removed fields set up again before.',
   'trash.omit.warn': 'This entry does not come back whole. The parts named here are lost when it is restored.',
   'trash.omit.warnPlural': '{n} entries do not come back whole. The parts named here are lost when they are restored.',
-  'trash.omit.warnTranslation': 'This translation does not come back whole. The parts named here are lost when it is restored.',
-  'trash.omit.warnTranslationPlural': '{n} translations do not come back whole. The parts named here are lost when they are restored.',
+  'trash.omit.warnTranslation':
+    'This translation does not come back whole. The parts named here are lost when it is restored.',
+  'trash.omit.warnTranslationPlural':
+    '{n} translations do not come back whole. The parts named here are lost when they are restored.',
   'trash.omit.status': 'Comes back incomplete',
-  'trash.omit.fix': 'To keep the content of removed fields, have an administrator set up the fields again first, then restore.',
-  'trash.omit.adminFix': 'To keep the content of removed fields, set up the fields in the configuration again first, then restore.',
+  'trash.omit.fix':
+    'To keep the content of removed fields, have an administrator set up the fields again first, then restore.',
+  'trash.omit.adminFix':
+    'To keep the content of removed fields, set up the fields in the configuration again first, then restore.',
   'trash.omit.enterFix': 'Enter whatever else is missing in the entry again after the restore.',
   'trash.omit.leave': 'Leave in the trash',
   'trash.omit.next': 'The question about 1 other entry follows.',
@@ -5371,39 +5889,59 @@ export const en = {
   'trash.omitted.value-mismatch': 'The field no longer accepts the stored value: {places}.',
   'trash.omitted.value-taken': 'Another entry has the same value by now, which may exist only once: {places}.',
   'trash.omitted.markup-too-deep': 'The text has more HTML elements inside each other than allowed: {places}.',
-  'trash.omitted.frames-too-complex': 'The text has more iframe elements and pieces of text in them than allowed: {places}.',
+  'trash.omitted.frames-too-complex':
+    'The text has more iframe elements and pieces of text in them than allowed: {places}.',
   'trash.omitted.formatting-too-complex': 'Formatting in the text spans more paragraphs than allowed: {places}.',
   'trash.omitted.other': 'The content cannot come back for an unknown reason: {places}.',
   'trash.refusal.holderLabel': 'Entry holding this address:',
   'trash.refusal.valueHolderLabel': 'Entry holding this value:',
   'trash.restoreDialog.title': 'Restore {n} entries?',
   'trash.restoreDialog.titleNamed': 'Restore “{name}”?',
-  'trash.restoreDialog.warn': 'This entry was public. It comes back with the status it had, so it is public again right after the restore.',
-  'trash.restoreDialog.warnTranslation': 'This translation was public. It comes back with the status it had, so it is public again right after the restore.',
-  'trash.restoreDialog.warnTranslationPlural': 'These {n} translations were public. They come back with the status they had, so they are public again right after the restore.',
-  'trash.restoreDialog.warnPlural': 'These {n} entries were public. They come back with the status they had, so they are public again right after the restore.',
+  'trash.restoreDialog.warn':
+    'This entry was public. It comes back with the status it had, so it is public again right after the restore.',
+  'trash.restoreDialog.warnTranslation':
+    'This translation was public. It comes back with the status it had, so it is public again right after the restore.',
+  'trash.restoreDialog.warnTranslationPlural':
+    'These {n} translations were public. They come back with the status they had, so they are public again right after the restore.',
+  'trash.restoreDialog.warnPlural':
+    'These {n} entries were public. They come back with the status they had, so they are public again right after the restore.',
   'trash.restoreDialog.status': 'Public again',
-  'trash.restoreDialog.warnStepped': 'This entry was public. It comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
-  'trash.restoreDialog.warnSteppedPlural': 'These {n} entries were public. Each comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
-  'trash.restoreDialog.warnSteppedTranslation': 'This translation was public. It comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
-  'trash.restoreDialog.warnSteppedTranslationPlural': 'These {n} translations were public. Each comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
+  'trash.restoreDialog.warnStepped':
+    'This entry was public. It comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
+  'trash.restoreDialog.warnSteppedPlural':
+    'These {n} entries were public. Each comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
+  'trash.restoreDialog.warnSteppedTranslation':
+    'This translation was public. It comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
+  'trash.restoreDialog.warnSteppedTranslationPlural':
+    'These {n} translations were public. Each comes back live only if you are allowed to publish it. Otherwise it comes back as a draft and is not public.',
   'trash.restoreDialog.statusStepped': 'Was public',
-  'trash.restoreDialog.warnDraft': 'This entry was public. You may not publish it, so it comes back as a draft and is not public any more.',
-  'trash.restoreDialog.warnDraftPlural': 'These {n} entries were public. You may not publish them, so they come back as drafts and are not public any more.',
-  'trash.restoreDialog.warnDraftTranslation': 'This translation was public. You may not publish it, so it comes back as a draft and is not public any more.',
-  'trash.restoreDialog.warnDraftTranslationPlural': 'These {n} translations were public. You may not publish them, so they come back as drafts and are not public any more.',
+  'trash.restoreDialog.warnDraft':
+    'This entry was public. You may not publish it, so it comes back as a draft and is not public any more.',
+  'trash.restoreDialog.warnDraftPlural':
+    'These {n} entries were public. You may not publish them, so they come back as drafts and are not public any more.',
+  'trash.restoreDialog.warnDraftTranslation':
+    'This translation was public. You may not publish it, so it comes back as a draft and is not public any more.',
+  'trash.restoreDialog.warnDraftTranslationPlural':
+    'These {n} translations were public. You may not publish them, so they come back as drafts and are not public any more.',
   'trash.restoreDialog.statusDraft': 'Comes back as draft',
   'trash.restoreDialog.warnOffline': 'This entry was public. It comes back as a draft and is not public.',
-  'trash.restoreDialog.warnOfflinePlural': 'These {n} entries were public. They come back as drafts and are not public.',
-  'trash.restoreDialog.warnOfflineTranslation': 'This translation was public. It comes back as a draft and is not public.',
-  'trash.restoreDialog.warnOfflineTranslationPlural': 'These {n} translations were public. They come back as drafts and are not public.',
-  'trash.restoreDialog.warnMixed': 'These {n} entries were public. Public again right after the restore: {live}. Back as a draft: {draft}.',
-  'trash.restoreDialog.warnMixedStepped': 'These {n} entries were public. Back as a draft: {draft}. Each other one comes back live only if you are allowed to publish it.',
+  'trash.restoreDialog.warnOfflinePlural':
+    'These {n} entries were public. They come back as drafts and are not public.',
+  'trash.restoreDialog.warnOfflineTranslation':
+    'This translation was public. It comes back as a draft and is not public.',
+  'trash.restoreDialog.warnOfflineTranslationPlural':
+    'These {n} translations were public. They come back as drafts and are not public.',
+  'trash.restoreDialog.warnMixed':
+    'These {n} entries were public. Public again right after the restore: {live}. Back as a draft: {draft}.',
+  'trash.restoreDialog.warnMixedStepped':
+    'These {n} entries were public. Back as a draft: {draft}. Each other one comes back live only if you are allowed to publish it.',
   'trash.restoreDialog.publishFix': 'After the restore, check and publish.',
   'trash.restoreDialog.fillFix': 'After the restore, fill in the empty required fields and publish.',
   'trash.restoreDialog.hiddenFix': 'After restoring, have an account that sees every field fill it in, and publish.',
-  'trash.draft.translations': 'All languages share the address and the status, and the translations come back after the entry.',
-  'trash.draft.translationsBack': 'All languages share the address and the status, and the translations came back after the entry.',
+  'trash.draft.translations':
+    'All languages share the address and the status, and the translations come back after the entry.',
+  'trash.draft.translationsBack':
+    'All languages share the address and the status, and the translations came back after the entry.',
   'trash.draft.entry': 'A translation is offline as long as its entry is offline.',
   'trash.draft.hiddenFields': 'A required field is empty that this account does not see.',
   'trash.draft.permission': 'You do not have the right to publish.',
@@ -5420,24 +5958,30 @@ export const en = {
   'trash.restoredGaps.publishFix': 'Fill in the empty required fields and publish.',
   'trash.restoredGaps.entry': '“{name}”',
   'trash.restoredGapsPlural': '{n} entries restored. Required fields are empty in: {places}.',
-  'trash.restoredGapsPluralOffline': '{n} entries restored, {offline} of them as drafts. Required fields are empty in: {places}.',
+  'trash.restoredGapsPluralOffline':
+    '{n} entries restored, {offline} of them as drafts. Required fields are empty in: {places}.',
   'trash.restoredGapsPluralAllOffline': '{n} entries restored as drafts. Required fields are empty in: {places}.',
   'trash.unoffered': 'Values that are no longer available are in: {places}.',
   'trash.problems.unoffered': '“{name}” holds values that are no longer available: {places}.',
   'trash.problems.unofferedEntry': '1 restored entry holds values that are no longer available.',
   'trash.problems.unofferedEntryPlural': '{n} restored entries hold values that are no longer available.',
   'trash.unoffered.fix': 'In the entry, remove or replace the values marked with a warning triangle.',
-  'trash.undeclared': 'There is no field any more for: {places}. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
-  'trash.problems.undeclared': '“{name}” has no field any more for: {places}. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
-  'trash.problems.undeclaredEntry': '1 restored entry holds values there is no field for any more. They are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
-  'trash.problems.undeclaredEntryPlural': '{n} restored entries hold values there is no field for any more. They are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
+  'trash.undeclared':
+    'There is no field any more for: {places}. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
+  'trash.problems.undeclared':
+    '“{name}” has no field any more for: {places}. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
+  'trash.problems.undeclaredEntry':
+    '1 restored entry holds values there is no field for any more. They are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
+  'trash.problems.undeclaredEntryPlural':
+    '{n} restored entries hold values there is no field for any more. They are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.',
   'trash.undeclared.fix': 'In the entry, move what you still need to another field.',
   'trash.replaced': 'Replaced, because the old value no longer exists: {choices}.',
   'trash.replaced.choice': '{field} was “{value}”, now “{written}”',
   'trash.replaced.fix': 'Choose another value in the entry if needed.',
   'trash.problems.replaced': 'In “{name}”, what no longer exists was replaced: {choices}.',
   'trash.problems.replacedEntry': '1 restored entry has another status or value, because the old one no longer exists.',
-  'trash.problems.replacedEntryPlural': '{n} restored entries have another status or value, because the old one no longer exists.',
+  'trash.problems.replacedEntryPlural':
+    '{n} restored entries have another status or value, because the old one no longer exists.',
   'trash.problems.gaps': '“{name}” has empty required fields: {places}.',
   'trash.problems.gaps.offline': '“{name}” came back as a draft. Required fields are empty: {places}.',
   'trash.problems.empty': 'Required fields are empty in 1 entry.',
@@ -5455,7 +5999,8 @@ export const en = {
   'trash.problems.stayNamed': 'What was not restored is still in the trash.',
   'trash.problems.stayServer.fix': 'Try again later.',
   'trash.dialog.purgeWarnOne': 'This entry is deleted for good.',
-  'trash.dialog.historyOne': 'Its translations in the trash and its versions, with the names of the people who edited it, are deleted with it.',
+  'trash.dialog.historyOne':
+    'Its translations in the trash and its versions, with the names of the people who edited it, are deleted with it.',
   'trash.purgeFailed': 'The entries could not be deleted.',
   'trash.progress': 'Deleted for good: {done} of {total}',
   'trash.emptying': 'Emptying the trash…',
@@ -5481,22 +6026,29 @@ export const en = {
   'workflow.blocked.kept-required.fix': 'Have an account that sees every field fill it in.',
   'workflow.blocked.defaultLocale': 'The main language has to take this step first.',
   'workflow.blocked.sameActor': 'Another person has to do this step.',
-  'workflow.blocked.unknownActor': 'It cannot be checked who did the step before, so another person cannot be confirmed.',
+  'workflow.blocked.unknownActor':
+    'It cannot be checked who did the step before, so another person cannot be confirmed.',
   'workflow.blocked.locked': 'The entry is locked in its current state.',
   'workflow.blocked.state': 'This step is not possible from the current state.',
   'workflow.blocked.markup-too-deep': 'A text has more HTML elements inside each other than allowed.',
-  'workflow.blocked.markup-too-deep.locale': 'A text in {locale} has more HTML elements inside each other than allowed.',
+  'workflow.blocked.markup-too-deep.locale':
+    'A text in {locale} has more HTML elements inside each other than allowed.',
   'workflow.blocked.frames-too-complex': 'A text has more iframe elements and pieces of text in them than allowed.',
-  'workflow.blocked.frames-too-complex.locale': 'A text in {locale} has more iframe elements and pieces of text in them than allowed.',
-  'workflow.blocked.formatting-too-complex': 'In a text, formatting such as bold or a link goes around more paragraphs than allowed.',
-  'workflow.blocked.formatting-too-complex.locale': 'In a text in {locale}, formatting such as bold or a link goes around more paragraphs than allowed.',
+  'workflow.blocked.frames-too-complex.locale':
+    'A text in {locale} has more iframe elements and pieces of text in them than allowed.',
+  'workflow.blocked.formatting-too-complex':
+    'In a text, formatting such as bold or a link goes around more paragraphs than allowed.',
+  'workflow.blocked.formatting-too-complex.locale':
+    'In a text in {locale}, formatting such as bold or a link goes around more paragraphs than allowed.',
   'workflow.blocked.unknown': 'This step is not possible right now.',
   'workflow.statusFailed': 'The next steps could not be read.',
   'workflow.statusFailed.fix': 'Reload the page.',
   'editor.unpublished': 'Unpublished.',
-  'editor.storedChangeMerged': 'This entry was saved in the meantime ({when}). The editor shows the new state; your unsaved changes are kept.',
+  'editor.storedChangeMerged':
+    'This entry was saved in the meantime ({when}). The editor shows the new state; your unsaved changes are kept.',
   'editor.storedChangeStatus': 'The status is now “{status}”.',
-  'workflow.saveToCopyFirst': 'Your changes are saved into the working copy. The form then shows the draft without them.',
+  'workflow.saveToCopyFirst':
+    'Your changes are saved into the working copy. The form then shows the draft without them.',
   'workflow.copyKept': 'The working copy is kept. The form then shows the draft without it.',
   'workflow.inputLost': 'If you take the page offline without your changes, they are lost.',
   'workflow.withoutInput': 'Unpublish without the changes',
@@ -5507,30 +6059,45 @@ export const en = {
   'workingCopy.drop': 'Discard working copy',
   'workingCopy.loadTitle': 'Load the working copy?',
   'workingCopy.loadDirty': 'Your unsaved changes in the form are lost when the working copy is loaded.',
-  'workingCopy.loadConflictBody': 'These fields were changed both in the draft and in the working copy. Choose for each field which version the form shows. Nothing is saved yet.',
+  'workingCopy.loadConflictBody':
+    'These fields were changed both in the draft and in the working copy. Choose for each field which version the form shows. Nothing is saved yet.',
   'workingCopy.conflictDraft': 'Draft',
-  'workingCopy.discardBodyOffline': 'The working copy is deleted for good, with every change in it. The draft stays as it is stored.',
+  'workingCopy.discardBodyOffline':
+    'The working copy is deleted for good, with every change in it. The draft stays as it is stored.',
   'workingCopy.notice.leftoverLoaded': 'Working copy loaded, not yet saved in the draft.',
   'workflow.copyStays': 'The working copy is kept.',
   'workflow.saveRefused': 'Your changes could not be saved.',
   'workingCopy.loadFailed': 'The form is unchanged. The working copy could not be loaded.',
   'workingCopy.notPublished': 'The working copy was not published and is still there.',
   'workingCopy.notice.leftoverEqual': 'There is a working copy with the same content.',
-  'workingCopy.notice.leftoverEntry': 'There is a working copy from {when}. Its content is not in the entry (status “{state}”).',
-  'workingCopy.loadBodyMixed': 'Choose a version for the fields and blocks changed in both the draft and the working copy. Kept blocks are listed below. Nothing is saved yet.',
-  'workingCopy.loadBodyBlocks': 'These fields and blocks were changed in both the draft and the working copy. Choose for each which version the form shows. Nothing is saved yet.',
-  'workingCopy.loadBodyKept': 'All changes are merged. The blocks listed here were deleted in one of draft and working copy and edited in the other; they are kept. Nothing is saved yet.',
-  'workingCopy.loadKeptExplain': 'Deleted in one of draft and working copy and edited in the other; they are kept and marked in the block structure after saving. Delete them if they are no longer needed.',
-  'workingCopy.loadKeptCopy': 'Deleted in the draft and edited or moved in the working copy; the version from the working copy is kept.',
-  'workingCopy.loadKeptDraft': 'Deleted in the working copy and edited or moved in the draft; the version from the draft is kept.',
-  'workingCopy.loadKeptContainerCopy': 'Deleted in the draft; kept because it holds a block edited, moved or inserted in the working copy.',
-  'workingCopy.loadKeptContainerDraft': 'Deleted in the working copy; kept because it holds a block edited, moved or inserted in the draft.',
+  'workingCopy.notice.leftoverEntry':
+    'There is a working copy from {when}. Its content is not in the entry (status “{state}”).',
+  'workingCopy.loadBodyMixed':
+    'Choose a version for the fields and blocks changed in both the draft and the working copy. Kept blocks are listed below. Nothing is saved yet.',
+  'workingCopy.loadBodyBlocks':
+    'These fields and blocks were changed in both the draft and the working copy. Choose for each which version the form shows. Nothing is saved yet.',
+  'workingCopy.loadBodyKept':
+    'All changes are merged. The blocks listed here were deleted in one of draft and working copy and edited in the other; they are kept. Nothing is saved yet.',
+  'workingCopy.loadKeptExplain':
+    'Deleted in one of draft and working copy and edited in the other; they are kept and marked in the block structure after saving. Delete them if they are no longer needed.',
+  'workingCopy.loadKeptCopy':
+    'Deleted in the draft and edited or moved in the working copy; the version from the working copy is kept.',
+  'workingCopy.loadKeptDraft':
+    'Deleted in the working copy and edited or moved in the draft; the version from the draft is kept.',
+  'workingCopy.loadKeptContainerCopy':
+    'Deleted in the draft; kept because it holds a block edited, moved or inserted in the working copy.',
+  'workingCopy.loadKeptContainerDraft':
+    'Deleted in the working copy; kept because it holds a block edited, moved or inserted in the draft.',
   'workingCopy.loadRemovedCopy': 'Deleted as in the draft: {blocks}.',
   'workingCopy.loadRemovedDraft': 'Deleted as in the working copy: {blocks}.',
-  'workingCopy.loadReplaces': 'Draft and working copy differ in: {fields}. Loading replaces these contents in the form with the working copy; they cannot be chosen one by one here. Nothing is saved yet.',
-  'workingCopy.loadDiffersBody': 'These fields differ between the draft and the working copy. Choose for each field which version the form shows. Nothing is saved yet.',
-  'workingCopy.publishedBody': 'This entry is live by now. Your input differs from the working copy in these fields. Choose for each field what the working copy holds. All other changes are kept.',
-  'workingCopy.publishedBodyPage': 'This entry is live by now. Your input differs from the published version in these fields. Choose for each field what the working copy holds. All other changes are kept.',
+  'workingCopy.loadReplaces':
+    'Draft and working copy differ in: {fields}. Loading replaces these contents in the form with the working copy; they cannot be chosen one by one here. Nothing is saved yet.',
+  'workingCopy.loadDiffersBody':
+    'These fields differ between the draft and the working copy. Choose for each field which version the form shows. Nothing is saved yet.',
+  'workingCopy.publishedBody':
+    'This entry is live by now. Your input differs from the working copy in these fields. Choose for each field what the working copy holds. All other changes are kept.',
+  'workingCopy.publishedBodyPage':
+    'This entry is live by now. Your input differs from the published version in these fields. Choose for each field what the working copy holds. All other changes are kept.',
   'workingCopy.conflictInput': 'Your input',
   'workingCopy.saveIntoCopy': 'Save to working copy',
   'workflow.saveFirst': 'Your unsaved changes are saved first.',
@@ -5564,14 +6131,17 @@ export const en = {
   'workflow.scheduleConfirm': 'Schedule',
   'workflow.scheduleSaved': 'Scheduled: {action}, {when}.',
   'workflow.scheduleFailedLead': 'Not scheduled: {action}.',
-  'workflow.scheduleReplaceBody': '“{action}” is already scheduled for {when}. Scheduling replaces the existing schedule.',
+  'workflow.scheduleReplaceBody':
+    '“{action}” is already scheduled for {when}. Scheduling replaces the existing schedule.',
   'workflow.scheduleBlocked': 'As things stand the step would not run.',
   'workflow.scheduleNotLive': 'As things stand the entry would not go live.',
   'workflow.scheduleGaps': 'Required fields are empty: {places}.',
   'workflow.scheduleGaps.fix': 'Fill in the empty required fields and save before the planned time.',
-  'workflow.scheduleFix.markup-too-deep': 'Paste the text again without its formatting and save before the planned time.',
+  'workflow.scheduleFix.markup-too-deep':
+    'Paste the text again without its formatting and save before the planned time.',
   'workflow.scheduleFix.frames-too-complex': 'Paste the text again and save before the planned time.',
-  'workflow.scheduleFix.formatting-too-complex': 'Take out the formatting around the paragraphs, set it in each one and save before the planned time.',
+  'workflow.scheduleFix.formatting-too-complex':
+    'Take out the formatting around the paragraphs, set it in each one and save before the planned time.',
   'workflow.scheduleFix.kept-required': 'Have an account that sees every field fill it in before the planned time.',
   'workflow.scheduleDirty': 'Your unsaved changes are not part of what is scheduled: the saved version is used.',
   'workflow.listMissed': 'Not run: {action}, {when}',
@@ -5620,7 +6190,8 @@ export const en = {
   'revisions.statusIntro': 'Every status change with person, time and comment. Restoring does not change them.',
   'revisions.scheduleAuthor': 'Schedule',
   'list.deleteWorkflowNote': 'The status history and scheduled steps of the entry are deleted with it.',
-  'list.deleteWorkflowTranslation': 'Its status history and scheduled steps are deleted with it; those of the other languages stay.',
+  'list.deleteWorkflowTranslation':
+    'Its status history and scheduled steps are deleted with it; those of the other languages stay.',
   'list.deleteWorkflowAll': 'The status history and scheduled steps of every language are deleted with it.',
   'list.deleteTranslationLive': 'This language is live.',
   'list.deleteTranslationLive.fix': 'Unpublish this language first, then delete it.',
@@ -5647,12 +6218,16 @@ export const en = {
   'workingCopy.discardFailed': 'The working copy was not discarded.',
   'workingCopy.discardFailedRetry': 'Discard again.',
   'workingCopy.discardFailedRight': 'Ask for the permission, or ask someone who has it.',
-  'workingCopy.applyCopyChanged': 'The working copy was not published: it was saved again in the meantime. The previous version stays live.',
-  'workingCopy.applyPageChanged': 'The working copy was not published: the published entry changed and could not be compared with it. The previous version stays live.',
+  'workingCopy.applyCopyChanged':
+    'The working copy was not published: it was saved again in the meantime. The previous version stays live.',
+  'workingCopy.applyPageChanged':
+    'The working copy was not published: the published entry changed and could not be compared with it. The previous version stays live.',
   'workingCopy.conflictTitle': 'Changed meanwhile',
-  'workingCopy.conflictBody': 'The entry changed after this working copy began. These fields differ between the entry and your working copy. Choose for each field which version the working copy keeps; it can then be published. All other changes are kept.',
+  'workingCopy.conflictBody':
+    'The entry changed after this working copy began. These fields differ between the entry and your working copy. Choose for each field which version the working copy keeps; it can then be published. All other changes are kept.',
   'workingCopy.conflictPage': 'Published version',
-  'workingCopy.conflictOffline': 'The entry has gone offline in the meantime; the working copy is saved as the ordinary version and is not published.',
+  'workingCopy.conflictOffline':
+    'The entry has gone offline in the meantime; the working copy is saved as the ordinary version and is not published.',
   'workingCopy.conflictTitleOffline': 'Offline meanwhile',
   'workingCopy.conflictSaveAsVersion': 'Save to entry',
   'workingCopy.conflictCopy': 'Working copy',
@@ -5674,7 +6249,8 @@ export const en = {
   'editor.invalidFields.fixAgain': 'Fix the highlighted fields and try again.',
   'workingCopy.applyCopyChanged.fix': 'Check the current state and publish again.',
   'workingCopy.applyPageChanged.fix': 'Reload the entry and check the working copy.',
-  'workingCopy.applyCopyGone': 'The working copy was not published: it no longer exists, it was published or discarded in the meantime.',
+  'workingCopy.applyCopyGone':
+    'The working copy was not published: it no longer exists, it was published or discarded in the meantime.',
   'workingCopy.applyCopyGone.fix': 'Check the current state.',
   'workingCopy.discardStale.fix': 'Check the current state and discard again if you still want to.',
   'workingCopy.viewCurrent': 'The editor shows the current state now.',
@@ -5684,7 +6260,8 @@ export const en = {
   'workingCopy.liveRefused': 'This entry has gone live in the meantime, so nothing was saved. Your changes are kept.',
   'workingCopy.liveRefused.fix': 'Save them as a working copy.',
   'workingCopy.discardTitle': 'Discard working copy?',
-  'workingCopy.discardBody': 'The working copy is deleted for good, with every change in it. The published version stays as it is.',
+  'workingCopy.discardBody':
+    'The working copy is deleted for good, with every change in it. The published version stays as it is.',
   'workingCopy.discardDirty': 'Unsaved changes in the form are lost as well.',
   'workingCopy.badge': 'Working copy',
   'workingCopy.historyIntro': 'Live: a version is loaded into the editor, not published at once.',
@@ -5693,7 +6270,8 @@ export const en = {
   'workingCopy.filterEmpty.desc': 'No entry has a working copy in this language.',
   'workingCopy.loadRevision': 'Load into the editor',
   'workingCopy.loadRevisionTitle': 'Load this version into the editor?',
-  'workingCopy.loadRevisionExplainer': 'This entry is live, so a version is not restored directly. Loading puts its content into the editor; saving then stores it as the working copy, and the published version stays as it is.',
+  'workingCopy.loadRevisionExplainer':
+    'This entry is live, so a version is not restored directly. Loading puts its content into the editor; saving then stores it as the working copy, and the published version stays as it is.',
   'workingCopy.loadRevisionDirty': 'The editor has unsaved changes. Loading replaces them.',
   'workingCopy.loaded': 'Version loaded into the editor',
 } satisfies Record<string, string>

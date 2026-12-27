@@ -6,19 +6,27 @@ const STORED = { kind: 'ai', tool: 'Stored tool', model: 'model-0' } as const
 
 describe('origins saved with changed texts', () => {
   it('records a suggestion taken over unchanged as ai', () => {
-    expect(originsForSave({ alt: 'A harbour at dawn' }, { alt: TAKEN }, {})).toEqual({ alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } })
+    expect(originsForSave({ alt: 'A harbour at dawn' }, { alt: TAKEN }, {})).toEqual({
+      alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' },
+    })
   })
 
   it('records a suggestion an editor changed afterwards as mixed', () => {
-    expect(originsForSave({ alt: 'A harbour at dawn, seen from the pier' }, { alt: TAKEN }, {})).toEqual({ alt: { kind: 'mixed', tool: 'Test tool', model: 'model-1' } })
+    expect(originsForSave({ alt: 'A harbour at dawn, seen from the pier' }, { alt: TAKEN }, {})).toEqual({
+      alt: { kind: 'mixed', tool: 'Test tool', model: 'model-1' },
+    })
   })
 
   it('keeps the tool and model of a stored origin when an editor changes that text', () => {
-    expect(originsForSave({ description: 'Rewritten' }, {}, { description: STORED })).toEqual({ description: { kind: 'mixed', tool: 'Stored tool', model: 'model-0' } })
+    expect(originsForSave({ description: 'Rewritten' }, {}, { description: STORED })).toEqual({
+      description: { kind: 'mixed', tool: 'Stored tool', model: 'model-0' },
+    })
   })
 
   it('prefers a suggestion taken now over the stored origin', () => {
-    expect(originsForSave({ alt: 'A harbour at dawn' }, { alt: TAKEN }, { alt: STORED })).toEqual({ alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } })
+    expect(originsForSave({ alt: 'A harbour at dawn' }, { alt: TAKEN }, { alt: STORED })).toEqual({
+      alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' },
+    })
   })
 
   it('records nothing for a text written by hand, a cleared text or a text that did not change', () => {
@@ -52,6 +60,9 @@ describe('originKind', () => {
 describe('storedOriginsOf', () => {
   it('reads an item without textOrigin as unmarked', () => {
     expect(storedOriginsOf({})).toEqual({ alt: null, title: null, description: null })
-    expect(storedOriginsOf({ textOrigin: { alt: { kind: 'mixed', tool: 'T', model: 'm' }, title: null, description: null } }).alt).toEqual({ kind: 'mixed', tool: 'T', model: 'm' })
+    expect(
+      storedOriginsOf({ textOrigin: { alt: { kind: 'mixed', tool: 'T', model: 'm' }, title: null, description: null } })
+        .alt,
+    ).toEqual({ kind: 'mixed', tool: 'T', model: 'm' })
   })
 })

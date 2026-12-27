@@ -24,8 +24,14 @@ vi.mock('../utils/draft-store', async (importOriginal) => {
     ...original,
     browserDraftStore: (): import('../utils/draft-store').DraftStore => ({
       get: (key) => Promise.resolve(drafts.entries.get(key)),
-      put: (key, entry) => { drafts.entries.set(key, entry); return Promise.resolve() },
-      remove: (key) => { drafts.entries.delete(key); return Promise.resolve() },
+      put: (key, entry) => {
+        drafts.entries.set(key, entry)
+        return Promise.resolve()
+      },
+      remove: (key) => {
+        drafts.entries.delete(key)
+        return Promise.resolve()
+      },
     }),
   }
 })
@@ -86,17 +92,36 @@ const { schema, schemaCalls } = vi.hoisted(() => {
     name: 'readonlyRedirects',
     capabilities: { get: { method: 'GET', path: '/readonlyRedirects' } },
   }
-  const codeField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Code', condition: { field: 'title', is: 'shop' } }
+  const codeField: SerializedField = {
+    type: 'text',
+    required: true,
+    unique: false,
+    localized: true,
+    label: 'Code',
+    condition: { field: 'title', is: 'shop' },
+  }
   const gadgetsCollection: AdminSchema['collections'][number] = {
     ...widgetsCollection,
     name: 'gadgets',
     fields: { title: titleField, code: codeField },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['code'], tracks: [1] }],
-    capabilities: { readAny: { method: 'GET', path: '/admin/gadgets/:id' }, update: { method: 'PATCH', path: '/gadgets/:id' } },
+    fieldLayout: [
+      { kind: 'row', fields: ['title'], tracks: [1] },
+      { kind: 'row', fields: ['code'], tracks: [1] },
+    ],
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/gadgets/:id' },
+      update: { method: 'PATCH', path: '/gadgets/:id' },
+    },
   }
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [widgetsCollection, readonlyWidgetsCollection, redirectsCollection, readonlyRedirectsCollection, gadgetsCollection],
+    collections: [
+      widgetsCollection,
+      readonlyWidgetsCollection,
+      redirectsCollection,
+      readonlyRedirectsCollection,
+      gadgetsCollection,
+    ],
     features: [],
     capabilities: {},
   }
@@ -106,8 +131,13 @@ const { schema, schemaCalls } = vi.hoisted(() => {
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
-  load: () => { schemaCalls.load++; return Promise.resolve('ok' as const) },
-  clear: () => { schemaCalls.clear++ },
+  load: () => {
+    schemaCalls.load++
+    return Promise.resolve('ok' as const)
+  },
+  clear: () => {
+    schemaCalls.clear++
+  },
 }))
 
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }))
@@ -155,18 +185,20 @@ describe('CollectionEditor', () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
     let receivedBody: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { ...baseRecord(), ...receivedBody }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { ...baseRecord(), ...receivedBody }
+        },
+      }),
+    )
 
     const toast = useToast()
     const toastCountBefore = toast.items.length
 
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
     const input = wrapper.get('input')
     expect(input.element.value).toBe('Old title')
@@ -182,13 +214,15 @@ describe('CollectionEditor', () => {
   it('raises no success toast for a save when the header shows the saved state', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     let saved = false
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        saved = true
-        return { ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          saved = true
+          return { ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }
+        },
+      }),
+    )
 
     const toast = useToast()
     const successesBefore = toast.items.filter((item) => item.type === 'success').length
@@ -204,90 +238,130 @@ describe('CollectionEditor', () => {
 
   it('shows a refused save in the form alone, without a toast, and saves once the field is filled', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', { method: 'PATCH', handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: async (event) => ({
+          ...baseRecord(),
+          ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json'),
+        }),
+      }),
+    )
 
     const toast = useToast()
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .editor__error-text').text()).toMatch(new RegExp(`^${en['editor.notSaved']} ${en['gaps.emptyList_one']}\\s*Title`)))
+    await until(() =>
+      expect(wrapper.find('.editor__error .editor__error-text').text()).toMatch(
+        new RegExp(`^${en['editor.notSaved']} ${en['gaps.emptyList_one']}\\s*Title`),
+      ),
+    )
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
 
     await wrapper.get('input').setValue('A title')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
+    await until(() =>
+      expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true),
+    )
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
   it('takes the failure toast of a save that failed without a field down once a later save succeeds', async () => {
     let fail = true
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        if (fail) {
-          setResponseStatus(event, 500)
-          return { error: 'Internal Server Error', code: 'INTERNAL' }
-        }
-        return { ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          if (fail) {
+            setResponseStatus(event, 500)
+            return { error: 'Internal Server Error', code: 'INTERNAL' }
+          }
+          return { ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json') }
+        },
+      }),
+    )
 
     const toast = useToast()
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(true))
+    await until(() =>
+      expect(toast.items.some((item) => item.type === 'error' && item.message === en['editor.notSavedSeeForm'])).toBe(
+        true,
+      ),
+    )
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true))
+    await until(() =>
+      expect(toast.items.some((item) => item.type === 'success' && item.message === en['toast.saved'])).toBe(true),
+    )
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
   })
 
   it.each([
     ['a server error', 500, { error: 'Internal Server Error', code: 'INTERNAL' }],
     ['a refused size', 413, { error: 'payload too large', code: 'PAYLOAD_TOO_LARGE' }],
-  ])('takes the toast of an earlier save that failed with %s down when the next save is stopped at a field', async (_name, status, answer) => {
-    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: (event) => {
-        setResponseStatus(event, status)
-        return answer
-      },
-    }))
+  ])(
+    'takes the toast of an earlier save that failed with %s down when the next save is stopped at a field',
+    async (_name, status, answer) => {
+      unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+      unregisterAll.push(
+        registerEndpoint('/api/widgets/w1', {
+          method: 'PATCH',
+          handler: (event) => {
+            setResponseStatus(event, status)
+            return answer
+          },
+        }),
+      )
 
-    const toast = useToast()
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+      const toast = useToast()
+      const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
-    await wrapper.get('input').setValue('New title')
-    await wrapper.get('form').trigger('submit')
-    await until(() => expect(toast.items.some((item) => item.message === en['editor.notSavedSeeForm'])).toBe(true))
+      await wrapper.get('input').setValue('New title')
+      await wrapper.get('form').trigger('submit')
+      await until(() => expect(toast.items.some((item) => item.message === en['editor.notSavedSeeForm'])).toBe(true))
 
-    await wrapper.get('input').setValue('')
-    await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .editor__error-text').text()).toMatch(new RegExp(`^${en['editor.notSaved']} ${en['gaps.emptyList_one']}\\s*Title`)))
-    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
-    expect(toast.items.filter((item) => item.type !== 'success')).toEqual([])
-  })
+      await wrapper.get('input').setValue('')
+      await wrapper.get('form').trigger('submit')
+      await until(() =>
+        expect(wrapper.find('.editor__error .editor__error-text').text()).toMatch(
+          new RegExp(`^${en['editor.notSaved']} ${en['gaps.emptyList_one']}\\s*Title`),
+        ),
+      )
+      expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+      expect(toast.items.filter((item) => item.type !== 'success')).toEqual([])
+    },
+  )
 
   it('brings the error notice into view when a save fails without a field to point to', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: (event) => {
-        setResponseStatus(event, 500)
-        return { error: 'Internal Server Error', code: 'INTERNAL' }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'Internal Server Error', code: 'INTERNAL' }
+        },
+      }),
+    )
     const scrolled: Element[] = []
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this) } })
-    onTestFinished(() => { Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView') })
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: HTMLElement) {
+        scrolled.push(this)
+      },
+    })
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
@@ -297,19 +371,29 @@ describe('CollectionEditor', () => {
   it('offers the error id of a server error to copy in the banner, and none for a refusal the form shows', async () => {
     let fail = true
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: (event) => {
-        setResponseStatus(event, fail ? 500 : 400)
-        return fail ? { error: 'Internal Server Error', code: 'INTERNAL' } : { error: 'title: required', code: 'VALIDATION', details: { fields: [{ field: 'title', message: 'required' }] } }
-      },
-    }))
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          setResponseStatus(event, fail ? 500 : 400)
+          return fail
+            ? { error: 'Internal Server Error', code: 'INTERNAL' }
+            : {
+                error: 'title: required',
+                code: 'VALIDATION',
+                details: { fields: [{ field: 'title', message: 'required' }] },
+              }
+        },
+      }),
+    )
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
     await until(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
-    const copy = wrapper.findAll('.editor__error button').filter((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))
+    const copy = wrapper
+      .findAll('.editor__error button')
+      .filter((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))
     expect(copy).toHaveLength(1)
     const id = copy[0]!.attributes('aria-label')!.replace(/^Copy error ID /, '')
     expect(wrapper.get('.editor__error .ui-message-lines__technical').text()).toContain(id)
@@ -317,21 +401,31 @@ describe('CollectionEditor', () => {
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['editor.invalidFields_one']}`))
+    await until(() =>
+      expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(
+        `${en['editor.notSaved']} ${en['editor.invalidFields_one']}`,
+      ),
+    )
     expect(wrapper.get('.editor__error li').text()).toBe(`Title: ${en['validation.required']}`)
     expect(wrapper.get('.editor__error .fix-line').text()).toContain(en['editor.invalidFields.fix_one'])
-    expect(wrapper.findAll('.editor__error button').some((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))).toBe(false)
+    expect(
+      wrapper
+        .findAll('.editor__error button')
+        .some((button) => button.attributes('aria-label')?.startsWith('Copy error ID ')),
+    ).toBe(false)
   })
 
   it('reports a record that does not exist instead of throwing, and shows no form', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/widgets/w404', {
-      method: 'GET',
-      handler: (event) => {
-        setResponseStatus(event, 404)
-        return { error: 'not found', code: 'NOT_FOUND' }
-      },
-    }))
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w404' } })
+    unregisterAll.push(
+      registerEndpoint('/api/admin/widgets/w404', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 404)
+          return { error: 'not found', code: 'NOT_FOUND' }
+        },
+      }),
+    )
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w404' } })
     expect(wrapper.emitted('missing')).toEqual([[]])
     expect(wrapper.find('form').exists()).toBe(false)
   })
@@ -339,7 +433,7 @@ describe('CollectionEditor', () => {
   it('puts the focus on the first field a refused save marked', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' }, attachTo: document.body })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' }, attachTo: document.body })
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
 
@@ -352,7 +446,7 @@ describe('CollectionEditor', () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
     const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'json')
     exposed.values.title = 'Written in place'
 
@@ -365,7 +459,7 @@ describe('CollectionEditor', () => {
   it('exposes the saved record apart from what the editor holds, so a version can be compared with the saved state', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
     await wrapper.get('input').setValue('Unsaved title')
 
     const exposed = boundaryCast<EditorExpose>(wrapper.vm, 'json')
@@ -376,20 +470,22 @@ describe('CollectionEditor', () => {
   it('maps a 400 field error from the save response onto the field', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: (event) => {
-        setResponseStatus(event, 400)
-        return {
-          error: 'Validation failed',
-          code: 'VALIDATION',
-          retryable: false,
-          details: { fields: [{ field: 'title', message: 'Title is already taken' }] },
-        }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          setResponseStatus(event, 400)
+          return {
+            error: 'Validation failed',
+            code: 'VALIDATION',
+            retryable: false,
+            details: { fields: [{ field: 'title', message: 'Title is already taken' }] },
+          }
+        },
+      }),
+    )
 
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
 
     await wrapper.get('input').setValue('Duplicate title')
     await wrapper.get('form').trigger('submit')
@@ -400,21 +496,25 @@ describe('CollectionEditor', () => {
   })
 
   it('saves a single collection with no localized fields (Redirects) without sending a locale', async () => {
-    unregisterAll.push(registerEndpoint('/api/redirects', {
-      method: 'GET',
-      handler: () => ({ id: 'redirects', rules: [], createdAt: 0, updatedAt: 0 }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/redirects', {
+        method: 'GET',
+        handler: () => ({ id: 'redirects', rules: [], createdAt: 0, updatedAt: 0 }),
+      }),
+    )
 
     let receivedBody: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/redirects', {
-      method: 'PUT',
-      handler: async (event) => {
-        receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { ...receivedBody, id: 'redirects' }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/redirects', {
+        method: 'PUT',
+        handler: async (event) => {
+          receivedBody = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { ...receivedBody, id: 'redirects' }
+        },
+      }),
+    )
 
-    const wrapper = await mountEditor( { props: { collection: 'redirects', id: 'single' } })
+    const wrapper = await mountEditor({ props: { collection: 'redirects', id: 'single' } })
 
     await wrapper.get('textarea').setValue('[{"from":"/a","to":"/b"}]')
     await wrapper.get('form').trigger('submit')
@@ -428,15 +528,17 @@ describe('CollectionEditor', () => {
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
 
     let writes = 0
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: () => {
-        writes += 1
-        return baseRecord()
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: () => {
+          writes += 1
+          return baseRecord()
+        },
+      }),
+    )
 
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1', actions: true } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1', actions: true } })
 
     const save = wrapper.get('button[type="submit"]')
     expect(save.attributes('aria-disabled')).toBe('true')
@@ -453,15 +555,17 @@ describe('CollectionEditor', () => {
   })
 
   it('offers a save for a record that does not exist yet, even before it is edited', async () => {
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'new', actions: true } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'new', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
 
   it('keeps an existing record read-only and its save disabled without the update capability', async () => {
-    unregisterAll.push(registerEndpoint('/api/admin/readonlyWidgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/readonlyWidgets/w1', { method: 'GET', handler: () => baseRecord() }),
+    )
 
-    const wrapper = await mountEditor( { props: { collection: 'readonlyWidgets', id: 'w1', actions: true } })
+    const wrapper = await mountEditor({ props: { collection: 'readonlyWidgets', id: 'w1', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
     expect(wrapper.get('input').attributes('readonly')).toBeDefined()
@@ -471,18 +575,20 @@ describe('CollectionEditor', () => {
   })
 
   it('offers no save for a new record without the create capability', async () => {
-    const wrapper = await mountEditor( { props: { collection: 'readonlyWidgets', id: 'new', actions: true } })
+    const wrapper = await mountEditor({ props: { collection: 'readonlyWidgets', id: 'new', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
   })
 
   it('keeps the singleton form read-only and its save disabled without the set capability', async () => {
-    unregisterAll.push(registerEndpoint('/api/readonlyRedirects', {
-      method: 'GET',
-      handler: () => ({ id: 'readonlyRedirects', rules: [], createdAt: 0, updatedAt: 0 }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/readonlyRedirects', {
+        method: 'GET',
+        handler: () => ({ id: 'readonlyRedirects', rules: [], createdAt: 0, updatedAt: 0 }),
+      }),
+    )
 
-    const wrapper = await mountEditor( { props: { collection: 'readonlyRedirects', id: 'single', actions: true } })
+    const wrapper = await mountEditor({ props: { collection: 'readonlyRedirects', id: 'single', actions: true } })
 
     expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBe('true')
     expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
@@ -512,41 +618,53 @@ describe('CollectionEditor when the session expired while editing', () => {
     return useToast().items.filter((item) => item.message === en['error.sessionExpiredShort'])
   }
 
-  async function signedInEditor(meAnswers: { id: string, username: string }, answers: Answer[] = ['expired', 'ok']) {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
+  async function signedInEditor(meAnswers: { id: string; username: string }, answers: Answer[] = ['expired', 'ok']) {
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({
+          token: 'seeded-token',
+          identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } },
+        }),
+      }),
+    )
     const me = { requests: 0 }
-    unregisterAll.push(registerEndpoint('/api/me', {
-      method: 'GET',
-      handler: () => { me.requests++; return { id: meAnswers.id, claims: { username: meAnswers.username, roles: ['admin'] } } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/me', {
+        method: 'GET',
+        handler: () => {
+          me.requests++
+          return { id: meAnswers.id, claims: { username: meAnswers.username, roles: ['admin'] } }
+        },
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     const writes: Record<string, unknown>[] = []
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        writes.push(body)
-        const answer = answers[writes.length - 1] ?? 'ok'
-        if (answer === 'expired') {
-          setResponseStatus(event, 401)
-          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
-        }
-        if (answer === 'conflict') {
-          setResponseStatus(event, 409)
-          return { error: 'title already used', code: 'CONFLICT', retryable: false }
-        }
-        return { ...baseRecord(), ...body }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: async (event) => {
+          const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          writes.push(body)
+          const answer = answers[writes.length - 1] ?? 'ok'
+          if (answer === 'expired') {
+            setResponseStatus(event, 401)
+            return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+          }
+          if (answer === 'conflict') {
+            setResponseStatus(event, 409)
+            return { error: 'title already used', code: 'CONFLICT', retryable: false }
+          }
+          return { ...baseRecord(), ...body }
+        },
+      }),
+    )
 
     await useAuth().login('ada', 'secret')
     schemaCalls.load = 0
     schemaCalls.clear = 0
     useToast().clear()
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'w1' } })
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
     await until(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
@@ -593,7 +711,10 @@ describe('CollectionEditor when the session expired while editing', () => {
     await until(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'success', message: en['toast.saved'] }))
     await until(() => expect(schemaCalls.load).toBe(1))
 
-    expect(writes).toEqual([{ locale: 'en', title: 'New title' }, { locale: 'en', title: 'New title' }])
+    expect(writes).toEqual([
+      { locale: 'en', title: 'New title' },
+      { locale: 'en', title: 'New title' },
+    ])
     expect(wrapper.find('.editor__session').exists()).toBe(false)
     expect(sessionToasts()).toHaveLength(0)
     expect(me.requests).toBe(2)
@@ -640,20 +761,27 @@ describe('CollectionEditor when the session expired while editing', () => {
   })
 
   it('toasts only the expired session, not the sign-in notice, when no unsaved changes are registered and the editor was sent to the sign-in page', async () => {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
-    unregisterAll.push(registerEndpoint('/api/widgets', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 401)
-        return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({
+          token: 'seeded-token',
+          identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } },
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/widgets', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 401)
+          return { error: 'not authenticated', code: 'UNAUTHENTICATED', retryable: false }
+        },
+      }),
+    )
     await useAuth().login('ada', 'secret')
     useToast().clear()
-    const wrapper = await mountEditor( { props: { collection: 'widgets', id: 'new' }, route: '/admin/widgets/new' })
+    const wrapper = await mountEditor({ props: { collection: 'widgets', id: 'new' }, route: '/admin/widgets/new' })
     expect(hasUnsavedChanges()).toBe(false)
 
     await wrapper.get('input').setValue('First title')
@@ -662,7 +790,11 @@ describe('CollectionEditor when the session expired while editing', () => {
 
     expect(useAuth().authenticated.value).toBe(false)
     expect(useRouter().currentRoute.value.path).toBe('/admin/login')
-    expect(useToast().items.filter((item) => item.type === 'error').map((item) => item.message)).toEqual([en['error.sessionExpiredShort']])
+    expect(
+      useToast()
+        .items.filter((item) => item.type === 'error')
+        .map((item) => item.message),
+    ).toEqual([en['error.sessionExpiredShort']])
     expect(wrapper.find('.editor__session').exists()).toBe(false)
   })
 })
@@ -673,13 +805,18 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
   const draftOf = (values: Record<string, unknown>, updatedAt = 0): DraftEntry => ({ values, updatedAt, savedAt: 1 })
 
   async function openEditor() {
-    unregisterAll.push(registerEndpoint('/api/login', {
-      method: 'POST',
-      handler: () => ({ token: 'seeded-token', identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } } }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/login', {
+        method: 'POST',
+        handler: () => ({
+          token: 'seeded-token',
+          identity: { id: 'u1', claims: { username: 'ada', roles: ['admin'] } },
+        }),
+      }),
+    )
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     await useAuth().login('ada', 'secret')
-    return mountEditor( { props: { collection: 'widgets', id: 'w1' } })
+    return mountEditor({ props: { collection: 'widgets', id: 'w1' } })
   }
 
   afterEach(async () => {
@@ -701,7 +838,10 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     expect(offer.text()).toContain('1970')
     expect(wrapper.get('input').element.value).toBe('Old title')
 
-    await offer.findAll('button').find((button) => button.text() === en['editor.draftRestore'])?.trigger('click')
+    await offer
+      .findAll('button')
+      .find((button) => button.text() === en['editor.draftRestore'])
+      ?.trigger('click')
     expect(wrapper.get('input').element.value).toBe('Draft title')
     expect(wrapper.find('.editor-draft').exists()).toBe(false)
     expect(boundaryCast<EditorExpose>(wrapper.vm, 'json').dirty).toBe(true)
@@ -724,7 +864,11 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
     drafts.entries.set(KEY, draftOf({ title: 'Draft title' }))
     const wrapper = await openEditor()
 
-    await wrapper.get('.editor-draft').findAll('button').find((button) => button.text() === en['editor.draftDiscard'])?.trigger('click')
+    await wrapper
+      .get('.editor-draft')
+      .findAll('button')
+      .find((button) => button.text() === en['editor.draftDiscard'])
+      ?.trigger('click')
 
     expect(wrapper.find('.editor-draft').exists()).toBe(false)
     expect(wrapper.get('input').element.value).toBe('Old title')
@@ -741,14 +885,22 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
   })
 
   it('keeps typed content as a draft and drops it after a successful save', async () => {
-    unregisterAll.push(registerEndpoint('/api/widgets/w1', {
-      method: 'PATCH',
-      handler: async (event) => ({ ...baseRecord(), ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json'), updatedAt: 7 }),
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/widgets/w1', {
+        method: 'PATCH',
+        handler: async (event) => ({
+          ...baseRecord(),
+          ...boundaryCast<Record<string, unknown>>(await readBody(event), 'json'),
+          updatedAt: 7,
+        }),
+      }),
+    )
     const wrapper = await openEditor()
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     await wrapper.get('input').setValue('Typed title')
     await vi.advanceTimersByTimeAsync(500)
     expect(drafts.entries.get(KEY)).toMatchObject({ values: { title: 'Typed title' }, updatedAt: 0 })
@@ -770,20 +922,30 @@ describe('CollectionEditor and a server refusal for a field its condition hides'
 
   it('names a field the form does not show when the server refuses the write for it', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/gadgets/w1', { method: 'GET', handler: () => baseRecord() }))
-    unregisterAll.push(registerEndpoint('/api/gadgets/w1', {
-      method: 'PATCH',
-      handler: (event) => {
-        setResponseStatus(event, 422)
-        return { error: 'incomplete', code: 'VALIDATION', details: { reason: 'incomplete', gaps: [{ paths: ['/code'], total: 1 }], total: 1 } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/gadgets/w1', {
+        method: 'PATCH',
+        handler: (event) => {
+          setResponseStatus(event, 422)
+          return {
+            error: 'incomplete',
+            code: 'VALIDATION',
+            details: { reason: 'incomplete', gaps: [{ paths: ['/code'], total: 1 }], total: 1 },
+          }
+        },
+      }),
+    )
     const wrapper = await mountEditor({ props: { collection: 'gadgets', id: 'w1' } })
     expect(wrapper.find('[data-field-key="code"]').exists()).toBe(false)
 
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
 
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['gaps.emptyList_one']}`))
+    await until(() =>
+      expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(
+        `${en['editor.notSaved']} ${en['gaps.emptyList_one']}`,
+      ),
+    )
     expect(wrapper.findAll('.editor__error li').map((line) => line.text())).toEqual(['Code (hidden, depends on Title)'])
     expect(wrapper.get('.editor__error').text()).toContain(interpolate(en['gaps.fix.hidden'], { fields: 'Title' }))
   })

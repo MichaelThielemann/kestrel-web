@@ -10,10 +10,25 @@ import UiDisabledHint from './ui/DisabledHint.vue'
 
 function file(over: Partial<MediaItem> = {}): MediaItem {
   return {
-    id: 'f1', filename: 'f1.png', folder: '', contentType: 'image/png', size: 1024, path: '/media/f1/f1.png', available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 10, height: 10,
-    alt: 'A boat', title: null, description: null,
-    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id: 'f1',
+    filename: 'f1.png',
+    folder: '',
+    contentType: 'image/png',
+    size: 1024,
+    path: '/media/f1/f1.png',
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 10,
+    height: 10,
+    alt: 'A boat',
+    title: null,
+    description: null,
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     variants: [],
     ...over,
   }
@@ -21,18 +36,24 @@ function file(over: Partial<MediaItem> = {}): MediaItem {
 
 const mark = { kind: 'ai' as const, tool: 'Test tool', model: 'test-1' }
 const mountDetail = (item: MediaItem, alt = item.alt ?? '') =>
-  mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt }, dirty: false, canSave: true, canDelete: false } })
+  mountSuspended(MediaDetail, {
+    props: { file: item, draft: { filename: item.filename, alt }, dirty: false, canSave: true, canDelete: false },
+  })
 const badges = (wrapper: Awaited<ReturnType<typeof mountDetail>>) => wrapper.findAll('[data-origin]')
 
 describe('MediaDetail text origin mark', () => {
   it('marks a stored ai text and turns the mark into the edited one once the text changes', async () => {
     const item = file({ textOrigin: { alt: mark, title: null, description: null } })
     const unchanged = await mountDetail(item)
-    expect(badges(unchanged).map((b) => [b.attributes('data-origin'), b.text()])).toEqual([['ai', en['mediaSuggest.origin.ai']]])
+    expect(badges(unchanged).map((b) => [b.attributes('data-origin'), b.text()])).toEqual([
+      ['ai', en['mediaSuggest.origin.ai']],
+    ])
     unchanged.unmount()
 
     const edited = await mountDetail(item, 'A boat at sunrise')
-    expect(badges(edited).map((b) => [b.attributes('data-origin'), b.text()])).toEqual([['mixed', en['mediaSuggest.origin.mixed']]])
+    expect(badges(edited).map((b) => [b.attributes('data-origin'), b.text()])).toEqual([
+      ['mixed', en['mediaSuggest.origin.mixed']],
+    ])
     edited.unmount()
   })
 
@@ -55,7 +76,9 @@ describe('MediaDetail alternative text length', () => {
     const save = () => wrapper.get('[data-test="media-detail-save"]')
     const reason = (): unknown => wrapper.getComponent(UiDisabledHint).props('reason')
     expect(wrapper.get('textarea').element.value).toHaveLength(2001)
-    expect(wrapper.get('.ui-field__warning .ui-message-lines__message').text()).toBe(interpolate(en['validation.overLength'], { n: '2,001', max: '2,000' }))
+    expect(wrapper.get('.ui-field__warning .ui-message-lines__message').text()).toBe(
+      interpolate(en['validation.overLength'], { n: '2,001', max: '2,000' }),
+    )
     expect(wrapper.get('.ui-field__counter--warning').text()).toBe('2,001 / 2,000')
     expect(save().attributes('disabled')).toBeDefined()
     expect(reason()).toBe(en['input.textTooLong'])
@@ -110,7 +133,12 @@ describe('MediaDetail for an account that does not see every field', () => {
     const shown = async (...mediaFields: string[]) => {
       await serveSchema({ mediaFields })
       const wrapper = await mountDetail(file())
-      const found = { name: wrapper.get('input').attributes('readonly') === undefined, alt: wrapper.find('textarea').exists(), save: wrapper.find('[data-test="media-detail-save"]').exists(), uploaded: wrapper.findAll('dt').some((term) => term.text() === en['media.colUploaded']) }
+      const found = {
+        name: wrapper.get('input').attributes('readonly') === undefined,
+        alt: wrapper.find('textarea').exists(),
+        save: wrapper.find('[data-test="media-detail-save"]').exists(),
+        uploaded: wrapper.findAll('dt').some((term) => term.text() === en['media.colUploaded']),
+      }
       wrapper.unmount()
       return found
     }
@@ -123,7 +151,9 @@ describe('MediaDetail for an account that does not see every field', () => {
 
 describe('MediaDetail alternative text key', () => {
   const press = (wrapper: Awaited<ReturnType<typeof mountDetail>>, init: KeyboardEventInit = {}) =>
-    wrapper.get('textarea').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }))
+    wrapper
+      .get('textarea')
+      .element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }))
 
   it('saves with Enter, not with Shift+Enter nor while composing', async () => {
     const wrapper = await mountDetail(file(), 'Another boat')
@@ -150,7 +180,12 @@ describe('MediaDetail facts', () => {
     const wrapper = await mountDetail(file())
     const list = wrapper.get('dl.ui-fact-list')
     expect(list.attributes('data-values')).toBe('end')
-    expect(list.findAll('dt').map((term) => term.text())).toEqual([en['media.colType'], en['media.colSize'], en['media.colDimensions'], en['media.colUploaded']])
+    expect(list.findAll('dt').map((term) => term.text())).toEqual([
+      en['media.colType'],
+      en['media.colSize'],
+      en['media.colDimensions'],
+      en['media.colUploaded'],
+    ])
     wrapper.unmount()
   })
 })
@@ -158,7 +193,16 @@ describe('MediaDetail facts', () => {
 describe('MediaDetail messages', () => {
   it('asks to save or discard first until a save failed, then only says why', async () => {
     const item = file()
-    const wrapper = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat at night' }, dirty: true, diverged: true, canSave: true, canDelete: true } })
+    const wrapper = await mountSuspended(MediaDetail, {
+      props: {
+        file: item,
+        draft: { filename: item.filename, alt: 'A boat at night' },
+        dirty: true,
+        diverged: true,
+        canSave: true,
+        canDelete: true,
+      },
+    })
     expect(wrapper.find('[data-test="media-detail-unsaved"]').exists()).toBe(true)
     await wrapper.setProps({ error: { message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] } })
     expect(wrapper.find('[data-test="media-detail-unsaved"]').exists()).toBe(false)
@@ -171,9 +215,26 @@ describe('MediaDetail of a file that is gone', () => {
   it('keeps the input readable and copyable, offers nothing that needs the file, and leaves the way out', async () => {
     const item = file()
     const error = { message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] }
-    const wrapper = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat at night' }, dirty: true, diverged: true, gone: true, error, errorTone: 'warning', canSave: true, canDelete: true } })
+    const wrapper = await mountSuspended(MediaDetail, {
+      props: {
+        file: item,
+        draft: { filename: item.filename, alt: 'A boat at night' },
+        dirty: true,
+        diverged: true,
+        gone: true,
+        error,
+        errorTone: 'warning',
+        canSave: true,
+        canDelete: true,
+      },
+    })
     const fields = [wrapper.get('input'), wrapper.get('textarea')]
-    expect(fields.map((field) => [field.attributes('readonly') !== undefined, field.attributes('disabled') !== undefined])).toEqual([[true, false], [true, false]])
+    expect(
+      fields.map((field) => [field.attributes('readonly') !== undefined, field.attributes('disabled') !== undefined]),
+    ).toEqual([
+      [true, false],
+      [true, false],
+    ])
     expect(wrapper.get('textarea').element.value).toBe('A boat at night')
     expect(wrapper.find('[data-test="media-detail-save"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="media-detail-all"]').exists()).toBe(false)
@@ -196,7 +257,9 @@ describe('MediaDetail of a file that is gone', () => {
 })
 
 describe('MediaDetail for an account that may not read when the file was saved', () => {
-  afterEach(() => { holdSystemManager(false) })
+  afterEach(() => {
+    holdSystemManager(false)
+  })
   const unversioned = () => serveSchema({ mediaFields: ['id', 'filename', 'folder', 'alt'] })
 
   it('locks the alternative text beforehand and says why at the field, and leaves the name open', async () => {
@@ -229,7 +292,15 @@ describe('MediaDetail for an account that may not read when the file was saved',
     free.unmount()
     await unversioned()
     const item = file()
-    const viewing = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat' }, dirty: false, canSave: false, canDelete: false } })
+    const viewing = await mountSuspended(MediaDetail, {
+      props: {
+        file: item,
+        draft: { filename: item.filename, alt: 'A boat' },
+        dirty: false,
+        canSave: false,
+        canDelete: false,
+      },
+    })
     expect(viewing.text()).not.toContain(en['mediaConflict.versionUnknown'])
     viewing.unmount()
   })

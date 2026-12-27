@@ -55,7 +55,12 @@ export function copyBody(input: CopyInput): Record<string, unknown> {
   const body: Record<string, unknown> = translatable ? { locale } : {}
   for (const [name, field] of Object.entries(fields)) {
     const value = source[name]
-    if (name === BLOCK_ALIASES_FIELD || value === undefined || (value === null && !(field.required && isTextField(field)))) continue
+    if (
+      name === BLOCK_ALIASES_FIELD ||
+      value === undefined ||
+      (value === null && !(field.required && isTextField(field)))
+    )
+      continue
     if (field.unique && field.type !== 'slug') continue
     body[name] = stripLinkResolution(value)
   }
@@ -76,11 +81,21 @@ export function copyBody(input: CopyInput): Record<string, unknown> {
 }
 
 /** The unique fields other than the slug that hold a value in `source`; a copy leaves them empty. */
-export function skippedUniqueFields(fields: Record<string, SerializedField>, source: Record<string, unknown>): string[] {
+export function skippedUniqueFields(
+  fields: Record<string, SerializedField>,
+  source: Record<string, unknown>,
+): string[] {
   return Object.keys(fields).filter((name) => {
     const field = fields[name]
     const value = source[name]
-    return field?.unique === true && field.type !== 'slug' && name !== BLOCK_ALIASES_FIELD && value !== null && value !== undefined && value !== ''
+    return (
+      field?.unique === true &&
+      field.type !== 'slug' &&
+      name !== BLOCK_ALIASES_FIELD &&
+      value !== null &&
+      value !== undefined &&
+      value !== ''
+    )
   })
 }
 

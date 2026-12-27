@@ -9,7 +9,8 @@ let clock = Date.now()
 
 const file = (body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body)))
 const message = (wrapper: VueWrapper) => wrapper.get('[role="status"]').text()
-const count = (wrapper: VueWrapper) => wrapper.find('.block-search__count').exists() ? wrapper.get('.block-search__count').text() : ''
+const count = (wrapper: VueWrapper) =>
+  wrapper.find('.block-search__count').exists() ? wrapper.get('.block-search__count').text() : ''
 
 async function typed(query: string): Promise<VueWrapper> {
   const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/' })
@@ -33,7 +34,10 @@ describe('the search block', () => {
     clock += 60 * 60_000
     vi.spyOn(Date, 'now').mockImplementation(() => clock)
     answer = file(fixture)
-    vi.stubGlobal('fetch', vi.fn(() => answer()))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => answer()),
+    )
   })
 
   afterEach(() => {
@@ -105,7 +109,9 @@ describe('the search block', () => {
 
   it('says that not every word was found', async () => {
     const wrapper = await typed('Neubau Zeppelin')
-    await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Kein Treffer enthält alle Wörter.'))
+    await vi.waitFor(() =>
+      expect(count(wrapper)).toBe('1 Treffer für „Neubau Zeppelin“ Kein Treffer enthält alle Wörter.'),
+    )
   })
 
   it('shortens a very long query in its messages', async () => {
@@ -145,7 +151,15 @@ describe('the search block', () => {
 
   it('searches at once on submit and leaves the field only on a touch device', async () => {
     let coarse = false
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => Object.assign(new EventTarget(), { matches: coarse && query === '(pointer: coarse)', media: query, onchange: null, addListener: () => {}, removeListener: () => {} }))
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      Object.assign(new EventTarget(), {
+        matches: coarse && query === '(pointer: coarse)',
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+      }),
+    )
     const wrapper = await typed('')
     const input = wrapper.get('input')
     input.element.focus()
@@ -159,7 +173,11 @@ describe('the search block', () => {
 
   it('shows the path of hits that have the same title', async () => {
     const entry = (url: string, title: string) => ({ url, title, headings: [], text: 'Hafen' })
-    answer = file({ version: 1, locale: 'de', entries: [entry('/nord/hafen', 'Hafen'), entry('/sued/hafen', 'Hafen'), entry('/werft', 'Werft')] })
+    answer = file({
+      version: 1,
+      locale: 'de',
+      entries: [entry('/nord/hafen', 'Hafen'), entry('/sued/hafen', 'Hafen'), entry('/werft', 'Werft')],
+    })
     const wrapper = await typed('Hafen')
     await vi.waitFor(() => expect(wrapper.findAll('ol li')).toHaveLength(3))
     expect(wrapper.findAll('.block-search__path').map((path) => path.text())).toEqual(['/nord/hafen', '/sued/hafen'])
@@ -207,7 +225,12 @@ describe('the search block', () => {
   })
 
   it('moves the focus to the first new hit on "more"', async () => {
-    const entries = Array.from({ length: 12 }, (_, index) => ({ url: `/p${String(index).padStart(2, '0')}`, title: 'Hafen', headings: [], text: '' }))
+    const entries = Array.from({ length: 12 }, (_, index) => ({
+      url: `/p${String(index).padStart(2, '0')}`,
+      title: 'Hafen',
+      headings: [],
+      text: '',
+    }))
     answer = file({ version: 1, locale: 'de', entries })
     const wrapper = await typed('Hafen')
     await vi.waitFor(() => expect(wrapper.findAll('ol a')).toHaveLength(10))
@@ -218,9 +241,23 @@ describe('the search block', () => {
   })
 
   describe('with hits from several collections', () => {
-    const page = (url: string, collection: string, title = 'Hafen', text = '') => ({ url, title, headings: [], text, collection })
-    const collections = [{ name: 'pages', label: 'Seiten' }, { name: 'blog', label: 'Blog' }, { name: 'events', label: 'Termine' }]
-    const entries = [...Array.from({ length: 11 }, (_, index) => page(`/p${String(index).padStart(2, '0')}`, 'pages')), page('/blog/a', 'blog'), page('/blog/kran', 'blog', 'Kran', 'Werft')]
+    const page = (url: string, collection: string, title = 'Hafen', text = '') => ({
+      url,
+      title,
+      headings: [],
+      text,
+      collection,
+    })
+    const collections = [
+      { name: 'pages', label: 'Seiten' },
+      { name: 'blog', label: 'Blog' },
+      { name: 'events', label: 'Termine' },
+    ]
+    const entries = [
+      ...Array.from({ length: 11 }, (_, index) => page(`/p${String(index).padStart(2, '0')}`, 'pages')),
+      page('/blog/a', 'blog'),
+      page('/blog/kran', 'blog', 'Kran', 'Werft'),
+    ]
     const options = (wrapper: VueWrapper) => wrapper.findAll('fieldset label').map((label) => label.text())
     const choose = (wrapper: VueWrapper, name: string) => wrapper.get(`fieldset input[value="${name}"]`).setValue()
 
@@ -236,7 +273,12 @@ describe('the search block', () => {
       expect(new Set(radios.map((radio) => radio.element.name)).size).toBe(1)
       expect(radios.map((radio) => radio.element.checked)).toEqual([true, false, false])
       expect(wrapper.get('form').find('fieldset').exists()).toBe(false)
-      expect(wrapper.findAll('.block-search__collection').map((label) => label.text()).slice(0, 2)).toEqual(['Blog', 'Seiten'])
+      expect(
+        wrapper
+          .findAll('.block-search__collection')
+          .map((label) => label.text())
+          .slice(0, 2),
+      ).toEqual(['Blog', 'Seiten'])
     })
 
     it('filters at once, keeps the focus on the choice and says the new number', async () => {
@@ -286,38 +328,87 @@ describe('the search block', () => {
       await vi.waitFor(() => expect(other.find('fieldset').exists()).toBe(true))
       await choose(other, 'blog')
       other.unmount()
-      const wrapper = await mountSuspended(Search, { attachTo: document.body, route: '/', props: { filterByCollection: false } })
+      const wrapper = await mountSuspended(Search, {
+        attachTo: document.body,
+        route: '/',
+        props: { filterByCollection: false },
+      })
       await vi.waitFor(() => expect(count(wrapper)).toBe('12 Treffer für „Hafen“'))
       expect(wrapper.find('fieldset').exists()).toBe(false)
     })
   })
 
   describe('with entries that have no page', () => {
-    const team = { name: 'team', label: 'Team', source: { data: '/_data/team/de.json', title: { path: 'name', kind: 'text' }, text: [{ path: 'role', kind: 'text' }], page: '/team', anchor: 'team-{id}', anchored: ['ada', 'ben'] } }
-    const index = { version: 1, locale: 'de', collections: [{ name: 'pages', label: 'Seiten' }, team], entries: [{ url: '/bauen', title: 'Planung', headings: [], text: 'Bauen', collection: 'pages' }, { url: '/team', title: 'Wir', headings: [], text: '', collection: 'pages' }] }
-    const people = { version: 1, collection: 'team', locale: 'de', total: 2, files: 1, items: [{ id: 'ada', name: 'Alex', role: 'Planung' }, { id: 'ben', name: 'Alex', role: 'Planung' }] }
+    const team = {
+      name: 'team',
+      label: 'Team',
+      source: {
+        data: '/_data/team/de.json',
+        title: { path: 'name', kind: 'text' },
+        text: [{ path: 'role', kind: 'text' }],
+        page: '/team',
+        anchor: 'team-{id}',
+        anchored: ['ada', 'ben'],
+      },
+    }
+    const index = {
+      version: 1,
+      locale: 'de',
+      collections: [{ name: 'pages', label: 'Seiten' }, team],
+      entries: [
+        { url: '/bauen', title: 'Planung', headings: [], text: 'Bauen', collection: 'pages' },
+        { url: '/team', title: 'Wir', headings: [], text: '', collection: 'pages' },
+      ],
+    }
+    const people = {
+      version: 1,
+      collection: 'team',
+      locale: 'de',
+      total: 2,
+      files: 1,
+      items: [
+        { id: 'ada', name: 'Alex', role: 'Planung' },
+        { id: 'ben', name: 'Alex', role: 'Planung' },
+      ],
+    }
     let data: () => Promise<Response>
     let revision = 0
 
     beforeEach(() => {
       data = file({ ...people, revision: `r${++revision}` })
-      vi.stubGlobal('fetch', vi.fn((url: string) => (url.startsWith('/_data/') ? data() : file({ ...index, revision })())))
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) => (url.startsWith('/_data/') ? data() : file({ ...index, revision })())),
+      )
     })
 
     it('links an entry to its element and shows the path without it', async () => {
       const wrapper = await typed('Alex')
       await vi.waitFor(() => expect(wrapper.findAll('ol a')).toHaveLength(2))
-      expect(wrapper.findAll('ol a').map((link) => link.attributes('href'))).toEqual(['/team#team-ada', '/team#team-ben'])
+      expect(wrapper.findAll('ol a').map((link) => link.attributes('href'))).toEqual([
+        '/team#team-ada',
+        '/team#team-ben',
+      ])
       expect(wrapper.findAll('.block-search__path').map((path) => path.text())).toEqual(['/team', '/team'])
       expect(wrapper.findAll('.block-search__collection').map((label) => label.text())).toEqual(['Team', 'Team'])
       expect(wrapper.find('.site-button').exists()).toBe(false)
     })
 
     it('names the language of a hit that stands in for a missing translation', async () => {
-      data = file({ ...people, revision: `r${++revision}`, items: [{ id: 'ada', name: 'Alex', role: 'Planning', _lang: { role: 'en' } }, { id: 'ben', name: 'Kim', role: 'Planung' }] })
+      data = file({
+        ...people,
+        revision: `r${++revision}`,
+        items: [
+          { id: 'ada', name: 'Alex', role: 'Planning', _lang: { role: 'en' } },
+          { id: 'ben', name: 'Kim', role: 'Planung' },
+        ],
+      })
       const wrapper = await typed('Alex')
       await vi.waitFor(() => expect(wrapper.findAll('ol a')).toHaveLength(1))
-      expect([wrapper.get('ol a').attributes('lang'), wrapper.get('.block-search__excerpt').attributes('lang')]).toEqual([undefined, 'en'])
+      expect([
+        wrapper.get('ol a').attributes('lang'),
+        wrapper.get('.block-search__excerpt').attributes('lang'),
+      ]).toEqual([undefined, 'en'])
     })
 
     it('says that results are missing, announces it and loads them on request, without moving the focus a visitor took elsewhere', async () => {

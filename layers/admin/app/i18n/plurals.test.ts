@@ -39,7 +39,9 @@ describe('plural forms of the admin texts', () => {
 
   it('keeps no count out of the catalogs with a bracketed ending such as file(s)', () => {
     const offenders = [...Object.entries(de), ...Object.entries(en)]
-      .filter(([, text]) => BRACKET_PLURAL.test(text.replace(/\{[^}]*\}/g, '')) && !/\bhttps?\(s\)|http\(s\)/.test(text))
+      .filter(
+        ([, text]) => BRACKET_PLURAL.test(text.replace(/\{[^}]*\}/g, '')) && !/\bhttps?\(s\)|http\(s\)/.test(text),
+      )
       .map(([key]) => key)
     expect(offenders).toEqual([])
   })
@@ -49,6 +51,8 @@ describe('plural forms of the admin texts', () => {
     expect(interpolate(de['media.deleted_other'], { n: 3 })).toBe('3 Dateien gelöscht.')
     expect(interpolate(en['media.deleted_one'], { n: 1 })).toBe('1 file deleted.')
     expect(interpolate(en['events.retriedAll_other'], { count: 3 })).toBe('3 events retried.')
-    expect(interpolate(de['images.pruneConfirm_one'], { variants: 4 })).toBe('Die verwaiste Größe und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a04.')
+    expect(interpolate(de['images.pruneConfirm_one'], { variants: 4 })).toBe(
+      'Die verwaiste Größe und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a04.',
+    )
   })
 })

@@ -1,8 +1,22 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { clearTextSuggestionProviders, registerTextSuggestionProvider, resolveTextSuggestionProvider, suggestedFieldsOf, type TextSuggestionProvider } from './text-suggestions'
+import {
+  clearTextSuggestionProviders,
+  registerTextSuggestionProvider,
+  resolveTextSuggestionProvider,
+  suggestedFieldsOf,
+  type TextSuggestionProvider,
+} from './text-suggestions'
 
 function provider(over: Partial<TextSuggestionProvider> = {}): TextSuggestionProvider {
-  return { id: 'one', tool: 'Test tool', model: 'model-1', locales: ['en'], contentTypes: ['image/*'], suggest: () => Promise.resolve({}), ...over }
+  return {
+    id: 'one',
+    tool: 'Test tool',
+    model: 'model-1',
+    locales: ['en'],
+    contentTypes: ['image/*'],
+    suggest: () => Promise.resolve({}),
+    ...over,
+  }
 }
 
 describe('text suggestion providers', () => {

@@ -4,20 +4,25 @@ import type { BlockTreeCtx } from '../utils/block-tree'
 import BlockPicker from './BlockPicker.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{
-  ctx: BlockTreeCtx
-  disabled?: boolean
-  parentId?: string | null
-  slotName?: string | null
-  slotTitle?: string | null
-  label?: string
-  variant?: 'header' | 'icon'
-}>(), { variant: 'icon', label: undefined })
+const props = withDefaults(
+  defineProps<{
+    ctx: BlockTreeCtx
+    disabled?: boolean
+    parentId?: string | null
+    slotName?: string | null
+    slotTitle?: string | null
+    label?: string
+    variant?: 'header' | 'icon'
+  }>(),
+  { variant: 'icon', label: undefined },
+)
 
 const { t, lang } = useT()
 
 const picking = ref(false)
-const addLabel = computed(() => props.label ?? (props.slotTitle ? t('blocks.addInto', { slot: props.slotTitle }) : t('blocks.add')))
+const addLabel = computed(
+  () => props.label ?? (props.slotTitle ? t('blocks.addInto', { slot: props.slotTitle }) : t('blocks.add')),
+)
 
 function openPicker(): void {
   picking.value = true
@@ -47,7 +52,8 @@ function pasteFromPicker(): void {
       aria-haspopup="dialog"
       :aria-expanded="picking"
       @click="openPicker"
-    >{{ t('blocks.addShort') }}</KestrelUiButton>
+      >{{ t('blocks.addShort') }}</KestrelUiButton
+    >
     <KestrelUiButton
       v-else
       variant="icon"

@@ -25,7 +25,10 @@ describe('imageSizeOf', () => {
   })
 
   it('reads the size from a JPEG after a segment in front of the frame header', () => {
-    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x07, 0xd0, 0x0b, 0xb8, 0x03, 0x00, 0x00])
+    const bytes = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x07, 0xd0, 0x0b, 0xb8, 0x03, 0x00,
+      0x00,
+    ])
     expect(imageSizeOf(bytes)).toEqual({ width: 3000, height: 2000 })
   })
 
@@ -37,8 +40,13 @@ describe('imageSizeOf', () => {
 
 describe('imageDimensions', () => {
   it('reads an image file and leaves other files to the server', async () => {
-    expect(await imageDimensions(new File([png(640, 480).slice().buffer], 'a.png', { type: 'image/png' }))).toEqual({ width: 640, height: 480 })
-    expect(await imageDimensions(new File([png(640, 480).slice().buffer], 'a.pdf', { type: 'application/pdf' }))).toBeNull()
+    expect(await imageDimensions(new File([png(640, 480).slice().buffer], 'a.png', { type: 'image/png' }))).toEqual({
+      width: 640,
+      height: 480,
+    })
+    expect(
+      await imageDimensions(new File([png(640, 480).slice().buffer], 'a.pdf', { type: 'application/pdf' })),
+    ).toBeNull()
     expect(await imageDimensions(new File(['not an image'], 'b.png', { type: 'image/png' }))).toBeNull()
   })
 })

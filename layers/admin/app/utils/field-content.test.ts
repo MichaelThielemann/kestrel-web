@@ -2,9 +2,19 @@ import { describe, expect, it } from 'vitest'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { fieldContentEqual } from './field-content'
 
-const field = (type: string, rest: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...rest })
+const field = (type: string, rest: Partial<SerializedField> = {}): SerializedField => ({
+  type,
+  required: false,
+  unique: false,
+  ...rest,
+})
 
-const rowFields = { label: field('text', { default: 'Row' }), link: field('link'), data: field('json'), rows: field('repeater', { options: { fields: { note: field('text') } } }) }
+const rowFields = {
+  label: field('text', { default: 'Row' }),
+  link: field('link'),
+  data: field('json'),
+  rows: field('repeater', { options: { fields: { note: field('text') } } }),
+}
 const fields = {
   title: field('text'),
   bio: field('richtext'),
@@ -16,9 +26,20 @@ const fields = {
   rows: field('repeater', { options: { fields: rowFields } }),
   body: field('json'),
 }
-const blockFields = { hero: { heading: field('text'), kicker: field('text', { default: 'New' }), data: field('json'), rows: field('repeater', { options: { fields: rowFields } }), period: field('dateRange') }, section: {} }
+const blockFields = {
+  hero: {
+    heading: field('text'),
+    kicker: field('text', { default: 'New' }),
+    data: field('json'),
+    rows: field('repeater', { options: { fields: rowFields } }),
+    period: field('dateRange'),
+  },
+  section: {},
+}
 const equal = fieldContentEqual(() => ({ fields, blocksField: 'body', blockFields }))
-const hero = (props?: Record<string, unknown>, rest: Record<string, unknown> = {}) => [{ id: 'b1', type: 'hero', ...(props === undefined ? {} : { props }), ...rest }]
+const hero = (props?: Record<string, unknown>, rest: Record<string, unknown> = {}) => [
+  { id: 'b1', type: 'hero', ...(props === undefined ? {} : { props }), ...rest },
+]
 
 describe('the content of a field', () => {
   it('is the same whether a text in it is empty, null or missing', () => {
@@ -62,7 +83,9 @@ describe('the content of a field', () => {
   })
 
   it('sees every change of the block tree, at any depth', () => {
-    const inside = (heading: string | null, slot = 'main') => [{ id: 's', type: 'section', slots: { [slot]: hero({ heading }) } }]
+    const inside = (heading: string | null, slot = 'main') => [
+      { id: 's', type: 'section', slots: { [slot]: hero({ heading }) } },
+    ]
     expect(equal('body', inside(''), inside(null))).toBe(true)
     expect(equal('body', inside('a'), inside('b'))).toBe(false)
     expect(equal('body', inside('a'), inside('a', 'aside'))).toBe(false)
@@ -77,7 +100,19 @@ describe('the content of a field', () => {
 describe('the memory of the comparison', () => {
   const counting = (text: string) => {
     const reads = { count: 0 }
-    return { reads, block: { id: 'b1', type: 'hero', props: { get heading() { reads.count++; return text } } } }
+    return {
+      reads,
+      block: {
+        id: 'b1',
+        type: 'hero',
+        props: {
+          get heading() {
+            reads.count++
+            return text
+          },
+        },
+      },
+    }
   }
 
   it('compares two blocks it found equal once, and answers from memory after that', () => {

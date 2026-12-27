@@ -47,10 +47,16 @@ function answers(startedAt = START) {
   })
 }
 function failStats() {
-  loadStats.mockImplementation(() => { statsError.value = 'The figures could not be loaded.'; return Promise.resolve(null) })
+  loadStats.mockImplementation(() => {
+    statsError.value = 'The figures could not be loaded.'
+    return Promise.resolve(null)
+  })
 }
 function failLoad() {
-  loadServerLoad.mockImplementation(() => { serverLoadError.value = 'The server load could not be loaded.'; return Promise.resolve(null) })
+  loadServerLoad.mockImplementation(() => {
+    serverLoadError.value = 'The server load could not be loaded.'
+    return Promise.resolve(null)
+  })
 }
 function hide(hidden: boolean) {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
@@ -71,7 +77,9 @@ afterEach(() => {
 describe('InsightsLive', () => {
   it('reads the figures on mount and again in the background every five seconds', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const wrapper = await mountSuspended(InsightsLive, { props: { manifest }, shallow: true })
     expect(loadStats.mock.calls).toEqual([[{ background: false }]])
     await vi.advanceTimersByTimeAsync(4999)
@@ -84,12 +92,19 @@ describe('InsightsLive', () => {
   it('heads every section like the panels of the other views, the figures with the time and the reload in the head', async () => {
     stats.value = served
     loadStats.mockImplementation(() => Promise.resolve(served))
-    onTestFinished(() => { loadStats.mockImplementation(() => Promise.resolve(null)) })
+    onTestFinished(() => {
+      loadStats.mockImplementation(() => Promise.resolve(null))
+    })
     const wrapper = await mountSuspended(InsightsLive, { props: { manifest } })
     await flushPromises()
 
     expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
-      en['insights.liveStatsLabel'], en['insights.failuresTitle'], en['insights.colPipelines'], en['insights.colSteps'], en['insights.groups.title'], en['insights.eventsTitle'],
+      en['insights.liveStatsLabel'],
+      en['insights.failuresTitle'],
+      en['insights.colPipelines'],
+      en['insights.colSteps'],
+      en['insights.groups.title'],
+      en['insights.eventsTitle'],
     ])
     expect(wrapper.findAll('h2').every((title) => title.element.closest('.ui-panel__head') !== null)).toBe(true)
     const figures = wrapper.findAll('.ui-panel')[0]!
@@ -97,10 +112,14 @@ describe('InsightsLive', () => {
     expect(figures.get('.ui-panel__aside').text()).toContain(en['insights.lastUpdated'].replace('{time}', ''))
     expect(figures.findAll('.ui-stat')).toHaveLength(6)
 
-    expect(wrapper.findAll('.ui-empty .ui-empty__title').map((title) => title.text())).toEqual([en['insights.noFailures'], en['insights.noEvents']])
+    expect(wrapper.findAll('.ui-empty .ui-empty__title').map((title) => title.text())).toEqual([
+      en['insights.noFailures'],
+      en['insights.noEvents'],
+    ])
 
     const [runs] = wrapper.findAll('table')
-    const numeric = (cells: { attributes: (name: string) => string | undefined }[]) => cells.map((cell) => cell.attributes('data-numeric') !== undefined)
+    const numeric = (cells: { attributes: (name: string) => string | undefined }[]) =>
+      cells.map((cell) => cell.attributes('data-numeric') !== undefined)
     expect(numeric(runs!.findAll('thead th'))).toEqual([false, true, true, true, true, true, true, false])
     expect(numeric(runs!.findAll('tbody td'))).toEqual([false, true, true, true, true, true, true, false])
     expect(runs!.get('tbody time').attributes('tabindex')).toBe('0')
@@ -109,7 +128,9 @@ describe('InsightsLive', () => {
 
   it('reads the server load on mount and in the background once a minute', async () => {
     vi.useFakeTimers()
-    onTestFinished(() => { vi.useRealTimers() })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     const wrapper = await mountSuspended(InsightsLive, { props: { manifest }, shallow: true })
     expect(loadServerLoad.mock.calls).toEqual([[{ background: false }]])
     await vi.advanceTimersByTimeAsync(59_999)
@@ -125,19 +146,34 @@ describe('InsightsLive', () => {
     const mountLive = async () => {
       vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] })
       const live = await mountSuspended(InsightsLive, { props: { manifest } })
-      onTestFinished(() => { live.unmount() })
+      onTestFinished(() => {
+        live.unmount()
+      })
       await vi.advanceTimersByTimeAsync(0)
       return live
     }
     type Live = Awaited<ReturnType<typeof mountLive>>
     const green = (live: Live) => live.find('.insights-live > .ui-alert--success').exists()
-    const memory = (live: Live) => live.findAll('.ui-stat').find((stat) => stat.text().startsWith('Memory'))?.get('.ui-stat__value').text()
+    const memory = (live: Live) =>
+      live
+        .findAll('.ui-stat')
+        .find((stat) => stat.text().startsWith('Memory'))
+        ?.get('.ui-stat__value')
+        .text()
 
     it('answers first whether a value is over its warning level, then shows the load after the figures', async () => {
       answers()
       const live = await mountLive()
-      expect(live.findAll('.ui-alert').map((alert) => alert.text())).toEqual([en['insights.perProcess'], en['insights.load.ok']])
-      expect(live.findAll('h2').slice(0, 3).map((title) => title.text())).toEqual([en['insights.liveStatsLabel'], en['insights.load.title'], en['insights.failuresTitle']])
+      expect(live.findAll('.ui-alert').map((alert) => alert.text())).toEqual([
+        en['insights.perProcess'],
+        en['insights.load.ok'],
+      ])
+      expect(
+        live
+          .findAll('h2')
+          .slice(0, 3)
+          .map((title) => title.text()),
+      ).toEqual([en['insights.liveStatsLabel'], en['insights.load.title'], en['insights.failuresTitle']])
     })
 
     it('takes the all-clear back at the first read that fails and shows no old value as the present one', async () => {
@@ -158,7 +194,14 @@ describe('InsightsLive', () => {
       answers()
       const live = await mountLive()
       const updated = () => live.get('.insights-live__updated').text()
-      loadStats.mockImplementation(() => new Promise((resolve) => { setTimeout(() => { resolve(stats.value) }, 400) }))
+      loadStats.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              resolve(stats.value)
+            }, 400)
+          }),
+      )
       await vi.advanceTimersByTimeAsync(5200)
       expect(updated()).toBe('Last updated now')
       loadStats.mockImplementation(() => new Promise(() => {}))
@@ -181,7 +224,11 @@ describe('InsightsLive', () => {
       loadStats.mockImplementation(() => new Promise(() => {}))
       await vi.advanceTimersByTimeAsync(2 * MINUTE)
       expect(green(live)).toBe(true)
-      const neutral = () => live.findAll('.insights-live > .ui-alert--info').map((alert) => alert.text()).slice(1)
+      const neutral = () =>
+        live
+          .findAll('.insights-live > .ui-alert--info')
+          .map((alert) => alert.text())
+          .slice(1)
       expect(neutral()).toEqual([])
       await vi.advanceTimersByTimeAsync(1.5 * MINUTE)
       expect([green(live), memory(live)]).toEqual([false, '200 MB'])
@@ -193,7 +240,11 @@ describe('InsightsLive', () => {
       const live = await mountLive()
       failStats()
       await vi.advanceTimersByTimeAsync(4 * MINUTE)
-      expect(live.findAll('.insights-live > .ui-alert').map((alert) => alert.classes().find((name) => /--(info|error|success)$/.test(name)))).toEqual(['ui-alert--info', 'ui-alert--error'])
+      expect(
+        live
+          .findAll('.insights-live > .ui-alert')
+          .map((alert) => alert.classes().find((name) => /--(info|error|success)$/.test(name))),
+      ).toEqual(['ui-alert--info', 'ui-alert--error'])
     })
 
     it('gives none without the counters, and its figures get old all the same', async () => {
@@ -212,7 +263,12 @@ describe('InsightsLive', () => {
       expect(loadServerLoad).toHaveBeenCalledTimes(1)
       answers(START + 4 * MINUTE)
       let answer: (load: InsightsLoad) => void = () => {}
-      loadServerLoad.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+      loadServerLoad.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve
+          }),
+      )
       await vi.advanceTimersByTimeAsync(5000)
       expect(loadServerLoad).toHaveBeenCalledTimes(2)
       expect(loadServerLoad).toHaveBeenLastCalledWith({ background: true })
@@ -252,7 +308,9 @@ describe('InsightsLive', () => {
       })
       vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval'] })
       const live = await mountSuspended(InsightsLive, { props: { manifest }, attachTo: document.body })
-      onTestFinished(() => { live.unmount() })
+      onTestFinished(() => {
+        live.unmount()
+      })
       await flushPromises()
       const link = live.get<HTMLElement>('.insights-live > .ui-alert--warning .ui-place-link')
       link.element.focus()
@@ -273,10 +331,15 @@ describe('InsightsLive', () => {
     it('leads back to the top when the finding is gone meanwhile', async () => {
       answers()
       const busy = loadOf({ recent: [3, 4, 5].map((minute) => loadSample(minute, { loopShare: 0.95 })) })
-      loadServerLoad.mockImplementation(() => { serverLoad.value = busy; return Promise.resolve(busy) })
+      loadServerLoad.mockImplementation(() => {
+        serverLoad.value = busy
+        return Promise.resolve(busy)
+      })
       vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval'] })
       const live = await mountSuspended(InsightsLive, { props: { manifest }, attachTo: document.body })
-      onTestFinished(() => { live.unmount() })
+      onTestFinished(() => {
+        live.unmount()
+      })
       await flushPromises()
       const link = live.get<HTMLElement>('.insights-live > .ui-alert--warning .ui-place-link')
       link.element.focus()

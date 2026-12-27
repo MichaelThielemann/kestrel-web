@@ -21,7 +21,13 @@ export function useListSelection<T = undefined>(rows: Ref<Row[]>, describe?: (ro
     const entry = shown.value.get(id)
     if (entry !== undefined) kept.set(id, entry)
   }
-  watch(shown, (now) => { for (const id of now.keys()) if (selected.has(id)) keep(id) }, { flush: 'sync' })
+  watch(
+    shown,
+    (now) => {
+      for (const id of now.keys()) if (selected.has(id)) keep(id)
+    },
+    { flush: 'sync' },
+  )
 
   function toggleRow(id: string, on: boolean) {
     if (on) {
@@ -49,7 +55,14 @@ export function useListSelection<T = undefined>(rows: Ref<Row[]>, describe?: (ro
   }
 
   return {
-    selected, allSelected, headerIndeterminate, toggleRow, toggleAll, clear, choose, entryOf,
+    selected,
+    allSelected,
+    headerIndeterminate,
+    toggleRow,
+    toggleAll,
+    clear,
+    choose,
+    entryOf,
     shows: (id: string): boolean => shown.value.has(id),
     /** How many chosen entries the list does not show. */
     elsewhere: computed(() => selected.size - chosenHere.value),

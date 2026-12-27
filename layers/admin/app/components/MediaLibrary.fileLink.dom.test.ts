@@ -26,9 +26,26 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 
 const file: MediaItem = {
-  id: 'img1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 10, path: '/media/img1/harbour.jpg', available: true,
-  createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-  description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+  id: 'img1',
+  filename: 'harbour.jpg',
+  folder: '',
+  contentType: 'image/jpeg',
+  size: 10,
+  path: '/media/img1/harbour.jpg',
+  available: true,
+  createdAt: 1,
+  updatedAt: 1,
+  provenance: { origin: 'human' },
+  textOrigin: { alt: null, description: null, title: null },
+  width: null,
+  height: null,
+  alt: null,
+  title: null,
+  description: null,
+  variants: [],
+  variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+  focus: null,
+  framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
 }
 
 describe('MediaLibrary opening one file from a link', () => {
@@ -38,14 +55,16 @@ describe('MediaLibrary opening one file from a link', () => {
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregister.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
-    unregister.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: (event) => {
-        const ids = getQuery(event).ids
-        const items = typeof ids === 'string' && ids !== file.id ? [] : [file]
-        return { items, total: items.length }
-      },
-    }))
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) => {
+          const ids = getQuery(event).ids
+          const items = typeof ids === 'string' && ids !== file.id ? [] : [file]
+          return { items, total: items.length }
+        },
+      }),
+    )
     await useSchema().load()
   })
 
@@ -55,24 +74,46 @@ describe('MediaLibrary opening one file from a link', () => {
   })
 
   it('opens the viewer on the file named by the query and removes the parameter', async () => {
-    const wrapper = await mountSuspended(MediaLibrary, { props: { title: 'Media' }, route: `/?file=${file.id}`, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { title: 'Media' },
+      route: `/?file=${file.id}`,
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')).not.toBeNull())
     expect(useRoute().query.file).toBeUndefined()
   })
 
   it('stays on the library when the file is unknown', async () => {
-    const wrapper = await mountSuspended(MediaLibrary, { props: { title: 'Media' }, route: '/?file=gone', attachTo: document.body })
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { title: 'Media' },
+      route: '/?file=gone',
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(useRoute().query.file).toBeUndefined())
     expect(document.body.querySelector('.media-viewer')).toBeNull()
-    await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'warning', message: en['field.media.notFound'] }))
+    await vi.waitFor(() =>
+      expect(useToast().items.at(-1)).toMatchObject({ type: 'warning', message: en['field.media.notFound'] }),
+    )
   })
 
   it('reports a failed lookup as an error, not as a missing file', async () => {
-    unregister.push(registerEndpoint('/api/media', { method: 'GET', handler: (event) => (getQuery(event).ids ? Promise.reject(createError({ statusCode: 500, statusMessage: 'down' })) : { items: [], total: 0 }) }))
-    const wrapper = await mountSuspended(MediaLibrary, { props: { title: 'Media' }, route: '/?file=img1', attachTo: document.body })
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: (event) =>
+          getQuery(event).ids
+            ? Promise.reject(createError({ statusCode: 500, statusMessage: 'down' }))
+            : { items: [], total: 0 },
+      }),
+    )
+    const wrapper = await mountSuspended(MediaLibrary, {
+      props: { title: 'Media' },
+      route: '/?file=img1',
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'error' }))

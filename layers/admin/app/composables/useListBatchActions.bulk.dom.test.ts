@@ -14,31 +14,82 @@ import { clearBulkJobs, useBulkJobs } from './useBulkJobs'
 import { useListBatchActions } from './useListBatchActions'
 
 type Actions = ReturnType<typeof useListBatchActions>
-interface Sent { path: string, method: string, options: ApiRequestOptions }
+interface Sent {
+  path: string
+  method: string
+  options: ApiRequestOptions
+}
 
-const { world } = vi.hoisted(() => ({ world: { schema: {}, api: (_route: unknown, _options?: unknown): Promise<unknown> => Promise.resolve({}), success: (_text: unknown) => {} } }))
-const start = (collection: string, action: string) => ({ method: 'POST' as const, path: `/admin/${collection}/bulk/${action}` })
+const { world } = vi.hoisted(() => ({
+  world: {
+    schema: {},
+    api: (_route: unknown, _options?: unknown): Promise<unknown> => Promise.resolve({}),
+    success: (_text: unknown) => {},
+  },
+}))
+const start = (collection: string, action: string) => ({
+  method: 'POST' as const,
+  path: `/admin/${collection}/bulk/${action}`,
+})
 const workflow = { field: 'status', draft: 'draft', live: 'published' }
 
 function schemaWith(bulk: boolean): AdminSchema {
-  const verbs = (name: string) => ({ delete: { method: 'DELETE', path: `/${name}/:id` }, update: { method: 'PATCH', path: `/${name}/:id` }, trash: { method: 'GET', path: `/admin/${name}/trash` } })
-  return boundaryCast<AdminSchema>({
-    locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [
-      { name: 'pages', fields: {}, workflow, capabilities: verbs('pages'), ...(bulk ? { bulk: { publish: start('pages', 'publish'), unpublish: start('pages', 'unpublish'), delete: start('pages', 'delete') } } : {}) },
-      {
-        name: 'news', fields: {}, workflow, capabilities: verbs('news'),
-        transitions: ['approve', 'delete'].map((name) => ({ name, from: ['review'], to: 'published', comment: 'optional', run: { method: 'POST', path: `/admin/news/:id/transitions/${name}` }, ...(bulk ? { bulk: start('news', `transition-${name}`) } : {}) })),
-        ...(bulk ? { bulk: { delete: start('news', 'delete') } } : {}),
-      },
-    ],
-    features: [],
-    capabilities: bulk ? { listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' } } : {},
-  }, 'json')
+  const verbs = (name: string) => ({
+    delete: { method: 'DELETE', path: `/${name}/:id` },
+    update: { method: 'PATCH', path: `/${name}/:id` },
+    trash: { method: 'GET', path: `/admin/${name}/trash` },
+  })
+  return boundaryCast<AdminSchema>(
+    {
+      locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+      collections: [
+        {
+          name: 'pages',
+          fields: {},
+          workflow,
+          capabilities: verbs('pages'),
+          ...(bulk
+            ? {
+                bulk: {
+                  publish: start('pages', 'publish'),
+                  unpublish: start('pages', 'unpublish'),
+                  delete: start('pages', 'delete'),
+                },
+              }
+            : {}),
+        },
+        {
+          name: 'news',
+          fields: {},
+          workflow,
+          capabilities: verbs('news'),
+          transitions: ['approve', 'delete'].map((name) => ({
+            name,
+            from: ['review'],
+            to: 'published',
+            comment: 'optional',
+            run: { method: 'POST', path: `/admin/news/:id/transitions/${name}` },
+            ...(bulk ? { bulk: start('news', `transition-${name}`) } : {}),
+          })),
+          ...(bulk ? { bulk: { delete: start('news', 'delete') } } : {}),
+        },
+      ],
+      features: [],
+      capabilities: bulk ? { listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' } } : {},
+    },
+    'json',
+  )
 }
 
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => world.schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), clear: () => {} }))
-vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => (route: unknown, options?: unknown) => world.api(route, options) }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => world.schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
+vi.mock('#kestrel-admin/composables/useAdminApi', () => ({
+  useAdminApi: () => (route: unknown, options?: unknown) => world.api(route, options),
+}))
 vi.mock('#kestrel-admin/composables/useActionDeps', () => ({
   useActionDeps: () => ({
     api: (route: unknown, options?: unknown) => world.api(route, options),
@@ -49,7 +100,19 @@ vi.mock('#kestrel-admin/composables/useActionDeps', () => ({
 }))
 
 const sent: Sent[] = []
-const job: BulkJob = { id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 21, done: 0, failed: 0, open: 21, retryable: 0, state: 'running' }
+const job: BulkJob = {
+  id: 'j1',
+  action: 'publish',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 21,
+  done: 0,
+  failed: 0,
+  open: 21,
+  retryable: 0,
+  state: 'running',
+}
 let answer: (path: string) => unknown
 const success = vi.fn()
 const started = vi.fn()
@@ -66,7 +129,9 @@ beforeEach(() => {
     const { path, method } = boundaryCast<ApiRoute>(route, 'host')
     sent.push({ path, method, options: boundaryCast<ApiRequestOptions>(options ?? {}, 'host') })
     if (path.includes('/bulk/')) {
-      const { success: valid, error } = bulkStartRequest.safeParse(boundaryCast<ApiRequestOptions>(options ?? {}, 'host').body)
+      const { success: valid, error } = bulkStartRequest.safeParse(
+        boundaryCast<ApiRequestOptions>(options ?? {}, 'host').body,
+      )
       if (!valid) return Promise.reject(new ApiError(400, error.message, 'VALIDATION', false))
     }
     return Promise.resolve().then(() => answer(path))
@@ -81,18 +146,30 @@ const ids = (n: number) => Array.from({ length: n }, (_, i) => `e${i}`)
 
 async function list(collection: string, state = 'draft', updatedAt: (id: string) => number | null = () => 7) {
   let actions: ReturnType<typeof useListBatchActions> | undefined
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), { nameOf: (id) => `Entry ${id}`, updatedAtOf: updatedAt, stateOf: () => state }, { onStarted: started })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        actions = useListBatchActions(
+          computed(() => collection),
+          () => {},
+          computed(() => workflow),
+          { nameOf: (id) => `Entry ${id}`, updatedAtOf: updatedAt, stateOf: () => state },
+          { onStarted: started },
+        )
+        return () => h('div')
+      },
+    }),
+  )
   unmount = () => wrapper.unmount()
   if (actions === undefined) throw new Error('not set up')
   return actions
 }
 
-const bodyOf = (call: Sent | undefined) => boundaryCast<{ requestKey: string, selection: { entries: unknown[] } } & Record<string, unknown>>(call?.options.body, 'host')
+const bodyOf = (call: Sent | undefined) =>
+  boundaryCast<{ requestKey: string; selection: { entries: unknown[] } } & Record<string, unknown>>(
+    call?.options.body,
+    'host',
+  )
 
 describe('an action on more than twenty entries', () => {
   it('publishes them as one job with the version each was listed with, and hands the dialog over to the notice', async () => {
@@ -101,7 +178,10 @@ describe('an action on more than twenty entries', () => {
     await actions.confirmPublish()
 
     expect(sent.map((call) => [call.method, call.path])).toEqual([['POST', '/admin/pages/bulk/publish']])
-    expect(bodyOf(sent[0])).toMatchObject({ body: { locale: 'en' }, selection: { kind: 'entries', entries: ids(21).map((id) => ({ id, updatedAt: 7 })) } })
+    expect(bodyOf(sent[0])).toMatchObject({
+      body: { locale: 'en' },
+      selection: { kind: 'entries', entries: ids(21).map((id) => ({ id, updatedAt: 7 })) },
+    })
     expect(actions.publishOpen.value).toBe(false)
     expect(started).toHaveBeenCalledOnce()
     expect(useBulkJobs().jobs.value).toEqual([job])
@@ -138,19 +218,43 @@ describe('an action on more than twenty entries', () => {
   })
 
   it.each([
-    ['publish', 'e3', 'e5', (actions: Actions) => actions.setStatus(ids(203), true), (actions: Actions) => actions.confirmPublish()],
-    ['delete', 'e3', 'e5', (actions: Actions) => actions.askDelete(ids(203)), (actions: Actions) => actions.confirmDelete()],
-  ] as const)('%s: leaves entries of unknown version out of a job for more than the browser takes, and names them', async (action, one, other, ask, confirm) => {
-    const actions = await list('pages', 'draft', (id) => (id === one || id === other ? null : 7))
-    await ask(actions)
-    expect(actions.leftOut.value).toEqual([{ id: one, name: `Entry ${one}` }, { id: other, name: `Entry ${other}` }])
-    expect(action === 'publish' ? actions.publishIds.value : actions.deleteReport.value?.order).toHaveLength(201)
+    [
+      'publish',
+      'e3',
+      'e5',
+      (actions: Actions) => actions.setStatus(ids(203), true),
+      (actions: Actions) => actions.confirmPublish(),
+    ],
+    [
+      'delete',
+      'e3',
+      'e5',
+      (actions: Actions) => actions.askDelete(ids(203)),
+      (actions: Actions) => actions.confirmDelete(),
+    ],
+  ] as const)(
+    '%s: leaves entries of unknown version out of a job for more than the browser takes, and names them',
+    async (action, one, other, ask, confirm) => {
+      const actions = await list('pages', 'draft', (id) => (id === one || id === other ? null : 7))
+      await ask(actions)
+      expect(actions.leftOut.value).toEqual([
+        { id: one, name: `Entry ${one}` },
+        { id: other, name: `Entry ${other}` },
+      ])
+      expect(action === 'publish' ? actions.publishIds.value : actions.deleteReport.value?.order).toHaveLength(201)
 
-    await confirm(actions)
-    expect(actions.startError.value).toBeNull()
-    expect(sent.filter((call) => call.method !== 'GET').map((call) => call.path)).toEqual([`/admin/pages/bulk/${action}`])
-    expect(bodyOf(sent.at(-1)).selection.entries).toEqual(ids(203).filter((id) => id !== one && id !== other).map((id) => ({ id, updatedAt: 7 })))
-  })
+      await confirm(actions)
+      expect(actions.startError.value).toBeNull()
+      expect(sent.filter((call) => call.method !== 'GET').map((call) => call.path)).toEqual([
+        `/admin/pages/bulk/${action}`,
+      ])
+      expect(bodyOf(sent.at(-1)).selection.entries).toEqual(
+        ids(203)
+          .filter((id) => id !== one && id !== other)
+          .map((id) => ({ id, updatedAt: 7 })),
+      )
+    },
+  )
 
   it('names no entry as left out where the browser runs the action', async () => {
     const actions = await list('pages', 'draft', (id) => (id === 'e3' ? null : 7))
@@ -161,7 +265,10 @@ describe('an action on more than twenty entries', () => {
 
   describe('for an account that does not see when an entry was stored', () => {
     const flagged = (flags: object) => {
-      world.schema = { ...schemaWith(true), collections: schemaWith(true).collections.map((entry) => ({ ...entry, ...flags })) }
+      world.schema = {
+        ...schemaWith(true),
+        collections: schemaWith(true).collections.map((entry) => ({ ...entry, ...flags })),
+      }
     }
     const writes = () => sent.filter((call) => call.method !== 'GET')
 
@@ -183,13 +290,22 @@ describe('an action on more than twenty entries', () => {
     })
 
     it('does not name a right for a version that could not be read, also where fields are hidden', async () => {
-      flagged({ partial: true, capabilities: { delete: { method: 'DELETE', path: '/pages/:id' }, readAny: { method: 'GET', path: '/admin/pages/:id' } } })
-      answer = () => { throw new ApiError(503, 'down', 'INTERNAL', true) }
+      flagged({
+        partial: true,
+        capabilities: {
+          delete: { method: 'DELETE', path: '/pages/:id' },
+          readAny: { method: 'GET', path: '/admin/pages/:id' },
+        },
+      })
+      answer = () => {
+        throw new ApiError(503, 'down', 'INTERNAL', true)
+      }
       const actions = await list('pages', 'draft', () => null)
       await actions.askDelete(ids(2))
       await actions.confirmDelete()
       expect(actions.deleteFailures.value).toHaveLength(2)
-      for (const { reason } of actions.deleteFailures.value) expect(`${messageOf(reason)} ${fixOf(reason)}`).not.toContain(en['error.versionHidden'])
+      for (const { reason } of actions.deleteFailures.value)
+        expect(`${messageOf(reason)} ${fixOf(reason)}`).not.toContain(en['error.versionHidden'])
       expect(writes()).toEqual([])
     })
   })
@@ -204,7 +320,14 @@ describe('an action on more than twenty entries', () => {
   })
 
   it.each([
-    ['the feature is off', () => { world.schema = schemaWith(false) }, 21, () => 7],
+    [
+      'the feature is off',
+      () => {
+        world.schema = schemaWith(false)
+      },
+      21,
+      () => 7,
+    ],
     ['there are twenty', () => {}, 20, () => 7],
     ['the version of one is unknown', () => {}, 21, (id: string) => (id === 'e3' ? null : 7)],
   ])('sends one request for each where %s', async (_case, arrange, count, updatedAt) => {
@@ -221,7 +344,9 @@ describe('an action on more than twenty entries', () => {
   it('keeps the dialog open with cause and fix when the job is refused, and asks anew with a new key', async () => {
     const actions = await list('pages')
     await actions.setStatus(ids(21), true)
-    answer = () => { throw new ApiError(409, 'raw', 'CONFLICT', false, undefined, 'bulk.start', { reason: 'too-many-jobs' }) }
+    answer = () => {
+      throw new ApiError(409, 'raw', 'CONFLICT', false, undefined, 'bulk.start', { reason: 'too-many-jobs' })
+    }
     await actions.confirmPublish()
 
     const failure = actions.startError.value
@@ -240,7 +365,12 @@ describe('an action on more than twenty entries', () => {
   it('repeats the request under the same key when the answer was lost, so that no second job starts', async () => {
     const actions = await list('pages')
     await actions.setStatus(ids(21), true)
-    answer = () => { throw new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false, write: true }) }
+    answer = () => {
+      throw new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, {
+        reached: false,
+        write: true,
+      })
+    }
     await actions.confirmPublish()
     expect(messageOf(actions.startError.value?.text ?? '')).toContain(en['outcome.jobStart'])
     expect(fixOf(actions.startError.value?.text ?? '')).toBe(en['outcome.jobStart.fix'])
@@ -255,15 +385,26 @@ describe('an action on more than twenty entries', () => {
 describe('deleting several entries one by one', () => {
   it('sends the version of each, lists every failure with its name and tries again what can go through', async () => {
     const actions = await list('pages')
-    const refused = (status: number, code: 'CONFLICT' | 'TRANSIENT', details?: Record<string, unknown>) => () => { throw new ApiError(status, 'raw', code, status === 503, undefined, undefined, boundaryCast(details, 'json')) }
-    const answers: Record<string, () => unknown> = { e1: refused(409, 'CONFLICT', { reason: 'stale', updatedAt: 9 }), e2: refused(503, 'TRANSIENT') }
+    const refused = (status: number, code: 'CONFLICT' | 'TRANSIENT', details?: Record<string, unknown>) => () => {
+      throw new ApiError(status, 'raw', code, status === 503, undefined, undefined, boundaryCast(details, 'json'))
+    }
+    const answers: Record<string, () => unknown> = {
+      e1: refused(409, 'CONFLICT', { reason: 'stale', updatedAt: 9 }),
+      e2: refused(503, 'TRANSIENT'),
+    }
     answer = (path) => (answers[path.split('/').pop() ?? ''] ?? (() => ({})))()
 
     await actions.askDelete(ids(4))
     await actions.confirmDelete()
     expect(sent.map((call) => call.options.query)).toEqual(ids(4).map(() => ({ expectedUpdatedAt: 7 })))
     expect(actions.deleteDone.value).toBe(2)
-    expect(actions.deleteFailures.value.map((failure) => [actions.deleteNameOf(failure.id), failure.triable, messageOf(failure.reason)])).toEqual([
+    expect(
+      actions.deleteFailures.value.map((failure) => [
+        actions.deleteNameOf(failure.id),
+        failure.triable,
+        messageOf(failure.reason),
+      ]),
+    ).toEqual([
       ['Entry e1', false, en['list.statusStale']],
       ['Entry e2', true, en['list.entryBusy']],
     ])

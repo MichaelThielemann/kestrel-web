@@ -30,7 +30,9 @@ describe('nextTabbable', () => {
   })
 
   it('skips disabled, hidden, inert and tabindex -1 controls and hidden inputs', () => {
-    const get = page('<button id="a"></button><button disabled></button><button hidden></button><div inert><button></button></div><button tabindex="-1"></button><input type="hidden"><button style="display: none"></button><button id="z"></button>')
+    const get = page(
+      '<button id="a"></button><button disabled></button><button hidden></button><div inert><button></button></div><button tabindex="-1"></button><input type="hidden"><button style="display: none"></button><button id="z"></button>',
+    )
     expect(nextTabbable(get('a'))).toBe(get('z'))
   })
 

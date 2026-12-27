@@ -6,13 +6,22 @@ import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { elementOf } from '../../utils/element-of'
 
-const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string; anchor?: HTMLElement }>(), {
-  side: 'bottom',
-  align: 'end',
-  label: undefined,
-  tooltip: undefined,
-  anchor: undefined,
-})
+const props = withDefaults(
+  defineProps<{
+    side?: 'top' | 'right' | 'bottom' | 'left'
+    align?: 'start' | 'center' | 'end'
+    label?: string
+    tooltip?: string
+    anchor?: HTMLElement
+  }>(),
+  {
+    side: 'bottom',
+    align: 'end',
+    label: undefined,
+    tooltip: undefined,
+    anchor: undefined,
+  },
+)
 
 const emit = defineEmits<{ openAutoFocus: [event: Event]; closeAutoFocus: [event: Event] }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -20,13 +29,18 @@ const { target: portalTarget } = useAdminPortal()
 const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
 const content = shallowRef<HTMLElement | null>(null)
 const more = useMoreBelow(content)
-watch(open, (value) => { if (!value) content.value = null })
+watch(open, (value) => {
+  if (!value) content.value = null
+})
 function onOpenAutoFocus(event: Event) {
   const opened = event.target
-  if (opened instanceof HTMLElement) content.value = opened.matches('.ui-popover') ? opened : opened.querySelector<HTMLElement>('.ui-popover')
+  if (opened instanceof HTMLElement)
+    content.value = opened.matches('.ui-popover') ? opened : opened.querySelector<HTMLElement>('.ui-popover')
   emit('openAutoFocus', event)
 }
-const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? undefined : elementOf(trigger.value) ?? undefined))
+const reference = computed(
+  () => props.anchor ?? (props.tooltip === undefined ? undefined : (elementOf(trigger.value) ?? undefined)),
+)
 </script>
 
 <template>
@@ -41,7 +55,19 @@ const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? 
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :data-more="more || undefined" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="POPUP_GAP" :collision-padding="8" @open-auto-focus="onOpenAutoFocus" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <PopoverContent
+        class="ui-popover u-stack"
+        :data-more="more || undefined"
+        :class="{ 'ui-popover--anchored': anchor }"
+        :aria-label="label"
+        :reference="reference"
+        :side="side"
+        :align="align"
+        :side-offset="POPUP_GAP"
+        :collision-padding="8"
+        @open-auto-focus="onOpenAutoFocus"
+        @close-auto-focus="emit('closeAutoFocus', $event)"
+      >
         <slot />
       </PopoverContent>
     </PopoverPortal>

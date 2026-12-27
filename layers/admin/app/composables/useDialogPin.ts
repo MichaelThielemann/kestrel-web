@@ -64,7 +64,9 @@ export function useDialogPin(open: () => boolean, enabled: () => boolean): (even
     if (!(origin instanceof Element)) return false
     const inFooter = origin.closest('.ui-dialog__footer') !== null
     if (!(event instanceof KeyboardEvent)) return inFooter
-    return (event.key === 'Enter' && (inFooter || origin instanceof HTMLInputElement)) || (event.key === ' ' && inFooter)
+    return (
+      (event.key === 'Enter' && (inFooter || origin instanceof HTMLInputElement)) || (event.key === ' ' && inFooter)
+    )
   }
 
   function pin(event: Event): void {

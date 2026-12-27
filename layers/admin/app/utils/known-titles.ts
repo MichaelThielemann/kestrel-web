@@ -20,14 +20,22 @@ export async function knownTitles(
 ): Promise<(id: string) => string | undefined> {
   const ids = [...new Set(idsIn(values))]
   let giveUp: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<MediaItem[]>((resolve) => { giveUp = setTimeout(() => resolve([]), WAIT_MS) })
-  const files = lookUp === undefined || ids.length === 0 ? [] : await Promise.race([lookUp(ids).catch(() => []), timeout])
+  const timeout = new Promise<MediaItem[]>((resolve) => {
+    giveUp = setTimeout(() => resolve([]), WAIT_MS)
+  })
+  const files =
+    lookUp === undefined || ids.length === 0 ? [] : await Promise.race([lookUp(ids).catch(() => []), timeout])
   clearTimeout(giveUp)
   const names = new Map(files.map((item) => [item.id, item.filename]))
-  const labelFields = [...new Set([...Object.values(fields).flatMap((field) => field.relation?.labelField ?? []), 'title', 'name'])]
+  const labelFields = [
+    ...new Set([...Object.values(fields).flatMap((field) => field.relation?.labelField ?? []), 'title', 'name']),
+  ]
   return (id) => {
     const record = listedRecord(id)
-    const label = record === undefined ? '' : labelFields.map((key) => titleText(record[key])).find((text) => text.trim() !== '') ?? ''
+    const label =
+      record === undefined
+        ? ''
+        : (labelFields.map((key) => titleText(record[key])).find((text) => text.trim() !== '') ?? '')
     return names.get(id) ?? (label || undefined)
   }
 }

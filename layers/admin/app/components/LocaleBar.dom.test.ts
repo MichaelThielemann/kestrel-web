@@ -20,7 +20,13 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-const props = { collection: 'pages', id: 'p1', mode: 'multi' as const, current: 'de', stored: { de: true, en: false, fr: true } }
+const props = {
+  collection: 'pages',
+  id: 'p1',
+  mode: 'multi' as const,
+  current: 'de',
+  stored: { de: true, en: false, fr: true },
+}
 
 async function mountBar(viewOnly: boolean) {
   const Host = {
@@ -92,7 +98,9 @@ describe('LocaleBar', () => {
   })
 
   it('offers to create the other languages of an entry that has never been saved', async () => {
-    const wrapper = await mountSuspended(LocaleBar, { props: { collection: 'pages', id: 'new', mode: 'multi' as const, current: 'de', stored: {} } })
+    const wrapper = await mountSuspended(LocaleBar, {
+      props: { collection: 'pages', id: 'new', mode: 'multi' as const, current: 'de', stored: {} },
+    })
     expect(wrapper.findAll('a.locale-bar__btn--add').map((link) => link.text())).toEqual(['EN', 'FR'])
     expect(wrapper.get('[aria-current="true"]').classes()).not.toContain('locale-bar__item--missing')
   })
@@ -100,7 +108,10 @@ describe('LocaleBar', () => {
   it('keeps the icons and the dashed frame of each language while the entry saves', async () => {
     const open = await mountSuspended(LocaleBar, { props: { ...props, stale: { fr: true } } })
     const locked = await mountSuspended(LocaleBar, { props: { ...props, stale: { fr: true }, disabled: true } })
-    const shape = (wrapper: typeof open) => wrapper.findAll('.locale-bar__btn').map((button) => ({ icons: button.findAll('svg').length, dashed: button.classes('locale-bar__btn--add') }))
+    const shape = (wrapper: typeof open) =>
+      wrapper
+        .findAll('.locale-bar__btn')
+        .map((button) => ({ icons: button.findAll('svg').length, dashed: button.classes('locale-bar__btn--add') }))
     expect(shape(locked)).toEqual(shape(open))
     expect(locked.findAll('a')).toHaveLength(0)
   })

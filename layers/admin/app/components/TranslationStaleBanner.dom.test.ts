@@ -20,7 +20,10 @@ describe('TranslationStaleBanner', () => {
   })
 
   it('disables the confirmation while the form has unsaved changes and says why', async () => {
-    const wrapper = await mountSuspended(TranslationStaleBanner, { props: { ...props, dirty: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(TranslationStaleBanner, {
+      props: { ...props, dirty: true },
+      attachTo: document.body,
+    })
     const button = wrapper.get('button')
     expect(button.attributes('disabled')).toBeDefined()
     await button.trigger('click')
@@ -28,18 +31,24 @@ describe('TranslationStaleBanner', () => {
     const hint = wrapper.get('.ui-disabled-hint')
     expect(hint.attributes('tabindex')).toBe('0')
     await keyboardFocus(hint)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['editor.translationCurrentUnsaved']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['editor.translationCurrentUnsaved']),
+    )
     wrapper.unmount()
   })
 
   it('shows the refusal of a confirmation beside the notice', async () => {
-    const wrapper = await mountSuspended(TranslationStaleBanner, { props: { ...props, refusal: en['editor.translationCurrentStale'] } })
+    const wrapper = await mountSuspended(TranslationStaleBanner, {
+      props: { ...props, refusal: en['editor.translationCurrentStale'] },
+    })
     expect(wrapper.text()).toContain(en['editor.translationCurrentStale'])
     expect(wrapper.find('button').exists()).toBe(true)
   })
 
   it('tells a reader only that the source changed', async () => {
-    const wrapper = await mountSuspended(TranslationStaleBanner, { props: { ...props, canConfirm: false, canWrite: false } })
+    const wrapper = await mountSuspended(TranslationStaleBanner, {
+      props: { ...props, canConfirm: false, canWrite: false },
+    })
     expect(wrapper.text()).toBe(en['editor.translationStaleReader'].replace('{locale}', 'DE'))
   })
 })

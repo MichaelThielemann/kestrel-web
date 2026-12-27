@@ -19,7 +19,7 @@ const props = defineProps<{
 }>()
 
 const model = defineModel<number | null>()
-const emit = defineEmits<{ reading: [reading: NumberInputReading], commit: [value: number | null] }>()
+const emit = defineEmits<{ reading: [reading: NumberInputReading]; commit: [value: number | null] }>()
 const attrs = useAttrs()
 const { lang } = useT()
 
@@ -66,9 +66,12 @@ watch(model, (value) => {
 watch(lang, () => {
   if (problem.value === null) showModel()
 })
-watch(() => props.rejected, (rejected, before) => {
-  if (rejected === null && typeof before === 'string' && problem.value !== null) showModel()
-})
+watch(
+  () => props.rejected,
+  (rejected, before) => {
+    if (rejected === null && typeof before === 'string' && problem.value !== null) showModel()
+  },
+)
 
 function onInput(event: Event): void {
   if (!(event.target instanceof HTMLInputElement)) return
@@ -124,19 +127,25 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Enter') {
     if (problem.value !== null) event.preventDefault()
     commit()
-  } else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) {
+  } else if (
+    (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+    !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+  ) {
     event.preventDefault()
     stepByKey(event.target, event.key === 'ArrowUp' ? 1 : -1)
   }
 }
 
 const inputAttrs = computed(() => ({
-  'type': 'text',
-  'role': 'spinbutton',
-  'autocomplete': 'off',
-  'inputmode': props.min !== undefined && props.min >= 0 ? 'decimal' as const : undefined,
-  'aria-valuenow': problem.value === null ? model.value ?? undefined : undefined,
-  'aria-valuetext': text.value === '' ? undefined : [text.value, problem.value === null ? props.suffix : undefined].filter(Boolean).join(' '),
+  type: 'text',
+  role: 'spinbutton',
+  autocomplete: 'off',
+  inputmode: props.min !== undefined && props.min >= 0 ? ('decimal' as const) : undefined,
+  'aria-valuenow': problem.value === null ? (model.value ?? undefined) : undefined,
+  'aria-valuetext':
+    text.value === ''
+      ? undefined
+      : [text.value, problem.value === null ? props.suffix : undefined].filter(Boolean).join(' '),
   'aria-valuemin': props.min,
   'aria-valuemax': props.max,
   'data-unreadable': problem.value ?? undefined,
@@ -145,33 +154,38 @@ const inputAttrs = computed(() => ({
 </script>
 
 <template>
-<div v-if="suffix" class="ui-number-wrap" :class="{ 'ui-number-wrap--slim': slim }" :data-disabled="disabled || undefined">
+  <div
+    v-if="suffix"
+    class="ui-number-wrap"
+    :class="{ 'ui-number-wrap--slim': slim }"
+    :data-disabled="disabled || undefined"
+  >
+    <input
+      :value="text"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      class="ui-number-wrap__input"
+      v-bind="{ ...$attrs, ...inputAttrs }"
+      @input="onInput"
+      @change="onChange"
+      @blur="commit"
+      @keydown="onKeydown"
+    />
+    <span class="ui-number-wrap__suffix" aria-hidden="true">{{ suffix }}</span>
+  </div>
   <input
+    v-else
     :value="text"
     :placeholder="placeholder"
     :disabled="disabled"
-    class="ui-number-wrap__input"
+    class="ui-number"
+    :class="{ 'ui-number--slim': slim }"
     v-bind="{ ...$attrs, ...inputAttrs }"
     @input="onInput"
     @change="onChange"
     @blur="commit"
     @keydown="onKeydown"
-  >
-  <span class="ui-number-wrap__suffix" aria-hidden="true">{{ suffix }}</span>
-</div>
-<input
-  v-else
-  :value="text"
-  :placeholder="placeholder"
-  :disabled="disabled"
-  class="ui-number"
-  :class="{ 'ui-number--slim': slim }"
-  v-bind="{ ...$attrs, ...inputAttrs }"
-  @input="onInput"
-  @change="onChange"
-  @blur="commit"
-  @keydown="onKeydown"
->
+  />
 </template>
 
 <style lang="scss">
@@ -191,7 +205,12 @@ const inputAttrs = computed(() => ({
   }
 
   .ui-number-wrap {
-    @include mixins.field-frame(':has(.ui-number-wrap__input[aria-invalid="true"])', '[data-disabled]', ':has(.ui-number-wrap__input[readonly])', '.ui-number-wrap__input');
+    @include mixins.field-frame(
+      ':has(.ui-number-wrap__input[aria-invalid="true"])',
+      '[data-disabled]',
+      ':has(.ui-number-wrap__input[readonly])',
+      '.ui-number-wrap__input'
+    );
     display: flex;
     align-items: stretch;
     width: 100%;

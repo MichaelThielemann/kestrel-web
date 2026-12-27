@@ -7,9 +7,15 @@ export function useAdminSearch() {
   const open = useState<boolean>('kestrel-admin-search-open', () => false)
   return {
     open,
-    show: () => { open.value = true },
-    hide: () => { open.value = false },
-    toggle: () => { open.value = !open.value },
+    show: () => {
+      open.value = true
+    },
+    hide: () => {
+      open.value = false
+    },
+    toggle: () => {
+      open.value = !open.value
+    },
   }
 }
 
@@ -17,7 +23,9 @@ export function useAdminSearch() {
 export function useSearchKey() {
   const { t } = useT()
   const apple = useState<boolean>('kestrel-admin-search-apple', () => false)
-  onMounted(() => { apple.value = isApplePlatform() })
+  onMounted(() => {
+    apple.value = isApplePlatform()
+  })
   return {
     keys: computed(() => t(apple.value ? 'search.keyMeta' : 'search.keyCtrl')),
     shortcut: computed(() => (apple.value ? 'Meta+K' : 'Control+K')),

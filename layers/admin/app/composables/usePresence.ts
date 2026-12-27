@@ -10,7 +10,7 @@ import { PRESENCE_ACTIVITY_EVENTS, PRESENCE_TOUCH_MS, presenceActive, presenceNa
 
 const FINAL_STATUSES = new Set([401, 403, 404])
 const pendingLeaves = new Map<string, Promise<void>>()
-const live = new Set<{ key: () => string, holds: () => boolean }>()
+const live = new Set<{ key: () => string; holds: () => boolean }>()
 
 export interface PresenceOptions {
   collection: string
@@ -73,7 +73,9 @@ export function usePresence(options: PresenceOptions) {
   function schedule(): void {
     clearTimer()
     if (stopped || disposed || !active()) return
-    timer = setTimeout(() => { void touch() }, PRESENCE_TOUCH_MS)
+    timer = setTimeout(() => {
+      void touch()
+    }, PRESENCE_TOUCH_MS)
   }
 
   async function touch(): Promise<void> {
@@ -88,7 +90,9 @@ export function usePresence(options: PresenceOptions) {
       await pendingLeaves.get(leaveKey())
       if (stopped || disposed || signingOut()) return
       entered = true
-      const answer = await api<unknown>(capabilities.verbRoute(options.collection, 'presence', params()), { background: true })
+      const answer = await api<unknown>(capabilities.verbRoute(options.collection, 'presence', params()), {
+        background: true,
+      })
       if (!disposed) present.value = namesOf(answer)
     } catch (e) {
       if (FINAL_STATUSES.has(apiErrorStatus(e))) {
@@ -117,7 +121,9 @@ export function usePresence(options: PresenceOptions) {
     holds: (): boolean => !disposed && !stopped && enabled.value,
   }
   live.add(self)
-  onScopeDispose(() => { live.delete(self) })
+  onScopeDispose(() => {
+    live.delete(self)
+  })
 
   function heldElsewhere(key: string): boolean {
     return [...live].some((other) => other !== self && other.holds() && other.key() === key)
@@ -128,8 +134,14 @@ export function usePresence(options: PresenceOptions) {
     entered = false
     const key = leaveKey()
     if (!keepalive && heldElsewhere(key)) return
-    const sent = api(capabilities.verbRoute(options.collection, 'leavePresence', params()), { background: true, ...(keepalive ? { keepalive } : {}) })
-      .then(() => undefined, () => undefined)
+    const sent = api(capabilities.verbRoute(options.collection, 'leavePresence', params()), {
+      background: true,
+      ...(keepalive ? { keepalive } : {}),
+    })
+      .then(
+        () => undefined,
+        () => undefined,
+      )
       .finally(() => {
         if (pendingLeaves.get(key) === sent) pendingLeaves.delete(key)
       })
@@ -143,7 +155,8 @@ export function usePresence(options: PresenceOptions) {
 
   onMounted(() => {
     listened = options.root.value
-    for (const type of PRESENCE_ACTIVITY_EVENTS) listened?.addEventListener(type, onActivity, { capture: true, passive: true })
+    for (const type of PRESENCE_ACTIVITY_EVENTS)
+      listened?.addEventListener(type, onActivity, { capture: true, passive: true })
     document.addEventListener('visibilitychange', onVisibility, { passive: true })
     window.addEventListener('pagehide', onPagehide, { passive: true })
     stopWatch = watch(enabled, (on) => {

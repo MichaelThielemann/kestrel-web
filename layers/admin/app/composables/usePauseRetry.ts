@@ -72,13 +72,17 @@ export function usePauseRetry(pause: () => ServerPause | null, reload: (backgrou
   let stop: (() => void) | null = null
 
   onMounted(() => {
-    stop = watch(pause, (current) => {
-      const seconds = current?.retryable ? current.retryAfterSeconds : undefined
-      if (entry !== null && seconds === entry.seconds) return
-      if (entry !== null) leave(entry)
-      entry = seconds === undefined ? null : { seconds, reload: () => reload(true), reading: false }
-      if (entry !== null) join(entry)
-    }, { immediate: true })
+    stop = watch(
+      pause,
+      (current) => {
+        const seconds = current?.retryable ? current.retryAfterSeconds : undefined
+        if (entry !== null && seconds === entry.seconds) return
+        if (entry !== null) leave(entry)
+        entry = seconds === undefined ? null : { seconds, reload: () => reload(true), reading: false }
+        if (entry !== null) join(entry)
+      },
+      { immediate: true },
+    )
   })
 
   onUnmounted(() => {

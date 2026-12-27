@@ -40,14 +40,28 @@ const KEPT_NOTES: Record<KeptBlockEntry['reason'], Record<KeptBlockEntry['edited
   container: { mine: 'editor.conflictBlockKeptContainerMine', stored: 'editor.conflictBlockKeptContainerStored' },
 }
 
-function displayName(defs: Record<string, SerializedBlock>, lang: string, node: BlockNode, alias: string | undefined): string {
+function displayName(
+  defs: Record<string, SerializedBlock>,
+  lang: string,
+  node: BlockNode,
+  alias: string | undefined,
+): string {
   const row = { id: node.id ?? '', type: node.type, props: node.props ?? {}, ...(alias === undefined ? {} : { alias }) }
   return blockDisplayName(row, defs[node.type], lang)
 }
 
 /** A block as the editor names it, by its display name and its place; `storedType` for a block whose type differs in the stored version. */
-export function blockLabel(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, place: BlockPlace, storedType?: string): string {
-  const block = storedType === undefined ? displayName(defs, lang, node, alias) : typesName(t, lang, defs, node, alias, storedType)
+export function blockLabel(
+  t: Translate,
+  lang: string,
+  defs: Record<string, SerializedBlock>,
+  node: BlockNode,
+  alias: string | undefined,
+  place: BlockPlace,
+  storedType?: string,
+): string {
+  const block =
+    storedType === undefined ? displayName(defs, lang, node, alias) : typesName(t, lang, defs, node, alias, storedType)
   if (!place.parent) return t('editor.conflictBlockLabel', { block, position: place.position })
   const { node: parentNode, alias: parentAlias, slot } = place.parent
   const named = slotLabel(defs[parentNode.type], slot, lang)
@@ -59,22 +73,50 @@ function typeLabel(defs: Record<string, SerializedBlock>, lang: string, type: st
   return resolveLocalized(defs[type]?.label, lang) ?? humanizeFieldName(type)
 }
 
-function typesName(t: Translate, lang: string, defs: Record<string, SerializedBlock>, node: BlockNode, alias: string | undefined, storedType: string): string {
-  const types = t('editor.conflictBlockTypes', { stored: typeLabel(defs, lang, storedType), mine: typeLabel(defs, lang, node.type) })
-  const excerpt = blockExcerpt({ id: node.id ?? '', type: node.type, props: node.props ?? {}, ...(alias === undefined ? {} : { alias }) }, defs[node.type])
+function typesName(
+  t: Translate,
+  lang: string,
+  defs: Record<string, SerializedBlock>,
+  node: BlockNode,
+  alias: string | undefined,
+  storedType: string,
+): string {
+  const types = t('editor.conflictBlockTypes', {
+    stored: typeLabel(defs, lang, storedType),
+    mine: typeLabel(defs, lang, node.type),
+  })
+  const excerpt = blockExcerpt(
+    { id: node.id ?? '', type: node.type, props: node.props ?? {}, ...(alias === undefined ? {} : { alias }) },
+    defs[node.type],
+  )
   return excerpt ? `${types} – ${excerpt}` : types
 }
 
-function keptRow(translate: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: KeptBlockEntry, hasRevisions: boolean, loading: boolean): KeptBlockRow {
-  const t: Translate = (key, params) => translate(loading && key in LOAD_WORDS ? LOAD_WORDS[key] ?? key : key, params)
+function keptRow(
+  translate: Translate,
+  lang: string,
+  defs: Record<string, SerializedBlock>,
+  entry: KeptBlockEntry,
+  hasRevisions: boolean,
+  loading: boolean,
+): KeptBlockRow {
+  const t: Translate = (key, params) => translate(loading && key in LOAD_WORDS ? (LOAD_WORDS[key] ?? key) : key, params)
   const label = blockLabel(t, lang, defs, entry.node, entry.alias, entry)
   const note = t(KEPT_NOTES[entry.reason][entry.editedBy])
   if (!entry.removed.length) return { id: entry.id, label, note }
   const blocks = entry.removed
-    .map((child) => t('editor.conflictBlockQuoted', { block: displayName(defs, lang, child.node, child.alias).replace(/(?<![.!?;:,])[.!?;:,]+$/, '') }))
+    .map((child) =>
+      t('editor.conflictBlockQuoted', {
+        block: displayName(defs, lang, child.node, child.alias).replace(/(?<![.!?;:,])[.!?;:,]+$/, ''),
+      }),
+    )
     .join(', ')
-  const removed = t(entry.editedBy === 'mine' ? 'editor.conflictBlockRemovedMine' : 'editor.conflictBlockRemovedStored', { blocks })
-  if (!hasRevisions) return { id: entry.id, label, note: `${note} ${removed}`, loss: t('editor.conflictBlockRemovedNoHistory') }
+  const removed = t(
+    entry.editedBy === 'mine' ? 'editor.conflictBlockRemovedMine' : 'editor.conflictBlockRemovedStored',
+    { blocks },
+  )
+  if (!hasRevisions)
+    return { id: entry.id, label, note: `${note} ${removed}`, loss: t('editor.conflictBlockRemovedNoHistory') }
   return { id: entry.id, label, note: `${note} ${removed} ${t('editor.conflictBlockRemovedHistory')}` }
 }
 
@@ -87,22 +129,37 @@ const LOAD_WORDS: Readonly<Record<string, string>> = {
   'editor.conflictBlockRemovedStored': 'workingCopy.loadRemovedDraft',
 }
 
-function versionTexts(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, lookUp: ValueContext['lookUp']): { stored: string, mine: string, difference: string | null } {
+function versionTexts(
+  t: Translate,
+  lang: string,
+  defs: Record<string, SerializedBlock>,
+  entry: BlockConflictEntry,
+  lookUp: ValueContext['lookUp'],
+): { stored: string; mine: string; difference: string | null } {
   const version = (node: BlockNode, alias: string | undefined) => {
     const def = defs[node.type]
     const props = withPropDefaults(node.props ?? {}, def?.fields ?? {})
-    return { node, alias, def, props, lines: entry.typeDiffers ? [`${t('editor.conflictBlockType')}: ${typeLabel(defs, lang, node.type)}`] : [] }
+    return {
+      node,
+      alias,
+      def,
+      props,
+      lines: entry.typeDiffers ? [`${t('editor.conflictBlockType')}: ${typeLabel(defs, lang, node.type)}`] : [],
+    }
   }
   const stored = version(entry.stored, entry.storedAlias)
   const mine = version(entry.mine, entry.mineAlias)
   const unshown: string[] = []
-  const labelOf = (side: typeof stored, name: string): string => resolveLocalized(side.def?.fields[name]?.label, lang) ?? humanizeFieldName(name)
-  const hasField = (name: string): boolean => entry.typeDiffers || mine.def === undefined || Object.hasOwn(mine.def.fields, name)
+  const labelOf = (side: typeof stored, name: string): string =>
+    resolveLocalized(side.def?.fields[name]?.label, lang) ?? humanizeFieldName(name)
+  const hasField = (name: string): boolean =>
+    entry.typeDiffers || mine.def === undefined || Object.hasOwn(mine.def.fields, name)
   for (const name of entry.props.filter(hasField)) {
     if (entry.typeDiffers) {
       for (const side of [stored, mine]) {
         const field = side.def?.fields[name]
-        if (field || side.props[name] !== undefined) side.lines.push(`${labelOf(side, name)}: ${conflictValueText(t, lang, field, side.props[name], { lookUp })}`)
+        if (field || side.props[name] !== undefined)
+          side.lines.push(`${labelOf(side, name)}: ${conflictValueText(t, lang, field, side.props[name], { lookUp })}`)
       }
       continue
     }
@@ -122,8 +179,12 @@ function versionTexts(t: Translate, lang: string, defs: Record<string, Serialize
   }
   const text = (side: typeof stored): string => {
     const lines = [...side.lines]
-    if (entry.hiddenDiffers) lines.push(`${t('editor.conflictBlockVisibility')}: ${t(side.node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown')}`)
-    if (entry.aliasDiffers) lines.push(`${t('editor.conflictBlockAlias')}: ${side.alias ? side.alias : t('editor.conflictValueEmpty')}`)
+    if (entry.hiddenDiffers)
+      lines.push(
+        `${t('editor.conflictBlockVisibility')}: ${t(side.node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown')}`,
+      )
+    if (entry.aliasDiffers)
+      lines.push(`${t('editor.conflictBlockAlias')}: ${side.alias ? side.alias : t('editor.conflictValueEmpty')}`)
     return lines.length ? lines.join('\n') : t('editor.conflictBlockSame')
   }
   return { stored: text(stored), mine: text(mine), difference: unshown.join('; ') || null }
@@ -142,11 +203,19 @@ export function blockConflictRows(
   hasRevisions: boolean,
   loading = false,
   lookUp?: ValueContext['lookUp'],
-): { choose: BlockConflictRow[], kept: KeptBlockRow[] } {
+): { choose: BlockConflictRow[]; kept: KeptBlockRow[] } {
   return {
     choose: choices.conflicts.map((entry) => ({
       id: entry.id,
-      label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry, entry.typeDiffers ? entry.storedType : undefined),
+      label: blockLabel(
+        t,
+        lang,
+        defs,
+        entry.mine,
+        entry.mineAlias,
+        entry,
+        entry.typeDiffers ? entry.storedType : undefined,
+      ),
       ...versionTexts(t, lang, defs, entry, lookUp),
     })),
     kept: choices.kept.map((entry) => keptRow(t, lang, defs, entry, hasRevisions, loading)),

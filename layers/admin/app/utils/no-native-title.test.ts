@@ -34,7 +34,10 @@ function tags(template: string): ParsedTag[] {
     const attributes: ParsedTag['attributes'] = []
     let i = match.index + match[0].length
     while (i < template.length && template[i] !== '>') {
-      if (/\s|\//.test(template[i]!)) { i += 1; continue }
+      if (/\s|\//.test(template[i]!)) {
+        i += 1
+        continue
+      }
       const start = i
       while (i < template.length && !/[\s=>/]/.test(template[i]!)) i += 1
       const name = template.slice(start, i)
@@ -56,18 +59,24 @@ function tags(template: string): ParsedTag[] {
 }
 
 function titledTags(template: string): TitledTag[] {
-  return tags(template).flatMap(({ tag, attributes }) => attributes
-    .filter(({ name, value }) => TITLE_ATTRIBUTE.test(name) || (name === 'v-bind' && TITLE_KEY.test(value)))
-    .map(({ name }) => ({ tag, attribute: name })))
+  return tags(template).flatMap(({ tag, attributes }) =>
+    attributes
+      .filter(({ name, value }) => TITLE_ATTRIBUTE.test(name) || (name === 'v-bind' && TITLE_KEY.test(value)))
+      .map(({ name }) => ({ tag, attribute: name })),
+  )
 }
 
 function componentName(file: string): string {
-  const parts = relative(COMPONENTS, file).replace(/\.vue$/, '').split(/[\\/]/)
+  const parts = relative(COMPONENTS, file)
+    .replace(/\.vue$/, '')
+    .split(/[\\/]/)
   return `Kestrel${parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('')}`
 }
 
 function vueFiles(): string[] {
-  return readdirSync(APP, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.vue')).map((name) => join(APP, name))
+  return readdirSync(APP, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.vue'))
+    .map((name) => join(APP, name))
 }
 
 function componentsWithTitleProp(): Set<string> {
@@ -91,7 +100,10 @@ function sourceFiles(): string[] {
 
 function scriptTitles(source: string): string[] {
   const code = source.replace(/<template[\s\S]*<\/template>/, '')
-  return [RENDER_TITLE.test(code) ? 'h() with a title key' : '', SET_TITLE.test(code) ? "setAttribute('title')" : ''].filter(Boolean)
+  return [
+    RENDER_TITLE.test(code) ? 'h() with a title key' : '',
+    SET_TITLE.test(code) ? "setAttribute('title')" : '',
+  ].filter(Boolean)
 }
 
 function offenders(): string[] {
@@ -101,7 +113,9 @@ function offenders(): string[] {
       .filter(({ tag }) => !owners.has(tag) && !NAMED_BY_TITLE.has(tag))
       .map(({ tag, attribute }) => `${relative(APP, file)}: <${tag} ${attribute}>`),
   )
-  const inScripts = sourceFiles().flatMap((file) => scriptTitles(readFileSync(file, 'utf8')).map((what) => `${relative(APP, file)}: ${what}`))
+  const inScripts = sourceFiles().flatMap((file) =>
+    scriptTitles(readFileSync(file, 'utf8')).map((what) => `${relative(APP, file)}: ${what}`),
+  )
   return [...inTemplates, ...inScripts]
 }
 
@@ -111,7 +125,11 @@ describe('admin native title attribute', () => {
       { tag: 'span', attribute: 'title' },
       { tag: 'NuxtLink', attribute: ':title' },
     ])
-    expect(titledTags('<KestrelUiButton\n  variant="icon"\n  :title="a > b ? c : d"\n  @click="() => go()"\n>x</KestrelUiButton>')).toEqual([{ tag: 'KestrelUiButton', attribute: ':title' }])
+    expect(
+      titledTags(
+        '<KestrelUiButton\n  variant="icon"\n  :title="a > b ? c : d"\n  @click="() => go()"\n>x</KestrelUiButton>',
+      ),
+    ).toEqual([{ tag: 'KestrelUiButton', attribute: ':title' }])
     expect(titledTags('<a :title.attr="x" /><b .title="y" /><i v-bind:title="z" />')).toEqual([
       { tag: 'a', attribute: ':title.attr' },
       { tag: 'b', attribute: '.title' },
@@ -120,11 +138,15 @@ describe('admin native title attribute', () => {
   })
 
   it('ignores attributes that merely contain the word and values that mention it', () => {
-    expect(titledTags('<a aria-label="title" data-title="x" :heading="title" @click="title = 1">title="x"</a>')).toEqual([])
+    expect(
+      titledTags('<a aria-label="title" data-title="x" :heading="title" @click="title = 1">title="x"</a>'),
+    ).toEqual([])
   })
 
   it('finds a title key in a v-bind object and a title set from a script', () => {
-    expect(titledTags('<button v-bind="{ title: t(\'x\'), type: \'button\' }" />')).toEqual([{ tag: 'button', attribute: 'v-bind' }])
+    expect(titledTags("<button v-bind=\"{ title: t('x'), type: 'button' }\" />")).toEqual([
+      { tag: 'button', attribute: 'v-bind' },
+    ])
     expect(titledTags('<button v-bind="{ type: \'button\' }" />')).toEqual([])
     expect(scriptTitles("h('button', { title: 'x' })")).toEqual(['h() with a title key'])
     expect(scriptTitles("el.setAttribute('title', 'x')")).toEqual(["setAttribute('title')"])

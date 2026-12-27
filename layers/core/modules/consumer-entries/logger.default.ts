@@ -1,3 +1,3 @@
-import { consoleLogger } from "@michaelthielemann/kestrel";
+import { consoleLogger } from '@michaelthielemann/kestrel'
 
-export default consoleLogger;
+export default consoleLogger

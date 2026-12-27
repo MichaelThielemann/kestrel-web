@@ -1,54 +1,70 @@
-import { ref } from "vue";
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import SortList from "#kestrel-admin/components/ui/SortList.vue";
-import SortRow from "#kestrel-admin/components/ui/SortRow.vue";
-import { reorder } from "#kestrel-admin/utils/reorder";
-import { forcedOn, labelStyle, matrixStyle } from "../../support/states";
+import { ref } from 'vue'
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import SortList from '#kestrel-admin/components/ui/SortList.vue'
+import SortRow from '#kestrel-admin/components/ui/SortRow.vue'
+import { reorder } from '#kestrel-admin/utils/reorder'
+import { forcedOn, labelStyle, matrixStyle } from '../../support/states'
 
-interface Entry { key: string; label: string }
+interface Entry {
+  key: string
+  label: string
+}
 
 const TEAM: Entry[] = [
-  { key: "anna", label: "Anna Keller" },
-  { key: "markus", label: "Markus Weber" },
-  { key: "lena", label: "Lena Schmidt" },
-];
+  { key: 'anna', label: 'Anna Keller' },
+  { key: 'markus', label: 'Markus Weber' },
+  { key: 'lena', label: 'Lena Schmidt' },
+]
 
 const FILES: Entry[] = [
-  { key: "f1", label: "team-buero-02.jpg" },
-  { key: "f2", label: "workshop-kunden.jpg" },
-  { key: "f3", label: "messe-stand-01-mit-einem-sehr-langen-dateinamen.jpg" },
-];
+  { key: 'f1', label: 'team-buero-02.jpg' },
+  { key: 'f2', label: 'workshop-kunden.jpg' },
+  { key: 'f3', label: 'messe-stand-01-mit-einem-sehr-langen-dateinamen.jpg' },
+]
 
 const meta = {
-  title: "Admin/UI/SortList",
+  title: 'Admin/UI/SortList',
   component: SortList,
-  args: { items: TEAM, label: "Ausgewählte Teammitglieder", removable: true, numbered: true, reorderable: true, disabled: false },
+  args: {
+    items: TEAM,
+    label: 'Ausgewählte Teammitglieder',
+    removable: true,
+    numbered: true,
+    reorderable: true,
+    disabled: false,
+  },
   render: (args, context) => ({
     components: { SortList },
     setup() {
-      const items = ref<Entry[]>(context.name === "Single" ? TEAM.slice(0, 1) : [...TEAM]);
-      const move = (from: number, to: number) => { items.value = reorder(items.value, from, to); };
-      const remove = (key: string) => { items.value = items.value.filter((item) => item.key !== key); };
-      return { args, items, move, remove };
+      const items = ref<Entry[]>(context.name === 'Single' ? TEAM.slice(0, 1) : [...TEAM])
+      const move = (from: number, to: number) => {
+        items.value = reorder(items.value, from, to)
+      }
+      const remove = (key: string) => {
+        items.value = items.value.filter((item) => item.key !== key)
+      }
+      return { args, items, move, remove }
     },
     template: `<div style="max-width: 288px; padding: 16px">
       <SortList v-bind="args" :items="items" @move="move" @remove="remove" />
     </div>`,
   }),
-} satisfies Meta<typeof SortList>;
+} satisfies Meta<typeof SortList>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Normal: Story = {};
+export const Normal: Story = {}
 export const WithThumbnails: Story = {
-  args: { items: FILES, label: "Galerie", numbered: false },
+  args: { items: FILES, label: 'Galerie', numbered: false },
   render: (args) => ({
     components: { SortList },
     setup() {
-      const items = ref<Entry[]>([...FILES]);
-      const move = (from: number, to: number) => { items.value = reorder(items.value, from, to); };
-      return { args, items, move };
+      const items = ref<Entry[]>([...FILES])
+      const move = (from: number, to: number) => {
+        items.value = reorder(items.value, from, to)
+      }
+      return { args, items, move }
     },
     template: `<div style="max-width: 288px; padding: 16px">
       <SortList v-bind="args" :items="items" @move="move">
@@ -56,12 +72,12 @@ export const WithThumbnails: Story = {
       </SortList>
     </div>`,
   }),
-};
-export const ButtonHover: Story = { parameters: forcedOn({ hover: ".ui-sort-row__btn" }) };
-export const GripFocus: Story = { parameters: forcedOn({ focusVisible: "[data-key='markus'] .ui-sort-row__grip" }) };
-export const Fixed: Story = { args: { reorderable: false, removable: false } };
-export const Disabled: Story = { args: { disabled: true } };
-export const Single: Story = {};
+}
+export const ButtonHover: Story = { parameters: forcedOn({ hover: '.ui-sort-row__btn' }) }
+export const GripFocus: Story = { parameters: forcedOn({ focusVisible: "[data-key='markus'] .ui-sort-row__grip" }) }
+export const Fixed: Story = { args: { reorderable: false, removable: false } }
+export const Disabled: Story = { args: { disabled: true } }
+export const Single: Story = {}
 
 export const States: Story = {
   render: () => ({
@@ -88,4 +104,4 @@ export const States: Story = {
       <p id="h" hidden>Leertaste hebt an, Pfeiltasten verschieben.</p>
     </div>`,
   }),
-};
+}

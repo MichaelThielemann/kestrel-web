@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import ProgressRow from './ProgressRow.vue'
 
-
 class FakeResizeObserver {
   static all: FakeResizeObserver[] = []
   targets: Element[] = []
@@ -33,7 +32,11 @@ function measure(element: Element, scrollWidth: number, clientWidth: number) {
 describe('KestrelUiProgressRow', () => {
   it('shows the title, the meta text and a status with icon and text', async () => {
     const wrapper = await mountSuspended(ProgressRow, {
-      props: { title: 'report-final.pdf', meta: '1.2 MB', status: { text: 'Done', icon: 'circle-check', tone: 'success' } },
+      props: {
+        title: 'report-final.pdf',
+        meta: '1.2 MB',
+        status: { text: 'Done', icon: 'circle-check', tone: 'success' },
+      },
     })
 
     expect(wrapper.get('.ui-progress-row__title').text()).toBe('report-final.pdf')
@@ -45,7 +48,10 @@ describe('KestrelUiProgressRow', () => {
   })
 
   it('takes a title drawn by its user and keeps it in its place', async () => {
-    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'A long title' }, slots: { title: () => h('em', 'A long title') } })
+    const wrapper = await mountSuspended(ProgressRow, {
+      props: { title: 'A long title' },
+      slots: { title: () => h('em', 'A long title') },
+    })
     expect(wrapper.get('.ui-progress-row__title em').text()).toBe('A long title')
     wrapper.unmount()
   })
@@ -64,14 +70,18 @@ describe('KestrelUiProgressRow', () => {
   })
 
   it('shows the beating bird mark in place of the status icon while busy', async () => {
-    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', status: { text: 'Processing…', icon: 'clock', busy: true } } })
+    const wrapper = await mountSuspended(ProgressRow, {
+      props: { title: 'a.png', status: { text: 'Processing…', icon: 'clock', busy: true } },
+    })
 
     expect(wrapper.find('.ui-progress-row__status .ui-mark--busy').exists()).toBe(true)
     expect(wrapper.find('.ui-progress-row__status svg[data-icon="clock"]').exists()).toBe(false)
   })
 
   it('shows a message line in the row tone without making it an alert', async () => {
-    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'No connection to the server', tone: 'danger' } })
+    const wrapper = await mountSuspended(ProgressRow, {
+      props: { title: 'a.png', message: 'No connection to the server', tone: 'danger' },
+    })
 
     const message = wrapper.get('.ui-progress-row__message')
     expect(message.text()).toBe('No connection to the server')
@@ -79,8 +89,13 @@ describe('KestrelUiProgressRow', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it.each([['warning', 'warning'], ['danger', 'error']] as const)('draws a %s reason as a note line, its icon carrying the tone', async (tone, noteTone) => {
-    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'It could not be restored', tone } })
+  it.each([
+    ['warning', 'warning'],
+    ['danger', 'error'],
+  ] as const)('draws a %s reason as a note line, its icon carrying the tone', async (tone, noteTone) => {
+    const wrapper = await mountSuspended(ProgressRow, {
+      props: { title: 'a.png', message: 'It could not be restored', tone },
+    })
 
     const message = wrapper.get('.ui-progress-row__message')
     expect(message.classes()).toContain(`ui-note-line--${noteTone}`)
@@ -142,7 +157,9 @@ describe('KestrelUiProgressRow title without hover', () => {
   it('stops watching the title size when it unmounts', async () => {
     vi.stubGlobal('ResizeObserver', FakeResizeObserver)
     const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png' } })
-    const observers = FakeResizeObserver.all.filter((observer) => observer.targets.includes(wrapper.get('.ui-progress-row__title').element))
+    const observers = FakeResizeObserver.all.filter((observer) =>
+      observer.targets.includes(wrapper.get('.ui-progress-row__title').element),
+    )
     expect(observers).toHaveLength(1)
 
     wrapper.unmount()
@@ -159,15 +176,28 @@ describe('KestrelUiProgressRow title without hover', () => {
     expect(wrapper.classes()).toContain('ui-progress-row--truncate')
   })
 
-  it.each(['warning', 'danger'] as const)('writes a %s reason as plain words where the status already carries the icon', async (tone) => {
-    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'It could not be restored', tone, status: { text: 'Not restored', icon: 'triangle-alert' } } })
+  it.each(['warning', 'danger'] as const)(
+    'writes a %s reason as plain words where the status already carries the icon',
+    async (tone) => {
+      const wrapper = await mountSuspended(ProgressRow, {
+        props: {
+          title: 'a.png',
+          message: 'It could not be restored',
+          tone,
+          status: { text: 'Not restored', icon: 'triangle-alert' },
+        },
+      })
 
-    expect(wrapper.get('.ui-progress-row__message').classes()).not.toContain('ui-note-line')
-    expect(wrapper.get('.ui-progress-row__message').find('.ui-icon').exists()).toBe(false)
-  })
+      expect(wrapper.get('.ui-progress-row__message').classes()).not.toContain('ui-note-line')
+      expect(wrapper.get('.ui-progress-row__message').find('.ui-icon').exists()).toBe(false)
+    },
+  )
 
   it('counts a status given by the slot as a status', async () => {
-    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'No connection', tone: 'danger' }, slots: { status: () => h('span', 'Failed') } })
+    const wrapper = await mountSuspended(ProgressRow, {
+      props: { title: 'a.png', message: 'No connection', tone: 'danger' },
+      slots: { status: () => h('span', 'Failed') },
+    })
 
     expect(wrapper.get('.ui-progress-row__message').classes()).not.toContain('ui-note-line')
   })

@@ -27,18 +27,45 @@ const choices = [
 ]
 
 function collection(name: string, withWorkflow: boolean, readable = false): AdminCollection {
-  return boundaryCast<AdminCollection>({
-    name, mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: withWorkflow, layoutField: false,
-    blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
-    fields: withWorkflow ? { title: { type: 'text', required: false, unique: false }, status: { type: 'choice', required: false, unique: false, options: { choices } } } : { title: { type: 'text', required: false, unique: false } },
-    ...(withWorkflow ? { workflow: { field: 'status', live: 'published', draft: 'draft', done: 'finished' } } : {}),
-    capabilities: { listAll: { method: 'GET', path: `/admin/${name}` }, ...(readable ? { readAny: { method: 'GET', path: `/admin/${name}/:id` } } : {}) },
-  }, 'json')
+  return boundaryCast<AdminCollection>(
+    {
+      name,
+      mode: 'multi',
+      translatable: true,
+      routed: true,
+      published: true,
+      hasSlug: true,
+      seo: false,
+      status: withWorkflow,
+      layoutField: false,
+      blocks: { enabled: false },
+      editor: 'fields',
+      nav: true,
+      placement: 'rail',
+      fields: withWorkflow
+        ? {
+            title: { type: 'text', required: false, unique: false },
+            status: { type: 'choice', required: false, unique: false, options: { choices } },
+          }
+        : { title: { type: 'text', required: false, unique: false } },
+      ...(withWorkflow ? { workflow: { field: 'status', live: 'published', draft: 'draft', done: 'finished' } } : {}),
+      capabilities: {
+        listAll: { method: 'GET', path: `/admin/${name}` },
+        ...(readable ? { readAny: { method: 'GET', path: `/admin/${name}/:id` } } : {}),
+      },
+    },
+    'json',
+  )
 }
 
 const schema: AdminSchema = {
   locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-  collections: [collection('pages', true), collection('tags', false), collection('news', false, true), { ...collection('people', false), fields: { fullName: { type: 'text', required: false, unique: false } } }],
+  collections: [
+    collection('pages', true),
+    collection('tags', false),
+    collection('news', false, true),
+    { ...collection('people', false), fields: { fullName: { type: 'text', required: false, unique: false } } },
+  ],
   features: [],
   capabilities: {},
 }
@@ -57,7 +84,10 @@ const pagesEn: Row[] = [
   { id: 'about', title: null, status: null },
   { id: 'imprint', title: 'Imprint', status: 'published' },
 ]
-const tags: Row[] = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }]
+const tags: Row[] = [
+  { id: 'a', title: 'Alpha' },
+  { id: 'b', title: 'Beta' },
+]
 
 describe('useRecordOptions status hints', () => {
   const unregister: (() => void)[] = []
@@ -72,27 +102,33 @@ describe('useRecordOptions status hints', () => {
 
   async function setup(collectionName: string, locale = 'de', ids: string[] = [], adminLang = 'en') {
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregister.push(registerEndpoint('/api/admin/pages', {
-      method: 'GET',
-      handler: async (event) => {
-        const en = getQuery(event).locale === 'en'
-        if (en && enDelay) await new Promise((resolve) => setTimeout(resolve, enDelay))
-        return { items: en ? pagesEn : pagesDe, total: 0 }
-      },
-    }))
-    unregister.push(registerEndpoint('/api/admin/tags', { method: 'GET', handler: () => ({ items: tags, total: tags.length }) }))
+    unregister.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: async (event) => {
+          const en = getQuery(event).locale === 'en'
+          if (en && enDelay) await new Promise((resolve) => setTimeout(resolve, enDelay))
+          return { items: en ? pagesEn : pagesDe, total: 0 }
+        },
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/tags', { method: 'GET', handler: () => ({ items: tags, total: tags.length }) }),
+    )
     await useSchema().load()
     const coll = ref(collectionName)
     const loc = ref(locale)
     const idList = ref(ids)
     const lang = ref(adminLang)
-    const host = await mountSuspended(defineComponent({
-      setup() {
-        useAdminLang().value = lang.value
-        return useRecordOptions(coll, idList, loc)
-      },
-      render: () => null,
-    }))
+    const host = await mountSuspended(
+      defineComponent({
+        setup() {
+          useAdminLang().value = lang.value
+          return useRecordOptions(coll, idList, loc)
+        },
+        render: () => null,
+      }),
+    )
     const api = boundaryCast<UnwrappedRecordOptions>(host.vm, 'host')
     return { host, api, loc, idList }
   }
@@ -102,7 +138,13 @@ describe('useRecordOptions status hints', () => {
   it('marks every status that is not live with its status name', async () => {
     const { host, api } = await setup('pages')
     await expect.poll(() => api.options.length).toBe(5)
-    expect(hints(api.options)).toEqual({ home: undefined, news: undefined, about: 'Draft', imprint: 'Finished', jobs: 'Draft' })
+    expect(hints(api.options)).toEqual({
+      home: undefined,
+      news: undefined,
+      about: 'Draft',
+      imprint: 'Finished',
+      jobs: 'Draft',
+    })
     host.unmount()
   })
 
@@ -122,7 +164,18 @@ describe('useRecordOptions status hints', () => {
   })
 
   it('names the records of a collection without a title by the field its editor shows, and never by their id', async () => {
-    unregister.push(registerEndpoint('/api/admin/people', { method: 'GET', handler: () => ({ items: [{ id: 'p1', fullName: 'Ada' }, { id: 'p2', fullName: null }], total: 2 }) }))
+    unregister.push(
+      registerEndpoint('/api/admin/people', {
+        method: 'GET',
+        handler: () => ({
+          items: [
+            { id: 'p1', fullName: 'Ada' },
+            { id: 'p2', fullName: null },
+          ],
+          total: 2,
+        }),
+      }),
+    )
     const { host, api } = await setup('people')
     await expect.poll(() => api.options.length).toBe(2)
     expect(api.options.map((o) => o.label)).toEqual(['Ada', 'Untitled'])
@@ -149,7 +202,13 @@ describe('useRecordOptions status hints', () => {
     await expect.poll(() => api.options.length).toBe(5)
     await new Promise((resolve) => setTimeout(resolve, 600))
     expect(api.options.length).toBe(5)
-    expect(hints(api.options)).toEqual({ home: undefined, news: undefined, about: 'Draft', imprint: 'Finished', jobs: 'Draft' })
+    expect(hints(api.options)).toEqual({
+      home: undefined,
+      news: undefined,
+      about: 'Draft',
+      imprint: 'Finished',
+      jobs: 'Draft',
+    })
     host.unmount()
   })
 
@@ -186,7 +245,11 @@ describe('useRecordOptions paging and label backfill', () => {
     clearRecordLists()
   })
 
-  const news = (count: number): Doc[] => Array.from({ length: count }, (_, i) => ({ id: `n${String(count - i).padStart(3, '0')}`, title: `News ${count - i}` }))
+  const news = (count: number): Doc[] =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `n${String(count - i).padStart(3, '0')}`,
+      title: `News ${count - i}`,
+    }))
 
   async function setup(options: {
     lists: Record<string, Doc[]>
@@ -200,49 +263,57 @@ describe('useRecordOptions paging and label backfill', () => {
   }) {
     const pageSize = options.pageSize ?? 50
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregister.push(registerEndpoint('/api/admin/news', {
-      method: 'GET',
-      handler: async (event) => {
-        const query = getQuery(event)
-        requests.push(query)
-        if (options.listDelay) await new Promise((resolve) => setTimeout(resolve, options.listDelay))
-        if (options.failList) throw createError({ statusCode: 500 })
-        const all = options.lists[String(query.locale)] ?? []
-        const offset = Number(query.offset ?? 0)
-        return { items: all.slice(offset, offset + pageSize), total: all.length }
-      },
-    }))
-    for (const [id, byLocale] of Object.entries(options.readable ?? {})) {
-      unregister.push(registerEndpoint(`/api/admin/news/${id}`, {
+    unregister.push(
+      registerEndpoint('/api/admin/news', {
         method: 'GET',
-        handler: (event) => {
-          reads.push(`${id}:${String(getQuery(event).locale)}`)
-          const doc = byLocale[String(getQuery(event).locale)]
-          if (!doc) throw createError({ statusCode: 404 })
-          return doc
+        handler: async (event) => {
+          const query = getQuery(event)
+          requests.push(query)
+          if (options.listDelay) await new Promise((resolve) => setTimeout(resolve, options.listDelay))
+          if (options.failList) throw createError({ statusCode: 500 })
+          const all = options.lists[String(query.locale)] ?? []
+          const offset = Number(query.offset ?? 0)
+          return { items: all.slice(offset, offset + pageSize), total: all.length }
         },
-      }))
+      }),
+    )
+    for (const [id, byLocale] of Object.entries(options.readable ?? {})) {
+      unregister.push(
+        registerEndpoint(`/api/admin/news/${id}`, {
+          method: 'GET',
+          handler: (event) => {
+            reads.push(`${id}:${String(getQuery(event).locale)}`)
+            const doc = byLocale[String(getQuery(event).locale)]
+            if (!doc) throw createError({ statusCode: 404 })
+            return doc
+          },
+        }),
+      )
     }
     for (const id of options.failRead ?? []) {
-      unregister.push(registerEndpoint(`/api/admin/news/${id}`, {
-        method: 'GET',
-        handler: () => {
-          reads.push(`${id}:failed`)
-          throw createError({ statusCode: 503 })
-        },
-      }))
+      unregister.push(
+        registerEndpoint(`/api/admin/news/${id}`, {
+          method: 'GET',
+          handler: () => {
+            reads.push(`${id}:failed`)
+            throw createError({ statusCode: 503 })
+          },
+        }),
+      )
     }
     await useSchema().load()
     const coll = ref('news')
     const loc = ref(options.locale ?? 'de')
     const idList = ref(options.ids ?? [])
-    const host = await mountSuspended(defineComponent({
-      setup() {
-        useAdminLang().value = 'en'
-        return useRecordOptions(coll, idList, loc)
-      },
-      render: () => null,
-    }))
+    const host = await mountSuspended(
+      defineComponent({
+        setup() {
+          useAdminLang().value = 'en'
+          return useRecordOptions(coll, idList, loc)
+        },
+        render: () => null,
+      }),
+    )
     return { host, api: boundaryCast<UnwrappedRecordOptions>(host.vm, 'host'), idList, loc }
   }
 
@@ -325,7 +396,10 @@ describe('useRecordOptions paging and label backfill', () => {
   it('reads only the chosen records that the list does not contain, and again when the choice changes', async () => {
     const { host, api, idList } = await setup({
       lists: { de: news(3) },
-      readable: { old: { de: { id: 'old', title: 'Old story' } }, older: { de: { id: 'older', title: 'Older story' } } },
+      readable: {
+        old: { de: { id: 'old', title: 'Old story' } },
+        older: { de: { id: 'older', title: 'Older story' } },
+      },
       ids: ['n001', 'old'],
     })
     await expect.poll(() => api.selected[1]?.label).toBe('Old story')
@@ -394,38 +468,54 @@ describe('useRecordOptions shared lists', () => {
 
   async function setup() {
     rows = {
-      de: [{ id: 'home', title: 'Startseite', status: 'published' }, { id: 'about', title: 'Über uns', status: 'draft' }],
-      en: [{ id: 'home', title: 'Home', status: 'published' }, { id: 'about', title: null, status: null }],
+      de: [
+        { id: 'home', title: 'Startseite', status: 'published' },
+        { id: 'about', title: 'Über uns', status: 'draft' },
+      ],
+      en: [
+        { id: 'home', title: 'Home', status: 'published' },
+        { id: 'about', title: null, status: null },
+      ],
     }
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-    unregister.push(registerEndpoint('/api/admin/pages', {
-      method: 'GET',
-      handler: async (event) => {
-        const query = getQuery(event)
-        requests.push(query)
-        await new Promise((resolve) => setTimeout(resolve, 50))
-        const items = (rows[String(query.locale)] ?? []).map((row) => ({ ...row, body: [{ type: 'text', props: { text: 'x'.repeat(2000) } }] }))
-        return { items, total: items.length }
-      },
-    }))
+    unregister.push(
+      registerEndpoint('/api/admin/pages', {
+        method: 'GET',
+        handler: async (event) => {
+          const query = getQuery(event)
+          requests.push(query)
+          await new Promise((resolve) => setTimeout(resolve, 50))
+          const items = (rows[String(query.locale)] ?? []).map((row) => ({
+            ...row,
+            body: [{ type: 'text', props: { text: 'x'.repeat(2000) } }],
+          }))
+          return { items, total: items.length }
+        },
+      }),
+    )
     unregister.push(registerEndpoint('/api/admin/pages', { method: 'POST', handler: () => ({ ok: true }) }))
     await useSchema().load()
   }
 
   async function field(locale: string, ids: string[] = []) {
-    const host = await mountSuspended(defineComponent({
-      setup() {
-        useAdminLang().value = 'en'
-        return useRecordOptions(ref('pages'), ref(ids), ref(locale))
-      },
-      render: () => null,
-    }))
+    const host = await mountSuspended(
+      defineComponent({
+        setup() {
+          useAdminLang().value = 'en'
+          return useRecordOptions(ref('pages'), ref(ids), ref(locale))
+        },
+        render: () => null,
+      }),
+    )
     return { host, api: boundaryCast<UnwrappedRecordOptions>(host.vm, 'host') }
   }
 
   async function write() {
     const host = await mountSuspended(defineComponent({ setup: () => ({ api: useAdminApi() }), render: () => null }))
-    await boundaryCast<{ api: ReturnType<typeof useAdminApi> }>(host.vm, 'host').api({ method: 'POST', path: '/admin/pages' }, { body: {} })
+    await boundaryCast<{ api: ReturnType<typeof useAdminApi> }>(host.vm, 'host').api(
+      { method: 'POST', path: '/admin/pages' },
+      { body: {} },
+    )
     host.unmount()
   }
 
@@ -435,8 +525,14 @@ describe('useRecordOptions shared lists', () => {
     for (let i = 0; i < 8; i += 1) fields.push(await field(i % 2 === 0 ? 'de' : 'en'))
     for (const { api } of fields) await expect.poll(() => api.loading).toBe(false)
     expect(requests.map((q) => q.locale).sort()).toEqual(['de', 'en'])
-    expect(fields[0]?.api.options.map((o) => [o.value, o.label, o.hint])).toEqual([['home', 'Startseite', undefined], ['about', 'Über uns', 'Draft']])
-    expect(fields[1]?.api.options.map((o) => [o.value, o.label])).toEqual([['home', 'Home'], ['about', 'Über uns (DE)']])
+    expect(fields[0]?.api.options.map((o) => [o.value, o.label, o.hint])).toEqual([
+      ['home', 'Startseite', undefined],
+      ['about', 'Über uns', 'Draft'],
+    ])
+    expect(fields[1]?.api.options.map((o) => [o.value, o.label])).toEqual([
+      ['home', 'Home'],
+      ['about', 'Über uns (DE)'],
+    ])
     fields.forEach(({ host }) => host.unmount())
   })
 
@@ -444,7 +540,10 @@ describe('useRecordOptions shared lists', () => {
     await setup()
     const before = await field('de')
     await expect.poll(() => before.api.options.length).toBe(2)
-    rows.de = [{ id: 'home', title: 'Willkommen', status: 'published' }, { id: 'team', title: 'Team', status: 'draft' }]
+    rows.de = [
+      { id: 'home', title: 'Willkommen', status: 'published' },
+      { id: 'team', title: 'Team', status: 'draft' },
+    ]
     await write()
     const after = await field('de', ['about'])
     await expect.poll(() => after.api.options.map((o) => o.label)).toEqual(['Willkommen', 'Team'])
@@ -466,4 +565,3 @@ describe('useRecordOptions shared lists', () => {
     second.host.unmount()
   })
 })
-

@@ -16,12 +16,7 @@ const truncated = useTruncated(labelRef, () => props.label)
 
 <template>
   <AdminRailTip :label="tip ?? label" :force="truncated || tip !== undefined">
-    <NuxtLink
-      v-bind="$attrs"
-      :to="to"
-      class="rail__item"
-      :aria-current="current ? 'page' : undefined"
-    >
+    <NuxtLink v-bind="$attrs" :to="to" class="rail__item" :aria-current="current ? 'page' : undefined">
       <KestrelUiIcon :name="icon" class="rail__icon" :size="20" />
       <span ref="labelRef" class="rail__label">{{ label }}</span>
       <slot />

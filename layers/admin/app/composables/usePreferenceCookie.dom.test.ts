@@ -8,26 +8,48 @@ import { useRailWidth } from './useRailWidth'
 import { useTheme } from './useTheme'
 
 const mounted: { unmount: () => void }[] = []
-const stored = (name: string) => document.cookie.split('; ').find((entry) => entry.startsWith(`${name}=`))?.slice(name.length + 1)
+const stored = (name: string) =>
+  document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${name}=`))
+    ?.slice(name.length + 1)
 
 async function inSetup<T>(use: () => T): Promise<T> {
   const held: { value?: T } = {}
-  mounted.push(await mountSuspended(defineComponent({
-    setup() {
-      held.value = use()
-      return () => h('div')
-    },
-  })))
+  mounted.push(
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          held.value = use()
+          return () => h('div')
+        },
+      }),
+    ),
+  )
   if (held.value === undefined) throw new Error('expected the composable to run during setup')
   return held.value
 }
 
-const PREFERENCES: [name: string, value: string, unusable: string, read: () => Ref<unknown>, chosen: unknown, standard: unknown][] = [
+const PREFERENCES: [
+  name: string,
+  value: string,
+  unusable: string,
+  read: () => Ref<unknown>,
+  chosen: unknown,
+  standard: unknown,
+][] = [
   ['kestrel-admin-theme', 'dark', 'pink', () => useTheme().theme, 'dark', 'light'],
   ['kestrel-admin-lang', 'de', '', () => useAdminLang(), 'de', 'en'],
   ['kestrel-rail-collapsed', 'true', 'maybe', () => useRailCollapsed().collapsed, true, false],
   ['kestrel-rail-width', '240', 'wide', () => useRailWidth().width, 240, null],
-  ['kestrel-preview-viewport', encodeURIComponent('{"w":390,"h":844}'), '7', () => usePreviewViewport(1440).width, 390, 1440],
+  [
+    'kestrel-preview-viewport',
+    encodeURIComponent('{"w":390,"h":844}'),
+    '7',
+    () => usePreviewViewport(1440).width,
+    390,
+    1440,
+  ],
 ]
 
 afterEach(() => {
@@ -69,7 +91,13 @@ describe('a choice', () => {
   it('made after the cookie was deleted is remembered with the rest of the standard', async () => {
     const { width, fit } = await inSetup(() => usePreviewViewport(1440))
     width.value = 768
-    await vi.waitFor(() => expect(JSON.parse(decodeURIComponent(stored('kestrel-preview-viewport') ?? '{}'))).toEqual({ w: 768, h: 'auto', fit: false }))
+    await vi.waitFor(() =>
+      expect(JSON.parse(decodeURIComponent(stored('kestrel-preview-viewport') ?? '{}'))).toEqual({
+        w: 768,
+        h: 'auto',
+        fit: false,
+      }),
+    )
     expect(fit.value).toBe(false)
   })
 })

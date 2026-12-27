@@ -1,4 +1,9 @@
-import { RICHTEXT_FORMATS, type RichtextFieldDefOptions, type RichtextFormat, type RichtextHeadingLevel } from '#kestrel-core/app/types/kestrel'
+import {
+  RICHTEXT_FORMATS,
+  type RichtextFieldDefOptions,
+  type RichtextFormat,
+  type RichtextHeadingLevel,
+} from '#kestrel-core/app/types/kestrel'
 
 export interface RichtextConfig {
   headings: readonly RichtextHeadingLevel[]

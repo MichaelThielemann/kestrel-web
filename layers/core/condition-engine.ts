@@ -1,24 +1,24 @@
-import { matchesPattern } from "@michaelthielemann/kestrel-validate-jsonschema/patterns";
-import { installConditionMatcher } from "./condition-matcher";
-import { UntranslatablePattern, re2Pattern } from "./condition-pattern";
+import { matchesPattern } from '@michaelthielemann/kestrel-validate-jsonschema/patterns'
+import { installConditionMatcher } from './condition-matcher'
+import { UntranslatablePattern, re2Pattern } from './condition-pattern'
 
-export { matchesPattern };
+export { matchesPattern }
 
-const matchers = new Map<string, (value: string) => boolean>();
+const matchers = new Map<string, (value: string) => boolean>()
 
 function matcherOf(pattern: string): (value: string) => boolean {
-  let own: RegExp;
+  let own: RegExp
   try {
-    own = new RegExp(pattern, "u");
+    own = new RegExp(pattern, 'u')
   } catch {
-    return () => false;
+    return () => false
   }
   try {
-    const translated = re2Pattern(pattern);
-    return (value) => matchesPattern(translated, value);
+    const translated = re2Pattern(pattern)
+    return (value) => matchesPattern(translated, value)
   } catch (error) {
-    if (!(error instanceof UntranslatablePattern)) throw error;
-    return (value) => own.test(value);
+    if (!(error instanceof UntranslatablePattern)) throw error
+    return (value) => own.test(value)
   }
 }
 
@@ -28,12 +28,12 @@ function matcherOf(pattern: string): (value: string) => boolean {
  * JavaScript, and one that is not valid matches nothing.
  */
 export function matchesCondition(pattern: string, value: string): boolean {
-  let matcher = matchers.get(pattern);
+  let matcher = matchers.get(pattern)
   if (matcher === undefined) {
-    matcher = matcherOf(pattern);
-    matchers.set(pattern, matcher);
+    matcher = matcherOf(pattern)
+    matchers.set(pattern, matcher)
   }
-  return matcher(value);
+  return matcher(value)
 }
 
-installConditionMatcher(matchesCondition);
+installConditionMatcher(matchesCondition)

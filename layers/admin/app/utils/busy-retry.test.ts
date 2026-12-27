@@ -4,7 +4,8 @@ import type { Translate } from '../actions/types'
 import { busyRetryText, busyWaitMs, isServerBusy } from './busy-retry'
 import { UploadTransportError } from './upload-transport-error'
 
-const refusal = (details?: Record<string, unknown>, status = 503) => new ApiError(status, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, details)
+const refusal = (details?: Record<string, unknown>, status = 503) =>
+  new ApiError(status, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, details)
 const t: Translate = (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key)
 
 describe('isServerBusy', () => {
@@ -15,7 +16,12 @@ describe('isServerBusy', () => {
   it.each([
     ['another retryable failure', refusal({ reason: 'storage-busy' })],
     ['a 503 without a reason', refusal()],
-    ['a 503 of a proxy', new UploadTransportError(503, 'Service Unavailable', 'UNAVAILABLE', false, undefined, undefined, undefined, { requestId: 'r1' })],
+    [
+      'a 503 of a proxy',
+      new UploadTransportError(503, 'Service Unavailable', 'UNAVAILABLE', false, undefined, undefined, undefined, {
+        requestId: 'r1',
+      }),
+    ],
     ['another status', refusal({ reason: 'body-budget' }, 500)],
     ['an error of the page', new Error('body-budget')],
   ])('is false for %s, which may have taken effect', (_name, error) => {
@@ -26,7 +32,9 @@ describe('isServerBusy', () => {
 describe('busyWaitMs', () => {
   it('waits as long as the answer says, plus up to two seconds at random', () => {
     const named = refusal({ reason: 'body-budget', retryAfterSeconds: 8 })
-    expect([busyWaitMs(named, () => 0), busyWaitMs(named, () => 0.5), busyWaitMs(named, () => 1)]).toEqual([8000, 9000, 10_000])
+    expect([busyWaitMs(named, () => 0), busyWaitMs(named, () => 0.5), busyWaitMs(named, () => 1)]).toEqual([
+      8000, 9000, 10_000,
+    ])
   })
 
   it.each([undefined, 0, -1, 'soon'])('waits five seconds when the answer says %s', (retryAfterSeconds) => {

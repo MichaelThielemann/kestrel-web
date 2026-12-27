@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { useT } from '#kestrel-admin/composables/useT'
 
-withDefaults(defineProps<{ label: string, disabled?: boolean, labelHidden?: boolean }>(), { disabled: false, labelHidden: false })
+withDefaults(defineProps<{ label: string; disabled?: boolean; labelHidden?: boolean }>(), {
+  disabled: false,
+  labelHidden: false,
+})
 
 const model = defineModel<boolean>({ default: false })
 const { t } = useT()

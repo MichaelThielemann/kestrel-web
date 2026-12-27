@@ -28,7 +28,12 @@ export function overflows(natural: number, available: number): boolean {
  * Measures a rich text toolbar row: the ids of its strip items that no longer fit beside what stands before the strip
  * and, when `reserveTrailing` is set, one more button at the row's end, and whether the select's shown label is cut off.
  */
-export function measureToolbarRow(row: HTMLElement, strip: HTMLElement, blockBox: HTMLElement | null, reserveTrailing: boolean): { hidden: string[], blockCut: boolean } {
+export function measureToolbarRow(
+  row: HTMLElement,
+  strip: HTMLElement,
+  blockBox: HTMLElement | null,
+  reserveTrailing: boolean,
+): { hidden: string[]; blockCut: boolean } {
   const style = getComputedStyle(row)
   const gap = Number.parseFloat(style.columnGap) || 0
   const unit = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--k-h-control-sm')) || 26
@@ -47,5 +52,8 @@ export function measureToolbarRow(row: HTMLElement, strip: HTMLElement, blockBox
     return { id: item.dataset.item ?? '', right: rtl ? origin.right - box.left : box.right - origin.left }
   })
   const shown = blockBox?.querySelector<HTMLElement>('.ui-select__value')
-  return { hidden: hiddenFromRow(boxes, room, unit + gap), blockCut: shown ? shown.scrollWidth > shown.clientWidth : false }
+  return {
+    hidden: hiddenFromRow(boxes, room, unit + gap),
+    blockCut: shown ? shown.scrollWidth > shown.clientWidth : false,
+  }
 }

@@ -4,7 +4,17 @@ import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'icon-danger' | 'bare'
+    variant?:
+      | 'primary'
+      | 'secondary'
+      | 'ghost'
+      | 'quiet'
+      | 'danger'
+      | 'danger-primary'
+      | 'danger-ghost'
+      | 'icon'
+      | 'icon-danger'
+      | 'bare'
     size?: 'xs' | 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
@@ -29,9 +39,21 @@ const unstyled = computed(() => iconOnly.value || props.variant === 'bare')
 
 const classes = computed(() => {
   const loading = props.loading ? 'ui-button--loading' : null
-  if (iconOnly.value) return ['ui-button--icon', props.variant === 'icon-danger' ? 'ui-button--icon-danger' : null, props.size ? `ui-button--icon-${props.size}` : null, loading]
+  if (iconOnly.value)
+    return [
+      'ui-button--icon',
+      props.variant === 'icon-danger' ? 'ui-button--icon-danger' : null,
+      props.size ? `ui-button--icon-${props.size}` : null,
+      loading,
+    ]
   if (props.variant === 'bare') return ['ui-button--bare', loading]
-  return [loading, 'ui-button', `ui-button--${props.variant}`, `ui-button--${props.size === 'xs' ? 'sm' : (props.size ?? 'md')}`, props.wrap ? 'ui-button--wrap' : null]
+  return [
+    loading,
+    'ui-button',
+    `ui-button--${props.variant}`,
+    `ui-button--${props.size === 'xs' ? 'sm' : (props.size ?? 'md')}`,
+    props.wrap ? 'ui-button--wrap' : null,
+  ]
 })
 
 const el = ref<HTMLElement | { $el: HTMLElement } | null>(null)
@@ -95,13 +117,7 @@ defineExpose({ focus })
       <slot v-else />
     </template>
   </a>
-  <NuxtLink
-    v-else-if="to"
-    ref="el"
-    :to="to"
-    v-bind="$attrs"
-    :class="classes"
-  >
+  <NuxtLink v-else-if="to" ref="el" :to="to" v-bind="$attrs" :class="classes">
     <KestrelUiIcon v-if="icon" :name="icon" class="ui-button__icon" />
     <template v-if="$slots.default">
       <span v-if="!unstyled" class="ui-button__label"><slot /></span>

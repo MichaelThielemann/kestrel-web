@@ -32,7 +32,11 @@ const fallback = computed(() => registered.value === undefined && storage.value 
 const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? humanizeFieldName(props.name))
 const siteZone = siteTimeZone()
 const siteZoneInHelp = inject(siteZoneInHelpKey, null)
-const zoneHint = computed(() => (siteZone.state === 'set' && siteZoneInHelp?.value && readsSiteZone(props.field) ? t('field.datetime.zone_hint', { zone: siteZone.name }) : undefined))
+const zoneHint = computed(() =>
+  siteZone.state === 'set' && siteZoneInHelp?.value && readsSiteZone(props.field)
+    ? t('field.datetime.zone_hint', { zone: siteZone.name })
+    : undefined,
+)
 const allowed = computed(() => [
   ...namedRules(props.field).map((rule) => t(`field.rule.${rule}_hint`)),
   ...patternDescriptions(props.field).map((text) => resolveLocalized(text, lang.value)),
@@ -41,19 +45,35 @@ const hint = computed(() => joinHints(resolveLocalized(props.field.hint, lang.va
 
 const lookup = useStrayLookup()
 const strays = computed(() => lookup.straysAt(lookup.placeOf(props.name)))
-const known = computed({ get: () => heldStrays(strays.value).without(model.value), set: (next) => { model.value = heldStrays(strays.value).onto(next) } })
+const known = computed({
+  get: () => heldStrays(strays.value).without(model.value),
+  set: (next) => {
+    model.value = heldStrays(strays.value).onto(next)
+  },
+})
 const removed = ref('')
-const removeHinted = useHintRemoval((message) => { removed.value = message })
+const removeHinted = useHintRemoval((message) => {
+  removed.value = message
+})
 const notice = useTemplateRef<HTMLElement>('notice')
 function removeStray(stray: StrayValue) {
   const cell = notice.value?.closest('[data-field-key]')
-  removeHinted(strayLabel(t, stray), () => lookup.remove(stray), () => cell?.querySelector<HTMLElement>(FIELD_CONTROLS))
+  removeHinted(
+    strayLabel(t, stray),
+    () => lookup.remove(stray),
+    () => cell?.querySelector<HTMLElement>(FIELD_CONTROLS),
+  )
 }
 </script>
 
 <template>
   <div v-if="strays.length" ref="notice" class="field-strays">
-    <KestrelStrayValues :parts="strays" :field="fieldLabel(t, lang, name, field)" :disabled="disabled" @remove="removeStray" />
+    <KestrelStrayValues
+      :parts="strays"
+      :field="fieldLabel(t, lang, name, field)"
+      :disabled="disabled"
+      @remove="removeStray"
+    />
   </div>
   <KestrelUiLiveStatus v-if="strays.length || removed" :message="removed" />
   <component

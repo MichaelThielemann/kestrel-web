@@ -6,7 +6,13 @@ function node(id: string, parent: string | null, label = id): PageTreeNode {
   return { id, parent, missingAbove: null, label, paths: {}, live: {} }
 }
 
-const nodes = [node('about', null, 'About us'), node('team', 'about', 'Team'), node('jobs', 'team', 'Jobs'), node('contact', null, 'Contact'), node('history', 'about', 'History')]
+const nodes = [
+  node('about', null, 'About us'),
+  node('team', 'about', 'Team'),
+  node('jobs', 'team', 'Jobs'),
+  node('contact', null, 'Contact'),
+  node('history', 'about', 'History'),
+]
 
 describe('descendantsOf', () => {
   it('collects every page below a page, however deep', () => {

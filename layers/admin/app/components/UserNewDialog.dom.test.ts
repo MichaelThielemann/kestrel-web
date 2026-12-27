@@ -18,14 +18,16 @@ const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [],
   features: [],
-  capabilities: { createUser: { method: 'POST', path: '/users' }, listAssignableRoles: { method: 'GET', path: '/users/roles' } },
+  capabilities: {
+    createUser: { method: 'POST', path: '/users' },
+    listAssignableRoles: { method: 'GET', path: '/users/roles' },
+  },
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
   input.value = value
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
-
 
 function pressEnter(el: Element) {
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
@@ -42,7 +44,9 @@ function roleBox(name: string): HTMLInputElement | undefined {
 
 async function fillNewUser(password: string) {
   await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
-  const inputs = document.body.querySelectorAll<HTMLInputElement>('form.user-new input[type="text"], form.user-new input[type="password"]')
+  const inputs = document.body.querySelectorAll<HTMLInputElement>(
+    'form.user-new input[type="text"], form.user-new input[type="password"]',
+  )
   setInputValue(inputs[0]!, 'carla')
   setInputValue(inputs[1]!, password)
   setInputValue(inputs[2]!, password)
@@ -54,7 +58,11 @@ describe('UserNewDialog', () => {
   let served: AdminSchema = schema
 
   beforeEach(async () => {
-    clearNuxtState(['kestrel-min-password-length', 'kestrel-min-password-length-fetched', 'kestrel-min-password-length-settled'])
+    clearNuxtState([
+      'kestrel-min-password-length',
+      'kestrel-min-password-length-fetched',
+      'kestrel-min-password-length-settled',
+    ])
     served = schema
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => served }))
     await useSchema().load()
@@ -67,15 +75,17 @@ describe('UserNewDialog', () => {
 
   it('says that a create answered by a proxy page did not reach the server, with the status and the error id it was sent with', async () => {
     let sentId: string | undefined
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: (event) => {
-        sentId = getRequestHeader(event, 'x-request-id')
-        setResponseStatus(event, 502)
-        setResponseHeader(event, 'content-type', 'text/html')
-        return '<html><body><h1>502 Bad Gateway</h1></body></html>'
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: (event) => {
+          sentId = getRequestHeader(event, 'x-request-id')
+          setResponseStatus(event, 502)
+          setResponseHeader(event, 'content-type', 'text/html')
+          return '<html><body><h1>502 Bad Gateway</h1></body></html>'
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -89,7 +99,11 @@ describe('UserNewDialog', () => {
     submit()
 
     await vi.waitFor(() => expect(sentId).toMatch(/^[0-9a-f]{12}$/))
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-message-lines__part--id')?.textContent?.trim()).toBe(en['error.idSegment'].replace('{id}', sentId!)))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-message-lines__part--id')?.textContent?.trim()).toBe(
+        en['error.idSegment'].replace('{id}', sentId!),
+      ),
+    )
     expect(document.body.textContent).toContain(`${en['error.unavailable']} ${en['outcome.userCreate']}`)
     expect(document.body.textContent).not.toContain('Bad Gateway')
     expect(document.body.textContent).not.toContain('Request failed')
@@ -107,20 +121,29 @@ describe('UserNewDialog', () => {
 
   it('offers exactly the roles the server lists, with no role name of its own, and creates the user with the ticked ones', async () => {
     let received: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'redaktion', 'reviewer'] }) }))
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: async (event) => {
-        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { id: 'u9', username: 'carla', roles: ['reviewer'], active: true, createdAt: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/roles', {
+        method: 'GET',
+        handler: () => ({ roles: ['admin', 'redaktion', 'reviewer'] }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: async (event) => {
+          received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { id: 'u9', username: 'carla', roles: ['reviewer'], active: true, createdAt: 0 }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(3))
-    const labels = [...document.body.querySelectorAll('.ui-checkbox-group__item')].map((item) => item.textContent?.trim())
+    const labels = [...document.body.querySelectorAll('.ui-checkbox-group__item')].map((item) =>
+      item.textContent?.trim(),
+    )
     expect(labels).toEqual(['admin', 'redaktion', 'reviewer'])
     expect(document.body.textContent).not.toContain(en['users.rolesUnavailableNew'])
 
@@ -147,9 +170,14 @@ describe('UserNewDialog', () => {
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await vi.waitFor(() => expect(field.textContent).toContain(en['corrections.edgeWhiteSpace']))
     expect(input.value).toBe('carla')
-    const described = input.getAttribute('aria-describedby')?.split(' ').map((id) => document.getElementById(id)?.textContent?.trim())
+    const described = input
+      .getAttribute('aria-describedby')
+      ?.split(' ')
+      .map((id) => document.getElementById(id)?.textContent?.trim())
     expect(described).toContain(en['corrections.edgeWhiteSpace'])
-    expect(field.querySelector('[aria-live]')?.textContent).toBe(`${en['users.colUsername']}: ${en['corrections.edgeWhiteSpace']}`)
+    expect(field.querySelector('[aria-live]')?.textContent).toBe(
+      `${en['users.colUsername']}: ${en['corrections.edgeWhiteSpace']}`,
+    )
 
     setInputValue(input, 'carla2')
     await vi.waitFor(() => expect(field.textContent).not.toContain(en['corrections.edgeWhiteSpace']))
@@ -180,7 +208,8 @@ describe('UserNewDialog', () => {
     const field = input.closest('.ui-field')!
     setInputValue(input, 'carla ')
 
-    for (const name of ['pointerdown', 'pointerup', 'mousedown']) document.dispatchEvent(new MouseEvent(name, { bubbles: true }))
+    for (const name of ['pointerdown', 'pointerup', 'mousedown'])
+      document.dispatchEvent(new MouseEvent(name, { bubbles: true }))
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
     expect(field.textContent).not.toContain(en['corrections.edgeWhiteSpace'])
@@ -204,26 +233,41 @@ describe('UserNewDialog', () => {
   it.each([
     ['the browser reports the change before the submit', true],
     ['only the submit arrives', false],
-  ])('names the correction in a message that stays when Enter saves and closes the dialog: %s', async (_case, reported) => {
-    useToast().clear()
-    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: () => ({ id: 'u9', username: 'carla', roles: [], active: true, createdAt: 1, updatedAt: 1 }) }))
-    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
-    onTestFinished(() => wrapper.unmount())
-    await fillNewUser('long-enough-phrase')
-    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
-    setInputValue(input, ' carla')
-    if (reported) input.dispatchEvent(new Event('change', { bubbles: true }))
-    submit()
+  ])(
+    'names the correction in a message that stays when Enter saves and closes the dialog: %s',
+    async (_case, reported) => {
+      useToast().clear()
+      unregisterAll.push(
+        registerEndpoint('/api/users', {
+          method: 'POST',
+          handler: () => ({ id: 'u9', username: 'carla', roles: [], active: true, createdAt: 1, updatedAt: 1 }),
+        }),
+      )
+      const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await fillNewUser('long-enough-phrase')
+      const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+      setInputValue(input, ' carla')
+      if (reported) input.dispatchEvent(new Event('change', { bubbles: true }))
+      submit()
 
-    const said = `${en['users.createdNamed'].replace('{name}', 'carla')}. ${en['corrections.edgeWhiteSpace']}`
-    await vi.waitFor(() => expect(useToast().items.map(({ type, message }) => [type, messageOf(message)])).toEqual([['success', said]]))
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(useToast().items).toHaveLength(1)
-  })
+      const said = `${en['users.createdNamed'].replace('{name}', 'carla')}. ${en['corrections.edgeWhiteSpace']}`
+      await vi.waitFor(() =>
+        expect(useToast().items.map(({ type, message }) => [type, messageOf(message)])).toEqual([['success', said]]),
+      )
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(useToast().items).toHaveLength(1)
+    },
+  )
 
   it('says only that the account is there when the field has shown the correction before', async () => {
     useToast().clear()
-    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: () => ({ id: 'u9', username: 'carla', roles: [], active: true, createdAt: 1, updatedAt: 1 }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: () => ({ id: 'u9', username: 'carla', roles: [], active: true, createdAt: 1, updatedAt: 1 }),
+      }),
+    )
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await fillNewUser('long-enough-phrase')
@@ -234,17 +278,28 @@ describe('UserNewDialog', () => {
     expect(input.closest('.ui-field')!.textContent).toContain(en['corrections.edgeWhiteSpace'])
     submit()
 
-    await vi.waitFor(() => expect(useToast().items.map(({ type, message }) => [type, messageOf(message)])).toEqual([['success', 'User created']]))
+    await vi.waitFor(() =>
+      expect(useToast().items.map(({ type, message }) => [type, messageOf(message)])).toEqual([
+        ['success', 'User created'],
+      ]),
+    )
   })
 
   it('shows the note beside the refusal when Enter saves and the server refuses', async () => {
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 409)
-        return { error: 'taken', code: 'CONFLICT', retryable: false, details: { field: 'username', reason: 'username' } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 409)
+          return {
+            error: 'taken',
+            code: 'CONFLICT',
+            retryable: false,
+            details: { field: 'username', reason: 'username' },
+          }
+        },
+      }),
+    )
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await fillNewUser('long-enough-phrase')
@@ -262,9 +317,15 @@ describe('UserNewDialog', () => {
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(document.body.querySelector('form.user-new input[autocomplete="username"]')).not.toBeNull())
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('form.user-new input[autocomplete="username"]')).not.toBeNull(),
+    )
     const input = document.body.querySelector('form.user-new input[autocomplete="username"]')!
-    expect([input.getAttribute('autocapitalize'), input.getAttribute('autocorrect'), input.getAttribute('spellcheck')]).toEqual(['none', 'off', 'false'])
+    expect([
+      input.getAttribute('autocapitalize'),
+      input.getAttribute('autocorrect'),
+      input.getAttribute('spellcheck'),
+    ]).toEqual(['none', 'off', 'false'])
   })
 
   it('names the role group and links its hint to the group', async () => {
@@ -296,13 +357,15 @@ describe('UserNewDialog', () => {
   it('sends no roles for an account that may not set them', async () => {
     let received: Record<string, unknown> | null = null
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin'] }) }))
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: async (event) => {
-        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { id: 'u9', username: 'carla' }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: async (event) => {
+          received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { id: 'u9', username: 'carla' }
+        },
+      }),
+    )
     served = { ...schema, userFields: ['id', 'username'] }
     useSchema().clear()
     await useSchema().load()
@@ -319,14 +382,24 @@ describe('UserNewDialog', () => {
 
   it('opens without role checkboxes and says so when the role listing fails, and still creates the user', async () => {
     let received: Record<string, unknown> | null = null
-    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom' } } }))
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: async (event) => {
-        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        return { id: 'u9', username: 'carla', roles: [], active: true, createdAt: 0 }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/roles', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'boom' }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: async (event) => {
+          received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+          return { id: 'u9', username: 'carla', roles: [], active: true, createdAt: 0 }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -344,8 +417,21 @@ describe('UserNewDialog', () => {
   it('rejects a password one character short of the server minimum and names that minimum', async () => {
     let posts = 0
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: [] }) }))
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }) }))
-    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: () => { posts += 1; return {} } }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: () => ({ maxUploadBytes: null, minPasswordLength: 16 }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: () => {
+          posts += 1
+          return {}
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -354,13 +440,25 @@ describe('UserNewDialog', () => {
     await fillNewUser('fifteen-chars-x')
     submit()
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.passwordTooShort'].replace('{n}', '16')))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(
+        en['users.passwordTooShort'].replace('{n}', '16'),
+      ),
+    )
     expect(posts).toBe(0)
   })
 
   it('counts 12 characters when the limits request fails, without showing an error', async () => {
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: [] }) }))
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom' } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'boom' }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -369,16 +467,40 @@ describe('UserNewDialog', () => {
     await fillNewUser('elevenchars')
     submit()
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.passwordTooShort'].replace('{n}', '12')))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(
+        en['users.passwordTooShort'].replace('{n}', '12'),
+      ),
+    )
   })
 
   it('shows a loading line in the role group until the roles arrive, and the hint without a number until the limits arrive', async () => {
     let releaseRoles: () => void = () => {}
     let releaseLimits: () => void = () => {}
-    const rolesGate = new Promise<void>((resolve) => { releaseRoles = resolve })
-    const limitsGate = new Promise<void>((resolve) => { releaseLimits = resolve })
-    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: async () => { await rolesGate; return { roles: ['admin'] } } }))
-    unregisterAll.push(registerEndpoint('/api/limits', { method: 'GET', handler: async () => { await limitsGate; return { maxUploadBytes: null, minPasswordLength: 16 } } }))
+    const rolesGate = new Promise<void>((resolve) => {
+      releaseRoles = resolve
+    })
+    const limitsGate = new Promise<void>((resolve) => {
+      releaseLimits = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/users/roles', {
+        method: 'GET',
+        handler: async () => {
+          await rolesGate
+          return { roles: ['admin'] }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/limits', {
+        method: 'GET',
+        handler: async () => {
+          await limitsGate
+          return { maxUploadBytes: null, minPasswordLength: 16 }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -398,17 +520,27 @@ describe('UserNewDialog', () => {
   it('creates once for Enter pressed twice while the request runs, and once for a click on the footer button', async () => {
     let posts = 0
     let release: () => void = () => {}
-    let gate = new Promise<void>((resolve) => { release = resolve })
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: async () => { posts += 1; await gate; return { id: 'u9', username: 'carla', roles: [], active: true, createdAt: 0 } },
-    }))
+    let gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: async () => {
+          posts += 1
+          await gate
+          return { id: 'u9', username: 'carla', roles: [], active: true, createdAt: 0 }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
     await fillNewUser('long-enough-phrase')
-    const inputs = document.body.querySelectorAll<HTMLInputElement>('form.user-new input[type="text"], form.user-new input[type="password"]')
+    const inputs = document.body.querySelectorAll<HTMLInputElement>(
+      'form.user-new input[type="text"], form.user-new input[type="password"]',
+    )
     pressEnter(inputs[0]!)
     await vi.waitFor(() => expect(posts).toBe(1))
     pressEnter(inputs[0]!)
@@ -441,17 +573,26 @@ describe('UserNewDialog', () => {
     await nextTick()
     submit()
 
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-field[data-invalid="true"] .ui-field__error')?.textContent).toBe(en['users.usernameRequired']))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-field[data-invalid="true"] .ui-field__error')?.textContent).toBe(
+        en['users.usernameRequired'],
+      ),
+    )
     expect(name.getAttribute('aria-invalid')).toBe('true')
     await vi.waitFor(() => expect(document.activeElement).toBe(name))
     expect(document.body.querySelector('.ui-alert--error')).toBeNull()
   })
 
   it('puts a taken username on the username field in the catalogue wording, without status or error id, and moves focus there', async () => {
-    unregisterAll.push(registerEndpoint('/api/users', {
-      method: 'POST',
-      handler: (event) => { setResponseStatus(event, 409); return { error: 'username already exists', code: 'CONFLICT', retryable: false } },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 409)
+          return { error: 'username already exists', code: 'CONFLICT', retryable: false }
+        },
+      }),
+    )
 
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -478,7 +619,12 @@ describe('UserNewDialog', () => {
   })
 
   it('offers only the roles the caller can give and says that others are left out', async () => {
-    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'writer'], grantableRoles: ['writer'] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/roles', {
+        method: 'GET',
+        handler: () => ({ roles: ['admin', 'writer'], grantableRoles: ['writer'] }),
+      }),
+    )
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(roleBox('writer')).toBeDefined())
@@ -487,7 +633,12 @@ describe('UserNewDialog', () => {
     expect(document.body.textContent).toContain(en['users.rolesBeyondHint_one'].replace('{roles}', 'admin'))
   })
   it('says in place of an empty role choice that no role can be given', async () => {
-    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'chef'], grantableRoles: [] }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/users/roles', {
+        method: 'GET',
+        handler: () => ({ roles: ['admin', 'chef'], grantableRoles: [] }),
+      }),
+    )
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
@@ -496,7 +647,21 @@ describe('UserNewDialog', () => {
   })
 
   it('shows a refusal of the server as a warning', async () => {
-    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: (event) => { setResponseStatus(event, 403); return { error: 'x', code: 'FORBIDDEN', retryable: false, step: 'authn.createUser', details: { reason: 'account-beyond-rights' } } } }))
+    unregisterAll.push(
+      registerEndpoint('/api/users', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 403)
+          return {
+            error: 'x',
+            code: 'FORBIDDEN',
+            retryable: false,
+            step: 'authn.createUser',
+            details: { reason: 'account-beyond-rights' },
+          }
+        },
+      }),
+    )
     const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await fillNewUser('long-enough-phrase')
@@ -517,7 +682,9 @@ describe('UserNewDialog and leaving', () => {
 
     expect(tabCloseWarns()).toBe(true)
     expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
-    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!.click()
+    Array.from(document.body.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === en['common.cancel'])!
+      .click()
     expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
     expect(wrapper.findComponent(UserNewDialog).emitted('update:open')).toBeUndefined()
   })

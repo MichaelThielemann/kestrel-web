@@ -7,10 +7,24 @@ import type { CollectionDataUse } from '../utils/collection-data-options'
 
 type Member = CollectionDataItem<'team'>
 
-const person = (name: string, role: string, bio = ''): DataItem => ({ id: name.toLowerCase(), name, role, bio, photo: null, department: null, profile: null })
-const PEOPLE = [person('Ada', 'design'), person('Ben', 'build', '<p>Baut <em>Brücken</em></p>'), person('Cem', 'design'), person('Dora', 'build'), person('Emil', 'sales')]
+const person = (name: string, role: string, bio = ''): DataItem => ({
+  id: name.toLowerCase(),
+  name,
+  role,
+  bio,
+  photo: null,
+  department: null,
+  profile: null,
+})
+const PEOPLE = [
+  person('Ada', 'design'),
+  person('Ben', 'build', '<p>Baut <em>Brücken</em></p>'),
+  person('Cem', 'design'),
+  person('Dora', 'build'),
+  person('Emil', 'sales'),
+]
 
-let requests: { url: string, signal: AbortSignal | undefined }[] = []
+let requests: { url: string; signal: AbortSignal | undefined }[] = []
 let answer: (url: string) => Promise<Response>
 let sequence = 0
 const mounted: { unmount: () => void }[] = []
@@ -23,21 +37,34 @@ const ownLocale = (): string => `de-x${++sequence}`
 function files(items: DataItem[], perFile = items.length, revision = 'r1') {
   return (url: string): Promise<Response> => {
     const part = partOf(url)
-    const file: DataFile = { version: 1, collection: 'team', locale: 'de', total: items.length, files: Math.ceil(items.length / perFile), revision, items: items.slice((part - 1) * perFile, part * perFile) }
+    const file: DataFile = {
+      version: 1,
+      collection: 'team',
+      locale: 'de',
+      total: items.length,
+      files: Math.ceil(items.length / perFile),
+      revision,
+      items: items.slice((part - 1) * perFile, part * perFile),
+    }
     return json(file)
   }
 }
 
-interface Mounted { list: CollectionDataResult<Member>, unmount: () => void }
+interface Mounted {
+  list: CollectionDataResult<Member>
+  unmount: () => void
+}
 
 async function mount(options: CollectionDataUse<Member> = {}): Promise<Mounted> {
   let list: CollectionDataResult<Member> | undefined
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      list = useCollectionData('team', { locale: ownLocale(), ...options })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        list = useCollectionData('team', { locale: ownLocale(), ...options })
+        return () => h('div')
+      },
+    }),
+  )
   mounted.push(wrapper)
   return { list: list!, unmount: () => wrapper.unmount() }
 }
@@ -64,11 +91,17 @@ describe('useCollectionData', () => {
   beforeEach(() => {
     requests = []
     answer = files(PEOPLE)
-    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
-      const signal = init?.signal ?? undefined
-      requests.push({ url, signal })
-      return Promise.race([answer(url), new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))])
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const signal = init?.signal ?? undefined
+        requests.push({ url, signal })
+        return Promise.race([
+          answer(url),
+          new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))),
+        ])
+      }),
+    )
   })
 
   afterEach(() => {
@@ -315,7 +348,11 @@ describe('useCollectionData', () => {
 
     it('needs no request for an entry the page carries', async () => {
       const locale = ownLocale()
-      const { list } = await hydrate(`data:team:${locale}:2:`, { items: PEOPLE.slice(0, 2), matching: 5, complete: false, total: 5 }, { locale, limit: 2 })
+      const { list } = await hydrate(
+        `data:team:${locale}:2:`,
+        { items: PEOPLE.slice(0, 2), matching: 5, complete: false, total: 5 },
+        { locale, limit: 2 },
+      )
       expect(await list.reveal('ben')).toBe(true)
       expect(requests).toEqual([])
       expect(await list.reveal('dora')).toBe(true)
@@ -332,7 +369,10 @@ describe('useCollectionData', () => {
     list.query.value = 'Brück'
     await vi.waitFor(() => expect(names(list)).toEqual(['Ben']))
     expect(list.total.value).toBe(1)
-    expect(list.marked(list.items.value[0]!, 'bio')).toEqual([{ text: 'Baut ', match: false }, { text: 'Brücken', match: true }])
+    expect(list.marked(list.items.value[0]!, 'bio')).toEqual([
+      { text: 'Baut ', match: false },
+      { text: 'Brücken', match: true },
+    ])
     expect(list.marked(list.items.value[0]!, 'name')).toEqual([{ text: 'Ben', match: false }])
     list.query.value = ''
     await vi.waitFor(() => expect(names(list)).toHaveLength(5))
@@ -365,14 +405,26 @@ describe('useCollectionData', () => {
       const second = await mount({ anchor: 'team-{id}', limit: 2 })
       const other = await mount({ limit: 2 })
       for (const { list } of [first, second, other]) await ready(list)
-      expect([first, second, other].map(({ list }) => anchored(list))).toEqual([['team-ada', 'team-ben'], [undefined, undefined], [undefined, undefined]])
+      expect([first, second, other].map(({ list }) => anchored(list))).toEqual([
+        ['team-ada', 'team-ben'],
+        [undefined, undefined],
+        [undefined, undefined],
+      ])
       first.unmount()
       expect(anchored(second.list)).toEqual(['team-ada', 'team-ben'])
     })
 
     it('shows the entry an address names, and clears a query and a filter that leave it out, but not for an entry that is not there', async () => {
       const role = ref('build')
-      const { list } = await mount({ anchor: 'team-{id}', limit: 1, search: ['name'], filter: (member) => !role.value || member.role === role.value, clearFilter: () => { role.value = '' } })
+      const { list } = await mount({
+        anchor: 'team-{id}',
+        limit: 1,
+        search: ['name'],
+        filter: (member) => !role.value || member.role === role.value,
+        clearFilter: () => {
+          role.value = ''
+        },
+      })
       await ready(list)
       await vi.waitFor(() => expect(list.total.value).toBe(2))
       await useRouter().push('/#team-dora')
@@ -425,7 +477,12 @@ describe('useCollectionData', () => {
   })
 
   describe('on a page the server rendered', () => {
-    const view = (items: DataItem[], total = PEOPLE.length) => ({ items, matching: total, complete: items.length === total, total })
+    const view = (items: DataItem[], total = PEOPLE.length) => ({
+      items,
+      matching: total,
+      complete: items.length === total,
+      total,
+    })
 
     it('lists what the page carries without a request, until more is asked for', async () => {
       const locale = ownLocale()
@@ -441,7 +498,11 @@ describe('useCollectionData', () => {
     it('reads the file for another order than the one the page carries', async () => {
       const locale = ownLocale()
       const order = ref<'-name' | undefined>('-name')
-      const { list } = await hydrate(`data:team:${locale}::-name`, { items: [...PEOPLE].reverse(), matching: 5, complete: false, total: 5 }, { locale, sort: order })
+      const { list } = await hydrate(
+        `data:team:${locale}::-name`,
+        { items: [...PEOPLE].reverse(), matching: 5, complete: false, total: 5 },
+        { locale, sort: order },
+      )
       expect([list.status.value, names(list)[0]]).toEqual(['ready', 'Emil'])
       await quiet()
       expect(requests).toEqual([])
@@ -461,7 +522,11 @@ describe('useCollectionData', () => {
     it('says nothing when the file it wants in the background is not there, and says so once more is asked for', async () => {
       const locale = ownLocale()
       answer = code(404)
-      const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), { locale, limit: 2, search: ['name'] })
+      const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), {
+        locale,
+        limit: 2,
+        search: ['name'],
+      })
       list.query.value = 'x'
       await quiet()
       expect([list.status.value, names(list)]).toEqual(['ready', ['Ada', 'Ben']])
@@ -476,7 +541,11 @@ describe('useCollectionData', () => {
       for (const respond of [code(503), code(404)]) {
         const locale = ownLocale()
         answer = respond
-        const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), { locale, limit: 2, search: ['name'] })
+        const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), {
+          locale,
+          limit: 2,
+          search: ['name'],
+        })
         list.query.value = 'Ada'
         await vi.waitFor(() => expect(['error', 'unavailable']).toContain(list.status.value))
         expect([names(list), list.total.value]).toEqual([[], 0])
@@ -487,7 +556,11 @@ describe('useCollectionData', () => {
 
     it('loads the file for a search in a list the page carries in part', async () => {
       const locale = ownLocale()
-      const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), { locale, limit: 2, search: ['name'] })
+      const { list } = await hydrate(`data:team:${locale}:2:`, view(PEOPLE.slice(0, 2)), {
+        locale,
+        limit: 2,
+        search: ['name'],
+      })
       list.query.value = 'Emil'
       await nextTick()
       expect(names(list)).toEqual(['Ada', 'Ben'])

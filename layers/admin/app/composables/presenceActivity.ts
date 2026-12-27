@@ -20,5 +20,7 @@ export function presenceActive(lastActivity: number): boolean {
 
 /** The names of an answered list, without anything that is no name. */
 export function presenceNames(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string' && name.trim() !== '') : []
+  return Array.isArray(value)
+    ? value.filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+    : []
 }

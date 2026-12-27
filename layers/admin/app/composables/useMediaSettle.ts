@@ -7,13 +7,17 @@ import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 export function useMediaSettle(items: () => readonly (MediaItem | null)[], settled: (id: string) => void) {
   const watcher = useSharedVariantWatch()
   const { has } = useFeatures()
-  const stop = watch(items, (list) => {
-    if (!has('images')) return
-    for (const item of list) {
-      if (!item || !item.variantCounts || (item.variantCounts.pending === 0 && item.available !== false)) continue
-      const id = item.id
-      watcher.subscribe(id, { onReady: () => settled(id), onFailed: () => settled(id) })
-    }
-  }, { immediate: true })
+  const stop = watch(
+    items,
+    (list) => {
+      if (!has('images')) return
+      for (const item of list) {
+        if (!item || !item.variantCounts || (item.variantCounts.pending === 0 && item.available !== false)) continue
+        const id = item.id
+        watcher.subscribe(id, { onReady: () => settled(id), onFailed: () => settled(id) })
+      }
+    },
+    { immediate: true },
+  )
   onUnmounted(stop)
 }

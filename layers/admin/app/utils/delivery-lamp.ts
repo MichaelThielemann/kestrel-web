@@ -4,7 +4,17 @@ import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
 import { leftAddress, type EditedDelivery } from './kept-address'
-import { failureTarget, offersRender, recordedCause, renderFailureView, staysFailed, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
+import {
+  failureTarget,
+  offersRender,
+  recordedCause,
+  renderFailureView,
+  staysFailed,
+  visitorsNote,
+  type FailedBlockName,
+  type FailureOptions,
+  type RenderFailureView,
+} from './render-failure'
 
 /** The colour a delivery status is shown in. */
 export type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -45,7 +55,12 @@ export function deliveredOnline(entry: EditedDelivery | null | undefined): boole
 }
 
 /** What is known about a failed render: the parts it failed on, or the error id of any other failure. */
-export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderRights, blockName?: FailedBlockName): KnownFailure {
+export function knownFailure(
+  t: Translate,
+  entry: DeliveryEntry,
+  rights: RenderRights,
+  blockName?: FailedBlockName,
+): KnownFailure {
   const failure = renderFailureView(t, entry, rights, blockName)
   if (failure !== undefined) return { failure }
   const reference = deliveryReference(entry.staleError ?? entry.error)
@@ -56,7 +71,12 @@ const RENDER_AGAIN = new Set(['render-failed', 'render-threw', 'render-unavailab
 
 const failedReason = (entry: DeliveryEntry) => (entry.staleError === null ? entry.reason : entry.staleReason)
 
-function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean, rights: RenderRights): Pick<DeliveryLamp, 'cause' | 'fix' | 'address'> {
+function causeLines(
+  t: Translate,
+  entry: DeliveryEntry,
+  rendersByHand: boolean,
+  rights: RenderRights,
+): Pick<DeliveryLamp, 'cause' | 'fix' | 'address'> {
   const worded = recordedCause(t, entry)
   if (worded === null) return {}
   const reason = failedReason(entry)
@@ -72,15 +92,34 @@ function noteOf(t: Translate, entry: EditedDelivery): Pick<DeliveryLamp, 'note'>
 }
 
 /** The lamp of a page whose failed render is tried again by itself, which it says only where that can help. */
-export function retryingLamp(t: Translate, entry: EditedDelivery, known: KnownFailure, rights: RenderRights): DeliveryLamp {
+export function retryingLamp(
+  t: Translate,
+  entry: EditedDelivery,
+  known: KnownFailure,
+  rights: RenderRights,
+): DeliveryLamp {
   const detail = t(staysFailed(entry) ? 'editorStatus.live.error' : 'editorStatus.delivery.retrying')
-  return { tone: 'red', word: t('editorStatus.word.error'), detail, ...noteOf(t, entry), ...causeLines(t, entry, false, rights), ...known }
+  return {
+    tone: 'red',
+    word: t('editorStatus.word.error'),
+    detail,
+    ...noteOf(t, entry),
+    ...causeLines(t, entry, false, rights),
+    ...known,
+  }
 }
 
 /** The lamp of a page whose failed render is not tried again. */
-export function givenUpLamp(t: Translate, entry: EditedDelivery, known: KnownFailure, rights: RenderRights): DeliveryLamp {
+export function givenUpLamp(
+  t: Translate,
+  entry: EditedDelivery,
+  known: KnownFailure,
+  rights: RenderRights,
+): DeliveryLamp {
   const retry = offersRender(entry, rights.retry)
-  const named = known.failure !== undefined && (known.failure.fix !== undefined || known.failure.rows.some((row) => row.fix !== undefined))
+  const named =
+    known.failure !== undefined &&
+    (known.failure.fix !== undefined || known.failure.rows.some((row) => row.fix !== undefined))
   return {
     tone: 'red',
     word: t(entry.staleFailed ? 'editorStatus.word.staleFailed' : 'editorStatus.word.error'),

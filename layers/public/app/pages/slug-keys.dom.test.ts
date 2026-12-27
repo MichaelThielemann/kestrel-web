@@ -14,14 +14,31 @@ describe('the site page', () => {
 
   it('reads /about/ as the site path /about, under the key the server rendered with', async () => {
     const requested: string[] = []
-    unregisterAll.push(registerEndpoint('/api/site/about', {
-      method: 'GET',
-      handler: (event) => {
-        requested.push(event.path)
-        return { id: 'p1', createdAt: 0, updatedAt: 0, slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true } }
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', createdAt: 0, updatedAt: 0, title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/about', {
+        method: 'GET',
+        handler: (event) => {
+          requested.push(event.path)
+          return {
+            id: 'p1',
+            createdAt: 0,
+            updatedAt: 0,
+            slug: 'about',
+            title: 'About',
+            status: 'published',
+            body: [],
+            _locale: 'de',
+            _translations: { de: true },
+          }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', {
+        method: 'GET',
+        handler: () => ({ id: 's1', createdAt: 0, updatedAt: 0, title: 'Site' }),
+      }),
+    )
 
     await mountSuspended(SitePage, { route: '/about/' })
 
@@ -33,11 +50,25 @@ describe('the site page', () => {
   })
 
   it('keeps a page without its timestamps in the page data and the shared page, whoever the API answered', async () => {
-    unregisterAll.push(registerEndpoint('/api/site/about', {
-      method: 'GET',
-      handler: () => ({ id: 'p1', createdAt: 1700000000000, updatedAt: 1700000001000, slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true } }),
-    }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/about', {
+        method: 'GET',
+        handler: () => ({
+          id: 'p1',
+          createdAt: 1700000000000,
+          updatedAt: 1700000001000,
+          slug: 'about',
+          title: 'About',
+          status: 'published',
+          body: [],
+          _locale: 'de',
+          _translations: { de: true },
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
 
     await mountSuspended(SitePage, { route: '/about' })
 
@@ -48,17 +79,38 @@ describe('the site page', () => {
     expect(useSitePage().value).not.toHaveProperty('updatedAt')
   })
 
-  it('links the other locales through the page\'s _paths, without a request per locale', async () => {
+  it("links the other locales through the page's _paths, without a request per locale", async () => {
     const requested: string[] = []
-    unregisterAll.push(registerEndpoint('/api/site/ueber-uns/team', {
-      method: 'GET',
-      handler: (event) => {
-        requested.push(event.path)
-        return { id: 'p2', slug: 'team', title: 'Team', status: 'published', body: [], _locale: 'de', _translations: { de: true, en: true }, _paths: { de: '/ueber-uns/team', en: '/en/about-us/team' } }
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/pages/p2', { method: 'GET', handler: (event) => { requested.push(event.path); return {} } }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/ueber-uns/team', {
+        method: 'GET',
+        handler: (event) => {
+          requested.push(event.path)
+          return {
+            id: 'p2',
+            slug: 'team',
+            title: 'Team',
+            status: 'published',
+            body: [],
+            _locale: 'de',
+            _translations: { de: true, en: true },
+            _paths: { de: '/ueber-uns/team', en: '/en/about-us/team' },
+          }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/pages/p2', {
+        method: 'GET',
+        handler: (event) => {
+          requested.push(event.path)
+          return {}
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
 
     await mountSuspended(SitePage, { route: '/ueber-uns/team' })
 
@@ -70,28 +122,62 @@ describe('the site page', () => {
   })
 
   it('offers no link to a locale the page has no own translation in', async () => {
-    unregisterAll.push(registerEndpoint('/api/site/ueber-uns', {
-      method: 'GET',
-      handler: () => ({ id: 'p1', slug: 'ueber-uns', title: 'Über uns', status: 'published', body: [], _locale: 'de', _translations: { de: true, en: false }, _paths: { de: '/ueber-uns', en: '/en/ueber-uns' } }),
-    }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/ueber-uns', {
+        method: 'GET',
+        handler: () => ({
+          id: 'p1',
+          slug: 'ueber-uns',
+          title: 'Über uns',
+          status: 'published',
+          body: [],
+          _locale: 'de',
+          _translations: { de: true, en: false },
+          _paths: { de: '/ueber-uns', en: '/en/ueber-uns' },
+        }),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
 
     await mountSuspended(SitePage, { route: '/ueber-uns' })
 
     expect(useSiteLocaleLinks().value).toEqual([{ locale: 'de', path: '/ueber-uns', current: true }])
   })
 
-  it('follows a route hint to the mounted collection\'s own resolve route and renders the document', async () => {
+  it("follows a route hint to the mounted collection's own resolve route and renders the document", async () => {
     const requested: string[] = []
-    unregisterAll.push(registerEndpoint('/api/site/blog/hallo', { method: 'GET', handler: (event) => { requested.push(event.path); return { route: { type: 'blog' } } } }))
-    unregisterAll.push(registerEndpoint('/api/routes/blog/blog/hallo', {
-      method: 'GET',
-      handler: (event) => {
-        requested.push(event.path)
-        return { id: 'b1', slug: 'hallo', title: 'Hallo', status: 'published', body: [], _locale: 'de', _translations: { de: true }, _paths: { de: '/blog/hallo', en: null } }
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/blog/hallo', {
+        method: 'GET',
+        handler: (event) => {
+          requested.push(event.path)
+          return { route: { type: 'blog' } }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/routes/blog/blog/hallo', {
+        method: 'GET',
+        handler: (event) => {
+          requested.push(event.path)
+          return {
+            id: 'b1',
+            slug: 'hallo',
+            title: 'Hallo',
+            status: 'published',
+            body: [],
+            _locale: 'de',
+            _translations: { de: true },
+            _paths: { de: '/blog/hallo', en: null },
+          }
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
 
     const wrapper = await mountSuspended(SitePage, { route: '/blog/hallo' })
 
@@ -106,11 +192,26 @@ describe('the site page', () => {
     const requested: string[] = []
     const record = (event: { path: string }) => {
       requested.push(event.path)
-      return { id: 'p1', createdAt: 0, updatedAt: 0, slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true } }
+      return {
+        id: 'p1',
+        createdAt: 0,
+        updatedAt: 0,
+        slug: 'about',
+        title: 'About',
+        status: 'published',
+        body: [],
+        _locale: 'de',
+        _translations: { de: true },
+      }
     }
     unregisterAll.push(registerEndpoint('/api/site/about', { method: 'GET', handler: record }))
     unregisterAll.push(registerEndpoint('/api/site/about/index.html', { method: 'GET', handler: record }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', createdAt: 0, updatedAt: 0, title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/settings', {
+        method: 'GET',
+        handler: () => ({ id: 's1', createdAt: 0, updatedAt: 0, title: 'Site' }),
+      }),
+    )
 
     await mountSuspended(SitePage, { route: '/about/index.html' })
 
@@ -120,8 +221,22 @@ describe('the site page', () => {
   })
 
   it('carries the id of the failed request in the error of a 5xx and none for a 404', async () => {
-    unregisterAll.push(registerEndpoint('/api/site/down', { method: 'GET', handler: () => { throw createError({ statusCode: 503, statusMessage: 'down' }) } }))
-    unregisterAll.push(registerEndpoint('/api/site/gone', { method: 'GET', handler: () => { throw createError({ statusCode: 404, statusMessage: 'gone' }) } }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/down', {
+        method: 'GET',
+        handler: () => {
+          throw createError({ statusCode: 503, statusMessage: 'down' })
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/site/gone', {
+        method: 'GET',
+        handler: () => {
+          throw createError({ statusCode: 404, statusMessage: 'gone' })
+        },
+      }),
+    )
 
     await mountSuspended(SitePage, { route: '/down' }).catch(() => undefined)
     const failure = useError().value
@@ -141,16 +256,30 @@ describe('the site page', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve
     })
-    const document = { id: 'p1', createdAt: 0, updatedAt: 0, slug: 'about', title: 'About', status: 'published', body: [], _locale: 'de', _translations: { de: true } }
-    unregisterAll.push(registerEndpoint('/api/site/about', {
-      method: 'GET',
-      handler: async () => {
-        calls += 1
-        await gate
-        return document
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    const document = {
+      id: 'p1',
+      createdAt: 0,
+      updatedAt: 0,
+      slug: 'about',
+      title: 'About',
+      status: 'published',
+      body: [],
+      _locale: 'de',
+      _translations: { de: true },
+    }
+    unregisterAll.push(
+      registerEndpoint('/api/site/about', {
+        method: 'GET',
+        handler: async () => {
+          calls += 1
+          await gate
+          return document
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
 
     const mounted = mountSuspended(SitePage, { route: '/about' })
     await vi.waitFor(() => expect(calls).toBeGreaterThan(0))
@@ -168,17 +297,31 @@ describe('the site page', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve
     })
-    const document = (title: string) => ({ id: 'p1', createdAt: 0, updatedAt: 0, slug: 'about', title, status: 'published', body: [], _locale: 'de', _translations: { de: true } })
+    const document = (title: string) => ({
+      id: 'p1',
+      createdAt: 0,
+      updatedAt: 0,
+      slug: 'about',
+      title,
+      status: 'published',
+      body: [],
+      _locale: 'de',
+      _translations: { de: true },
+    })
     let answer = document('Old')
-    unregisterAll.push(registerEndpoint('/api/site/about', {
-      method: 'GET',
-      handler: async () => {
-        calls += 1
-        if (calls === 1) await gate
-        return answer
-      },
-    }))
-    unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/site/about', {
+        method: 'GET',
+        handler: async () => {
+          calls += 1
+          if (calls === 1) await gate
+          return answer
+        },
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/settings', { method: 'GET', handler: () => ({ id: 's1', title: 'Site' }) }),
+    )
 
     const first = mountSuspended(SitePage, { route: '/about' })
     await vi.waitFor(() => expect(calls).toBe(1))

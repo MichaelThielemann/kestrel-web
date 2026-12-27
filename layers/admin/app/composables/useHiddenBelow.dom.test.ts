@@ -10,9 +10,15 @@ class FakeResizeObserver {
     FakeResizeObserver.all.push(this)
   }
 
-  observe(target: Element) { this.targets.add(target) }
-  unobserve(target: Element) { this.targets.delete(target) }
-  disconnect() { this.targets.clear() }
+  observe(target: Element) {
+    this.targets.add(target)
+  }
+  unobserve(target: Element) {
+    this.targets.delete(target)
+  }
+  disconnect() {
+    this.targets.clear()
+  }
 
   static resized(target: Element) {
     for (const observer of FakeResizeObserver.all) if (observer.targets.has(target)) observer.callback()
@@ -37,13 +43,23 @@ describe('useHiddenBelow', () => {
     const Box = defineComponent(() => {
       const box = ref<HTMLElement | null>(null)
       const below = useHiddenBelow(box, 'li', () => parts.value)
-      return () => h('div', [h('div', { ref: box, class: 'box' }, parts.value.map((part) => h('ul', { key: part }, [h('li'), h('li')]))), h('p', below.value)])
+      return () =>
+        h('div', [
+          h(
+            'div',
+            { ref: box, class: 'box' },
+            parts.value.map((part) => h('ul', { key: part }, [h('li'), h('li')])),
+          ),
+          h('p', below.value),
+        ])
     })
     const wrapper = await mountSuspended(Box)
     onTestFinished(() => wrapper.unmount())
     const measured = () => {
       sized(wrapper.get('.box').element, { clientHeight: () => 2 * ROW, scrollTop: () => 0 })
-      wrapper.findAll('li').forEach((item, i) => sized(item.element, { offsetTop: () => i * ROW + grown, offsetHeight: () => ROW }))
+      wrapper
+        .findAll('li')
+        .forEach((item, i) => sized(item.element, { offsetTop: () => i * ROW + grown, offsetHeight: () => ROW }))
     }
     const last = () => wrapper.findAll('ul').at(-1)!.element
     measured()

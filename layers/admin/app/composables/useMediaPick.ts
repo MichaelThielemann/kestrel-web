@@ -42,12 +42,16 @@ export function useMediaPick(options: UseMediaPickOptions) {
   const checkFailed = ref<DisplayText | null>(null)
   const missing = ref<string[]>([])
 
-  watch(files, (list) => {
-    for (const f of list) {
-      listed.value.set(f.id, f)
-      if (pick && !isInsertable(f)) track(f.id)
-    }
-  }, { immediate: true })
+  watch(
+    files,
+    (list) => {
+      for (const f of list) {
+        listed.value.set(f.id, f)
+        if (pick && !isInsertable(f)) track(f.id)
+      }
+    },
+    { immediate: true },
+  )
 
   function resetNotice() {
     checkFailed.value = null
@@ -56,17 +60,22 @@ export function useMediaPick(options: UseMediaPickOptions) {
 
   const selectedFileIds = selection.selectedFileIds
 
-  const hasBlockedSelection = computed(() => selectedFileIds.value.some((id) => isPickGated(id, fresh.value.get(id) ?? listed.value.get(id), stored)))
+  const hasBlockedSelection = computed(() =>
+    selectedFileIds.value.some((id) => isPickGated(id, fresh.value.get(id) ?? listed.value.get(id), stored)),
+  )
 
-  const stillRefused = computed(() => [...refused.value].filter(([id, { seen }]) => {
-    if (!selectedFileIds.value.includes(id)) return false
-    const latest = fresh.value.get(id)
-    return latest === undefined || latest === seen || !isInsertable(latest)
-  }))
+  const stillRefused = computed(() =>
+    [...refused.value].filter(([id, { seen }]) => {
+      if (!selectedFileIds.value.includes(id)) return false
+      const latest = fresh.value.get(id)
+      return latest === undefined || latest === seen || !isInsertable(latest)
+    }),
+  )
   const refusal = computed(() => {
     const notices: DisplayText[] = []
     if (missing.value.length) notices.push(t('media.pick.missing', { names: missing.value.join(', ') }))
-    if (stillRefused.value.length) notices.push(t('media.pick.refused', { names: stillRefused.value.map(([, { name }]) => name).join(', ') }))
+    if (stillRefused.value.length)
+      notices.push(t('media.pick.refused', { names: stillRefused.value.map(([, { name }]) => name).join(', ') }))
     if (checkFailed.value) notices.push(checkFailed.value)
     return joinTexts(notices)
   })
@@ -91,9 +100,8 @@ export function useMediaPick(options: UseMediaPickOptions) {
     }
   }
 
-  const uncheckedIds = (checked: ReadonlySet<string>) => (capabilities.has('listMedia')
-    ? selectedFileIds.value.filter((id) => !stored.has(id) && !checked.has(id))
-    : [])
+  const uncheckedIds = (checked: ReadonlySet<string>) =>
+    capabilities.has('listMedia') ? selectedFileIds.value.filter((id) => !stored.has(id) && !checked.has(id)) : []
 
   async function confirm() {
     if (confirming.value || !selectedFileIds.value.length || options.busy?.()) return
@@ -116,5 +124,15 @@ export function useMediaPick(options: UseMediaPickOptions) {
     selection.forget(ids)
   }
 
-  return { storedIds: stored, resetNotice, forget, selectedFileIds, hasBlockedSelection, confirming, refusal, failed: computed(() => checkFailed.value !== null), confirm }
+  return {
+    storedIds: stored,
+    resetNotice,
+    forget,
+    selectedFileIds,
+    hasBlockedSelection,
+    confirming,
+    refusal,
+    failed: computed(() => checkFailed.value !== null),
+    confirm,
+  }
 }

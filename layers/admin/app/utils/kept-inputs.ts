@@ -51,11 +51,14 @@ export interface KeptInputs {
   /** What leaving would lose, one sentence per input that no save writes. */
   losses: () => string[]
   /** Every held input, for a report of what would be lost. */
-  texts: () => { label: string, text: string }[]
+  texts: () => { label: string; text: string }[]
 }
 
 /** `shown` answers whether the entry still has the field at `path`, reported under `key`, and shows it. */
-export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid'], shown: (key: string, path: string) => boolean }): KeptInputs {
+export function keptInputs(opts: {
+  markInvalid: EditorFormContext['markInvalid']
+  shown: (key: string, path: string) => boolean
+}): KeptInputs {
   const kept = new Map<string, KeptInput & { token: symbol }>()
   const noted = new Map<symbol, NotedInput>()
 
@@ -76,7 +79,12 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
       drop(path)
       const token = Symbol('kept-input')
       kept.set(path, { ...input, token })
-      noted.set(token, { label: input.label, text: () => input.text, loss: () => input.loss, untilSaved: () => input.untilSaved === true })
+      noted.set(token, {
+        label: input.label,
+        text: () => input.text,
+        loss: () => input.loss,
+        untilSaved: () => input.untilSaved === true,
+      })
       if (input.passes) return
       if (input.place === undefined) opts.markInvalid(input.key, token, true, input.label, input.message)
       else opts.markInvalid(input.key, token, true, input.label, input.message, input.place)

@@ -17,7 +17,16 @@ const rows = computed(() => {
   const measured = props.series.points.map(({ at, sample: s }) => ({
     at,
     missing: null,
-    cells: [memory(s.rssBytes), memory(s.heapUsedBytes), memory(s.externalBytes), share(s.cpuShare), share(s.loopShare), formatMs(s.loopDelayMaxMs, lang.value), share(s.busyShare), share(s.groupShare)],
+    cells: [
+      memory(s.rssBytes),
+      memory(s.heapUsedBytes),
+      memory(s.externalBytes),
+      share(s.cpuShare),
+      share(s.loopShare),
+      formatMs(s.loopDelayMaxMs, lang.value),
+      share(s.busyShare),
+      share(s.groupShare),
+    ],
   }))
   const gaps = props.series.gaps.map((gap) => ({ at: gap.to, missing: formatStretch(gap.ms, lang.value), cells: [] }))
   return [...measured, ...gaps].sort((a, b) => b.at - a.at || Number(a.missing !== null) - Number(b.missing !== null))
@@ -34,7 +43,9 @@ const rows = computed(() => {
         </template>
         <template #body>
           <tr v-for="row in rows" :key="`${row.at}:${row.missing !== null}`">
-            <td v-if="row.missing !== null" :colspan="COLUMNS.length + 1" class="insights-load-table__gap">{{ t('insights.load.gapRow', { time: row.missing }) }}</td>
+            <td v-if="row.missing !== null" :colspan="COLUMNS.length + 1" class="insights-load-table__gap">
+              {{ t('insights.load.gapRow', { time: row.missing }) }}
+            </td>
             <template v-else>
               <td class="insights-nowrap">{{ formatAt(row.at) }}</td>
               <td v-for="(cell, i) in row.cells" :key="i" data-numeric>{{ cell }}</td>

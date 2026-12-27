@@ -38,7 +38,9 @@ describe('field/DateZone', () => {
 
   it('warns once that a stored time is kept until the required zone is chosen', async () => {
     const wrapper = await mountZone({ modelValue: null, required: true, keeps: true })
-    expect(wrapper.get('.ui-field__warning').text()).toBe('The stored point in time is kept; choose the time zone first.')
+    expect(wrapper.get('.ui-field__warning').text()).toBe(
+      'The stored point in time is kept; choose the time zone first.',
+    )
     await wrapper.setProps({ keeps: false })
     expect(wrapper.get('.ui-field__warning').text()).toBe('Choose the time zone first.')
     wrapper.unmount()

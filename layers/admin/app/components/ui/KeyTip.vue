@@ -3,7 +3,9 @@ defineProps<{ label?: string; shortcut?: string }>()
 </script>
 
 <template>
-  <span class="ui-key-tip"><span v-if="label">{{ label }}</span> <KestrelUiKbd v-if="shortcut">{{ shortcut }}</KestrelUiKbd></span>
+  <span class="ui-key-tip"
+    ><span v-if="label">{{ label }}</span> <KestrelUiKbd v-if="shortcut">{{ shortcut }}</KestrelUiKbd></span
+  >
 </template>
 
 <style lang="scss" scoped>

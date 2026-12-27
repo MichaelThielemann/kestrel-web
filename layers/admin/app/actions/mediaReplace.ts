@@ -66,7 +66,12 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, ReplacedMediaItem>('repla
       return
     }
     if (e instanceof Unchecked) {
-      ops.setError?.(withFix(failureDisplay(deps.t, deps.t('mediaReplace.unchecked'), toApiError(e.cause), { causeStated: true }), deps.t('upload.busy.fix')))
+      ops.setError?.(
+        withFix(
+          failureDisplay(deps.t, deps.t('mediaReplace.unchecked'), toApiError(e.cause), { causeStated: true }),
+          deps.t('upload.busy.fix'),
+        ),
+      )
       ctx.fail(e.message, { code: apiErrorCode(e.cause) })
       return
     }
@@ -79,12 +84,18 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, ReplacedMediaItem>('repla
     if (isServerBusy(e)) {
       ops.setError?.(withFix(failureDisplay(deps.t, deps.t('mediaReplace.busyFailed'), err), deps.t('upload.busy.fix')))
     } else if (code === 'UNSUPPORTED' && err.details?.reason === TYPE_MISMATCH) {
-      const reason = [deps.t('mediaReplace.typeMismatch', { type: typeLabel }), deps.t('mediaReplace.notOfType', { name: file.name, type: typeLabel })].join('\n')
+      const reason = [
+        deps.t('mediaReplace.typeMismatch', { type: typeLabel }),
+        deps.t('mediaReplace.notOfType', { name: file.name, type: typeLabel }),
+      ].join('\n')
       ops.setError?.(failureDisplay(deps.t, reason, err), 'warning')
     } else if (code === 'NOT_FOUND') {
       ops.setError?.(failureDisplay(deps.t, deps.t('mediaReplace.gone'), err), 'warning')
     } else if (code !== 'UNAUTHENTICATED') {
-      ops.setError?.(uploadMessage(deps.t, e, file, deps.lang?.(), 'fileReplace'), code === 'CONFLICT' || refusedByServer(e, failureCode(e)) ? 'warning' : undefined)
+      ops.setError?.(
+        uploadMessage(deps.t, e, file, deps.lang?.(), 'fileReplace'),
+        code === 'CONFLICT' || refusedByServer(e, failureCode(e)) ? 'warning' : undefined,
+      )
     }
     ctx.fail(err.message || 'mediaReplace.failed', { code })
   }

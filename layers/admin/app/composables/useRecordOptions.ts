@@ -41,9 +41,15 @@ export function useRecordOptions(
     return hint === undefined ? { value, label } : { value, label, hint }
   }
   const loaded = computed<FieldOption[]>(() => loadedDocs.value.map(toOption))
-  const all = computed(() => (exclude === undefined || exclude.value.size === 0 ? loaded.value : loaded.value.filter((o) => !exclude.value.has(o.value))))
+  const all = computed(() =>
+    exclude === undefined || exclude.value.size === 0
+      ? loaded.value
+      : loaded.value.filter((o) => !exclude.value.has(o.value)),
+  )
   const term = ref('')
-  const options = computed(() => (term.value ? all.value.filter((o) => o.label.toLowerCase().includes(term.value)) : all.value))
+  const options = computed(() =>
+    term.value ? all.value.filter((o) => o.label.toLowerCase().includes(term.value)) : all.value,
+  )
   const loading = ref(false)
   const error = ref(false)
   const errorText = ref<DisplayText | null>(null)
@@ -55,7 +61,12 @@ export function useRecordOptions(
 
   function standIn(value: string): FieldOption {
     if (loading.value || pending.value.has(value)) return { value, label: t('combobox.loading'), placeholder: true }
-    return { value, label: t(notLoaded.value.has(value) ? 'combobox.not_loaded' : 'combobox.not_found'), placeholder: true, ...(absent.value.has(value) ? { missing: true } : {}) }
+    return {
+      value,
+      label: t(notLoaded.value.has(value) ? 'combobox.not_loaded' : 'combobox.not_found'),
+      placeholder: true,
+      ...(absent.value.has(value) ? { missing: true } : {}),
+    }
   }
 
   const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? standIn(value)))
@@ -84,11 +95,20 @@ export function useRecordOptions(
     return kept
   }
 
-  async function listPages(name: string, listLocale: string, keep: string[] | null, onFirstPage: (firstPage: ListedRecord[]) => void): Promise<ListedRecord[]> {
+  async function listPages(
+    name: string,
+    listLocale: string,
+    keep: string[] | null,
+    onFirstPage: (firstPage: ListedRecord[]) => void,
+  ): Promise<ListedRecord[]> {
     let first = true
     const read = await readPages<ListedRecord>(api, {
-      route: capabilities.verbRoute(name, 'listAll'), maxLimit: undefined, serverLimit: true, query: { locale: listLocale, sort: SORT },
-      keep: (doc) => slim(doc, keep), most: MAX_LISTED,
+      route: capabilities.verbRoute(name, 'listAll'),
+      maxLimit: undefined,
+      serverLimit: true,
+      query: { locale: listLocale, sort: SORT },
+      keep: (doc) => slim(doc, keep),
+      most: MAX_LISTED,
       onBatch: (rows) => {
         if (first) onFirstPage([...rows])
         first = false
@@ -99,7 +119,10 @@ export function useRecordOptions(
 
   function recordList(name: string, listLocale: string) {
     const workflowField = schema.value?.workflow?.field
-    const keep = schema.value === undefined ? null : [...new Set([labelKey(), ...(workflowField === undefined ? [] : [workflowField])])]
+    const keep =
+      schema.value === undefined
+        ? null
+        : [...new Set([labelKey(), ...(workflowField === undefined ? [] : [workflowField])])]
     const key = JSON.stringify([name, listLocale, keep])
     return sharedRecordList(key, (onFirstPage) => listPages(name, listLocale, keep, onFirstPage))
   }
@@ -108,7 +131,9 @@ export function useRecordOptions(
 
   async function readOne(name: string, id: string, readLocale: string): Promise<Read> {
     try {
-      return { doc: await api<Document>(capabilities.verbRoute(name, 'readAny', { id }), { query: { locale: readLocale } }) }
+      return {
+        doc: await api<Document>(capabilities.verbRoute(name, 'readAny', { id }), { query: { locale: readLocale } }),
+      }
     } catch (e) {
       return apiErrorStatus(e) === 404 || apiErrorCode(e) === 'NOT_FOUND' ? { missing: true } : { failed: true }
     }
@@ -122,20 +147,22 @@ export function useRecordOptions(
     pending.value = new Set([...pending.value, ...missing])
     const failedIds: string[] = []
     const absentIds: string[] = []
-    const entries = await Promise.all(missing.map(async (id): Promise<Entry | null> => {
-      const read = await readOne(name, id, locale.value)
-      if (!('doc' in read)) {
-        ;('failed' in read ? failedIds : absentIds).push(id)
-        return null
-      }
-      const { doc } = read
-      let inherited = new Map<string, string>()
-      if (rawLabel(doc) === null && locale.value !== primaryLocale.value) {
-        const primaryRead = await readOne(name, id, primaryLocale.value)
-        if ('doc' in primaryRead) inherited = new Map([[primaryRead.doc.id, rawLabel(primaryRead.doc) ?? '']])
-      }
-      return { value: doc.id, label: labelOf(doc, inherited), doc }
-    }))
+    const entries = await Promise.all(
+      missing.map(async (id): Promise<Entry | null> => {
+        const read = await readOne(name, id, locale.value)
+        if (!('doc' in read)) {
+          ;('failed' in read ? failedIds : absentIds).push(id)
+          return null
+        }
+        const { doc } = read
+        let inherited = new Map<string, string>()
+        if (rawLabel(doc) === null && locale.value !== primaryLocale.value) {
+          const primaryRead = await readOne(name, id, primaryLocale.value)
+          if ('doc' in primaryRead) inherited = new Map([[primaryRead.doc.id, rawLabel(primaryRead.doc) ?? '']])
+        }
+        return { value: doc.id, label: labelOf(doc, inherited), doc }
+      }),
+    )
     if (current !== run) return
     fetchedDocs.value = [...fetchedDocs.value, ...entries.filter((e): e is Entry => e !== null)]
     notLoaded.value = new Set([...notLoaded.value, ...failedIds])
@@ -185,23 +212,30 @@ export function useRecordOptions(
     await reads
   }
 
-  watch([collection, locale], () => {
-    loadedDocs.value = []
-    if (collection.value) void load(collection.value)
-    else {
-      run++
-      loading.value = false
-      error.value = false
-      pending.value = new Set()
-      notLoaded.value = new Set()
-      absent.value = new Set()
-      fetchedDocs.value = []
-    }
-  }, { immediate: true })
+  watch(
+    [collection, locale],
+    () => {
+      loadedDocs.value = []
+      if (collection.value) void load(collection.value)
+      else {
+        run++
+        loading.value = false
+        error.value = false
+        pending.value = new Set()
+        notLoaded.value = new Set()
+        absent.value = new Set()
+        fetchedDocs.value = []
+      }
+    },
+    { immediate: true },
+  )
 
-  watch(() => [...ids.value], () => {
-    if (collection.value) void backfill(collection.value, run)
-  })
+  watch(
+    () => [...ids.value],
+    () => {
+      if (collection.value) void backfill(collection.value, run)
+    },
+  )
 
   function onSearch(value: string) {
     term.value = value.trim().toLowerCase()

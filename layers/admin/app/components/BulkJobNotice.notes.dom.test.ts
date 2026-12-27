@@ -10,10 +10,25 @@ import { useToast } from '../composables/useToast'
 import BulkJobNotice from './BulkJobNotice.vue'
 
 type Options = { query?: { limit?: number } }
-const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { method: string, path: string }, options?: Options) => Promise<unknown>>() }))
+const { api } = vi.hoisted(() => ({
+  api: vi.fn<(route: { method: string; path: string }, options?: Options) => Promise<unknown>>(),
+}))
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 
-const restored: BulkJob = { id: 'j1', action: 'restore', collection: 'pages', body: {}, query: {}, total: 24, done: 24, failed: 0, open: 0, retryable: 0, state: 'finished', expiresAt: 5 }
+const restored: BulkJob = {
+  id: 'j1',
+  action: 'restore',
+  collection: 'pages',
+  body: {},
+  query: {},
+  total: 24,
+  done: 24,
+  failed: 0,
+  open: 0,
+  retryable: 0,
+  state: 'finished',
+  expiresAt: 5,
+}
 const gap = { gaps: [{ locale: 'en', paths: ['/title'], total: 1 }], total: 1 }
 let jobs: BulkJob[] = []
 let notes: Record<string, unknown> = {}
@@ -22,20 +37,50 @@ beforeEach(() => {
   jobs = [restored]
   notes = {}
   const get = (path: string) => ({ method: 'GET', path })
-  const pages = { name: 'pages', mode: 'multi', fields: { title: { type: 'text' } }, label: { plural: { en: 'Pages' } }, capabilities: { readAny: get('/admin/pages/:id') } }
-  const capabilities = { listBulkJobs: get('/admin/bulk-jobs'), readBulkJob: get('/admin/bulk-jobs/:id'), removeBulkJob: { method: 'DELETE', path: '/admin/bulk-jobs/:id' } }
-  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [pages], features: ['bulk', 'trash'], capabilities }, 'json'), error: null, generation: 0 }
+  const pages = {
+    name: 'pages',
+    mode: 'multi',
+    fields: { title: { type: 'text' } },
+    label: { plural: { en: 'Pages' } },
+    capabilities: { readAny: get('/admin/pages/:id') },
+  }
+  const capabilities = {
+    listBulkJobs: get('/admin/bulk-jobs'),
+    readBulkJob: get('/admin/bulk-jobs/:id'),
+    removeBulkJob: { method: 'DELETE', path: '/admin/bulk-jobs/:id' },
+  }
+  useState('kestrel-schema').value = {
+    schema: boundaryCast<AdminSchema>(
+      {
+        locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+        collections: [pages],
+        features: ['bulk', 'trash'],
+        capabilities,
+      },
+      'json',
+    ),
+    error: null,
+    generation: 0,
+  }
   api.mockReset()
-  api.mockImplementation(({ method, path }) => Promise.resolve().then(() => {
-    const id = path.split('/').pop()
-    if (path === '/admin/bulk-jobs') return { items: jobs, total: jobs.length }
-    if (method === 'DELETE') {
-      jobs = []
-      return { id }
-    }
-    if (path.startsWith('/admin/pages/')) return { id, title: `Entry ${id ?? ''}` }
-    return { ...restored, failures: { items: [], total: 0 }, left: { items: [], total: 0 }, corrected: { items: [], total: 0 }, ...notes }
-  }))
+  api.mockImplementation(({ method, path }) =>
+    Promise.resolve().then(() => {
+      const id = path.split('/').pop()
+      if (path === '/admin/bulk-jobs') return { items: jobs, total: jobs.length }
+      if (method === 'DELETE') {
+        jobs = []
+        return { id }
+      }
+      if (path.startsWith('/admin/pages/')) return { id, title: `Entry ${id ?? ''}` }
+      return {
+        ...restored,
+        failures: { items: [], total: 0 },
+        left: { items: [], total: 0 },
+        corrected: { items: [], total: 0 },
+        ...notes,
+      }
+    }),
+  )
 })
 let unmount = () => {}
 afterEach(() => {
@@ -45,7 +90,8 @@ afterEach(() => {
   useSchema().clear()
 })
 
-const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === name)
+const button = (name: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === name)
 const notice = () => document.querySelector('.bulk-notice')
 const textOf = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 const removals = () => api.mock.calls.filter(([{ method }]) => method === 'DELETE').length
@@ -72,7 +118,9 @@ describe('the notice of a restore in which every entry came back', () => {
   it('stays with its result where some need a look, and goes for good once that was opened', async () => {
     notes = { incomplete: { items: [{ id: 't-a', documentId: 'a', _incomplete: gap }], total: 1 } }
     await page()
-    await vi.waitFor(() => expect(textOf(notice())).toContain(`24 entries in “Pages” restored. ${en['trash.problems.empty']}`))
+    await vi.waitFor(() =>
+      expect(textOf(notice())).toContain(`24 entries in “Pages” restored. ${en['trash.problems.empty']}`),
+    )
     expect(useToast().items).toEqual([])
     expect(removals()).toBe(0)
 
@@ -90,21 +138,34 @@ describe('the notice of a restore in which every entry came back', () => {
   it('comes back with those that need a look where only a later answer names them', async () => {
     notes = { incomplete: { items: [{ id: 't-a', documentId: 'a', _incomplete: gap }], total: 1 } }
     const own = api.getMockImplementation()!
-    api.mockImplementation((route, options) => (options?.query?.limit === 1 ? Promise.reject(new ApiError(503, 'busy', 'TRANSIENT', true)) : own(route, options)))
+    api.mockImplementation((route, options) =>
+      options?.query?.limit === 1 ? Promise.reject(new ApiError(503, 'busy', 'TRANSIENT', true)) : own(route, options),
+    )
     await page()
-    await vi.waitFor(() => expect(textOf(notice())).toContain(`24 entries in “Pages” restored. ${en['trash.problems.empty']}`), { timeout: 5000 })
+    await vi.waitFor(
+      () => expect(textOf(notice())).toContain(`24 entries in “Pages” restored. ${en['trash.problems.empty']}`),
+      { timeout: 5000 },
+    )
     expect(useToast().items.map((toast) => toast.message)).toEqual(['24 entries in “Pages” restored'])
     expect(textOf(document.querySelector('.ui-live-status'))).toContain(en['trash.problems.empty'])
     expect(removals()).toBe(0)
   })
 
   it('names what was corrected in the result, below those that need a look', async () => {
-    const items = Array.from({ length: 50 }, (_, i) => ({ id: `t${i}`, _corrected: { corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'] }], total: 1 } }))
-    notes = { incomplete: { items: [{ id: 't-a', documentId: 'a', _incomplete: gap }], total: 1 }, corrected: { items, total: 80 } }
+    const items = Array.from({ length: 50 }, (_, i) => ({
+      id: `t${i}`,
+      _corrected: { corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'] }], total: 1 },
+    }))
+    notes = {
+      incomplete: { items: [{ id: 't-a', documentId: 'a', _incomplete: gap }], total: 1 },
+      corrected: { items, total: 80 },
+    }
     await page()
     await vi.waitFor(() => expect(button(en['bulkJob.showResult'])).toBeDefined())
     button(en['bulkJob.showResult'])?.click()
-    await vi.waitFor(() => expect(textOf(document.querySelector('[role="dialog"]'))).toContain(en['corrections.restoreLead']))
+    await vi.waitFor(() =>
+      expect(textOf(document.querySelector('[role="dialog"]'))).toContain(en['corrections.restoreLead']),
+    )
     const said = textOf(document.querySelector('[role="dialog"]'))
     expect(said.indexOf(en['trash.problems.empty'])).toBeLessThan(said.indexOf(en['corrections.restoreLead']))
     document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
@@ -113,7 +174,9 @@ describe('the notice of a restore in which every entry came back', () => {
 
   it('ends in a toast where none does', async () => {
     await page()
-    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toEqual(['24 entries in “Pages” restored']))
+    await vi.waitFor(() =>
+      expect(useToast().items.map((toast) => toast.message)).toEqual(['24 entries in “Pages” restored']),
+    )
     expect(removals()).toBe(1)
     expect(notice()).toBeNull()
   })

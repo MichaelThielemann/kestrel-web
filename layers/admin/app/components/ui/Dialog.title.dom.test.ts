@@ -4,7 +4,10 @@ import { h } from 'vue'
 import Dialog from './Dialog.vue'
 
 async function open(props: Record<string, unknown>) {
-  const wrapper = await mountSuspended({ render: () => h(Dialog, { open: true, title: '', ...props }) }, { attachTo: document.body })
+  const wrapper = await mountSuspended(
+    { render: () => h(Dialog, { open: true, title: '', ...props }) },
+    { attachTo: document.body },
+  )
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(document.querySelector('.ui-dialog__title')).toBeTruthy())
 }

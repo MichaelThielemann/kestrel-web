@@ -8,11 +8,20 @@ let resize: () => void = () => {}
 let disconnected = 0
 
 beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', class {
-    constructor(callback: () => void) { resize = callback }
-    observe(element: Element) { observed.push(element) }
-    disconnect() { disconnected += 1 }
-  })
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe(element: Element) {
+        observed.push(element)
+      }
+      disconnect() {
+        disconnected += 1
+      }
+    },
+  )
 })
 
 afterEach(() => {
@@ -24,13 +33,15 @@ afterEach(() => {
 async function mountBox() {
   const shown = ref(false)
   let scrolls = ref(false)
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      const box = ref<HTMLElement | null>(null)
-      scrolls = useScrollsDown(box)
-      return () => (shown.value ? h('div', { ref: box }, [h('span')]) : h('p'))
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        const box = ref<HTMLElement | null>(null)
+        scrolls = useScrollsDown(box)
+        return () => (shown.value ? h('div', { ref: box }, [h('span')]) : h('p'))
+      },
+    }),
+  )
   return { wrapper, shown, scrolls: () => scrolls.value }
 }
 

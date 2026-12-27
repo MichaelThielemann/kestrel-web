@@ -10,14 +10,28 @@ function host(initial: string[]) {
   const Host = defineComponent({
     setup() {
       const selection = useMediaSelection({ mode: 'library', items: ref([]) })
-      const keyboard = useMediaKeyboard({ root, keys, itemFor: () => undefined, selection, columns: () => keys.value.length, onDelete: () => {} })
-      return () => h('ul', { ref: root, onFocusin: keyboard.onFocusin, onKeydown: keyboard.onKeydown }, keys.value.map((key) => h('li', { key }, h('button', { 'data-roving-key': key, id: key }, key))))
+      const keyboard = useMediaKeyboard({
+        root,
+        keys,
+        itemFor: () => undefined,
+        selection,
+        columns: () => keys.value.length,
+        onDelete: () => {},
+      })
+      return () =>
+        h(
+          'ul',
+          { ref: root, onFocusin: keyboard.onFocusin, onKeydown: keyboard.onKeydown },
+          keys.value.map((key) => h('li', { key }, h('button', { 'data-roving-key': key, id: key }, key))),
+        )
     },
   })
   return { keys, wrapper: mount(Host, { attachTo: document.body }) }
 }
 
-afterEach(() => { document.body.innerHTML = '' })
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 
 describe('keys inside a select or combobox', () => {
   it('are left to the field and to its list', () => {

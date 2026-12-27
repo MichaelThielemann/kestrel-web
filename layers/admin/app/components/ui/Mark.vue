@@ -2,7 +2,11 @@
 import { computed } from 'vue'
 import { MARK_TILT, MARK_VIEWBOX, markCut, markCuts } from '../../utils/kestrel-mark'
 
-const props = withDefaults(defineProps<{ size?: number; label?: string; busy?: boolean }>(), { size: 32, label: undefined, busy: false })
+const props = withDefaults(defineProps<{ size?: number; label?: string; busy?: boolean }>(), {
+  size: 32,
+  label: undefined,
+  busy: false,
+})
 
 const shapes = computed(() => markCuts[markCut(props.size)])
 </script>

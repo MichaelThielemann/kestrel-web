@@ -1,40 +1,45 @@
-import { ref } from "vue";
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import TableSort from "#kestrel-admin/components/ui/TableSort.vue";
-import { forced, forcedOn, labelStyle, matrixStyle } from "../../support/states";
+import { ref } from 'vue'
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import TableSort from '#kestrel-admin/components/ui/TableSort.vue'
+import { forced, forcedOn, labelStyle, matrixStyle } from '../../support/states'
 
 const meta = {
-  title: "Admin/UI/TableSort",
+  title: 'Admin/UI/TableSort',
   component: TableSort,
-  args: { field: "title", sort: "title" },
+  args: { field: 'title', sort: 'title' },
   render: (args) => ({
     components: { TableSort },
     setup() {
-      const sort = ref("title");
+      const sort = ref('title')
       const toggle = (field: string) => {
-        sort.value = sort.value === field ? `-${field}` : field;
-      };
-      return { args, sort, toggle };
+        sort.value = sort.value === field ? `-${field}` : field
+      }
+      return { args, sort, toggle }
     },
     template: '<TableSort :field="args.field" :sort="sort" @sort="toggle">Titel</TableSort>',
   }),
-} satisfies Meta<typeof TableSort>;
+} satisfies Meta<typeof TableSort>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
-export const Unsorted: Story = { args: { sort: "updated" } };
-export const Ascending: Story = { args: { sort: "title" } };
-export const Descending: Story = { args: { sort: "-title" } };
-export const Hover: Story = { parameters: forced("hover") };
-export const Pressed: Story = { parameters: forced("active") };
-export const Focus: Story = { parameters: forced("focusVisible") };
+export const Unsorted: Story = { args: { sort: 'updated' } }
+export const Ascending: Story = { args: { sort: 'title' } }
+export const Descending: Story = { args: { sort: '-title' } }
+export const Hover: Story = { parameters: forced('hover') }
+export const Pressed: Story = { parameters: forced('active') }
+export const Focus: Story = { parameters: forced('focusVisible') }
 
 export const Matrix: Story = {
-  parameters: forcedOn({ hover: ["#sort-hover"], active: ["#sort-pressed"], focusVisible: ["#sort-focus"] }),
+  parameters: forcedOn({ hover: ['#sort-hover'], active: ['#sort-pressed'], focusVisible: ['#sort-focus'] }),
   render: () => ({
     components: { TableSort },
-    setup: () => ({ states: ["normal", "hover", "pressed", "focus"], sorts: ["updated", "title", "-title"], matrixStyle, labelStyle }),
+    setup: () => ({
+      states: ['normal', 'hover', 'pressed', 'focus'],
+      sorts: ['updated', 'title', '-title'],
+      matrixStyle,
+      labelStyle,
+    }),
     template: `
       <div :style="matrixStyle">
         <template v-for="state in states" :key="state">
@@ -45,4 +50,4 @@ export const Matrix: Story = {
         </template>
       </div>`,
   }),
-};
+}

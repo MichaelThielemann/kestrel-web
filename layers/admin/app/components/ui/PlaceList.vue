@@ -5,12 +5,19 @@ import type { ListedPlace } from '../../utils/place-parts'
 const props = defineProps<{ places: readonly ListedPlace[]; stacked?: boolean }>()
 const emit = defineEmits<{ go: [at: number] }>()
 
-const namesAlone = computed(() => !props.stacked && !props.places.some((place) => place.name !== undefined && place.text))
+const namesAlone = computed(
+  () => !props.stacked && !props.places.some((place) => place.name !== undefined && place.text),
+)
 </script>
 
 <template>
   <ul class="ui-place-list" :class="{ 'ui-place-list--names': namesAlone }">
-    <li v-for="(place, at) in places" :key="place.key ?? at" class="ui-place-list__item"><KestrelUiPlaceLink v-if="place.leads || place.href !== undefined" :href="place.href" @go="emit('go', at)">{{ place.name }}</KestrelUiPlaceLink><template v-else>{{ place.name }}</template>{{ place.text }}</li>
+    <li v-for="(place, at) in places" :key="place.key ?? at" class="ui-place-list__item">
+      <KestrelUiPlaceLink v-if="place.leads || place.href !== undefined" :href="place.href" @go="emit('go', at)">{{
+        place.name
+      }}</KestrelUiPlaceLink><template v-else>{{ place.name }}</template
+      >{{ place.text }}
+    </li>
   </ul>
 </template>
 

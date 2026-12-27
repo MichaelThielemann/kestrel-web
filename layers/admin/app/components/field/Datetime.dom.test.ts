@@ -15,46 +15,88 @@ import { editorFormContextKey, type EditorFormContext } from '../../utils/editor
 
 function mountField(options: Record<string, unknown>, modelValue: unknown = null) {
   const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options }, 'json')
-  return mountSuspended(FieldDatetime, { props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>(modelValue, 'json') } })
+  return mountSuspended(FieldDatetime, {
+    props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>(modelValue, 'json') },
+  })
 }
 
 describe('field/Datetime holds a half-entered value', () => {
   const settings = [
     { name: 'a date and time', component: FieldDatetime, type: 'datetime', value: 1772700600000 },
-    { name: 'an end of a period', component: DateRange, type: 'dateRange', value: { from: 1772700600000, to: 1772787000000 } },
+    {
+      name: 'an end of a period',
+      component: DateRange,
+      type: 'dateRange',
+      value: { from: 1772700600000, to: 1772787000000 },
+    },
   ]
-  it.each(settings)('reports a missing and an unreadable time of $name with the statement the field shows, instead of the stored error', async ({ component, type, value }) => {
-    const markInvalid = vi.fn()
-    const form = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
-    const field = boundaryCast<FieldDef>({ type, label: 'When', options: {} }, 'json')
-    const wrapper = await mountSuspended(boundaryCast<typeof FieldDatetime>(component, 'host'), {
-      props: { field, name: 'When', fieldKey: 'when', locale: 'en', error: 'Stored error', modelValue: boundaryCast<number | null>(value, 'json') },
-      global: { provide: { [editorFormContextKey as symbol]: form } },
-      attachTo: document.body,
-    })
-    const input = wrapper.get('.ui-datepicker__clock input')
-    const enter = async (text: string) => {
-      await input.setValue(text)
-      await input.trigger('blur')
-      await input.trigger('focusout', { relatedTarget: document.body })
-    }
+  it.each(settings)(
+    'reports a missing and an unreadable time of $name with the statement the field shows, instead of the stored error',
+    async ({ component, type, value }) => {
+      const markInvalid = vi.fn()
+      const form = boundaryCast<EditorFormContext>({ markInvalid }, 'host')
+      const field = boundaryCast<FieldDef>({ type, label: 'When', options: {} }, 'json')
+      const wrapper = await mountSuspended(boundaryCast<typeof FieldDatetime>(component, 'host'), {
+        props: {
+          field,
+          name: 'When',
+          fieldKey: 'when',
+          locale: 'en',
+          error: 'Stored error',
+          modelValue: boundaryCast<number | null>(value, 'json'),
+        },
+        global: { provide: { [editorFormContextKey as symbol]: form } },
+        attachTo: document.body,
+      })
+      const input = wrapper.get('.ui-datepicker__clock input')
+      const enter = async (text: string) => {
+        await input.setValue(text)
+        await input.trigger('blur')
+        await input.trigger('focusout', { relatedTarget: document.body })
+      }
 
-    await enter('')
-    expect(markInvalid).toHaveBeenLastCalledWith('when', expect.any(Symbol), true, 'When', en['datePicker.timeMissing'], '/when')
-    expect(wrapper.get('.ui-datepicker__missing').text()).toBe(`${en['datePicker.timeMissing']}Fix: ${en['datePicker.timeMissing.fix']}`)
-    expect(wrapper.text()).not.toContain('Stored error')
+      await enter('')
+      expect(markInvalid).toHaveBeenLastCalledWith(
+        'when',
+        expect.any(Symbol),
+        true,
+        'When',
+        en['datePicker.timeMissing'],
+        '/when',
+      )
+      expect(wrapper.get('.ui-datepicker__missing').text()).toBe(
+        `${en['datePicker.timeMissing']}Fix: ${en['datePicker.timeMissing.fix']}`,
+      )
+      expect(wrapper.text()).not.toContain('Stored error')
 
-    await enter('25:00')
-    expect(markInvalid).toHaveBeenLastCalledWith('when', expect.any(Symbol), true, 'When', '“25:00” is not a time.', '/when')
-    expect(wrapper.findAll('.ui-datepicker__missing').map((line) => line.text())).toEqual([`“25:00” is not a time.Fix: ${en['timeInput.invalid.fix']}`])
-    expect(wrapper.findAll('[aria-invalid="true"]').map((marked) => marked.element)).toEqual([input.element])
-    expect(wrapper.text()).not.toContain('Stored error')
+      await enter('25:00')
+      expect(markInvalid).toHaveBeenLastCalledWith(
+        'when',
+        expect.any(Symbol),
+        true,
+        'When',
+        '“25:00” is not a time.',
+        '/when',
+      )
+      expect(wrapper.findAll('.ui-datepicker__missing').map((line) => line.text())).toEqual([
+        `“25:00” is not a time.Fix: ${en['timeInput.invalid.fix']}`,
+      ])
+      expect(wrapper.findAll('[aria-invalid="true"]').map((marked) => marked.element)).toEqual([input.element])
+      expect(wrapper.text()).not.toContain('Stored error')
 
-    await enter('10:15')
-    expect(markInvalid).toHaveBeenLastCalledWith('when', expect.any(Symbol), false, 'When', expect.any(String), '/when')
-    expect(wrapper.text()).toContain('Stored error')
-    wrapper.unmount()
-  })
+      await enter('10:15')
+      expect(markInvalid).toHaveBeenLastCalledWith(
+        'when',
+        expect.any(Symbol),
+        false,
+        'When',
+        expect.any(String),
+        '/when',
+      )
+      expect(wrapper.text()).toContain('Stored error')
+      wrapper.unmount()
+    },
+  )
 })
 
 describe('field/Datetime', () => {
@@ -97,14 +139,25 @@ describe('field/Datetime', () => {
 
   it('keeps the remove button of an unreadable value, locked, while disabled', async () => {
     const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
-    const wrapper = await mountSuspended(FieldDatetime, { props: { field, name: 'When', locale: 'en', disabled: true, modelValue: boundaryCast<number | null>('2026-03-04', 'json') } })
+    const wrapper = await mountSuspended(FieldDatetime, {
+      props: {
+        field,
+        name: 'When',
+        locale: 'en',
+        disabled: true,
+        modelValue: boundaryCast<number | null>('2026-03-04', 'json'),
+      },
+    })
     expect(wrapper.get('[data-test="datetime-clear-stored"]').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 
   it('cuts a long stored value and moves focus to the date input after it is removed', async () => {
     const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
-    const wrapper = await mountSuspended(FieldDatetime, { attachTo: document.body, props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>('x'.repeat(200), 'json') } })
+    const wrapper = await mountSuspended(FieldDatetime, {
+      attachTo: document.body,
+      props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>('x'.repeat(200), 'json') },
+    })
     expect(wrapper.get('.ui-field__error').text()).toContain(`${'x'.repeat(80)}…`)
     await wrapper.get('[data-test="datetime-clear-stored"]').trigger('click')
     await wrapper.setProps({ modelValue: null })
@@ -146,25 +199,31 @@ describe('field/Datetime in the site time zone', () => {
     vi.restoreAllMocks()
   })
 
-  it.each(['UTC', 'America/Los_Angeles', 'Pacific/Auckland'])('stores and shows a date in the site time zone while the process runs in %s', async (processTimeZone) => {
-    useZones('Europe/Berlin', processTimeZone)
-    const wrapper = await mountField({ precision: 'date' })
-    await wrapper.getComponent(UiDatePicker).setValue('2026-12-01')
-    expect(emittedValue(wrapper)).toBe(FIRST_OF_DECEMBER_IN_BERLIN)
-    await wrapper.setProps({ modelValue: FIRST_OF_DECEMBER_IN_BERLIN })
-    expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01')
-    wrapper.unmount()
-  })
+  it.each(['UTC', 'America/Los_Angeles', 'Pacific/Auckland'])(
+    'stores and shows a date in the site time zone while the process runs in %s',
+    async (processTimeZone) => {
+      useZones('Europe/Berlin', processTimeZone)
+      const wrapper = await mountField({ precision: 'date' })
+      await wrapper.getComponent(UiDatePicker).setValue('2026-12-01')
+      expect(emittedValue(wrapper)).toBe(FIRST_OF_DECEMBER_IN_BERLIN)
+      await wrapper.setProps({ modelValue: FIRST_OF_DECEMBER_IN_BERLIN })
+      expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01')
+      wrapper.unmount()
+    },
+  )
 
-  it.each(['UTC', 'America/Los_Angeles'])('stores and shows a date and time in the site time zone while the process runs in %s', async (processTimeZone) => {
-    useZones('Europe/Berlin', processTimeZone)
-    const wrapper = await mountField({ precision: 'datetime' })
-    await wrapper.getComponent(UiDatePicker).setValue('2026-12-01T18:30')
-    expect(emittedValue(wrapper)).toBe(Date.UTC(2026, 11, 1, 17, 30))
-    await wrapper.setProps({ modelValue: Date.UTC(2026, 11, 1, 17, 30) })
-    expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01T18:30')
-    wrapper.unmount()
-  })
+  it.each(['UTC', 'America/Los_Angeles'])(
+    'stores and shows a date and time in the site time zone while the process runs in %s',
+    async (processTimeZone) => {
+      useZones('Europe/Berlin', processTimeZone)
+      const wrapper = await mountField({ precision: 'datetime' })
+      await wrapper.getComponent(UiDatePicker).setValue('2026-12-01T18:30')
+      expect(emittedValue(wrapper)).toBe(Date.UTC(2026, 11, 1, 17, 30))
+      await wrapper.setProps({ modelValue: Date.UTC(2026, 11, 1, 17, 30) })
+      expect(wrapper.getComponent(UiDatePicker).props('modelValue')).toBe('2026-12-01T18:30')
+      wrapper.unmount()
+    },
+  )
 
   it('lets Today and Now of the picker read the site time zone', async () => {
     useZones('Pacific/Auckland', 'UTC')

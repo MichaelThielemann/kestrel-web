@@ -4,32 +4,76 @@ import { plainText, technicalOf } from '../utils/display-text'
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { createFolder, deleteItems, lostVersion, renameMedia, setMediaFraming, setMediaMeta, setMediaProvenance, upload, uploadTimeoutMs, type DeleteItemsResult } from './media'
+import {
+  createFolder,
+  deleteItems,
+  lostVersion,
+  renameMedia,
+  setMediaFraming,
+  setMediaMeta,
+  setMediaProvenance,
+  upload,
+  uploadTimeoutMs,
+  type DeleteItemsResult,
+} from './media'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { isRetryable } from '../utils/upload-queue'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
-import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError, askFailure, serverFailure } from './__fixtures__/fake-deps'
+import {
+  fakeDeps,
+  ledFailure,
+  referencedFailure,
+  unansweredFetchError,
+  askFailure,
+  serverFailure,
+} from './__fixtures__/fake-deps'
 
 const CODE_OF: Record<number, string> = {
-  400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
-  413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED', 429: 'RATE_LIMITED', 500: 'INTERNAL', 503: 'TRANSIENT',
+  400: 'VALIDATION',
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  409: 'CONFLICT',
+  413: 'PAYLOAD_TOO_LARGE',
+  415: 'UNSUPPORTED',
+  429: 'RATE_LIMITED',
+  500: 'INTERNAL',
+  503: 'TRANSIENT',
 }
 
-const apiError = (status: number, message: string, details?: ApiErrorDetails) => Object.assign(new Error(message), {
-  status,
-  name: 'ApiError',
-  data: { error: message, code: CODE_OF[status] ?? 'INTERNAL', retryable: status === 429 || status === 503, ...(details ? { details } : {}) },
-})
+const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
+  Object.assign(new Error(message), {
+    status,
+    name: 'ApiError',
+    data: {
+      error: message,
+      code: CODE_OF[status] ?? 'INTERNAL',
+      retryable: status === 429 || status === 503,
+      ...(details ? { details } : {}),
+    },
+  })
 
-const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
-const apartNoAnswer = (message: string, id: string) => ({ ...apart(`error.detail:${JSON.stringify({ lead: message, detail: 'error.unreached' })}`, id), fix: 'error.unreached.fix' })
+const apart = (message: string, id: string) => ({
+  message,
+  technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }],
+})
+const apartNoAnswer = (message: string, id: string) => ({
+  ...apart(`error.detail:${JSON.stringify({ lead: message, detail: 'error.unreached' })}`, id),
+  fix: 'error.unreached.fix',
+})
 
 function fakeOps() {
   let busy = false
-  return { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy, setError: vi.fn() }
+  return {
+    setBusy: vi.fn((on: boolean) => {
+      busy = on
+    }),
+    busy: () => busy,
+    setError: vi.fn(),
+  }
 }
 
 describe('createFolder', () => {
@@ -41,7 +85,9 @@ describe('createFolder', () => {
     const result = await runAction(createFolder, { deps, path: 'a/b', ops, refresh })
 
     expect(result).toEqual({ ok: true, result: { folder: 'a/b', count: 0 } })
-    expect(calls).toEqual([{ route: { method: 'POST', path: '/media/folders' }, body: { path: 'a/b' }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'POST', path: '/media/folders' }, body: { path: 'a/b' }, query: undefined },
+    ])
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
@@ -93,11 +139,16 @@ describe('renameMedia', () => {
     const ops = fakeOps()
 
     const result = await runAction(renameMedia, {
-      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh: vi.fn(() => undefined),
+      deps,
+      target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' },
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/f1' }, body: { filename: 'new.jpg' }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'PATCH', path: '/media/f1' }, body: { filename: 'new.jpg' }, query: undefined },
+    ])
   })
 
   it('names a taken file name in the words of the interface for a file rename', async () => {
@@ -105,7 +156,10 @@ describe('renameMedia', () => {
     const ops = fakeOps()
 
     const result = await runAction(renameMedia, {
-      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh: vi.fn(() => undefined),
+      deps,
+      target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' },
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
     expect(result.ok).toBe(false)
@@ -118,18 +172,28 @@ describe('renameMedia', () => {
     const ops = fakeOps()
 
     await runAction(renameMedia, {
-      deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, ops, refresh: vi.fn(() => undefined),
+      deps,
+      target: { kind: 'folder-rename', path: 'a', name: 'b' },
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
     expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
   })
 
   it('keeps the run id of a server error apart, so it can be copied, when the request id is unknown', async () => {
-    const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-7' } })])
+    const { deps, toast } = fakeDeps([
+      Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-7' } }),
+    ])
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(renameMedia, { deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh })
+    const result = await runAction(renameMedia, {
+      deps,
+      target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' },
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith(serverFailure('media.renameFailed', 'run-7'))
@@ -142,10 +206,15 @@ describe('renameMedia', () => {
     const ops = fakeOps()
 
     const result = await runAction(renameMedia, {
-      deps, target: { kind: 'folder-rename', path: 'a/b', name: 'renamed' }, ops, refresh: vi.fn(() => undefined),
+      deps,
+      target: { kind: 'folder-rename', path: 'a/b', name: 'renamed' },
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
-    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/folders/a/b' }, body: { path: 'a/renamed' }, query: undefined }])
+    expect(calls).toEqual([
+      { route: { method: 'PATCH', path: '/media/folders/a/b' }, body: { path: 'a/renamed' }, query: undefined },
+    ])
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderConflict', 409), 'warning')
   })
@@ -154,7 +223,12 @@ describe('renameMedia', () => {
     const { deps } = fakeDeps([{ path: 'b', moved: 0 }])
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(renameMedia, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, ops: fakeOps(), refresh })
+    const result = await runAction(renameMedia, {
+      deps,
+      target: { kind: 'folder-rename', path: 'a', name: 'b' },
+      ops: fakeOps(),
+      refresh,
+    })
 
     expect(result.ok).toBe(true)
     expect(refresh).toHaveBeenCalledTimes(1)
@@ -163,10 +237,25 @@ describe('renameMedia', () => {
 
 describe('deleteItems', () => {
   const file = (id: string, filename: string) => ({
-    id, filename, size: 1, path: `/media/${id}/${filename}`, contentType: 'image/png', folder: '', provenance: { origin: 'human' as const }, textOrigin: { alt: null, description: null, title: null },
+    id,
+    filename,
+    size: 1,
+    path: `/media/${id}/${filename}`,
+    contentType: 'image/png',
+    folder: '',
+    provenance: { origin: 'human' as const },
+    textOrigin: { alt: null, description: null, title: null },
     available: true,
-    createdAt: 1, updatedAt: 1, width: null, height: null, alt: null, title: null, description: null,
-    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    createdAt: 1,
+    updatedAt: 1,
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
     variants: [],
   })
 
@@ -175,7 +264,13 @@ describe('deleteItems', () => {
     const refresh = vi.fn(() => undefined)
 
     const result = await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: false, ops: fakeOps(), refresh,
+      deps,
+      files: [file('f1', 'a.png')],
+      folderPaths: [],
+      recursive: false,
+      confirmed: false,
+      ops: fakeOps(),
+      refresh,
     })
 
     expect(result).toEqual({ ok: false, error: 'dialog.confirm' })
@@ -188,7 +283,13 @@ describe('deleteItems', () => {
     const refresh = vi.fn(() => undefined)
 
     const result = await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png'), file('f2', 'b.png')], folderPaths: [], recursive: false, confirmed: true, ops: fakeOps(), refresh,
+      deps,
+      files: [file('f1', 'a.png'), file('f2', 'b.png')],
+      folderPaths: [],
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh,
     })
 
     expect(result.ok).toBe(true)
@@ -207,15 +308,29 @@ describe('deleteItems', () => {
     const reports: DeleteItemsResult[] = []
 
     await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png'), file('f2', 'b.png')], folderPaths: ['docs'], recursive: false, confirmed: true, ops: fakeOps(), refresh: vi.fn(() => undefined),
-      signal: controller.signal, report: (r) => { reports.push(r) },
-      onProgress: (done, total) => { progress.push([done, total]); if (done === 1) controller.abort() },
+      deps,
+      files: [file('f1', 'a.png'), file('f2', 'b.png')],
+      folderPaths: ['docs'],
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh: vi.fn(() => undefined),
+      signal: controller.signal,
+      report: (r) => {
+        reports.push(r)
+      },
+      onProgress: (done, total) => {
+        progress.push([done, total])
+        if (done === 1) controller.abort()
+      },
     })
 
     expect(calls).toHaveLength(1)
     expect(progress).toEqual([[1, 3]])
     expect(toast.success).toHaveBeenCalledWith('media.deleted_one:{"n":1}')
-    expect(reports.map((r) => [r.files.cancelled, r.files.succeeded, r.folders.cancelled, r.folders.succeeded])).toEqual([[true, 1, true, 0]])
+    expect(
+      reports.map((r) => [r.files.cancelled, r.files.succeeded, r.folders.cancelled, r.folders.succeeded]),
+    ).toEqual([[true, 1, true, 0]])
   })
 
   it.each<[string, string[], string[], string]>([
@@ -225,7 +340,15 @@ describe('deleteItems', () => {
   ])('names what it deleted by its sort: %s', async (_case, files, folderPaths, message) => {
     const { deps, toast } = fakeDeps([null, null])
 
-    await runAction(deleteItems, { deps, files: files.map((id) => file(id, `${id}.png`)), folderPaths, recursive: false, confirmed: true, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+    await runAction(deleteItems, {
+      deps,
+      files: files.map((id) => file(id, `${id}.png`)),
+      folderPaths,
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh: vi.fn(() => undefined),
+    })
 
     expect(toast.success).toHaveBeenCalledWith(message)
   })
@@ -235,27 +358,58 @@ describe('deleteItems', () => {
     const progress: [number, number][] = []
 
     await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png')], folderPaths: ['docs'], recursive: false, confirmed: true, ops: fakeOps(), refresh: vi.fn(() => undefined),
-      onProgress: (done, total) => { progress.push([done, total]) },
+      deps,
+      files: [file('f1', 'a.png')],
+      folderPaths: ['docs'],
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh: vi.fn(() => undefined),
+      onProgress: (done, total) => {
+        progress.push([done, total])
+      },
     })
 
-    expect(progress).toEqual([[1, 2], [2, 2]])
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ])
   })
 
   it('leaves a 409 because pages use the file to the report instead of the error line', async () => {
-    const { deps } = fakeDeps([apiError(409, 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)', { referrers: [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p2', fields: ['body'] }] })])
+    const { deps } = fakeDeps([
+      apiError(409, 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)', {
+        referrers: [
+          { type: 'pages', id: 'p1', fields: ['hero'] },
+          { type: 'pages', id: 'p2', fields: ['body'] },
+        ],
+      }),
+    ])
     const ops = fakeOps()
     const reports: DeleteItemsResult[] = []
 
     const result = await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
-      report: (r) => { reports.push(r) },
+      deps,
+      files: [file('f1', 'a.png')],
+      folderPaths: [],
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh: vi.fn(() => undefined),
+      report: (r) => {
+        reports.push(r)
+      },
     })
 
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenLastCalledWith(null)
     const refused = reports[0]?.files.results[0]
-    expect(refused).toMatchObject({ id: 'f1', ok: false, code: 'CONFLICT', message: 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)' })
+    expect(refused).toMatchObject({
+      id: 'f1',
+      ok: false,
+      code: 'CONFLICT',
+      message: 'media/f1 is referenced by pages/p1 (hero), pages/p2 (body)',
+    })
   })
 
   it('still reports a 409 without readable pages as an error', async () => {
@@ -263,7 +417,13 @@ describe('deleteItems', () => {
     const ops = fakeOps()
 
     await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
+      deps,
+      files: [file('f1', 'a.png')],
+      folderPaths: [],
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
     expect(ops.setError).toHaveBeenCalledWith(askFailure(expect.stringContaining('media.deleteBlocked')))
@@ -273,14 +433,26 @@ describe('deleteItems', () => {
     const mixed = fakeDeps([null, null])
     const mixedRefresh = vi.fn(() => undefined)
     await runAction(deleteItems, {
-      deps: mixed.deps, files: [file('f1', 'a.png')], folderPaths: ['a/b'], recursive: false, confirmed: true, ops: fakeOps(), refresh: mixedRefresh,
+      deps: mixed.deps,
+      files: [file('f1', 'a.png')],
+      folderPaths: ['a/b'],
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh: mixedRefresh,
     })
     expect(mixedRefresh).toHaveBeenCalledTimes(1)
 
     const none = fakeDeps([])
     const noneRefresh = vi.fn(() => undefined)
     await runAction(deleteItems, {
-      deps: none.deps, files: [], folderPaths: [], recursive: false, confirmed: true, ops: fakeOps(), refresh: noneRefresh,
+      deps: none.deps,
+      files: [],
+      folderPaths: [],
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh: noneRefresh,
     })
     expect(noneRefresh).not.toHaveBeenCalled()
   })
@@ -292,16 +464,30 @@ describe('deleteItems', () => {
     const report = vi.fn()
 
     const result = await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png'), file('f2', 'b.png')], folderPaths: ['x'], recursive: false, confirmed: true, ops, refresh, report,
+      deps,
+      files: [file('f1', 'a.png'), file('f2', 'b.png')],
+      folderPaths: ['x'],
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh,
+      report,
     })
 
     expect(result.ok).toBe(false)
     expect(calls.map((c) => c.route.path)).toEqual(['/media/f1', '/media/f2', '/media/folders/x'])
-    expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}', 'reason.unknownCause')))
+    expect(ops.setError).toHaveBeenCalledWith(
+      askFailure(
+        ledFailure('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}', 'reason.unknownCause'),
+      ),
+    )
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(toast.success).not.toHaveBeenCalled()
     expect(report).toHaveBeenCalledTimes(1)
-    expect(report.mock.calls[0]?.[0]).toMatchObject({ files: { succeeded: 1, failed: 1 }, folders: { succeeded: 1, failed: 0 } })
+    expect(report.mock.calls[0]?.[0]).toMatchObject({
+      files: { succeeded: 1, failed: 1 },
+      folders: { succeeded: 1, failed: 0 },
+    })
   })
 
   it('names the file whose delete did not reach the server, with its error id', async () => {
@@ -309,10 +495,19 @@ describe('deleteItems', () => {
     const ops = fakeOps()
 
     await runAction(deleteItems, {
-      deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
+      deps,
+      files: [file('f1', 'a.png')],
+      folderPaths: [],
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith({ ...apart('error.unreached outcome.fileDelete:{"name":"a.png"}', '0a0b0c0d0e0f'), fix: 'outcome.fileDelete.fix:{"name":"a.png"}' })
+    expect(ops.setError).toHaveBeenCalledWith({
+      ...apart('error.unreached outcome.fileDelete:{"name":"a.png"}', '0a0b0c0d0e0f'),
+      fix: 'outcome.fileDelete.fix:{"name":"a.png"}',
+    })
   })
 
   it('names the folder that was not deleted, the cause and the fix', async () => {
@@ -320,16 +515,36 @@ describe('deleteItems', () => {
     const ops = fakeOps()
 
     await runAction(deleteItems, {
-      deps, files: [], folderPaths: ['a'], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
+      deps,
+      files: [],
+      folderPaths: ['a'],
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'reason.serverError')))
+    expect(ops.setError).toHaveBeenCalledWith(
+      askFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'reason.serverError')),
+    )
   })
 
   it('reports a folder that is not empty as no error while it runs', async () => {
-    const { deps } = fakeDeps([Object.assign(apiError(409, 'CONFLICT'), { data: { error: 'not empty', code: 'CONFLICT', retryable: false, details: { reason: 'not-empty' } } })])
+    const { deps } = fakeDeps([
+      Object.assign(apiError(409, 'CONFLICT'), {
+        data: { error: 'not empty', code: 'CONFLICT', retryable: false, details: { reason: 'not-empty' } },
+      }),
+    ])
     const ops = fakeOps()
-    const result = await runAction(deleteItems, { deps, files: [], folderPaths: ['a'], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined) })
+    const result = await runAction(deleteItems, {
+      deps,
+      files: [],
+      folderPaths: ['a'],
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh: vi.fn(() => undefined),
+    })
 
     expect(result.ok).toBe(false)
     expect(ops.setError.mock.calls.flat().filter(Boolean)).toEqual([])
@@ -339,21 +554,43 @@ describe('deleteItems', () => {
     const { deps, calls } = fakeDeps([null])
     const refresh = vi.fn(() => undefined)
     const result = await runAction(deleteItems, {
-      deps, files: [], folderPaths: ['a/b'], recursive: true, confirmed: true, ops: fakeOps(), refresh,
+      deps,
+      files: [],
+      folderPaths: ['a/b'],
+      recursive: true,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh,
     })
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/media/folders/a/b' }, body: undefined, query: { recursive: true } }])
+    expect(calls).toEqual([
+      { route: { method: 'DELETE', path: '/media/folders/a/b' }, body: undefined, query: { recursive: true } },
+    ])
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  it.each([['file', { files: [file('f1', 'a.png')], folderPaths: [] }], ['folder', { files: [], folderPaths: ['a'] }]])('keeps the error id of a failed %s delete apart, so it can be copied', async (_kind, targets) => {
-    const { deps } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-9' } })])
+  it.each([
+    ['file', { files: [file('f1', 'a.png')], folderPaths: [] }],
+    ['folder', { files: [], folderPaths: ['a'] }],
+  ])('keeps the error id of a failed %s delete apart, so it can be copied', async (_kind, targets) => {
+    const { deps } = fakeDeps([
+      Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-9' } }),
+    ])
     const ops = fakeOps()
 
-    await runAction(deleteItems, { deps, ...targets, recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined) })
+    await runAction(deleteItems, {
+      deps,
+      ...targets,
+      recursive: false,
+      confirmed: true,
+      ops,
+      refresh: vi.fn(() => undefined),
+    })
 
-    expect(ops.setError).toHaveBeenCalledWith(expect.objectContaining({ technical: [{ text: 'error.idSegment:{"id":"run-9"}', errorId: 'run-9' }] }))
+    expect(ops.setError).toHaveBeenCalledWith(
+      expect.objectContaining({ technical: [{ text: 'error.idSegment:{"id":"run-9"}', errorId: 'run-9' }] }),
+    )
   })
 
   it('tries the remaining folders after a failed one', async () => {
@@ -361,7 +598,13 @@ describe('deleteItems', () => {
     const refresh = vi.fn(() => undefined)
 
     const result = await runAction(deleteItems, {
-      deps, files: [], folderPaths: ['a', 'b', 'c'], recursive: false, confirmed: true, ops: fakeOps(), refresh,
+      deps,
+      files: [],
+      folderPaths: ['a', 'b', 'c'],
+      recursive: false,
+      confirmed: true,
+      ops: fakeOps(),
+      refresh,
     })
 
     expect(result.ok).toBe(false)
@@ -371,10 +614,21 @@ describe('deleteItems', () => {
 })
 
 describe('upload', () => {
-  interface TransportCall { route: ApiRoute, body: FormData }
+  interface TransportCall {
+    route: ApiRoute
+    body: FormData
+  }
 
   function uploadItem(overrides: Partial<UploadItem> = {}): UploadItem {
-    return { id: 'u1', file: new File(['x'], 'a.png'), filename: 'a.png', folder: '', status: 'queued', progress: 0, ...overrides }
+    return {
+      id: 'u1',
+      file: new File(['x'], 'a.png'),
+      filename: 'a.png',
+      folder: '',
+      status: 'queued',
+      progress: 0,
+      ...overrides,
+    }
   }
 
   function fakeTransport(responses: Array<unknown | Error>) {
@@ -437,7 +691,11 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(seen).toEqual([['processing', 100, undefined], ['postponed', 0, 1], ['uploading', 0, 1]])
+    expect(seen).toEqual([
+      ['processing', 100, undefined],
+      ['postponed', 0, 1],
+      ['uploading', 0, 1],
+    ])
     expect([item.status, item.progress, item.retry]).toEqual(['done', 100, undefined])
   })
 
@@ -445,7 +703,11 @@ describe('upload', () => {
     const { deps } = fakeDeps()
     const item = uploadItem()
     const transport: UploadTransport = <T>(_route: ApiRoute, _body: FormData, options?: UploadRequestOptions) =>
-      Promise.reject<T>(options?.cancelled?.() ? new ApiError(0, 'Upload cancelled', 'ABORTED', false) : new ApiError(503, 'busy', 'TRANSIENT', true))
+      Promise.reject<T>(
+        options?.cancelled?.()
+          ? new ApiError(0, 'Upload cancelled', 'ABORTED', false)
+          : new ApiError(503, 'busy', 'TRANSIENT', true),
+      )
 
     await runAction(upload, { deps, item, transport, cancelled: () => true })
 
@@ -454,7 +716,13 @@ describe('upload', () => {
 
   it('says that the server was busy and that the file is not stored once every repeat was refused, and can be sent again', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 })])
+    const { transport } = fakeTransport([
+      new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, {
+        reason: 'body-budget',
+        pot: 'files',
+        retryAfterSeconds: 5,
+      }),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
@@ -570,12 +838,48 @@ describe('upload', () => {
   }
 
   it.each([
-    ['names the size and the limit when kestrel refuses the file for its size', 413, 'media/default: file exceeds 5242880 bytes', sizedItem(6 * 1024 * 1024), 'media.upload.tooLargeShort:{"size":"6.0 MB","limit":"5.0 MB"}'],
-    ['names only the size when the request body as a whole was refused', 413, 'body exceeds 6291456 bytes', sizedItem(7 * 1024 * 1024), 'media.uploadTooLarge:{"detail":"7.0 MB"}'],
-    ['names the refused ending, without the type, the module or the server sentence', 415, 'media/default: type "application/x-msdownload" is not allowed', sizedItem(1, 'application/x-msdownload', 'Setup.EXE'), 'media.upload.endingRefused:{"ending":".exe"}'],
-    ['says the content is refused when it does not match the ending', 415, 'media/default: type "application/x-msdownload" (declared as "image/png") is not allowed', sizedItem(1, 'image/png', 'a.png'), 'media.upload.contentRefused:{"ending":".png"}'],
-    ['says only that the type is not allowed for a name without an ending', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1, '', 'readme'), 'media.upload.unsupported'],
-    ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), { message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' }],
+    [
+      'names the size and the limit when kestrel refuses the file for its size',
+      413,
+      'media/default: file exceeds 5242880 bytes',
+      sizedItem(6 * 1024 * 1024),
+      'media.upload.tooLargeShort:{"size":"6.0 MB","limit":"5.0 MB"}',
+    ],
+    [
+      'names only the size when the request body as a whole was refused',
+      413,
+      'body exceeds 6291456 bytes',
+      sizedItem(7 * 1024 * 1024),
+      'media.uploadTooLarge:{"detail":"7.0 MB"}',
+    ],
+    [
+      'names the refused ending, without the type, the module or the server sentence',
+      415,
+      'media/default: type "application/x-msdownload" is not allowed',
+      sizedItem(1, 'application/x-msdownload', 'Setup.EXE'),
+      'media.upload.endingRefused:{"ending":".exe"}',
+    ],
+    [
+      'says the content is refused when it does not match the ending',
+      415,
+      'media/default: type "application/x-msdownload" (declared as "image/png") is not allowed',
+      sizedItem(1, 'image/png', 'a.png'),
+      'media.upload.contentRefused:{"ending":".png"}',
+    ],
+    [
+      'says only that the type is not allowed for a name without an ending',
+      415,
+      'media/default: type "application/octet-stream" is not allowed',
+      sizedItem(1, '', 'readme'),
+      'media.upload.unsupported',
+    ],
+    [
+      'drops the module prefix from any other kestrel message',
+      422,
+      'media/default: storage is read-only',
+      sizedItem(1),
+      { message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' },
+    ],
   ])('%s', async (_title, status, message, item, expected) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(status, message)])
@@ -588,14 +892,41 @@ describe('upload', () => {
   })
 
   it.each([
-    ['asks to convert a format whose metadata cannot be removed', { reason: 'metadata-format', format: 'image/heic' }, 'photo.heic', { message: 'media.upload.metadataFormat:{"type":"HEIC"}', fix: 'media.upload.metadataFormat.fix' }],
-    ['names a JPEG XL image by the format the bytes sniff as, not by its extension', { reason: 'metadata-format', format: 'image/jxl' }, 'a.jpg', { message: 'media.upload.metadataFormat:{"type":"JPEG XL"}', fix: 'media.upload.metadataFormat.fix' }],
-    ['asks to save a damaged image again', { reason: 'metadata-unreadable' }, 'a.png', { message: 'media.upload.metadataDamaged', fix: 'media.upload.metadataDamaged.fix' }],
-    ['falls back to the ending when the refusal names no known format', { reason: 'metadata-format', format: 'image/unknown' }, 'a.png', 'media.upload.endingRefused:{"ending":".png"}'],
-    ['falls back to the ending when the refusal carries no reason, whatever its sentence says', undefined, 'a.png', 'media.upload.endingRefused:{"ending":".png"}'],
+    [
+      'asks to convert a format whose metadata cannot be removed',
+      { reason: 'metadata-format', format: 'image/heic' },
+      'photo.heic',
+      { message: 'media.upload.metadataFormat:{"type":"HEIC"}', fix: 'media.upload.metadataFormat.fix' },
+    ],
+    [
+      'names a JPEG XL image by the format the bytes sniff as, not by its extension',
+      { reason: 'metadata-format', format: 'image/jxl' },
+      'a.jpg',
+      { message: 'media.upload.metadataFormat:{"type":"JPEG XL"}', fix: 'media.upload.metadataFormat.fix' },
+    ],
+    [
+      'asks to save a damaged image again',
+      { reason: 'metadata-unreadable' },
+      'a.png',
+      { message: 'media.upload.metadataDamaged', fix: 'media.upload.metadataDamaged.fix' },
+    ],
+    [
+      'falls back to the ending when the refusal names no known format',
+      { reason: 'metadata-format', format: 'image/unknown' },
+      'a.png',
+      'media.upload.endingRefused:{"ending":".png"}',
+    ],
+    [
+      'falls back to the ending when the refusal carries no reason, whatever its sentence says',
+      undefined,
+      'a.png',
+      'media.upload.endingRefused:{"ending":".png"}',
+    ],
   ])('%s', async (_title, details, name, expected) => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(415, 'media/default: a.png is HEIC and its metadata cannot be removed', details)])
+    const { transport } = fakeTransport([
+      apiError(415, 'media/default: a.png is HEIC and its metadata cannot be removed', details),
+    ])
     const item = uploadItem({ file: new File(['x'], name, { type: 'image/png' }) })
 
     await runAction(upload, { deps, item, transport })
@@ -610,18 +941,34 @@ describe('upload', () => {
     [413, 'PAYLOAD_TOO_LARGE', 'copied-styles-too-large'],
   ])('names the cause and the fix of a drawing refused with %i %s for %s', async (status, code, reason) => {
     const { deps } = fakeDeps()
-    const refused = new ApiError(status, 'sanitize/svg: the SVG file at /files/0 was not stored', code, false, 'r1', 'sanitize.svg', { reason, field: 'files', path: '/files/0' })
+    const refused = new ApiError(
+      status,
+      'sanitize/svg: the SVG file at /files/0 was not stored',
+      code,
+      false,
+      'r1',
+      'sanitize.svg',
+      { reason, field: 'files', path: '/files/0' },
+    )
     const { transport } = fakeTransport([refused])
     const item = uploadItem({ file: new File(['<svg/>'], 'plan.svg', { type: 'image/svg+xml' }) })
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toMatchObject({ message: `reason.svg.${reason}:${JSON.stringify({ reason })}`, fix: `reason.svg.${reason}.fix` })
+    expect(item.message).toMatchObject({
+      message: `reason.svg.${reason}:${JSON.stringify({ reason })}`,
+      fix: `reason.svg.${reason}.fix`,
+    })
   })
 
   it('words the tile of an image whose metadata cannot be removed as an instruction to convert it', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(415, 'media/default: scan.tiff is TIFF and its metadata cannot be removed, so it was not stored', { reason: 'metadata-format', format: 'image/tiff' })])
+    const { transport } = fakeTransport([
+      apiError(415, 'media/default: scan.tiff is TIFF and its metadata cannot be removed, so it was not stored', {
+        reason: 'metadata-format',
+        format: 'image/tiff',
+      }),
+    ])
     const item = uploadItem({ file: new File(['x'], 'scan.tiff', { type: 'image/tiff' }) })
 
     await runAction(upload, { deps, item, transport })
@@ -632,7 +979,9 @@ describe('upload', () => {
 
   it('words a name conflict as a localized skip without the server sentence, the status or an error id', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(409, 'media/default: "a.png" already exists in "photos"', { field: 'location' })])
+    const { transport } = fakeTransport([
+      apiError(409, 'media/default: "a.png" already exists in "photos"', { field: 'location' }),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
@@ -647,17 +996,29 @@ describe('upload', () => {
 
   it('says that the name was shortened to one the folder already has', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(409, 'media/default: nnn.jpg already exists, and the name that was sent is shortened to it', { field: 'location', reason: 'name-taken', filename: 'nnn.jpg', shortened: true })])
+    const { transport } = fakeTransport([
+      apiError(409, 'media/default: nnn.jpg already exists, and the name that was sent is shortened to it', {
+        field: 'location',
+        reason: 'name-taken',
+        filename: 'nnn.jpg',
+        shortened: true,
+      }),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toEqual({ message: 'media.upload.existsShortened:{"name":"nnn.jpg"}', fix: 'media.upload.exists.fix' })
+    expect(item.message).toEqual({
+      message: 'media.upload.existsShortened:{"name":"nnn.jpg"}',
+      fix: 'media.upload.exists.fix',
+    })
   })
 
   it('keeps every other conflict on the error path with its sentence and error id', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([apiError(409, 'media/default: the folder is being renamed', { reason: 'busy' })])
+    const { transport } = fakeTransport([
+      apiError(409, 'media/default: the folder is being renamed', { reason: 'busy' }),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
@@ -672,14 +1033,19 @@ describe('upload', () => {
     const { deps } = fakeDeps()
     deps.lang = () => 'de'
     const details = { reason: 'too-many-pixels', width: 15360, height: 8640, maxPixels: 52_000_000 }
-    const { transport } = fakeTransport([apiError(400, 'media/default: a.png has 15360 x 8640 pixels, more than maxPixels (52000000)', details)])
+    const { transport } = fakeTransport([
+      apiError(400, 'media/default: a.png has 15360 x 8640 pixels, more than maxPixels (52000000)', details),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe('skipped')
     expect(item.code).toBe('TOO_MANY_PIXELS')
-    expect(item.message).toMatchObject({ message: 'media.upload.tooManyPixels:{"size":"15.360\u00a0×\u00a08.640","pixels":"133","limit":"52"}', fix: 'media.upload.tooManyPixels.fix:{"edge":"9.600"}' })
+    expect(item.message).toMatchObject({
+      message: 'media.upload.tooManyPixels:{"size":"15.360\u00a0×\u00a08.640","pixels":"133","limit":"52"}',
+      fix: 'media.upload.tooManyPixels.fix:{"edge":"9.600"}',
+    })
     expect(item.shortMessage).toBe('media.upload.tooManyPixelsShort:{"pixels":"133","limit":"52"}')
   })
 
@@ -691,12 +1057,28 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.code).not.toBe('TOO_MANY_PIXELS')
-    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' })
+    expect(item.message).toEqual({
+      message: 'reason.unknownCause',
+      fix: 'reason.details.editor',
+      technical: [],
+      unworded: 'all',
+    })
   })
 
   it('keeps the error id of a refusal without words, so that it can be copied', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([new ApiError(422, 'media/default: the house style says no', 'VALIDATION', false, undefined, 'media.upload', { reason: 'mystery' }, { requestId: 'a1b2c3d4e5f6' })])
+    const { transport } = fakeTransport([
+      new ApiError(
+        422,
+        'media/default: the house style says no',
+        'VALIDATION',
+        false,
+        undefined,
+        'media.upload',
+        { reason: 'mystery' },
+        { requestId: 'a1b2c3d4e5f6' },
+      ),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
@@ -707,7 +1089,18 @@ describe('upload', () => {
 
   it('keeps a size refusal a proxy wrote in front of the server a failure', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([new UploadTransportError(413, 'Request Entity Too Large', 'PAYLOAD_TOO_LARGE', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' })])
+    const { transport } = fakeTransport([
+      new UploadTransportError(
+        413,
+        'Request Entity Too Large',
+        'PAYLOAD_TOO_LARGE',
+        false,
+        undefined,
+        undefined,
+        undefined,
+        { requestId: '0a0b0c0d0e0f' },
+      ),
+    ])
     const item = sizedItem(1)
 
     await runAction(upload, { deps, item, transport })
@@ -736,7 +1129,12 @@ describe('upload', () => {
 
     expect(item.status).toBe('failed')
     expect(item.code).toBe('INTERNAL')
-    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' })
+    expect(item.message).toEqual({
+      message: 'reason.unknownCause',
+      fix: 'reason.details.editor',
+      technical: [],
+      unworded: 'all',
+    })
   })
 
   it('leaves the English text of a 5xx answer out of the message', async () => {
@@ -773,7 +1171,11 @@ describe('upload', () => {
 
   it('says that an upload answered with 408 did not arrive in time, without claiming that the server never saw it', async () => {
     const { deps } = fakeDeps()
-    const { transport } = fakeTransport([new UploadTransportError(408, '', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5' })])
+    const { transport } = fakeTransport([
+      new UploadTransportError(408, '', 'TIMEOUT', false, undefined, undefined, undefined, {
+        requestId: 'f0e1d2c3b4a5',
+      }),
+    ])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
@@ -785,17 +1187,23 @@ describe('upload', () => {
     [413, 'PAYLOAD_TOO_LARGE', 'media.upload.rejectedTooLarge'],
     [502, 'UNAVAILABLE', 'media.upload.unavailable'],
     [500, 'HTTP', 'media.uploadFailedReason'],
-  ])('says that a %i answer which did not come from kestrel was refused in front of the server, without claiming that nothing answered', async (status, code, key) => {
-    const { deps } = fakeDeps()
-    const { transport } = fakeTransport([new UploadTransportError(status, 'Gateway', code)])
-    const item = uploadItem()
+  ])(
+    'says that a %i answer which did not come from kestrel was refused in front of the server, without claiming that nothing answered',
+    async (status, code, key) => {
+      const { deps } = fakeDeps()
+      const { transport } = fakeTransport([new UploadTransportError(status, 'Gateway', code)])
+      const item = uploadItem()
 
-    await runAction(upload, { deps, item, transport })
+      await runAction(upload, { deps, item, transport })
 
-    expect(item.status).toBe('failed')
-    const lost = status === 502 ? { message: 'error.unavailable outcome.fileUpload', fix: 'outcome.fileUpload.fix' } : unanswered
-    expect(item.message).toEqual(key === 'media.upload.rejectedTooLarge' ? { message: key, fix: 'media.upload.rejectedTooLarge.fix' } : lost)
-  })
+      expect(item.status).toBe('failed')
+      const lost =
+        status === 502 ? { message: 'error.unavailable outcome.fileUpload', fix: 'outcome.fileUpload.fix' } : unanswered
+      expect(item.message).toEqual(
+        key === 'media.upload.rejectedTooLarge' ? { message: key, fix: 'media.upload.rejectedTooLarge.fix' } : lost,
+      )
+    },
+  )
 
   it('gives every request a timeout that grows with the file size', async () => {
     const { deps } = fakeDeps()
@@ -816,23 +1224,40 @@ describe('upload', () => {
   })
 
   it.each([
-    ['the browser gave up waiting', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), '0a0b0c0d0e0f'],
-    ['a proxy gave up waiting', new UploadTransportError(504, 'Gateway Timeout', 'TIMEOUT', false, undefined, undefined, undefined, { requestId: '0a0b0c0d0e0f' }), '0a0b0c0d0e0f'],
+    [
+      'the browser gave up waiting',
+      new UploadTransportError(0, 'Upload timed out', 'TIMEOUT', false, undefined, undefined, undefined, {
+        requestId: '0a0b0c0d0e0f',
+      }),
+      '0a0b0c0d0e0f',
+    ],
+    [
+      'a proxy gave up waiting',
+      new UploadTransportError(504, 'Gateway Timeout', 'TIMEOUT', false, undefined, undefined, undefined, {
+        requestId: '0a0b0c0d0e0f',
+      }),
+      '0a0b0c0d0e0f',
+    ],
     ['no id is known', new UploadTransportError(0, 'Upload timed out', 'TIMEOUT'), undefined],
-  ])('says that the server may still have stored the file when %s, with the error id apart', async (_title, error, id) => {
-    const { deps } = fakeDeps()
-    const { transport } = fakeTransport([error])
-    const item = uploadItem()
+  ])(
+    'says that the server may still have stored the file when %s, with the error id apart',
+    async (_title, error, id) => {
+      const { deps } = fakeDeps()
+      const { transport } = fakeTransport([error])
+      const item = uploadItem()
 
-    await runAction(upload, { deps, item, transport })
+      await runAction(upload, { deps, item, transport })
 
-    const late = { message: 'error.unreached outcome.fileUpload', fix: 'outcome.fileUpload.fix' }
-    expect(item.message).toEqual(id ? { ...apart(late.message, id), fix: late.fix } : late)
-  })
+      const late = { message: 'error.unreached outcome.fileUpload', fix: 'outcome.fileUpload.fix' }
+      expect(item.message).toEqual(id ? { ...apart(late.message, id), fix: late.fix } : late)
+    },
+  )
 
   it('keeps no error id on the entry of a kestrel refusal', async () => {
     const { deps } = fakeDeps()
-    const refusal = new ApiError(415, 'type not allowed', 'UNSUPPORTED', false, 'run-5', undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
+    const refusal = new ApiError(415, 'type not allowed', 'UNSUPPORTED', false, 'run-5', undefined, undefined, {
+      requestId: 'a1b2c3d4e5f6',
+    })
     const { transport } = fakeTransport([refusal])
     const item = uploadItem()
 
@@ -844,14 +1269,26 @@ describe('upload', () => {
 
   it('gives the error id of an upload a proxy refused in front of the server as a segment of its own', async () => {
     const { deps } = fakeDeps()
-    const refusal = new UploadTransportError(413, 'Request Entity Too Large', 'PAYLOAD_TOO_LARGE', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5' })
+    const refusal = new UploadTransportError(
+      413,
+      'Request Entity Too Large',
+      'PAYLOAD_TOO_LARGE',
+      false,
+      undefined,
+      undefined,
+      undefined,
+      { requestId: 'f0e1d2c3b4a5' },
+    )
     const { transport } = fakeTransport([refusal])
     const item = uploadItem()
 
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('f0e1d2c3b4a5')
-    expect(item.message).toEqual({ ...apart('media.upload.rejectedTooLarge', 'f0e1d2c3b4a5'), fix: 'media.upload.rejectedTooLarge.fix' })
+    expect(item.message).toEqual({
+      ...apart('media.upload.rejectedTooLarge', 'f0e1d2c3b4a5'),
+      fix: 'media.upload.rejectedTooLarge.fix',
+    })
   })
 
   it('keeps the run id of a server error without a request id, as the error id of the entry and of its message', async () => {
@@ -862,7 +1299,9 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(errorIdOf(item)).toBe('run-7')
-    expect(technicalOf(item.message ?? '')).toEqual([{ text: `error.idSegment:${JSON.stringify({ id: 'run-7' })}`, errorId: 'run-7' }])
+    expect(technicalOf(item.message ?? '')).toEqual([
+      { text: `error.idSegment:${JSON.stringify({ id: 'run-7' })}`, errorId: 'run-7' },
+    ])
   })
 
   it('forgets the error id of an earlier attempt when the upload starts again', async () => {
@@ -920,10 +1359,24 @@ describe('setMediaMeta', () => {
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, ops, refresh })
+    const result = await runAction(setMediaMeta, {
+      deps,
+      id: 'f1',
+      locale: 'en',
+      fields: { alt: 'a photo' },
+      expectedUpdatedAt: 7,
+      ops,
+      refresh,
+    })
 
     expect(result).toEqual({ ok: true, result: { id: 'f1' } })
-    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/f1' }, body: { locale: 'en', alt: 'a photo' }, query: { expectedUpdatedAt: 7 } }])
+    expect(calls).toEqual([
+      {
+        route: { method: 'PATCH', path: '/media/f1' },
+        body: { locale: 'en', alt: 'a photo' },
+        query: { expectedUpdatedAt: 7 },
+      },
+    ])
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
@@ -931,8 +1384,26 @@ describe('setMediaMeta', () => {
   it('sends the origins of the changed texts, and none when there are none', async () => {
     const { deps, calls } = fakeDeps([{ id: 'f1' }, { id: 'f1' }])
 
-    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, origins: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } }, ops: fakeOps(), refresh: vi.fn(() => undefined) })
-    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, origins: {}, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+    await runAction(setMediaMeta, {
+      deps,
+      id: 'f1',
+      locale: 'en',
+      fields: { alt: 'a photo' },
+      expectedUpdatedAt: 7,
+      origins: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } },
+      ops: fakeOps(),
+      refresh: vi.fn(() => undefined),
+    })
+    await runAction(setMediaMeta, {
+      deps,
+      id: 'f1',
+      locale: 'en',
+      fields: { alt: 'a photo' },
+      expectedUpdatedAt: 7,
+      origins: {},
+      ops: fakeOps(),
+      refresh: vi.fn(() => undefined),
+    })
 
     expect(calls.map((call) => call.body)).toEqual([
       { locale: 'en', alt: 'a photo', textOrigin: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } } },
@@ -945,7 +1416,15 @@ describe('setMediaMeta', () => {
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, ops, refresh })
+    const result = await runAction(setMediaMeta, {
+      deps,
+      id: 'f1',
+      locale: 'en',
+      fields: { alt: 'a photo' },
+      expectedUpdatedAt: 7,
+      ops,
+      refresh,
+    })
 
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.metaSaveFailed', 500))
@@ -956,7 +1435,15 @@ describe('setMediaMeta', () => {
     const { deps } = fakeDeps([unansweredFetchError('0a0b0c0d0e0f')])
     const ops = fakeOps()
 
-    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, ops, refresh: vi.fn(() => undefined) })
+    await runAction(setMediaMeta, {
+      deps,
+      id: 'f1',
+      locale: 'en',
+      fields: { alt: 'a photo' },
+      expectedUpdatedAt: 7,
+      ops,
+      refresh: vi.fn(() => undefined),
+    })
 
     expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('media.metaSaveFailed', '0a0b0c0d0e0f'))
   })
@@ -968,10 +1455,22 @@ describe('setMediaProvenance', () => {
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(setMediaProvenance, { deps, id: 'f1', provenance: { origin: 'ai', model: 'gpt' }, ops, refresh })
+    const result = await runAction(setMediaProvenance, {
+      deps,
+      id: 'f1',
+      provenance: { origin: 'ai', model: 'gpt' },
+      ops,
+      refresh,
+    })
 
     expect(result).toEqual({ ok: true, result: { id: 'f1' } })
-    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/f1' }, body: { provenance: { origin: 'ai', model: 'gpt' } }, query: undefined }])
+    expect(calls).toEqual([
+      {
+        route: { method: 'PATCH', path: '/media/f1' },
+        body: { provenance: { origin: 'ai', model: 'gpt' } },
+        query: undefined,
+      },
+    ])
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 
@@ -989,17 +1488,39 @@ describe('setMediaProvenance', () => {
 })
 
 describe('a file write sent for the version the editor read', () => {
-  interface Port { deps: ReturnType<typeof fakeDeps>['deps'], ops: ReturnType<typeof fakeOps>, refresh: () => void }
+  interface Port {
+    deps: ReturnType<typeof fakeDeps>['deps']
+    ops: ReturnType<typeof fakeOps>
+    refresh: () => void
+  }
   const reported = (ops: ReturnType<typeof fakeOps>) => ops.setError.mock.calls.filter(([message]) => message !== null)
   const stale = () => apiError(409, 'changed', { reason: 'stale', updatedAt: 9 })
   const writes = [
-    ['texts', (input: Port) => runAction(setMediaMeta, { ...input, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7 })],
-    ['origin', (input: Port) => runAction(setMediaProvenance, { ...input, id: 'f1', provenance: { origin: 'ai' }, expectedUpdatedAt: 7 })],
-    ['name', (input: Port) => runAction(renameMedia, { ...input, target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 } })],
+    [
+      'texts',
+      (input: Port) =>
+        runAction(setMediaMeta, { ...input, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7 }),
+    ],
+    [
+      'origin',
+      (input: Port) =>
+        runAction(setMediaProvenance, { ...input, id: 'f1', provenance: { origin: 'ai' }, expectedUpdatedAt: 7 }),
+    ],
+    [
+      'name',
+      (input: Port) =>
+        runAction(renameMedia, {
+          ...input,
+          target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 },
+        }),
+    ],
   ] as const
 
   it.each(writes)('carries it with the %s and leaves the refusal to its caller', async (_what, write) => {
-    for (const [answer, lost] of [[stale(), 'stale'], [apiError(404, 'no such file'), 'gone']] as const) {
+    for (const [answer, lost] of [
+      [stale(), 'stale'],
+      [apiError(404, 'no such file'), 'gone'],
+    ] as const) {
       const { deps, calls } = fakeDeps([answer])
       const ops = fakeOps()
       const refresh = vi.fn(() => undefined)
@@ -1022,7 +1543,12 @@ describe('a file write sent for the version the editor read', () => {
 
   it('answers the renamed file', async () => {
     const { deps } = fakeDeps([{ id: 'f1', updatedAt: 8 }])
-    const result = await runAction(renameMedia, { deps, ops: fakeOps(), refresh: vi.fn(() => undefined), target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 } })
+    const result = await runAction(renameMedia, {
+      deps,
+      ops: fakeOps(),
+      refresh: vi.fn(() => undefined),
+      target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 },
+    })
     expect(result).toMatchObject({ ok: true, result: { item: { id: 'f1', updatedAt: 8 } } })
   })
 })
@@ -1037,7 +1563,9 @@ describe('setMediaFraming', () => {
     const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, expectedUpdatedAt: 7, ops })
 
     expect(result).toEqual({ ok: true, result: { id: 'f1' } })
-    expect(calls).toEqual([{ route: { method: 'PUT', path: '/media/f1/framing' }, body: framing, query: { expectedUpdatedAt: 7 } }])
+    expect(calls).toEqual([
+      { route: { method: 'PUT', path: '/media/f1/framing' }, body: framing, query: { expectedUpdatedAt: 7 } },
+    ])
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 
@@ -1064,11 +1592,22 @@ describe('setMediaFraming', () => {
 })
 
 describe('a folder refused as a conflict', () => {
-  it.each([['into-itself', 'reason.media.into-itself'], ['not-empty', 'reason.media.not-empty'], ['exists', 'media.folderConflict']])('is worded by its reason %s', async (reason, key) => {
+  it.each([
+    ['into-itself', 'reason.media.into-itself'],
+    ['not-empty', 'reason.media.not-empty'],
+    ['exists', 'media.folderConflict'],
+  ])('is worded by its reason %s', async (reason, key) => {
     const setError = vi.fn()
-    const { deps } = fakeDeps([new ApiError(409, 'media/default: refused', 'CONFLICT', false, undefined, undefined, { reason })])
+    const { deps } = fakeDeps([
+      new ApiError(409, 'media/default: refused', 'CONFLICT', false, undefined, undefined, { reason }),
+    ])
 
-    await runAction(createFolder, { deps, path: 'a/b', ops: { setBusy: vi.fn(), busy: () => false, setError }, refresh: vi.fn() })
+    await runAction(createFolder, {
+      deps,
+      path: 'a/b',
+      ops: { setBusy: vi.fn(), busy: () => false, setError },
+      refresh: vi.fn(),
+    })
 
     expect(JSON.stringify(setError.mock.calls.at(-1))).toContain(key)
   })
@@ -1076,20 +1615,41 @@ describe('a folder refused as a conflict', () => {
 
 describe('a refused folder rename', () => {
   it('hands over the cause and the fix once each', async () => {
-    const { deps } = fakeDeps([new ApiError(409, 'x', 'CONFLICT', false, undefined, 'media.renameFolder', { reason: 'stale' })])
+    const { deps } = fakeDeps([
+      new ApiError(409, 'x', 'CONFLICT', false, undefined, 'media.renameFolder', { reason: 'stale' }),
+    ])
     const ops = fakeOps()
 
-    await runAction(renameMedia, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, ops, refresh: vi.fn(() => undefined) })
+    await runAction(renameMedia, {
+      deps,
+      target: { kind: 'folder-rename', path: 'a', name: 'b' },
+      ops,
+      refresh: vi.fn(() => undefined),
+    })
 
-    expect(ops.setError.mock.calls.at(-1)?.[0]).toEqual({ message: 'reason.media.stale:{"reason":"stale"}', fix: 'reason.media.stale.fix', technical: [] })
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toEqual({
+      message: 'reason.media.stale:{"reason":"stale"}',
+      fix: 'reason.media.stale.fix',
+      technical: [],
+    })
   })
 })
 
 describe('an upload refused without a reason', () => {
-  it.each([[403, 'error.status.403'], [429, 'error.status.429']])('reads as the sentence of status %s', async (status, sentence) => {
+  it.each([
+    [403, 'error.status.403'],
+    [429, 'error.status.429'],
+  ])('reads as the sentence of status %s', async (status, sentence) => {
     const { deps } = fakeDeps()
     const transport: UploadTransport = () => Promise.reject(apiError(status, 'x'))
-    const item: UploadItem = { id: 'u1', file: new File(['x'], 'a.bin'), filename: 'a.bin', folder: '', status: 'queued', progress: 0 }
+    const item: UploadItem = {
+      id: 'u1',
+      file: new File(['x'], 'a.bin'),
+      filename: 'a.bin',
+      folder: '',
+      status: 'queued',
+      progress: 0,
+    }
 
     await runAction(upload, { deps, item, transport })
 
@@ -1100,7 +1660,14 @@ describe('an upload refused without a reason', () => {
   it('keeps the step of an answered 429 beside its sentence', async () => {
     const { deps } = fakeDeps()
     const transport: UploadTransport = () => Promise.reject(apiError(429, 'x'))
-    const item: UploadItem = { id: 'u1', file: new File(['x'], 'a.bin'), filename: 'a.bin', folder: '', status: 'queued', progress: 0 }
+    const item: UploadItem = {
+      id: 'u1',
+      file: new File(['x'], 'a.bin'),
+      filename: 'a.bin',
+      folder: '',
+      status: 'queued',
+      progress: 0,
+    }
 
     await runAction(upload, { deps, item, transport })
 

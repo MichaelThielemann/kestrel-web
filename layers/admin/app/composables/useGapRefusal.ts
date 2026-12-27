@@ -18,7 +18,13 @@ export interface GapRefusalOptions {
   elsewhere: (groups: GapGroup[]) => NonNullable<Parameters<typeof incompleteNotice>[3]>['elsewhere']
 }
 
-interface Held { shown: DisplayText, write: RefusedWrite, everywhere: boolean, others: GapGroup[], here: boolean }
+interface Held {
+  shown: DisplayText
+  write: RefusedWrite
+  everywhere: boolean
+  others: GapGroup[]
+  here: boolean
+}
 
 /** Keeps the notice of a write refused for empty required fields, and its marks, true to the values until the last place is filled. */
 export function useGapRefusal(opts: GapRefusalOptions) {
@@ -49,7 +55,11 @@ export function useGapRefusal(opts: GapRefusalOptions) {
       held = null
       return true
     }
-    const notice = incompleteNotice(opts.t, held.write, opts.listed(groups), { paths: groups.flatMap((group) => group.paths), blocksField: opts.blocksField(), elsewhere: opts.elsewhere(groups) })
+    const notice = incompleteNotice(opts.t, held.write, opts.listed(groups), {
+      paths: groups.flatMap((group) => group.paths),
+      blocksField: opts.blocksField(),
+      elsewhere: opts.elsewhere(groups),
+    })
     opts.formError.value = notice
     held.shown = notice
     return true

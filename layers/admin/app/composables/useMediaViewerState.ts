@@ -38,14 +38,21 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     const { api, capabilities } = opts.deps
     if (viewerFile.value?.id !== id || !capabilities.has('listMedia')) return
     try {
-      const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { ids: id, locale: primary.value } })
+      const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
+        query: { ids: id, locale: primary.value },
+      })
       const item = page.items.find((found) => found.id === id)
       if (item && viewerFile.value?.id === id) viewerFile.value = item
     } catch {
       return
     }
   }
-  useMediaSettle(() => [viewerFile.value], (id) => { void reread(id) })
+  useMediaSettle(
+    () => [viewerFile.value],
+    (id) => {
+      void reread(id)
+    },
+  )
 
   function setViewerError(text: DisplayText, tone: 'warning' | null = null) {
     viewerError.value = text
@@ -73,13 +80,24 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     saving.value = true
     setViewerError('')
     ops.setError?.(null)
-    const storeOrigin: MediaWrite | undefined = provenance && { input: { provenance }, send: async (expectedUpdatedAt, reload = refresh) => {
-      const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }), ops, refresh: reload })
-      if (!opts.texts.isLeft()) toastUnexpected(deps, result)
-      return result
-    } }
+    const storeOrigin: MediaWrite | undefined = provenance && {
+      input: { provenance },
+      send: async (expectedUpdatedAt, reload = refresh) => {
+        const result = await runAction(setMediaProvenance, {
+          deps,
+          id: f.id,
+          provenance,
+          ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
+          ops,
+          refresh: reload,
+        })
+        if (!opts.texts.isLeft()) toastUnexpected(deps, result)
+        return result
+      },
+    }
     let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
-    if (meta) outcome = await opts.texts.save({ id: f.id, ...named, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
+    if (meta)
+      outcome = await opts.texts.save({ id: f.id, ...named, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
     else if (storeOrigin) {
       const result = await storeOrigin.send()
       if (!result.ok) outcome = await opts.texts.settle(named, storeOrigin, result)
@@ -108,5 +126,18 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     await opts.refresh()
   }
 
-  return { viewerOpen, viewerFile, viewerBusy, viewerError, viewerErrorTone, viewerGone, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone }
+  return {
+    viewerOpen,
+    viewerFile,
+    viewerBusy,
+    viewerError,
+    viewerErrorTone,
+    viewerGone,
+    openViewer,
+    closeViewer,
+    onSaveViewer,
+    onFramed,
+    onReplaced,
+    onGone,
+  }
 }

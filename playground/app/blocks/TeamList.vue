@@ -4,14 +4,45 @@ defineProps({
 })
 defineBlock({
   label: { en: 'Team', de: 'Team' },
-  description: { en: 'All published team members, with a filter and a search.', de: 'Alle veröffentlichten Teammitglieder, mit Filter und Suche.' },
+  description: {
+    en: 'All published team members, with a filter and a search.',
+    de: 'Alle veröffentlichten Teammitglieder, mit Filter und Suche.',
+  },
   icon: 'users',
   imageSizes: [{ name: 'portrait', width: 320, height: 320, fit: 'cover' }],
 })
 
 const TEXTS = {
-  de: { search: 'Name, Aufgabe oder Text', department: 'Abteilung', all: 'Alle Abteilungen', one: '1 Person', many: 'Personen', none: 'Keine Person passt zu dieser Auswahl.', empty: 'Hier ist noch niemand eingetragen.', loading: 'Wird geladen …', error: 'Die Liste konnte nicht geladen werden.', partial: 'Die Liste konnte nicht vollständig geladen werden.', retry: 'Erneut versuchen', more: 'Weitere anzeigen', noScript: 'Ohne JavaScript zeigt die Liste nur die ersten Einträge.' },
-  en: { search: 'Name, role or text', department: 'Department', all: 'All departments', one: '1 person', many: 'people', none: 'Nobody matches this choice.', empty: 'Nobody is listed here yet.', loading: 'Loading …', error: 'The list could not be loaded.', partial: 'The list could not be loaded completely.', retry: 'Try again', more: 'Show more', noScript: 'Without JavaScript the list shows only the first entries.' },
+  de: {
+    search: 'Name, Aufgabe oder Text',
+    department: 'Abteilung',
+    all: 'Alle Abteilungen',
+    one: '1 Person',
+    many: 'Personen',
+    none: 'Keine Person passt zu dieser Auswahl.',
+    empty: 'Hier ist noch niemand eingetragen.',
+    loading: 'Wird geladen …',
+    error: 'Die Liste konnte nicht geladen werden.',
+    partial: 'Die Liste konnte nicht vollständig geladen werden.',
+    retry: 'Erneut versuchen',
+    more: 'Weitere anzeigen',
+    noScript: 'Ohne JavaScript zeigt die Liste nur die ersten Einträge.',
+  },
+  en: {
+    search: 'Name, role or text',
+    department: 'Department',
+    all: 'All departments',
+    one: '1 person',
+    many: 'people',
+    none: 'Nobody matches this choice.',
+    empty: 'Nobody is listed here yet.',
+    loading: 'Loading …',
+    error: 'The list could not be loaded.',
+    partial: 'The list could not be loaded completely.',
+    retry: 'Try again',
+    more: 'Show more',
+    noScript: 'Without JavaScript the list shows only the first entries.',
+  },
 }
 
 const locale = useSiteLocale()
@@ -24,7 +55,9 @@ const department = ref('')
 const { items: departments } = useCollectionData('departments')
 const { items, total, status, query, marked, markedHtml, anchorOf, refresh, showMore } = useCollectionData('team', {
   filter: (member) => !department.value || member.department?.id === department.value,
-  clearFilter: () => { department.value = '' },
+  clearFilter: () => {
+    department.value = ''
+  },
   search: ['name', 'role', 'bio'],
   limit: 6,
   anchor: 'team-{id}',
@@ -63,12 +96,14 @@ async function more(): Promise<void> {
 
     <form v-if="!nobody" class="block-team__form" role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
       <SiteField :input-id="`${id}-query`" :label="texts.search">
-        <input :id="`${id}-query`" ref="input" :value="query" type="search" autocomplete="off" @input="typed">
+        <input :id="`${id}-query`" ref="input" :value="query" type="search" autocomplete="off" @input="typed" />
       </SiteField>
       <SiteField v-if="departments.length > 1" :input-id="`${id}-department`" :label="texts.department">
         <select :id="`${id}-department`" v-model="department">
           <option value="">{{ texts.all }}</option>
-          <option v-for="entry in departments" :key="entry.id" :value="entry.id" :lang="entry._lang?.name">{{ entry.name }}</option>
+          <option v-for="entry in departments" :key="entry.id" :value="entry.id" :lang="entry._lang?.name">
+            {{ entry.name }}
+          </option>
         </select>
       </SiteField>
     </form>
@@ -77,13 +112,27 @@ async function more(): Promise<void> {
 
     <ul v-if="items.length" ref="list" role="list" class="block-team__list">
       <li v-for="member in items" :id="anchorOf(member)" :key="member.id" tabindex="-1" class="block-team__member">
-        <KestrelImage v-if="member.photo" :media="member.photo" size="portrait" sizes="10rem" class="block-team__photo" />
+        <KestrelImage
+          v-if="member.photo"
+          :media="member.photo"
+          size="portrait"
+          sizes="10rem"
+          class="block-team__photo"
+        />
         <div class="block-team__text">
           <h3>
-            <template v-for="(part, index) in marked(member, 'name')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+            <template v-for="(part, index) in marked(member, 'name')" :key="index"
+              ><mark v-if="part.match">{{ part.text }}</mark
+              ><template v-else>{{ part.text }}</template></template
+            >
           </h3>
           <p v-if="member.role || member.department" class="block-team__role">
-            <span v-if="member.role" :lang="member._lang?.role"><template v-for="(part, index) in marked(member, 'role')" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+            <span v-if="member.role" :lang="member._lang?.role"
+              ><template v-for="(part, index) in marked(member, 'role')" :key="index"
+                ><mark v-if="part.match">{{ part.text }}</mark
+                ><template v-else>{{ part.text }}</template></template
+              ></span
+            >
             <template v-if="member.role && member.department"> · </template>
             <span v-if="member.department" :lang="member.department._lang?.name">{{ member.department.name }}</span>
           </p>
@@ -93,7 +142,12 @@ async function more(): Promise<void> {
     </ul>
 
     <p v-if="failed" class="block-team__error" role="alert">{{ items.length ? texts.partial : texts.error }}</p>
-    <SiteButton v-if="failed || items.length < total" class="block-team__more" :busy="status === 'loading'" @click="more">
+    <SiteButton
+      v-if="failed || items.length < total"
+      class="block-team__more"
+      :busy="status === 'loading'"
+      @click="more"
+    >
       {{ status === 'loading' ? texts.loading : failed ? texts.retry : texts.more }}
     </SiteButton>
     <noscript v-if="items.length < total">{{ texts.noScript }}</noscript>

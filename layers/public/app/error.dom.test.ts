@@ -8,15 +8,23 @@ describe('the error page', () => {
     document.body.classList.remove('site-body')
   })
 
-  it('marks the body as the site\'s while it shows an error of a site page', async () => {
-    const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 404 } }, route: '/fehlt', attachTo: document.body })
+  it("marks the body as the site's while it shows an error of a site page", async () => {
+    const wrapper = await mountSuspended(ErrorPage, {
+      props: { error: { statusCode: 404 } },
+      route: '/fehlt',
+      attachTo: document.body,
+    })
     await vi.waitFor(() => expect(document.body.classList.contains('site-body')).toBe(true))
     wrapper.unmount()
     await vi.waitFor(() => expect(document.body.classList.contains('site-body')).toBe(false))
   })
 
   it('leaves the body alone for an error on an admin page', async () => {
-    const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 500 } }, route: '/admin/pages', attachTo: document.body })
+    const wrapper = await mountSuspended(ErrorPage, {
+      props: { error: { statusCode: 500 } },
+      route: '/admin/pages',
+      attachTo: document.body,
+    })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(document.body.classList.contains('site-body')).toBe(false)
     wrapper.unmount()
@@ -28,7 +36,11 @@ describe('the error page', () => {
     })
 
     it('moves the focus to the main landmark when it appears after a client navigation', async () => {
-      const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 404 } }, route: '/fehlt', attachTo: document.body })
+      const wrapper = await mountSuspended(ErrorPage, {
+        props: { error: { statusCode: 404 } },
+        route: '/fehlt',
+        attachTo: document.body,
+      })
       const main = wrapper.get('main#site-main')
       expect(main.attributes('tabindex')).toBe('-1')
       await vi.waitFor(() => expect(document.activeElement).toBe(main.element))
@@ -37,14 +49,22 @@ describe('the error page', () => {
 
     it('leaves the focus alone while the page is still hydrating', async () => {
       useNuxtApp().isHydrating = true
-      const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 404 } }, route: '/fehlt', attachTo: document.body })
+      const wrapper = await mountSuspended(ErrorPage, {
+        props: { error: { statusCode: 404 } },
+        route: '/fehlt',
+        attachTo: document.body,
+      })
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(document.activeElement).not.toBe(wrapper.get('main#site-main').element)
       wrapper.unmount()
     })
 
     it('leaves the focus alone for an error on an admin page', async () => {
-      const wrapper = await mountSuspended(ErrorPage, { props: { error: { statusCode: 500 } }, route: '/admin/pages', attachTo: document.body })
+      const wrapper = await mountSuspended(ErrorPage, {
+        props: { error: { statusCode: 500 } },
+        route: '/admin/pages',
+        attachTo: document.body,
+      })
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(document.activeElement).not.toBe(wrapper.get('main#site-main').element)
       wrapper.unmount()
@@ -76,7 +96,10 @@ describe('the error page', () => {
     })
 
     it('shows the translated unavailable text for a 500 and no server wording or status code', async () => {
-      const wrapper = await mountError({ statusCode: 500, statusMessage: 'Site unavailable', message: 'connect ECONNREFUSED' }, '/fehlt')
+      const wrapper = await mountError(
+        { statusCode: 500, statusMessage: 'Site unavailable', message: 'connect ECONNREFUSED' },
+        '/fehlt',
+      )
       expect(wrapper.find('h1').text()).toBe('Website vorübergehend nicht erreichbar')
       await vi.waitFor(() => expect(document.title).toBe('Website vorübergehend nicht erreichbar'))
       expect(wrapper.find('h1').text()).not.toContain('Site unavailable')
@@ -125,7 +148,10 @@ describe('the error page', () => {
       useNuxtApp().isHydrating = false
       window.history.replaceState(null, '', '/en/missing')
       const error = ref<{ statusCode: number }>({ statusCode: 404 })
-      const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(ErrorPage, { error: error.value }) }), { route: '/en/missing', attachTo: document.body })
+      const wrapper = await mountSuspended(
+        defineComponent({ setup: () => () => h(ErrorPage, { error: error.value }) }),
+        { route: '/en/missing', attachTo: document.body },
+      )
       expect(wrapper.find('h1').text()).toBe('Page not found')
       window.history.replaceState(null, '', '/fehlt')
       error.value = { statusCode: 404 }

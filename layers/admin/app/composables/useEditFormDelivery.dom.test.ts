@@ -6,8 +6,21 @@ import { useEditFormDelivery } from './useEditFormDelivery'
 import type { ActionDeps } from '../actions/types'
 
 const entry: PublishStatusEntry = {
-  type: 'pages', docId: 'p1', locale: 'de', state: 'live', path: '/seite', error: null, publishedAt: 1,
-  stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: null, withheld: null, updatedAt: 1, sourceUpdatedAt: 1,
+  type: 'pages',
+  docId: 'p1',
+  locale: 'de',
+  state: 'live',
+  path: '/seite',
+  error: null,
+  publishedAt: 1,
+  stale: false,
+  staleSince: null,
+  staleFailed: false,
+  staleError: null,
+  dependencies: null,
+  withheld: null,
+  updatedAt: 1,
+  sourceUpdatedAt: 1,
 }
 
 describe('useEditFormDelivery in a mounted editor', () => {
@@ -32,12 +45,14 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+          return () => h('div')
+        },
+      }),
+    )
     await followed?.loadDelivery()
     followed?.trackDelivery(5, true)
     expect(followed?.deliveryWait.value).toBe('pending')
@@ -68,12 +83,22 @@ describe('useEditFormDelivery in a mounted editor', () => {
     const add = vi.spyOn(document, 'addEventListener')
     const remove = vi.spyOn(document, 'removeEventListener')
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 5000, overduePollMs: 3_600_000 })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          followed = useEditFormDelivery({
+            deps,
+            collection: 'pages',
+            id: 'p1',
+            locale: () => 'de',
+            pollMs: [1000],
+            giveUpAfterMs: 5000,
+            overduePollMs: 3_600_000,
+          })
+          return () => h('div')
+        },
+      }),
+    )
     await followed?.loadDelivery()
     followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(8000)
@@ -110,16 +135,21 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+          return () => h('div')
+        },
+      }),
+    )
     await followed?.loadDelivery()
     followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(1000)
-    expect(api.mock.calls.map((call: unknown[]) => call[1])).toMatchObject([{ background: false }, { background: true }])
+    expect(api.mock.calls.map((call: unknown[]) => call[1])).toMatchObject([
+      { background: false },
+      { background: true },
+    ])
     wrapper.unmount()
   })
 
@@ -142,12 +172,22 @@ describe('useEditFormDelivery in a mounted editor', () => {
     }
     const remove = vi.spyOn(document, 'removeEventListener')
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000], giveUpAfterMs: 3000, overduePollMs: 3_600_000 })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          followed = useEditFormDelivery({
+            deps,
+            collection: 'pages',
+            id: 'p1',
+            locale: () => 'de',
+            pollMs: [1000],
+            giveUpAfterMs: 3000,
+            overduePollMs: 3_600_000,
+          })
+          return () => h('div')
+        },
+      }),
+    )
     await followed?.loadDelivery()
     followed?.trackDelivery(5, true)
     await vi.advanceTimersByTimeAsync(6000)
@@ -162,7 +202,12 @@ describe('useEditFormDelivery in a mounted editor', () => {
 
   it('starts no follow when the editor was left while the status was being read', async () => {
     let answer: (entries: PublishStatusEntry[]) => void = () => {}
-    const api = vi.fn().mockImplementation(() => new Promise<PublishStatusEntry[]>((resolve) => { answer = resolve }))
+    const api = vi.fn().mockImplementation(
+      () =>
+        new Promise<PublishStatusEntry[]>((resolve) => {
+          answer = resolve
+        }),
+    )
     const deps: ActionDeps = {
       api,
       t: (key: string) => key,
@@ -179,12 +224,14 @@ describe('useEditFormDelivery in a mounted editor', () => {
       },
     }
     let followed: ReturnType<typeof useEditFormDelivery> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
-        return () => h('div')
-      },
-    }))
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          followed = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+          return () => h('div')
+        },
+      }),
+    )
     const running = followed?.followChange(() => Promise.resolve({ savedAt: 5, withdrawing: false }))
     await vi.advanceTimersByTimeAsync(0)
     wrapper.unmount()

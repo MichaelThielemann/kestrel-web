@@ -6,7 +6,10 @@ import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
 
 async function mountEditor(content: string) {
-  const wrapper = await mountSuspended(UiRichtext, { props: { modelValue: content, locale: 'en' }, attachTo: document.body })
+  const wrapper = await mountSuspended(UiRichtext, {
+    props: { modelValue: content, locale: 'en' },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true))
   const editor = boundaryCast<Editor>(wrapper.findComponent(RichtextToolbar).props('editor'), 'host')
@@ -14,7 +17,9 @@ async function mountEditor(content: string) {
 }
 
 function press(editor: Editor, key: string, shiftKey = false): void {
-  editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey, bubbles: true, cancelable: true }))
+  editor.view.dom.dispatchEvent(
+    new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey, bubbles: true, cancelable: true }),
+  )
 }
 
 describe('ui/Richtext history', () => {
@@ -66,7 +71,9 @@ describe('ui/Richtext history', () => {
 
   it('keeps the history keys inside the field when there is nothing to undo', async () => {
     const { editor } = await mountEditor('<p>Hello</p>')
-    const events = ['z', 'y'].map((key) => new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }))
+    const events = ['z', 'y'].map(
+      (key) => new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }),
+    )
     for (const event of events) editor.view.dom.dispatchEvent(event)
     expect(events.map((event) => event.defaultPrevented)).toEqual([true, true])
     expect(editor.getHTML()).toBe('<p>Hello</p>')

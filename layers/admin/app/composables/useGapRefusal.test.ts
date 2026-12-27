@@ -11,8 +11,14 @@ describe('the notice held for empty required fields', () => {
   it('counts the places of every language for its number', () => {
     const formError = ref<DisplayText>('refused')
     const refusal = useGapRefusal({
-      formError, t, blocksField: () => '', mark: () => ['/level'],
-      listed: () => names(['Level', 'Level (EN)']), empty: () => [], shared: () => false, elsewhere: () => [],
+      formError,
+      t,
+      blocksField: () => '',
+      mark: () => ['/level'],
+      listed: () => names(['Level', 'Level (EN)']),
+      empty: () => [],
+      shared: () => false,
+      elsewhere: () => [],
     })
     refusal.hold({ lead: 'editor.notSaved', online: false }, true, [{ locale: 'en', paths: ['/level'], total: 1 }])
 
@@ -28,12 +34,29 @@ describe('the notice held where only another language lacks the fields', () => {
     let empty = ['/title', '/level']
     const mark = vi.fn(() => empty)
     const refusal = useGapRefusal({
-      formError, t, blocksField: () => '', mark,
+      formError,
+      t,
+      blocksField: () => '',
+      mark,
       listed: (groups) => names(groups.flatMap((group) => group.paths)),
-      empty: () => empty, shared: (pointer) => pointer === '/level', elsewhere: () => [],
+      empty: () => empty,
+      shared: (pointer) => pointer === '/level',
+      elsewhere: () => [],
     })
-    refusal.hold({ lead: 'editor.notSaved', online: false }, true, [{ locale: 'en', paths: ['/heading', '/level'], total: 2 }], false)
-    return { formError, mark, refusal, fill: (next: string[]) => { empty = next } }
+    refusal.hold(
+      { lead: 'editor.notSaved', online: false },
+      true,
+      [{ locale: 'en', paths: ['/heading', '/level'], total: 2 }],
+      false,
+    )
+    return {
+      formError,
+      mark,
+      refusal,
+      fill: (next: string[]) => {
+        empty = next
+      },
+    }
   }
 
   it('names what the refusal named and nothing of the language shown', () => {

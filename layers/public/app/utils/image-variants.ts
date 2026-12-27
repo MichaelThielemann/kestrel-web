@@ -49,8 +49,10 @@ type Crop = NonNullable<PublicMediaVariant['crop']>
 type Box = { width: number; height: number }
 
 function overlapsRatio(a: Box, b: Box): boolean {
-  return (a.width - 0.5) / (a.height + 0.5) <= (b.width + 0.5) / (b.height - 0.5)
-    && (b.width - 0.5) / (b.height + 0.5) <= (a.width + 0.5) / (a.height - 0.5)
+  return (
+    (a.width - 0.5) / (a.height + 0.5) <= (b.width + 0.5) / (b.height - 0.5) &&
+    (b.width - 0.5) / (b.height + 0.5) <= (a.width + 0.5) / (a.height - 0.5)
+  )
 }
 
 function listedCrop(v: PublicMediaVariant): Crop | null | undefined {
@@ -61,8 +63,12 @@ function listedCrop(v: PublicMediaVariant): Crop | null | undefined {
 
 function sameCrop(a: Crop | null, b: Crop | null): boolean {
   if (a === null || b === null) return a === b
-  return Math.abs(a.left - b.left) <= EDGE_TOLERANCE && Math.abs(a.top - b.top) <= EDGE_TOLERANCE
-    && Math.abs(a.left + a.width - b.left - b.width) <= EDGE_TOLERANCE && Math.abs(a.top + a.height - b.top - b.height) <= EDGE_TOLERANCE
+  return (
+    Math.abs(a.left - b.left) <= EDGE_TOLERANCE &&
+    Math.abs(a.top - b.top) <= EDGE_TOLERANCE &&
+    Math.abs(a.left + a.width - b.left - b.width) <= EDGE_TOLERANCE &&
+    Math.abs(a.top + a.height - b.top - b.height) <= EDGE_TOLERANCE
+  )
 }
 
 function shownBox(variants: readonly PublicMediaVariant[], stored: Box, turned: Box): Box | null {
@@ -82,21 +88,35 @@ function orientedBox(item: ImageMedia, stored: Box, sizes: readonly DeclaredImag
   const turned = { width: stored.height, height: stored.width }
   if (overlapsRatio(stored, turned)) return stored
   const inside = new Set(sizes.filter((size) => size.fit === 'inside').map((size) => size.name))
-  return shownBox(item.variants.filter((v) => inside.has(v.size) && v.crop === null && v.width > 0 && v.height > 0), stored, turned)
+  return shownBox(
+    item.variants.filter((v) => inside.has(v.size) && v.crop === null && v.width > 0 && v.height > 0),
+    stored,
+    turned,
+  )
 }
 
-function sameCutAs(named: PublicMediaVariant | undefined, reference: Box | null, carriesCrop: boolean, coverOut: boolean, keys: ReadonlyMap<string, string>): (v: PublicMediaVariant) => boolean {
+function sameCutAs(
+  named: PublicMediaVariant | undefined,
+  reference: Box | null,
+  carriesCrop: boolean,
+  coverOut: boolean,
+  keys: ReadonlyMap<string, string>,
+): (v: PublicMediaVariant) => boolean {
   if (reference === null) return () => false
   if (carriesCrop) {
-    const crop = named ? listedCrop(named) ?? null : null
+    const crop = named ? (listedCrop(named) ?? null) : null
     return (v) => {
       const listed = listedCrop(v)
-      return listed !== undefined && overlapsRatio(v, reference) && sameCrop(listed, crop) && !(coverOut && keys.has(v.size))
+      return (
+        listed !== undefined && overlapsRatio(v, reference) && sameCrop(listed, crop) && !(coverOut && keys.has(v.size))
+      )
     }
   }
   const key = named ? keys.get(named.size) : undefined
-  return (v) => listedCrop(v) === undefined && sameRatio(ratioOf(v), ratioOf(reference))
-    && (key === undefined ? !keys.has(v.size) : keys.get(v.size) === key)
+  return (v) =>
+    listedCrop(v) === undefined &&
+    sameRatio(ratioOf(v), ratioOf(reference)) &&
+    (key === undefined ? !keys.has(v.size) : keys.get(v.size) === key)
 }
 
 /**
@@ -123,7 +143,8 @@ export function pickImageSources(
   const named = item.variants.find((v) => v.size === size && v.width > 0 && v.height > 0)
   const carriesCrop = named ? listedCrop(named) !== undefined : item.variants.some((v) => listedCrop(v) !== undefined)
   const stored = item.width && item.height ? { width: item.width, height: item.height } : null
-  const oriented = !named && carriesCrop ? framedBox(item) ?? (stored ? orientedBox(item, stored, sizes) : null) : null
+  const oriented =
+    !named && carriesCrop ? (framedBox(item) ?? (stored ? orientedBox(item, stored, sizes) : null)) : null
   const reference: Box | null = named ?? oriented ?? stored
   const src = named ? named.path : item.path
   const width = reference ? reference.width : item.width
@@ -178,7 +199,7 @@ export function pickArtSources(
     sources.push({
       media: entry.media,
       srcset: picked.srcset ?? picked.src,
-      sizes: picked.srcset ? entry.sizes ?? fallbackSizes : undefined,
+      sizes: picked.srcset ? (entry.sizes ?? fallbackSizes) : undefined,
       width: picked.width,
       height: picked.height,
     })
@@ -207,7 +228,8 @@ export function artBoxCss(
   const rules: string[] = [`${selector}{${base.join(';')}}`]
   for (const source of [...sources].reverse()) {
     const declaration = ratio(source)
-    if (declaration && !/[{}]|<\/style/i.test(source.media)) rules.push(`@media ${source.media}{${selector}{${declaration}}}`)
+    if (declaration && !/[{}]|<\/style/i.test(source.media))
+      rules.push(`@media ${source.media}{${selector}{${declaration}}}`)
   }
   return rules.join('')
 }

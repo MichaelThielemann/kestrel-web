@@ -5,7 +5,9 @@ import ListCopyFilter from './ListCopyFilter.vue'
 
 const available = vi.hoisted(() => ({ value: true }))
 vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
-  useCapabilities: () => ({ hasVerb: (_collection: string, verb: string) => verb === 'listWorkingCopies' && available.value }),
+  useCapabilities: () => ({
+    hasVerb: (_collection: string, verb: string) => verb === 'listWorkingCopies' && available.value,
+  }),
 }))
 
 beforeEach(() => {

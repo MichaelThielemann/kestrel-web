@@ -19,15 +19,23 @@ export function useMediaLibraryDrag(opts: UseMediaLibraryDragOptions) {
 
   function onItemDragStart(item: LibraryItem, e: DragEvent) {
     const set = effectiveTargets(item, opts.selection.isSelected, opts.selection.selectedItems.value)
-    if (!opts.canMoveTargets(set)) { e.preventDefault(); return }
+    if (!opts.canMoveTargets(set)) {
+      e.preventDefault()
+      return
+    }
     dragged.value = set
     if (!e.dataTransfer) return
     e.dataTransfer.setData('application/x-kestrel-media', '1')
-    e.dataTransfer.setData('text/plain', set.map((i) => (i.type === 'file' ? i.file.filename : i.folder.path)).join('\n'))
+    e.dataTransfer.setData(
+      'text/plain',
+      set.map((i) => (i.type === 'file' ? i.file.filename : i.folder.path)).join('\n'),
+    )
     e.dataTransfer.effectAllowed = 'copyMove'
   }
 
-  function onItemDragEnd() { dragged.value = [] }
+  function onItemDragEnd() {
+    dragged.value = []
+  }
 
   function latest(item: LibraryItem): LibraryItem {
     const file = item.type === 'file' ? opts.files().find(({ id }) => id === item.file.id) : undefined
@@ -38,7 +46,9 @@ export function useMediaLibraryDrag(opts: UseMediaLibraryDragOptions) {
     currentFolder: opts.currentFolder,
     onDrop: opts.onDrop,
     draggedItems: () => dragged.value.map(toOpItem),
-    onMove: (_items, dest) => { moveTo.drop(dragged.value.map(latest), dest) },
+    onMove: (_items, dest) => {
+      moveTo.drop(dragged.value.map(latest), dest)
+    },
   })
 
   return { ...dnd, onItemDragStart, onItemDragEnd, moving, moveTo }

@@ -7,7 +7,16 @@ import type { MediaItem, MediaRect, ReferrersAnswer } from '#kestrel-admin/types
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { focusMiss, type FocusMiss } from '../utils/crop-advice'
 import type { DisplayText } from '../utils/display-text'
-import { coverSizesOf, framingDraftOf as draftOf, measuresOriginal, sameFraming, sizeUsages, uniqueReferrers, type CropSize, type FramingDraft } from '../utils/media-crop'
+import {
+  coverSizesOf,
+  framingDraftOf as draftOf,
+  measuresOriginal,
+  sameFraming,
+  sizeUsages,
+  uniqueReferrers,
+  type CropSize,
+  type FramingDraft,
+} from '../utils/media-crop'
 import { notifyMediaFramed } from './useMediaChanges'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { useMediaFramingSave } from './useMediaFramingSave'
@@ -23,7 +32,9 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const error = ref<DisplayText>('')
   const errorTone = ref<'warning' | null>(null)
   const ops: BusyPort = {
-    setBusy: (on) => { busy.value = on },
+    setBusy: (on) => {
+      busy.value = on
+    },
     busy: () => busy.value,
     setError: (message, kind) => {
       error.value = message ?? ''
@@ -36,21 +47,35 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const loaded = ref<MediaItem | null>(null)
   const current = computed(() => (loaded.value && loaded.value.id === item.value?.id ? loaded.value : item.value))
   const stored = computed(() => draftOf(current.value))
-  const measured = ref<{ src: string, width: number, height: number } | null>(null)
+  const measured = ref<{ src: string; width: number; height: number } | null>(null)
   const measuring = computed(() => current.value !== null && measuresOriginal(current.value))
-  const measuredFor = computed(() => (measuring.value && current.value && measured.value?.src === originalSrc(current.value) ? measured.value : null))
+  const measuredFor = computed(() =>
+    measuring.value && current.value && measured.value?.src === originalSrc(current.value) ? measured.value : null,
+  )
   const measureFailed = ref(false)
   const width = computed(() => current.value?.framing.width ?? measuredFor.value?.width ?? 0)
   const height = computed(() => current.value?.framing.height ?? measuredFor.value?.height ?? 0)
   const ratios = computed(() => current.value?.framing.ratios ?? [])
-  const usages = computed(() => Object.fromEntries(ratios.value.map((ratio) => [ratio.key, sizeUsages(ratio.sizes, blockDefinitions, imageSizeLabels, lang.value)])))
+  const usages = computed(() =>
+    Object.fromEntries(
+      ratios.value.map((ratio) => [ratio.key, sizeUsages(ratio.sizes, blockDefinitions, imageSizeLabels, lang.value)]),
+    ),
+  )
   const sizes = ref<CropSize[]>(coverSizesOf(imageSizes))
   const dirty = computed(() => !sameFraming(draft.value, stored.value))
-  const misses = computed<Record<string, FocusMiss | null>>(() => Object.fromEntries(ratios.value.map((ratio) => [ratio.key, focusMiss(draft.value, ratio.key, width.value, height.value)])))
+  const misses = computed<Record<string, FocusMiss | null>>(() =>
+    Object.fromEntries(
+      ratios.value.map((ratio) => [ratio.key, focusMiss(draft.value, ratio.key, width.value, height.value)]),
+    ),
+  )
 
-  const stopReporting = beforeAccountLeave(() => Promise.resolve(open.value && dirty.value && item.value
-    ? [{ kind: 'lost' as const, what: t('mediaCrop.title', { name: item.value.filename }) }]
-    : []))
+  const stopReporting = beforeAccountLeave(() =>
+    Promise.resolve(
+      open.value && dirty.value && item.value
+        ? [{ kind: 'lost' as const, what: t('mediaCrop.title', { name: item.value.filename }) }]
+        : [],
+    ),
+  )
   onUnmounted(stopReporting)
 
   async function loadUsage(id: string): Promise<void> {
@@ -81,7 +106,10 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     try {
       const fresh = await deps.api<MediaItem>(deps.capabilities.route('getMedia', { id }))
       if (overtaken() || fresh.id !== id || !base) return
-      const step = await framing.reconcile({ base, draft: draft.value, width: width.value, height: height.value }, fresh)
+      const step = await framing.reconcile(
+        { base, draft: draft.value, width: width.value, height: height.value },
+        fresh,
+      )
       if (step === null || overtaken()) return
       draft.value = step.draft
       loaded.value = fresh
@@ -109,30 +137,38 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     })
   }
 
-  const stopMeasure = watch(() => (open.value && measuring.value && current.value ? originalSrc(current.value) : null), (src) => {
-    if (src === null) dropProbe()
-    else measure(src)
-  }, { immediate: true })
+  const stopMeasure = watch(
+    () => (open.value && measuring.value && current.value ? originalSrc(current.value) : null),
+    (src) => {
+      if (src === null) dropProbe()
+      else measure(src)
+    },
+    { immediate: true },
+  )
   onUnmounted(() => {
     stopMeasure()
     dropProbe()
   })
 
-  const stop = watch([open, () => item.value?.id], ([isOpen]) => {
-    if (!isOpen) {
-      framing.question.value?.answer(null)
-      return
-    }
-    framing.forgetRefit()
-    loaded.value = item.value
-    draft.value = draftOf(item.value)
-    error.value = ''
-    if (item.value) {
-      void loadCurrent(item.value.id)
-      void loadUsage(item.value.id)
-    }
-    void loadSizes()
-  }, { immediate: true })
+  const stop = watch(
+    [open, () => item.value?.id],
+    ([isOpen]) => {
+      if (!isOpen) {
+        framing.question.value?.answer(null)
+        return
+      }
+      framing.forgetRefit()
+      loaded.value = item.value
+      draft.value = draftOf(item.value)
+      error.value = ''
+      if (item.value) {
+        void loadCurrent(item.value.id)
+        void loadUsage(item.value.id)
+      }
+      void loadSizes()
+    },
+    { immediate: true },
+  )
   onUnmounted(stop)
 
   function setFocus(focus: MediaRect | null): void {
@@ -144,7 +180,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     draft.value = { ...draft.value, crops: rect ? { ...others, [key]: rect } : others }
   }
 
-  async function save(): Promise<{ item: MediaItem, written: boolean } | null> {
+  async function save(): Promise<{ item: MediaItem; written: boolean } | null> {
     const base = current.value
     if (!base || busy.value) return null
     error.value = ''
@@ -160,5 +196,24 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     return outcome
   }
 
-  return { question: framing.question, current, draft, dirty, busy, error, errorTone, usage, width, height, measureFailed, ratios, usages, sizes, misses, setFocus, setCrop, save }
+  return {
+    question: framing.question,
+    current,
+    draft,
+    dirty,
+    busy,
+    error,
+    errorTone,
+    usage,
+    width,
+    height,
+    measureFailed,
+    ratios,
+    usages,
+    sizes,
+    misses,
+    setFocus,
+    setCrop,
+    save,
+  }
 }

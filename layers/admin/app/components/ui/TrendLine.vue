@@ -2,25 +2,35 @@
 import { computed } from 'vue'
 
 /** One value of a curve at `at`. Its line starts at `from`: the `at` of the point before it, or later where a gap lies between them. */
-export interface TrendPoint { from: number; at: number; value: number }
+export interface TrendPoint {
+  from: number
+  at: number
+  value: number
+}
 
 /** A line across the curve at `value`, with its text at the scale. */
-export interface TrendLevel { value: number; label: string }
+export interface TrendLevel {
+  value: number
+  label: string
+}
 </script>
 
 <script setup lang="ts">
-const props = withDefaults(defineProps<{
-  label: string
-  summary: string
-  from: number
-  to: number
-  top: number
-  points: readonly TrendPoint[]
-  gaps?: readonly { from: number; to: number }[]
-  bound?: TrendLevel
-  limit?: TrendLevel
-  ticks: { top: string; bottom: string; start: string; end: string }
-}>(), { gaps: () => [], bound: undefined, limit: undefined })
+const props = withDefaults(
+  defineProps<{
+    label: string
+    summary: string
+    from: number
+    to: number
+    top: number
+    points: readonly TrendPoint[]
+    gaps?: readonly { from: number; to: number }[]
+    bound?: TrendLevel
+    limit?: TrendLevel
+    ticks: { top: string; bottom: string; start: string; end: string }
+  }>(),
+  { gaps: () => [], bound: undefined, limit: undefined },
+)
 
 const active = defineModel<number | null>('active', { default: null })
 
@@ -40,8 +50,17 @@ const runs = computed(() => {
   return all
 })
 const line = computed(() => runs.value.map((run) => `M${run.map(([px, py]) => `${px} ${py}`).join('L')}`).join(''))
-const area = computed(() => runs.value.map((run) => `M${run[0]?.[0] ?? 0} 100L${run.map(([px, py]) => `${px} ${py}`).join('L')}L${run.at(-1)?.[0] ?? 0} 100Z`).join(''))
-const stretches = computed(() => props.gaps.map((gap) => ({ left: `${x(gap.from)}%`, width: `${round(x(gap.to) - x(gap.from))}%` })))
+const area = computed(() =>
+  runs.value
+    .map(
+      (run) =>
+        `M${run[0]?.[0] ?? 0} 100L${run.map(([px, py]) => `${px} ${py}`).join('L')}L${run.at(-1)?.[0] ?? 0} 100Z`,
+    )
+    .join(''),
+)
+const stretches = computed(() =>
+  props.gaps.map((gap) => ({ left: `${x(gap.from)}%`, width: `${round(x(gap.to) - x(gap.from))}%` })),
+)
 const boundAt = computed(() => (props.bound ? height(props.bound.value) : null))
 const limitAt = computed(() => (props.limit ? height(props.limit.value) : null))
 const topCovered = computed(() => [boundAt.value, limitAt.value].some((at) => at !== null && at >= COVERS_TOP))
@@ -50,14 +69,16 @@ const marked = computed(() => props.points.find((point) => point.at === active.v
 function nearest(at: number): number | null {
   if (props.gaps.some((gap) => at > gap.from && at < gap.to)) return null
   let found: number | null = null
-  for (const point of props.points) if (found === null || Math.abs(point.at - at) < Math.abs(found - at)) found = point.at
+  for (const point of props.points)
+    if (found === null || Math.abs(point.at - at) < Math.abs(found - at)) found = point.at
   return found
 }
 
 function onPointer(event: PointerEvent) {
   if (!(event.currentTarget instanceof Element)) return
   const box = event.currentTarget.getBoundingClientRect()
-  if (box.width > 0) active.value = nearest(props.from + ((event.clientX - box.left) / box.width) * (props.to - props.from))
+  if (box.width > 0)
+    active.value = nearest(props.from + ((event.clientX - box.left) / box.width) * (props.to - props.from))
 }
 </script>
 
@@ -65,13 +86,30 @@ function onPointer(event: PointerEvent) {
   <div class="ui-trend">
     <div class="ui-trend__scale" aria-hidden="true">
       <span v-if="!topCovered" class="ui-trend__tick" style="bottom: 100%">{{ ticks.top }}</span>
-      <span v-if="limit && limitAt !== null" class="ui-trend__tick" :style="{ bottom: `${limitAt}%` }">{{ limit.label }}</span>
-      <span v-if="bound && boundAt !== null" class="ui-trend__tick" :style="{ bottom: `${boundAt}%` }">{{ bound.label }}</span>
+      <span v-if="limit && limitAt !== null" class="ui-trend__tick" :style="{ bottom: `${limitAt}%` }">{{
+        limit.label
+      }}</span>
+      <span v-if="bound && boundAt !== null" class="ui-trend__tick" :style="{ bottom: `${boundAt}%` }">{{
+        bound.label
+      }}</span>
       <span class="ui-trend__tick" style="bottom: 0">{{ ticks.bottom }}</span>
     </div>
-    <div class="ui-trend__plot" role="img" :aria-label="`${label}: ${summary}`" @pointerdown="onPointer" @pointermove="onPointer" @pointerleave="active = null">
+    <div
+      class="ui-trend__plot"
+      role="img"
+      :aria-label="`${label}: ${summary}`"
+      @pointerdown="onPointer"
+      @pointermove="onPointer"
+      @pointerleave="active = null"
+    >
       <span v-for="(stretch, i) in stretches" :key="i" class="ui-trend__gap" :style="stretch" />
-      <svg class="ui-trend__curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <svg
+        class="ui-trend__curve"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
         <path class="ui-trend__area" :d="area" />
         <path class="ui-trend__line" :d="line" vector-effect="non-scaling-stroke" />
       </svg>
@@ -82,7 +120,9 @@ function onPointer(event: PointerEvent) {
         <span class="ui-trend__dot" :style="{ left: `${x(marked.at)}%`, bottom: `${height(marked.value)}%` }" />
       </template>
     </div>
-    <div class="ui-trend__times" aria-hidden="true"><span>{{ ticks.start }}</span><span>{{ ticks.end }}</span></div>
+    <div class="ui-trend__times" aria-hidden="true">
+      <span>{{ ticks.start }}</span><span>{{ ticks.end }}</span>
+    </div>
   </div>
 </template>
 

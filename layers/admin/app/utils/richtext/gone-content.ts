@@ -5,7 +5,15 @@ import { numberingLost } from './list-numbering'
 import { CELL_SEPARATOR } from './unfold'
 
 /** Nothing is lost. */
-export const NO_LOSS: RichtextLoss = { pictures: [], tables: 0, anchors: 0, formats: [], alignment: false, links: [], cleaned: [] }
+export const NO_LOSS: RichtextLoss = {
+  pictures: [],
+  tables: 0,
+  anchors: 0,
+  formats: [],
+  alignment: false,
+  links: [],
+  cleaned: [],
+}
 
 /** The body `html` reads as. */
 export const bodyOf = (html: string): HTMLElement => new DOMParser().parseFromString(html, 'text/html').body
@@ -31,8 +39,12 @@ export function without<T>(all: readonly T[], some: readonly T[]): T[] {
 const ANCHOR = '[id]:not([id=""])'
 
 /** The pictures, tables and anchors `body` holds more than `other`. */
-export function objectsBeyond(body: HTMLElement, other: HTMLElement): Pick<RichtextLoss, 'pictures' | 'tables' | 'anchors'> {
-  const more = (selector: string): number => Math.max(0, body.querySelectorAll(selector).length - other.querySelectorAll(selector).length)
+export function objectsBeyond(
+  body: HTMLElement,
+  other: HTMLElement,
+): Pick<RichtextLoss, 'pictures' | 'tables' | 'anchors'> {
+  const more = (selector: string): number =>
+    Math.max(0, body.querySelectorAll(selector).length - other.querySelectorAll(selector).length)
   return { pictures: without(picturesOf(body), picturesOf(other)), tables: more('table'), anchors: more(ANCHOR) }
 }
 
@@ -43,11 +55,16 @@ export function goneFrom(stored: HTMLElement, written: HTMLElement): RichtextLos
   return {
     ...NO_LOSS,
     ...objectsBeyond(stored, written),
-    formats: [...lostWays(from, to, inOrder(from.text, to.text)), ...without(wordlessWays(stored), wordlessWays(written)), ...without(numberingLost(stored), numberingLost(written))].map(nameOfWay),
+    formats: [
+      ...lostWays(from, to, inOrder(from.text, to.text)),
+      ...without(wordlessWays(stored), wordlessWays(written)),
+      ...without(numberingLost(stored), numberingLost(written)),
+    ].map(nameOfWay),
   }
 }
 
-const lettersOf = (html: string): string => richtextPlainText(html).replaceAll(CELL_SEPARATOR.trim(), '').replace(/\s+/g, '')
+const lettersOf = (html: string): string =>
+  richtextPlainText(html).replaceAll(CELL_SEPARATOR.trim(), '').replace(/\s+/g, '')
 
 /** Whether `after` still has every word of the text `before` in its order, whatever was added. */
 export function keepsWords(before: string, after: string): boolean {
@@ -59,7 +76,11 @@ export function keepsWords(before: string, after: string): boolean {
 
 /** Whether a save of the edited text takes something out of storage. */
 export function removesAnything(loss: RichtextLoss): boolean {
-  return loss.alignment || loss.pictures.length + loss.tables + loss.anchors + loss.formats.length + loss.links.length + loss.cleaned.length > 0
+  return (
+    loss.alignment ||
+    loss.pictures.length + loss.tables + loss.anchors + loss.formats.length + loss.links.length + loss.cleaned.length >
+      0
+  )
 }
 
 /** What `all` loses more than `some`. */

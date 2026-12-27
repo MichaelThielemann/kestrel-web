@@ -35,15 +35,26 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   const source = shallowRef<Document | null>(null)
   const sourceFailure = ref<DisplayText>('')
   const staleByLocale = ref<Record<string, boolean>>({})
-  const primaryTitle = computed(() => recordTitle(opts.fields?.value ?? { title: { type: 'text' } }, source.value ?? {}))
+  const primaryTitle = computed(() =>
+    recordTitle(opts.fields?.value ?? { title: { type: 'text' } }, source.value ?? {}),
+  )
 
   const missingTranslation = computed(
     () => mode.value === 'multi' && id !== 'new' && translatable.value && stored.value[locale.value] === false,
   )
 
   const newInRow = computed(
-    () => mode.value === 'multi' && id !== 'new' && translatable.value && row.value !== null
-      && !storedInLocale(row.value, { fields: opts.fields?.value ?? {}, locale: locale.value, primaryLocale: primaryLocale.value, statusField: opts.statusField?.value }),
+    () =>
+      mode.value === 'multi' &&
+      id !== 'new' &&
+      translatable.value &&
+      row.value !== null &&
+      !storedInLocale(row.value, {
+        fields: opts.fields?.value ?? {},
+        locale: locale.value,
+        primaryLocale: primaryLocale.value,
+        statusField: opts.statusField?.value,
+      }),
   )
 
   const copySourceLocales = computed(() =>
@@ -52,7 +63,9 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   const copySourceDefault = computed(() =>
     copySourceLocales.value.includes(primaryLocale.value) ? primaryLocale.value : (copySourceLocales.value[0] ?? ''),
   )
-  const showCopyTranslation = computed(() => missingTranslation.value && !copied.value && copySourceLocales.value.length > 0)
+  const showCopyTranslation = computed(
+    () => missingTranslation.value && !copied.value && copySourceLocales.value.length > 0,
+  )
 
   function readTranslations(row: Document | null): Record<string, boolean> {
     if (!row) return {}
@@ -69,15 +82,21 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     source.value = null
     sourceFailure.value = ''
     if (!translatable.value || locale.value === primaryLocale.value || (mode.value === 'multi' && id === 'new')) return
-    const route = mode.value === 'single'
-      ? capabilities.verbRoute(collection, capabilities.hasVerb(collection, 'getAny') ? 'getAny' : 'get')
-      : capabilities.verbRoute(collection, 'readAny', { id })
+    const route =
+      mode.value === 'single'
+        ? capabilities.verbRoute(collection, capabilities.hasVerb(collection, 'getAny') ? 'getAny' : 'get')
+        : capabilities.verbRoute(collection, 'readAny', { id })
     try {
       source.value = await api<Document>(route, { query: { locale: primaryLocale.value } })
     } catch (error) {
       source.value = null
       const failure = toApiError(error)
-      if (!isAnsweredRefusal(failure)) sourceFailure.value = apiErrorDisplay(deps.t, error, deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }))
+      if (!isAnsweredRefusal(failure))
+        sourceFailure.value = apiErrorDisplay(
+          deps.t,
+          error,
+          deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }),
+        )
     }
   }
 
@@ -93,7 +112,11 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   }
 
   async function refreshState() {
-    if ((mode.value === 'multi' && id === 'new') || !translatable.value || !capabilities.hasVerb(collection, 'translationState')) {
+    if (
+      (mode.value === 'multi' && id === 'new') ||
+      !translatable.value ||
+      !capabilities.hasVerb(collection, 'translationState')
+    ) {
       staleByLocale.value = {}
       forgetState()
       return

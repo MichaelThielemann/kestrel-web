@@ -15,7 +15,19 @@ const note = computed(() => (props.state === 'failed' || props.stalled ? fullTex
 </template>
 
 <style lang="scss" scoped>
-.media-table__variant { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-space-4); }
-.media-table__variant-chip { margin-block-start: var(--k-space-4); }
-.media-table__variant-note { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); overflow-wrap: anywhere; }
+.media-table__variant {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--k-space-4);
+}
+.media-table__variant-chip {
+  margin-block-start: var(--k-space-4);
+}
+.media-table__variant-note {
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  color: var(--k-text-secondary);
+  overflow-wrap: anywhere;
+}
 </style>

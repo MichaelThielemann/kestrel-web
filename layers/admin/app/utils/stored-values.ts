@@ -27,11 +27,22 @@ export interface StoredValuesOptions {
 }
 
 /** Whether the row `source`, read in `locale`, holds that language: a value in a localized field other than `statusField`, which a status change alone writes, or `_translations` naming it. */
-export function storedInLocale(source: Record<string, unknown>, { fields, locale, primaryLocale, statusField }: { fields: Record<string, { localized?: boolean }>, locale: string, primaryLocale: string, statusField?: string }): boolean {
-  if (Object.entries(fields).some(([name, field]) => field.localized && name !== statusField && source[name] != null)) return true
+export function storedInLocale(
+  source: Record<string, unknown>,
+  {
+    fields,
+    locale,
+    primaryLocale,
+    statusField,
+  }: { fields: Record<string, { localized?: boolean }>; locale: string; primaryLocale: string; statusField?: string },
+): boolean {
+  if (Object.entries(fields).some(([name, field]) => field.localized && name !== statusField && source[name] != null))
+    return true
   const translations = source._translations
   if (typeof translations !== 'object' || translations === null) return true
-  const there = Object.entries(translations).filter(([, translated]) => translated === true).map(([name]) => name)
+  const there = Object.entries(translations)
+    .filter(([, translated]) => translated === true)
+    .map(([name]) => name)
   return there.includes(locale) || (locale === primaryLocale && there.length === 0)
 }
 
@@ -40,7 +51,10 @@ export function storedInLocale(source: Record<string, unknown>, { fields, locale
  * the entry was never stored in and a field `source` does not have start with their defaults; a field stored as `null`
  * is empty. An entry whose localized fields are empty in every language counts as stored in the primary one.
  */
-export function storedValues(source: Record<string, unknown> | null, options: StoredValuesOptions): Record<string, unknown> {
+export function storedValues(
+  source: Record<string, unknown> | null,
+  options: StoredValuesOptions,
+): Record<string, unknown> {
   const { fields } = options
   const out = initialValues(fields)
   if (source === null) return out

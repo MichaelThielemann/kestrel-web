@@ -8,31 +8,33 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { savedWhenText } from '../utils/saved-when'
 import type { FormAbsence } from '../utils/save-button-state'
 
-const props = defineProps<DeliveryLampSource & {
-  dirty: boolean
-  saving?: boolean
+const props = defineProps<
+  DeliveryLampSource & {
+    dirty: boolean
+    saving?: boolean
 
-  behind?: boolean
+    behind?: boolean
 
-  stateWord?: string
+    stateWord?: string
 
-  publicUrl?: string
+    publicUrl?: string
 
-  absent?: FormAbsence
+    absent?: FormAbsence
 
-  neverSaved?: boolean
+    neverSaved?: boolean
 
-  copy?: boolean
-  copySlot?: boolean
-  copyInfo?: string
+    copy?: boolean
+    copySlot?: boolean
+    copyInfo?: string
 
-  hideOpen?: boolean
+    hideOpen?: boolean
 
-  hideLiveWord?: boolean
-  briefWithCopy?: boolean
+    hideLiveWord?: boolean
+    briefWithCopy?: boolean
 
-  addressField?: string
-}>()
+    addressField?: string
+  }
+>()
 const emit = defineEmits<{ showBlock: [id: string]; showPlace: [pointer: string]; retried: [] }>()
 const { t } = useT()
 const { lang, formatDate } = useAdminFormat()
@@ -43,7 +45,9 @@ const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
-  clock = setInterval(() => { now.value = Date.now() }, CLOCK_TICK_MS)
+  clock = setInterval(() => {
+    now.value = Date.now()
+  }, CLOCK_TICK_MS)
 })
 onUnmounted(() => {
   if (clock !== null) clearInterval(clock)
@@ -56,8 +60,10 @@ const published = computed(() => props.workflow !== undefined && props.status ==
 const pill = computed<{ word: string; detail: string } | null>(() => {
   const workflow = props.workflow
   if (!workflow) return null
-  if (props.status === workflow.draft) return { word: t('editorStatus.word.draft'), detail: t('editorStatus.detail.draft') }
-  if (workflow.done !== undefined && props.status === workflow.done) return { word: t('editorStatus.word.finished'), detail: t('editorStatus.detail.finished') }
+  if (props.status === workflow.draft)
+    return { word: t('editorStatus.word.draft'), detail: t('editorStatus.detail.draft') }
+  if (workflow.done !== undefined && props.status === workflow.done)
+    return { word: t('editorStatus.word.finished'), detail: t('editorStatus.detail.finished') }
   if (published.value) return { word: t('editorStatus.word.published'), detail: t('editorStatus.detail.published') }
   return props.stateWord === undefined ? null : { word: props.stateWord, detail: t('editorStatus.detail.state') }
 })
@@ -80,10 +86,14 @@ const detail = computed(() => {
   if (props.absent === 'new') return t('editorStatus.detail.neverSaved')
   if (props.behind) return t('editorStatus.detail.behind')
   if (props.copy) return t('workingCopy.detail.saved')
-  return failed.value ? t('editorStatus.detail.savedOnly') : pill.value?.detail ?? t('editorStatus.detail.saved')
+  return failed.value ? t('editorStatus.detail.savedOnly') : (pill.value?.detail ?? t('editorStatus.detail.saved'))
 })
 
-const when = computed(() => (props.absent !== undefined || !props.savedAt ? undefined : savedWhenText(t, lang.value, formatDate, props.savedAt, Math.max(now.value, props.savedAt))))
+const when = computed(() =>
+  props.absent !== undefined || !props.savedAt
+    ? undefined
+    : savedWhenText(t, lang.value, formatDate, props.savedAt, Math.max(now.value, props.savedAt)),
+)
 
 const TONE_VARIANTS = { blue: 'info', neutral: 'muted', amber: 'warning', green: 'success', red: 'danger' } as const
 const mark = computed(() => (props.hideLiveWord ? unwordedIcon.value : icon.value))
@@ -113,45 +123,117 @@ function onClosed(event: Event): void {
 
     <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead ui-help-pair">
       <KestrelUiTooltip v-if="pill" side="bottom" :disabled="!pillBrief">
-        <KestrelUiBadge class="editor-status-pill" even-mark :wordless="pillBrief" :variant="publishedShows ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
+        <KestrelUiBadge
+          class="editor-status-pill"
+          even-mark
+          :wordless="pillBrief"
+          :variant="publishedShows ? 'success' : 'muted'"
+          >{{ pill.word }}</KestrelUiBadge
+        >
         <template #content>{{ pill.word }}</template>
       </KestrelUiTooltip>
 
-      <KestrelUiPopover v-if="!neverSaved || lamp" v-model:open="open" side="bottom" align="start" :tooltip="tip" @close-auto-focus="onClosed">
+      <KestrelUiPopover
+        v-if="!neverSaved || lamp"
+        v-model:open="open"
+        side="bottom"
+        align="start"
+        :tooltip="tip"
+        @close-auto-focus="onClosed"
+      >
         <template #trigger>
-          <KestrelUiButton ref="button" variant="bare" class="editor-status" :data-state="state" :aria-busy="saving || undefined" :aria-label="t('editorStatus.details')">
+          <KestrelUiButton
+            ref="button"
+            variant="bare"
+            class="editor-status"
+            :data-state="state"
+            :aria-busy="saving || undefined"
+            :aria-label="t('editorStatus.details')"
+          >
             <KestrelUiIcon name="info" :size="16" />
           </KestrelUiButton>
         </template>
         <div class="editor-status-details">
           <EditorStatusDetail v-if="!lamp" :detail="detail" :when="when" />
-          <EditorStatusDetail v-if="live" :detail="live.detail" :when="live.when" :cause="live.cause" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="id => leaveFor(() => emit('showBlock', id))" @place="pointer => leaveFor(() => emit('showPlace', pointer))">
-            <KestrelUiButton v-if="live.address && addressField" type="button" variant="secondary" size="sm" class="editor-status-to-address" @click="leaveFor(() => emit('showPlace', `/${addressField}`))">{{ t('editorStatus.failure.toAddress') }}</KestrelUiButton>
-            <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" @focus-lost="button?.focus()" />
+          <EditorStatusDetail
+            v-if="live"
+            :detail="live.detail"
+            :when="live.when"
+            :cause="live.cause"
+            :note="live.note"
+            :fix="live.fix"
+            :reference="live.reference"
+            :failure="live.failure"
+            @jump="(id) => leaveFor(() => emit('showBlock', id))"
+            @place="(pointer) => leaveFor(() => emit('showPlace', pointer))"
+          >
+            <KestrelUiButton
+              v-if="live.address && addressField"
+              type="button"
+              variant="secondary"
+              size="sm"
+              class="editor-status-to-address"
+              @click="leaveFor(() => emit('showPlace', `/${addressField}`))"
+              >{{ t('editorStatus.failure.toAddress') }}</KestrelUiButton
+            >
+            <DeliveryRetry
+              v-if="live.retry && collection && recordId"
+              :collection="collection"
+              :record-id="recordId"
+              @retried="emit('retried')"
+              @focus-lost="button?.focus()"
+            />
           </EditorStatusDetail>
           <EditorStatusDetail v-if="lamp" :detail="detail" :when="when" />
-          <p v-if="copyInfo && detail !== t('workingCopy.detail.saved')" class="editor-status-details__copy">{{ copyInfo }}</p>
+          <p v-if="copyInfo && detail !== t('workingCopy.detail.saved')" class="editor-status-details__copy">
+            {{ copyInfo }}
+          </p>
         </div>
       </KestrelUiPopover>
 
-      <a v-if="online && publicUrl" v-show="!hideOpen" class="editor-status-open" :href="publicUrl" target="_blank" rel="noopener">
+      <a
+        v-if="online && publicUrl"
+        v-show="!hideOpen"
+        class="editor-status-open"
+        :href="publicUrl"
+        target="_blank"
+        rel="noopener"
+      >
         <KestrelUiIcon name="globe" :size="14" />
         <span>{{ t('editorStatus.openPage') }}</span>
       </a>
     </span>
 
     <KestrelUiTooltip v-if="lamp" side="bottom" :disabled="!hideLiveWord">
-      <KestrelUiBadge class="editor-status-live" even-mark :wordless="hideLiveWord" :data-tone="lamp.tone" :variant="TONE_VARIANTS[lamp.tone]" :icon="mark" :dot="!mark">
+      <KestrelUiBadge
+        class="editor-status-live"
+        even-mark
+        :wordless="hideLiveWord"
+        :data-tone="lamp.tone"
+        :variant="TONE_VARIANTS[lamp.tone]"
+        :icon="mark"
+        :dot="!mark"
+      >
         <span class="editor-status__word">{{ lamp.word }}</span>
       </KestrelUiBadge>
       <template #content>{{ lamp.word }}</template>
     </KestrelUiTooltip>
 
-    <span v-if="copy || copySlot" class="editor-status-copy" :class="{ 'editor-status-copy--empty': !copy }" :aria-hidden="copy ? undefined : true" :inert="!copy">
-      <KestrelUiBadge class="editor-status-copy__badge" variant="warning">{{ t('workingCopy.word.saved') }}</KestrelUiBadge>
+    <span
+      v-if="copy || copySlot"
+      class="editor-status-copy"
+      :class="{ 'editor-status-copy--empty': !copy }"
+      :aria-hidden="copy ? undefined : true"
+      :inert="!copy"
+    >
+      <KestrelUiBadge class="editor-status-copy__badge" variant="warning">{{
+        t('workingCopy.word.saved')
+      }}</KestrelUiBadge>
     </span>
 
-    <KestrelUiBadge v-if="behind && absent !== 'gone'" class="editor-status-behind" variant="warning">{{ t('editorStatus.word.behind') }}</KestrelUiBadge>
+    <KestrelUiBadge v-if="behind && absent !== 'gone'" class="editor-status-behind" variant="warning">{{
+      t('editorStatus.word.behind')
+    }}</KestrelUiBadge>
   </span>
 </template>
 

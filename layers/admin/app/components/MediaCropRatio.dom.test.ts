@@ -9,7 +9,7 @@ import MediaCropRatio from './MediaCropRatio.vue'
 const WIDE: MediaFramingRatio = { key: '16:7', sizes: ['banner'], manual: false, fits: true, crop: null }
 
 async function mountRatio(over: Record<string, unknown> = {}) {
-  const crops: { key: string, rect: MediaRect | null }[] = []
+  const crops: { key: string; rect: MediaRect | null }[] = []
   const wrapper = await mountSuspended(MediaCropRatio, {
     attachTo: document.body,
     props: {
@@ -21,7 +21,9 @@ async function mountRatio(over: Record<string, unknown> = {}) {
       sizes: [],
       width: 1200,
       height: 800,
-      onCrop: (key: string, rect: MediaRect | null) => { crops.push({ key, rect }) },
+      onCrop: (key: string, rect: MediaRect | null) => {
+        crops.push({ key, rect })
+      },
       ...over,
     },
   })
@@ -31,7 +33,8 @@ async function mountRatio(over: Record<string, unknown> = {}) {
 type Mounted = Awaited<ReturnType<typeof mountRatio>>['wrapper']
 const snapSwitch = (wrapper: Mounted) => wrapper.get('[data-test="crop-snap"]')
 const aside = (wrapper: Mounted) => wrapper.get('.ui-crop-frame__aside')
-const childClasses = (wrapper: Mounted) => Array.from(wrapper.get('.ui-crop-frame').element.children).map((child) => child.className)
+const childClasses = (wrapper: Mounted) =>
+  Array.from(wrapper.get('.ui-crop-frame').element.children).map((child) => child.className)
 
 describe('MediaCropRatio', () => {
   afterEach(() => {
@@ -58,7 +61,9 @@ describe('MediaCropRatio', () => {
     expect(toggle.attributes('role')).toBe('switch')
     expect(toggle.attributes('aria-checked')).toBe('true')
     expect(toggle.text()).toBe(en['mediaCrop.snap'])
-    const order = Array.from(aside(wrapper).element.querySelectorAll('.ui-fieldset, [data-test="crop-snap"], [data-test="crop-status"]')).map((node) => node.getAttribute('data-test') ?? node.classList[0])
+    const order = Array.from(
+      aside(wrapper).element.querySelectorAll('.ui-fieldset, [data-test="crop-snap"], [data-test="crop-status"]'),
+    ).map((node) => node.getAttribute('data-test') ?? node.classList[0])
     expect(order).toEqual(['ui-fieldset', 'crop-snap', 'crop-status'])
     wrapper.unmount()
   })
@@ -145,7 +150,10 @@ describe('MediaCropRatio', () => {
   })
 
   it('offers the reset right after the advice when a manual crop hides a focus that would fit', async () => {
-    const { wrapper, crops } = await mountRatio({ miss: 'covered', draft: { focus: { x: 0.9, y: 0.1, w: 0.05, h: 0.05 }, crops: { '16:7': { x: 0, y: 0.3, w: 0.5, h: 0.328125 } } } })
+    const { wrapper, crops } = await mountRatio({
+      miss: 'covered',
+      draft: { focus: { x: 0.9, y: 0.1, w: 0.05, h: 0.05 }, crops: { '16:7': { x: 0, y: 0.3, w: 0.5, h: 0.328125 } } },
+    })
 
     const advice = wrapper.get('[data-test="crop-advice"]')
     expect(advice.text()).toBe(en['mediaCrop.advice.covered'])
@@ -159,9 +167,14 @@ describe('MediaCropRatio', () => {
 
   it('asks to zoom out when a manual crop is smaller than the site shows it and a larger one is enough', async () => {
     const sizes = [{ name: 'banner', width: 1000, height: 437, fit: 'cover' }]
-    const manual = await mountRatio({ sizes, draft: { focus: null, crops: { '16:7': { x: 0, y: 0, w: 0.5, h: 0.328125 } } } })
+    const manual = await mountRatio({
+      sizes,
+      draft: { focus: null, crops: { '16:7': { x: 0, y: 0, w: 0.5, h: 0.328125 } } },
+    })
     const line = manual.wrapper.get('[data-test="crop-smaller"]').text()
-    expect(line).toContain('It is 600\u00a0×\u00a0263 pixels, for “Banner” it is shown up to 1000\u00a0×\u00a0437 pixels.')
+    expect(line).toContain(
+      'It is 600\u00a0×\u00a0263 pixels, for “Banner” it is shown up to 1000\u00a0×\u00a0437 pixels.',
+    )
     expect(line).toContain(`${en['fix.label']}: ${en['mediaCrop.smaller.fixZoom']}`)
     expect(line).not.toContain('banner')
     manual.wrapper.unmount()
@@ -176,17 +189,29 @@ describe('MediaCropRatio', () => {
   })
 
   it('keeps a field the keyboard reaches clear of the status block at the end of the side column', async () => {
-    const observed: { callback: ResizeObserverCallback, observer: ResizeObserver, targets: Element[], disconnected: boolean }[] = []
-    vi.stubGlobal('ResizeObserver', class implements ResizeObserver {
-      entry: { callback: ResizeObserverCallback, observer: ResizeObserver, targets: Element[], disconnected: boolean }
-      constructor(callback: ResizeObserverCallback) {
-        this.entry = { callback, observer: this, targets: [], disconnected: false }
-        observed.push(this.entry)
-      }
-      observe(target: Element) { this.entry.targets.push(target) }
-      unobserve() {}
-      disconnect() { this.entry.disconnected = true }
-    })
+    const observed: {
+      callback: ResizeObserverCallback
+      observer: ResizeObserver
+      targets: Element[]
+      disconnected: boolean
+    }[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class implements ResizeObserver {
+        entry: { callback: ResizeObserverCallback; observer: ResizeObserver; targets: Element[]; disconnected: boolean }
+        constructor(callback: ResizeObserverCallback) {
+          this.entry = { callback, observer: this, targets: [], disconnected: false }
+          observed.push(this.entry)
+        }
+        observe(target: Element) {
+          this.entry.targets.push(target)
+        }
+        unobserve() {}
+        disconnect() {
+          this.entry.disconnected = true
+        }
+      },
+    )
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
       return this.classList.contains('media-crop-status') ? 132 : 0
     })

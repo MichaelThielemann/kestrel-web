@@ -32,7 +32,14 @@ const cfg = computed(() => {
 const required = computed(() => !!props.field.required)
 
 const ids = computed<string[]>(() =>
-  cfg.value.many ? (Array.isArray(model.value) ? model.value : []) : (typeof model.value === 'string' ? [model.value] : []))
+  cfg.value.many
+    ? Array.isArray(model.value)
+      ? model.value
+      : []
+    : typeof model.value === 'string'
+      ? [model.value]
+      : [],
+)
 
 const collection = computed(() => cfg.value.collection)
 const locale = computed(() => props.locale)
@@ -41,9 +48,12 @@ const labelField = computed(() => cfg.value.label)
 const form = inject(editorFormContextKey, null)
 const editing = computed(() => form?.pageFieldsBindings.value)
 const deps = useActionDeps()
-const ownTree = editing.value !== undefined && editing.value.collection === cfg.value.collection && deps.capabilities.hasVerb(cfg.value.collection, 'tree')
-  ? usePageTree(deps, cfg.value.collection)
-  : undefined
+const ownTree =
+  editing.value !== undefined &&
+  editing.value.collection === cfg.value.collection &&
+  deps.capabilities.hasVerb(cfg.value.collection, 'tree')
+    ? usePageTree(deps, cfg.value.collection)
+    : undefined
 if (ownTree !== undefined && editing.value?.id !== 'new') void ownTree.load()
 const exclude = computed<ReadonlySet<string>>(() => {
   const id = editing.value?.id
@@ -51,15 +61,33 @@ const exclude = computed<ReadonlySet<string>>(() => {
   return new Set([id, ...descendantsOf(ownTree.nodes.value, id)])
 })
 
-const { options, selected, loading, error: loadFailed, errorText: loadError, onSearch, retry } = useRecordOptions(collection, ids, locale, labelField, exclude)
+const {
+  options,
+  selected,
+  loading,
+  error: loadFailed,
+  errorText: loadError,
+  onSearch,
+  retry,
+} = useRecordOptions(collection, ids, locale, labelField, exclude)
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
-const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing')
-const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true, missing: true })) : selected.value))
+const gone = computed(
+  () => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing',
+)
+const shownSelected = computed<FieldOption[]>(() =>
+  gone.value
+    ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true, missing: true }))
+    : selected.value,
+)
 const max = computed(() => entryLimits(props.field).max)
 const limit = computed(() => limitState(ids.value.length, max.value))
 const atLimit = computed(() => limit.value.full || limit.value.over)
-const limitReached = computed(() => (max.value !== undefined && atLimit.value ? t(`field.relation.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined))
+const limitReached = computed(() =>
+  max.value !== undefined && atLimit.value
+    ? t(`field.relation.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value })
+    : undefined,
+)
 const shownOptions = computed(() => {
   if (gone.value) return options.value.filter((o) => !selected.value.some((s) => s.value === o.value))
   return atLimit.value ? options.value.map((o) => ({ ...o, disabled: !ids.value.includes(o.value) })) : options.value
@@ -75,11 +103,17 @@ const warning = computed(() => (limit.value.over ? props.gap : undefined) ?? mis
 const { collections } = useCollections()
 const counter = computed(() => {
   if (!cfg.value.many) return undefined
-  if (max.value !== undefined) return t(`field.relation.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
-  return ids.value.length ? t(`field.relation.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length }) : undefined
+  if (max.value !== undefined)
+    return t(`field.relation.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
+  return ids.value.length
+    ? t(`field.relation.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length })
+    : undefined
 })
 const placeholder = computed(() => {
-  const singular = resolveLocalized(collections.value.find((c) => c.name === cfg.value.collection)?.label?.singular, lang.value)
+  const singular = resolveLocalized(
+    collections.value.find((c) => c.name === cfg.value.collection)?.label?.singular,
+    lang.value,
+  )
   return cfg.value.many && singular ? t('field.relation.add', { label: singular }) : t('field.relation.placeholder')
 })
 const selectedLabels = computed(() => shownSelected.value.map((option) => option.label))
@@ -96,7 +130,17 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
       <UiValueChips :class="f.class" :labels="selectedLabels" />
     </template>
   </UiFieldset>
-  <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="limit.over" :error="error" :warning="warning" :required="required">
+  <UiField
+    v-else
+    :id="id"
+    :label="name"
+    :hint="hint"
+    :counter="counter"
+    :counter-warning="limit.over"
+    :error="error"
+    :warning="warning"
+    :required="required"
+  >
     <template #default="f">
       <UiCombobox
         v-model="model"

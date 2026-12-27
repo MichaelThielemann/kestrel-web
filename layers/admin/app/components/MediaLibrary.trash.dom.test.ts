@@ -25,7 +25,13 @@ const trashCapabilities: AdminSchema['capabilities'] = {
   restoreMedia: { method: 'POST', path: '/media/trash/restore' },
   listMediaTrash: { method: 'GET', path: '/media/trash' },
 }
-const schema: AdminSchema = { locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: { ...trashCapabilities }, mediaTrash: true }
+const schema: AdminSchema = {
+  locales: { all: ['en'], primary: 'en', prefixPrimary: false },
+  collections: [],
+  features: [],
+  capabilities: { ...trashCapabilities },
+  mediaTrash: true,
+}
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
@@ -35,9 +41,26 @@ mockNuxtImport('useSchema', () => () => ({
 
 function media(id: string, filename: string): MediaItem {
   return {
-    id, filename, folder: '', contentType: 'image/jpeg', size: 10, path: `/media/${id}/${filename}`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    id,
+    filename,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 10,
+    path: `/media/${id}/${filename}`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: null,
+    height: null,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
   }
 }
 
@@ -49,54 +72,78 @@ const trashed = new Set<string>()
 const posted: { path: string; body: unknown }[] = []
 let folderList: string[] = []
 
-function serve(files: MediaItem[], answer: (ids: string[]) => { ids: string[]; skipped: { id: string; reason: string }[]; failed?: { id: string; message: string }[]; copyFailed?: { id: string; message: string }[] } = (ids) => ({ ids, skipped: [] })) {
-  unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => folderList.map((folder) => ({ folder, count: 0 })) }))
-  unregisterAll.push(registerEndpoint('/api/media', {
-    method: 'GET',
-    handler: (event) => {
-      const query = getQuery(event)
-      const live = files.filter((f) => !trashed.has(f.id))
-      const items = typeof query.ids === 'string' ? live.filter((f) => String(query.ids).split(',').includes(f.id)) : live
-      return { items, total: items.length }
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/media/trash', {
-    method: 'GET',
-    handler: () => ({ items: [], total: trashed.size }),
-  }))
-  unregisterAll.push(registerEndpoint('/api/media/trash', {
-    method: 'POST',
-    handler: async (event) => {
-      const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
-      posted.push({ path: '/media/trash', body })
-      const res = answer(body.ids)
-      for (const id of res.ids) trashed.add(id)
-      return { ...res, unchanged: [], trashVersions: {} }
-    },
-  }))
-  unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
-    method: 'POST',
-    handler: async (event) => {
-      const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
-      posted.push({ path: '/media/trash/restore', body })
-      for (const id of body.ids) trashed.delete(id)
-      return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {} }
-    },
-  }))
+function serve(
+  files: MediaItem[],
+  answer: (ids: string[]) => {
+    ids: string[]
+    skipped: { id: string; reason: string }[]
+    failed?: { id: string; message: string }[]
+    copyFailed?: { id: string; message: string }[]
+  } = (ids) => ({ ids, skipped: [] }),
+) {
+  unregisterAll.push(
+    registerEndpoint('/api/media/folders', {
+      method: 'GET',
+      handler: () => folderList.map((folder) => ({ folder, count: 0 })),
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media', {
+      method: 'GET',
+      handler: (event) => {
+        const query = getQuery(event)
+        const live = files.filter((f) => !trashed.has(f.id))
+        const items =
+          typeof query.ids === 'string' ? live.filter((f) => String(query.ids).split(',').includes(f.id)) : live
+        return { items, total: items.length }
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media/trash', {
+      method: 'GET',
+      handler: () => ({ items: [], total: trashed.size }),
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media/trash', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+        posted.push({ path: '/media/trash', body })
+        const res = answer(body.ids)
+        for (const id of res.ids) trashed.add(id)
+        return { ...res, unchanged: [], trashVersions: {} }
+      },
+    }),
+  )
+  unregisterAll.push(
+    registerEndpoint('/api/media/trash/restore', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+        posted.push({ path: '/media/trash/restore', body })
+        for (const id of body.ids) trashed.delete(id)
+        return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {} }
+      },
+    }),
+  )
 }
 
 const sentIds: Record<string, string> = {}
 
 function failFolderTrash(path: string) {
   folderList = [...folderList, path]
-  unregisterAll.push(registerEndpoint(`/api/media/trash/folders/${path}`, {
-    method: 'POST',
-    handler: (event) => {
-      posted.push({ path: `/media/trash/folders/${path}`, body: null })
-      sentIds[path] = getRequestHeader(event, 'x-request-id') ?? ''
-      throw createError({ statusCode: 500, statusMessage: 'disk full' })
-    },
-  }))
+  unregisterAll.push(
+    registerEndpoint(`/api/media/trash/folders/${path}`, {
+      method: 'POST',
+      handler: (event) => {
+        posted.push({ path: `/media/trash/folders/${path}`, body: null })
+        sentIds[path] = getRequestHeader(event, 'x-request-id') ?? ''
+        throw createError({ statusCode: 500, statusMessage: 'disk full' })
+      },
+    }),
+  )
 }
 
 beforeEach(async () => {
@@ -123,7 +170,9 @@ async function mountLibrary(props: Record<string, unknown> = {}) {
 }
 
 async function select(wrapper: VueWrapper, name: string) {
-  const box = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((b) => b.attributes('aria-label') === text('media.selection.selectItem', { name }))
+  const box = wrapper
+    .findAll<HTMLInputElement>('input[type="checkbox"]')
+    .find((b) => b.attributes('aria-label') === text('media.selection.selectItem', { name }))
   if (!box) throw new Error(`expected a checkbox for ${name}`)
   await box.setValue(true)
 }
@@ -133,7 +182,10 @@ function barButton(wrapper: VueWrapper, label: string) {
 }
 
 const dialog = () => document.body.querySelector('.ui-dialog__content')
-const dialogButton = (label: string) => Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((b) => b.textContent?.trim() === label)
+const dialogButton = (label: string) =>
+  Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find(
+    (b) => b.textContent?.trim() === label,
+  )
 
 describe('MediaLibrary with the trash', () => {
   it('moves the selection to the trash without a dialog and offers undo, which restores the same ids', async () => {
@@ -152,7 +204,9 @@ describe('MediaLibrary with the trash', () => {
     const toast = useToast().items.find((item) => item.message === text('media.trash.movedPlural', { n: 2 }))
     expect(toast?.action?.label).toBe(en['media.trash.undo'])
     expect(delays()).toContain(8000)
-    await vi.waitFor(() => expect(wrapper.find('[data-test="media-trash-entry"]').text()).toBe(text('media.trash.entry', { n: 2 })))
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-test="media-trash-entry"]').text()).toBe(text('media.trash.entry', { n: 2 })),
+    )
 
     void toast?.action?.run()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -160,7 +214,11 @@ describe('MediaLibrary with the trash', () => {
   })
 
   it('keeps a file the store could not move in the library and says so, while the others move with an undo', async () => {
-    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')], () => ({ ids: ['f1'], skipped: [], failed: [{ id: 'f2', message: 'store refused' }] }))
+    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')], () => ({
+      ids: ['f1'],
+      skipped: [],
+      failed: [{ id: 'f2', message: 'store refused' }],
+    }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
 
@@ -179,7 +237,12 @@ describe('MediaLibrary with the trash', () => {
   })
 
   it('reports a failed file in the dialog while another file moved with a public copy left behind', async () => {
-    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')], () => ({ ids: ['f1'], skipped: [], failed: [{ id: 'f2', message: 'store refused' }], copyFailed: [{ id: 'f3', message: 'copy stayed' }] }))
+    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg')], () => ({
+      ids: ['f1'],
+      skipped: [],
+      failed: [{ id: 'f2', message: 'store refused' }],
+      copyFailed: [{ id: 'f3', message: 'copy stayed' }],
+    }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f3"]').exists()).toBe(true))
 
@@ -218,7 +281,9 @@ describe('MediaLibrary with the trash', () => {
     void retry?.action?.run()
     await vi.waitFor(() => expect(posted.filter((p) => p.path === '/media/trash')).toHaveLength(2))
     expect(posted[1]).toEqual({ path: '/media/trash', body: { ids: ['f1'] } })
-    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyDone'])).toBe(true))
+    await vi.waitFor(() =>
+      expect(useToast().items.some((item) => item.message === en['media.trash.copyDone'])).toBe(true),
+    )
   })
 
   it('offers no undo to a role that may not restore', async () => {
@@ -238,7 +303,12 @@ describe('MediaLibrary with the trash', () => {
     onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/references/to/media', {
+        method: 'GET',
+        handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }),
+      }),
+    )
     serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')])
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
@@ -246,13 +316,19 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-removal-list__used')?.textContent).toContain(en['media.remove.usedOn']))
+    await vi.waitFor(() =>
+      expect(dialog()?.querySelector('.media-removal-list__used')?.textContent).toContain(en['media.remove.usedOn']),
+    )
     expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
     expect(posted).toEqual([])
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 
-    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(text('media.remove.title.named', { name: 'a.jpg' }))
-    expect(dialog()?.querySelector('[data-test="remove-confirm"]')?.textContent?.trim()).toBe(en['media.selection.delete'])
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(
+      text('media.remove.title.named', { name: 'a.jpg' }),
+    )
+    expect(dialog()?.querySelector('[data-test="remove-confirm"]')?.textContent?.trim()).toBe(
+      en['media.selection.delete'],
+    )
     dialogButton(en['media.remove.confirm.trash'])?.click()
     await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash', body: { ids: ['f1'] } }]))
     await vi.waitFor(() => expect(dialog()).toBeNull())
@@ -261,13 +337,20 @@ describe('MediaLibrary with the trash', () => {
   it('moves to the trash while the server cannot say what uses the file, and says only that', async () => {
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', {
-      method: 'GET',
-      handler: (event) => {
-        setResponseStatus(event, 503)
-        return { error: 'the reference index cannot be read', code: 'TRANSIENT', retryable: true, details: { reason: 'reference-index-building', done: 1, total: 2, retryAfterSeconds: 60 } }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/references/to/media', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 503)
+          return {
+            error: 'the reference index cannot be read',
+            code: 'TRANSIENT',
+            retryable: true,
+            details: { reason: 'reference-index-building', done: 1, total: 2, retryAfterSeconds: 60 },
+          }
+        },
+      }),
+    )
     serve([media('f1', 'a.jpg')])
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -299,13 +382,15 @@ describe('MediaLibrary with the trash', () => {
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
     const sent: string[] = []
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', {
-      method: 'GET',
-      handler: (event) => {
-        sent.push(getRequestHeader(event, 'x-request-id') ?? '')
-        throw createError({ statusCode: 502, statusMessage: 'bad gateway' })
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/references/to/media', {
+        method: 'GET',
+        handler: (event) => {
+          sent.push(getRequestHeader(event, 'x-request-id') ?? '')
+          throw createError({ statusCode: 502, statusMessage: 'bad gateway' })
+        },
+      }),
+    )
     serve([media('f1', 'a.jpg')])
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -313,7 +398,11 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['media.remove.unverified'].replace(/\.$/, '')))
+    await vi.waitFor(() =>
+      expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(
+        en['media.remove.unverified'].replace(/\.$/, ''),
+      ),
+    )
     const shown = dialog()?.querySelector('.ui-alert')?.textContent ?? ''
     expect(sent.some((id) => shown.includes(text('error.idSegment', { id })))).toBe(true)
     expect(posted).toEqual([])
@@ -322,13 +411,15 @@ describe('MediaLibrary with the trash', () => {
   it('names what failed in a final delete without the trash, with the cause, the fix and the error id', async () => {
     schema.mediaTrash = false
     let sent = ''
-    unregisterAll.push(registerEndpoint('/api/media/f1', {
-      method: 'DELETE',
-      handler: (event) => {
-        sent = getRequestHeader(event, 'x-request-id') ?? ''
-        throw createError({ statusCode: 500, statusMessage: 'down' })
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/f1', {
+        method: 'DELETE',
+        handler: (event) => {
+          sent = getRequestHeader(event, 'x-request-id') ?? ''
+          throw createError({ statusCode: 500, statusMessage: 'down' })
+        },
+      }),
+    )
     serve([media('f1', 'a.jpg')])
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
@@ -338,10 +429,20 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(dialogButton(en['trash.purge'])).toBeDefined())
     dialogButton(en['trash.purge'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`))
+    await vi.waitFor(() =>
+      expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(
+        `${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`,
+      ),
+    )
   })
 
-  const timedOut = { method: 'POST', handler: (event: H3Event) => { setResponseStatus(event, 504); return '<html>Gateway Time-out</html>' } } as const
+  const timedOut = {
+    method: 'POST',
+    handler: (event: H3Event) => {
+      setResponseStatus(event, 504)
+      return '<html>Gateway Time-out</html>'
+    },
+  } as const
 
   it('does not say that nothing went to the trash where a proxy timed out', async () => {
     serve([media('f1', 'a.jpg')])
@@ -389,7 +490,9 @@ describe('MediaLibrary with the trash', () => {
     expect(dialog()?.textContent).toContain('drafts')
     expect(dialog()?.textContent).toContain(en['media.remove.failed'])
     expect(sentIds.drafts).toMatch(/^[0-9a-f]{12}$/)
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sentIds.drafts ?? '' })}`)
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(
+      `${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sentIds.drafts ?? '' })}`,
+    )
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.get('[data-test="folder-drafts"]').attributes('aria-pressed')).toBe('true')
   })
@@ -406,13 +509,18 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'b.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
-    await vi.waitFor(() => expect(useToast().items.find((item) => item.message === en['media.trash.moved'])?.action).toBeDefined())
+    await vi.waitFor(() =>
+      expect(useToast().items.find((item) => item.message === en['media.trash.moved'])?.action).toBeDefined(),
+    )
     expect(dialog()).toBeNull()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(false))
   })
 
   it('names an item already gone without calling it kept when the report opens for another one', async () => {
-    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')], (ids) => ({ ids: ids.filter((id) => id !== 'f2'), skipped: [{ id: 'f2', reason: 'not_found' }] }))
+    serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')], (ids) => ({
+      ids: ids.filter((id) => id !== 'f2'),
+      skipped: [{ id: 'f2', reason: 'not_found' }],
+    }))
     failFolderTrash('drafts')
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="folder-drafts"]').exists()).toBe(true))
@@ -471,7 +579,12 @@ describe('MediaLibrary with the trash', () => {
   it('moves focus to the undo and announces the outcome once a run in the open dialog ends with something to report', async () => {
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/references/to/media', {
+        method: 'GET',
+        handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }),
+      }),
+    )
     serve([media('f1', 'a.jpg'), media('f2', 'b.jpg')])
     failFolderTrash('drafts')
     const wrapper = await mountLibrary()
@@ -582,11 +695,14 @@ describe('MediaLibrary copy retry offer', () => {
 
   async function trashLeavingCopies(names: string[], props: Record<string, unknown> = {}) {
     let broken = true
-    serve(names.map((name, i) => media(`f${i + 1}`, name)), (ids) => {
-      const copyFailed = broken ? ids.map((id) => ({ id, message: 'copy stayed' })) : []
-      broken = false
-      return { ids, skipped: [], ...(copyFailed.length ? { copyFailed } : {}) }
-    })
+    serve(
+      names.map((name, i) => media(`f${i + 1}`, name)),
+      (ids) => {
+        const copyFailed = broken ? ids.map((id) => ({ id, message: 'copy stayed' })) : []
+        broken = false
+        return { ids, skipped: [], ...(copyFailed.length ? { copyFailed } : {}) }
+      },
+    )
     const wrapper = await mountLibrary(props)
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     if (props.pick) await wrapper.get('[data-test="file-f1"]').trigger('click')
@@ -601,7 +717,9 @@ describe('MediaLibrary copy retry offer', () => {
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
     expect(retryToasts()[0]?.type).toBe('warning')
 
-    void useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    void useToast()
+      .items.find((item) => item.action?.label === en['media.trash.undo'])
+      ?.action?.run()
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     expect(retryToasts()).toHaveLength(0)
@@ -629,38 +747,60 @@ describe('MediaLibrary copy retry offer', () => {
 
     useToast().runAction(retryToasts()[0]?.id ?? 0)
 
-    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true))
+    await vi.waitFor(() =>
+      expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true),
+    )
     expect(trashPosts()).toHaveLength(1)
     expect(retryToasts()).toHaveLength(0)
   })
 
   it('does not restore again a file that went back to the trash', async () => {
     const wrapper = await trashLeavingCopies(['a.jpg'])
-    unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
-      method: 'POST',
-      handler: async (event) => {
-        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
-        posted.push({ path: '/media/trash/restore', body })
-        for (const id of body.ids) trashed.delete(id)
-        return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {}, copyFailed: body.ids.map((id) => ({ id, message: 'copy stayed' })) }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/trash/restore', {
+        method: 'POST',
+        handler: async (event) => {
+          const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+          posted.push({ path: '/media/trash/restore', body })
+          for (const id of body.ids) trashed.delete(id)
+          return {
+            ids: body.ids,
+            skipped: [],
+            renamed: [],
+            unchanged: [],
+            trashVersions: {},
+            copyFailed: body.ids.map((id) => ({ id, message: 'copy stayed' })),
+          }
+        },
+      }),
+    )
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
-    void useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    void useToast()
+      .items.find((item) => item.action?.label === en['media.trash.undo'])
+      ?.action?.run()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
     trashed.add('f1')
 
     useToast().runAction(retryToasts()[0]?.id ?? 0)
 
-    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true))
+    await vi.waitFor(() =>
+      expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true),
+    )
     expect(posted.filter((p) => p.path === '/media/trash/restore')).toHaveLength(1)
   })
 
   it('says the copy is still open, and offers again, when the retry request fails', async () => {
     await trashLeavingCopies(['a.jpg'])
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
-    unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'POST', handler: () => { throw createError({ statusCode: 503, statusMessage: 'storage unavailable' }) } }))
+    unregisterAll.push(
+      registerEndpoint('/api/media/trash', {
+        method: 'POST',
+        handler: () => {
+          throw createError({ statusCode: 503, statusMessage: 'storage unavailable' })
+        },
+      }),
+    )
 
     useToast().runAction(retryToasts()[0]?.id ?? 0)
 
@@ -675,7 +815,9 @@ describe('MediaLibrary copy retry offer', () => {
     expect(wrapper.find('[data-test="media-undo"]').exists()).toBe(true)
     expect(wrapper.get('.media-undo [role="status"]').text()).toContain(`${en['media.trash.moved']}. `)
     expect(wrapper.get('.media-undo [role="status"]').text()).toContain('a.jpg')
-    expect(wrapper.get('.media-undo [role="status"]').text()).toContain(en['media.trash.copyStillOnline'].replace('{names}', 'a.jpg'))
+    expect(wrapper.get('.media-undo [role="status"]').text()).toContain(
+      en['media.trash.copyStillOnline'].replace('{names}', 'a.jpg'),
+    )
     expect(wrapper.find('.media-undo__actions').findAll('button')).toHaveLength(3)
 
     await wrapper.get('[data-test="media-undo"]').trigger('click')
@@ -708,29 +850,36 @@ describe('MediaLibrary copy retry offer', () => {
   it('waits for an undo still in flight before it decides what to send', async () => {
     const wrapper = await trashLeavingCopies(['a.jpg'])
     let answer: () => void = () => undefined
-    const gate = new Promise<void>((resolve) => { answer = resolve })
-    unregisterAll.push(registerEndpoint('/api/media/trash/restore', {
-      method: 'POST',
-      handler: async (event) => {
-        const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
-        await gate
-        posted.push({ path: '/media/trash/restore', body })
-        for (const id of body.ids) trashed.delete(id)
-        return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {} }
-      },
-    }))
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/media/trash/restore', {
+        method: 'POST',
+        handler: async (event) => {
+          const body = boundaryCast<{ ids: string[] }>(await readBody(event), 'json')
+          await gate
+          posted.push({ path: '/media/trash/restore', body })
+          for (const id of body.ids) trashed.delete(id)
+          return { ids: body.ids, skipped: [], renamed: [], unchanged: [], trashVersions: {} }
+        },
+      }),
+    )
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
     const retry = retryToasts()[0]?.id ?? 0
 
-    void useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    void useToast()
+      .items.find((item) => item.action?.label === en['media.trash.undo'])
+      ?.action?.run()
     useToast().runAction(retry)
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(trashPosts()).toHaveLength(1)
     answer()
 
-    await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true))
+    await vi.waitFor(() =>
+      expect(useToast().items.some((item) => item.message === en['media.trash.copyRetryStale'])).toBe(true),
+    )
     expect(trashPosts()).toHaveLength(1)
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
   })
 })
-

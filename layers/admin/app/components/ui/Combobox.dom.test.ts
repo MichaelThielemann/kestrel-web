@@ -75,7 +75,9 @@ describe('KestrelUiCombobox trigger and list', () => {
     await mountOpen({ options: zones, breakNames: true })
     await type('argentina/r')
     const title = items()[0]!.querySelector('.ui-combobox__title')!
-    expect(title.innerHTML.replaceAll(/<!--.*?-->|<\/?mark[^>]*>/g, '').trim()).toBe('America/<wbr>Argentina/<wbr>Rio Gallegos')
+    expect(title.innerHTML.replaceAll(/<!--.*?-->|<\/?mark[^>]*>/g, '').trim()).toBe(
+      'America/<wbr>Argentina/<wbr>Rio Gallegos',
+    )
   })
 
   it('keeps the names whole without that', async () => {
@@ -208,27 +210,43 @@ describe('KestrelUiCombobox load failure', () => {
   it('shows the failure line instead of "No results" in the open list', async () => {
     const wrapper = await mountBox({ options: [], loadFailed: true })
     await wrapper.get('.ui-combobox__trigger').trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__failure')?.textContent).toContain('Could not load options'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-combobox__failure')?.textContent).toContain('Could not load options'),
+    )
     expect(notes()).toEqual([])
     expect(document.body.querySelector('[role="listbox"] .ui-combobox__failure')).toBeNull()
   })
 
   it('shows the error id of the failure in the open panel', async () => {
-    const wrapper = await mountBox({ options: [], loadFailed: true, loadError: { message: 'The server did not answer.', technical: [{ text: 'Error ID r-17' }] } })
+    const wrapper = await mountBox({
+      options: [],
+      loadFailed: true,
+      loadError: { message: 'The server did not answer.', technical: [{ text: 'Error ID r-17' }] },
+    })
     await wrapper.get('.ui-combobox__trigger').trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__failure .ui-message-lines__technical')?.textContent).toContain('Error ID r-17'))
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.ui-combobox__failure .ui-message-lines__technical')?.textContent).toContain(
+        'Error ID r-17',
+      ),
+    )
   })
 
   it('keeps the failure visible and described on the closed field and announces it', async () => {
     const wrapper = await mountBox({ options: [], loadFailed: true, describedby: 'picker-help' })
     const error = wrapper.get('.ui-combobox__error')
     expect(error.get('.ui-message-lines__message').text()).toBe('Could not load options.')
-    expect(wrapper.get('.ui-combobox__trigger').attributes('aria-describedby')).toBe(`picker-help ${error.attributes('id')}`)
+    expect(wrapper.get('.ui-combobox__trigger').attributes('aria-describedby')).toBe(
+      `picker-help ${error.attributes('id')}`,
+    )
     expect(wrapper.get('.ui-combobox__live').text()).toBe('Could not load options.')
   })
 
   it('shows the technical segment of the failure next to its message', async () => {
-    const wrapper = await mountBox({ options: [], loadFailed: true, loadError: { message: 'The server did not answer.', technical: [{ text: 'Error ID r-17' }] } })
+    const wrapper = await mountBox({
+      options: [],
+      loadFailed: true,
+      loadError: { message: 'The server did not answer.', technical: [{ text: 'Error ID r-17' }] },
+    })
     expect(wrapper.get('.ui-combobox__error .ui-message-lines__message').text()).toBe('The server did not answer.')
     expect(wrapper.get('.ui-combobox__error .ui-message-lines__technical').text()).toContain('Error ID r-17')
   })
@@ -272,7 +290,11 @@ describe('KestrelUiCombobox load failure', () => {
 
 describe('KestrelUiCombobox placeholder labels', () => {
   it('shows a stand-in label of the chosen record in a muted tone', async () => {
-    const wrapper = await mountBox({ options: [], selected: [{ value: 'x', label: 'Entry not found', placeholder: true }], modelValue: 'x' })
+    const wrapper = await mountBox({
+      options: [],
+      selected: [{ value: 'x', label: 'Entry not found', placeholder: true }],
+      modelValue: 'x',
+    })
     expect(wrapper.get('.ui-combobox__value').classes()).toContain('ui-combobox__value--placeholder')
   })
 
@@ -282,7 +304,11 @@ describe('KestrelUiCombobox placeholder labels', () => {
   })
 
   it('mutes the stand-in chip of a multiple selection only', async () => {
-    const wrapper = await mountBox({ selected: [home, { value: 'x', label: 'Loading…', placeholder: true }], modelValue: ['home', 'x'], multiple: true })
+    const wrapper = await mountBox({
+      selected: [home, { value: 'x', label: 'Loading…', placeholder: true }],
+      modelValue: ['home', 'x'],
+      multiple: true,
+    })
     const chips = wrapper.findAll('.ui-combobox__chip')
     expect(chips[0]?.find('.ui-combobox__placeholder').exists()).toBe(false)
     expect(chips[1]?.find('.ui-combobox__placeholder').exists()).toBe(true)
@@ -295,7 +321,8 @@ describe('KestrelUiCombobox warning and clear button', () => {
     expect(wrapper.get('.ui-combobox__anchor').attributes('data-warning')).toBe('true')
   })
 
-  const clear = (wrapper: Awaited<ReturnType<typeof mountBox>>) => wrapper.findAll('button').filter((b) => b.attributes('aria-label') === 'Clear')
+  const clear = (wrapper: Awaited<ReturnType<typeof mountBox>>) =>
+    wrapper.findAll('button').filter((b) => b.attributes('aria-label') === 'Clear')
 
   it('offers to clear a chosen record', async () => {
     expect(clear(await mountBox({ modelValue: 'home', selected: [home] }))).toHaveLength(1)
@@ -306,7 +333,12 @@ describe('KestrelUiCombobox warning and clear button', () => {
   })
 
   it('keeps the chip remove buttons, locked, on a disabled field', async () => {
-    const wrapper = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, disabled: true })
+    const wrapper = await mountBox({
+      selected: [home, about],
+      modelValue: ['home', 'about'],
+      multiple: true,
+      disabled: true,
+    })
     const removes = wrapper.findAll('.ui-combobox__chip-remove')
     expect(removes).toHaveLength(2)
     for (const remove of removes) expect(remove.attributes('disabled')).toBeDefined()
@@ -319,7 +351,10 @@ describe('KestrelUiCombobox warning and clear button', () => {
   })
 
   it('offers neither removing nor clearing in the read-only view', async () => {
-    const many = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, disabled: true }, true)
+    const many = await mountBox(
+      { selected: [home, about], modelValue: ['home', 'about'], multiple: true, disabled: true },
+      true,
+    )
     expect(many.findAll('.ui-combobox__chip-remove')).toHaveLength(0)
     expect(many.findAll('.ui-combobox__chip')).toHaveLength(2)
     expect(clear(await mountBox({ modelValue: 'home', selected: [home], disabled: true }, true))).toHaveLength(0)
@@ -356,7 +391,11 @@ describe('KestrelUiCombobox search and groups', () => {
       ],
     })
     const groups = [...document.body.querySelectorAll('[role="group"]')]
-    expect(groups.map((g) => g.querySelector('.ui-combobox__group-label')?.textContent ?? null)).toEqual([null, 'General', 'Own'])
+    expect(groups.map((g) => g.querySelector('.ui-combobox__group-label')?.textContent ?? null)).toEqual([
+      null,
+      'General',
+      'Own',
+    ])
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([null, 'General', 'Own'])
     expect(items().map((el) => el.textContent?.trim())).toEqual(['Contact', 'Standard', 'Imprint', 'Landing'])
   })
@@ -382,13 +421,21 @@ describe('KestrelUiCombobox multiple selection', () => {
     { value: 'support', label: 'Support' },
   ]
   const countText = () => document.body.querySelector('.ui-combobox__count')?.textContent
-  const clearAll = () => [...document.body.querySelectorAll('.ui-combobox__foot button')].find((b) => b.textContent?.includes('Clear all'))
+  const clearAll = () =>
+    [...document.body.querySelectorAll('.ui-combobox__foot button')].find((b) => b.textContent?.includes('Clear all'))
 
   it('toggles records on and off, keeps the list open and reports the whole selection', async () => {
-    const wrapper = await mountOpen({ options: services, selected: [services[0]], modelValue: ['consulting'], multiple: true })
+    const wrapper = await mountOpen({
+      options: services,
+      selected: [services[0]],
+      modelValue: ['consulting'],
+      multiple: true,
+    })
     expect(document.body.querySelector('[role="listbox"]')?.getAttribute('aria-multiselectable')).toBe('true')
     items()[1]?.click()
-    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['consulting', 'development']]))
+    await vi.waitFor(() =>
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['consulting', 'development']]),
+    )
     items()[0]?.click()
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['development']]))
     expect(document.body.querySelector('[role="listbox"]')).not.toBeNull()
@@ -401,7 +448,12 @@ describe('KestrelUiCombobox multiple selection', () => {
   })
 
   it('counts the chosen records in the footer and clears them all', async () => {
-    const wrapper = await mountOpen({ options: services, selected: [services[0], services[1]], modelValue: ['consulting', 'development'], multiple: true })
+    const wrapper = await mountOpen({
+      options: services,
+      selected: [services[0], services[1]],
+      modelValue: ['consulting', 'development'],
+      multiple: true,
+    })
     expect(countText()).toBe('2 selected')
     const button = clearAll()
     if (!(button instanceof HTMLElement)) throw new Error('no clear-all button')
@@ -454,10 +506,19 @@ describe('Combobox marked invalid', () => {
 describe('Combobox chips that are moved by keyboard', () => {
   it('keeps the focus on the arrow of a chip that reached the end and never puts it on a remove button', async () => {
     const byId: Record<string, FieldOption> = { home, about }
-    const follow = (value: string[]) => { void wrapper.setProps({ modelValue: value, selected: value.flatMap((id) => byId[id] ?? []) }) }
-    const wrapper: Awaited<ReturnType<typeof mountBox>> = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, 'onUpdate:modelValue': follow })
+    const follow = (value: string[]) => {
+      void wrapper.setProps({ modelValue: value, selected: value.flatMap((id) => byId[id] ?? []) })
+    }
+    const wrapper: Awaited<ReturnType<typeof mountBox>> = await mountBox({
+      selected: [home, about],
+      modelValue: ['home', 'about'],
+      multiple: true,
+      'onUpdate:modelValue': follow,
+    })
     const later = wrapper.findAll('.ui-combobox__chips li:first-child .ui-combobox__chip-move')[1]!
-    expect(wrapper.findAll('.ui-combobox__chips li:last-child .ui-combobox__chip-move')[1]!.attributes('aria-disabled')).toBe('true')
+    expect(
+      wrapper.findAll('.ui-combobox__chips li:last-child .ui-combobox__chip-move')[1]!.attributes('aria-disabled'),
+    ).toBe('true')
     await later.trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['about', 'home']])
     await nextTick()

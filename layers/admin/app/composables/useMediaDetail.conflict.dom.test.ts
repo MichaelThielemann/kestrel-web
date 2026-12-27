@@ -14,11 +14,22 @@ import { useMediaTextSave } from './useMediaTextSave'
 import type { ToastAction } from './useToast'
 
 const { schema } = vi.hoisted(() => {
-  const schema: AdminSchema = { locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [], features: [], capabilities: {}, mediaTextOrigin: true }
+  const schema: AdminSchema = {
+    locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
+    collections: [],
+    features: [],
+    capabilities: {},
+    mediaTextOrigin: true,
+  }
   return { schema }
 })
 
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), clear: () => {} }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 async function setup(server: MediaServer) {
   const files = ref<MediaItem[]>([server.item()])
@@ -28,29 +39,45 @@ async function setup(server: MediaServer) {
   let detail!: ReturnType<typeof useMediaDetail>
   let texts!: ReturnType<typeof useMediaTextSave>
   const listed = ref(true)
-  const reload = () => { files.value = listed.value ? [server.item()] : [] }
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      const ops = useMediaOps()
-      const base = useActionDeps()
-      const deps = onServer({ ...base, toast: { ...base.toast, success, errorWithAction: error } }, server)
-      const refresh = () => { reload(); return Promise.resolve() }
-      texts = useMediaTextSave({ deps, ops: ops.port, refresh })
-      detail = useMediaDetail({
-        enabled: true, selection: { selectedItems }, files, deps, ops: ops.port,
-        refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed',
-      })
-      return () => h('div')
-    },
-  }))
+  const reload = () => {
+    files.value = listed.value ? [server.item()] : []
+  }
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        const ops = useMediaOps()
+        const base = useActionDeps()
+        const deps = onServer({ ...base, toast: { ...base.toast, success, errorWithAction: error } }, server)
+        const refresh = () => {
+          reload()
+          return Promise.resolve()
+        }
+        texts = useMediaTextSave({ deps, ops: ops.port, refresh })
+        detail = useMediaDetail({
+          enabled: true,
+          selection: { selectedItems },
+          files,
+          deps,
+          ops: ops.port,
+          refresh,
+          texts,
+          opError: ops.error,
+          opErrorTone: ops.errorTone,
+          saveFailed: () => 'failed',
+        })
+        return () => h('div')
+      },
+    }),
+  )
   return { detail, texts, files, listed, reload, success, error, wrapper }
 }
 
-const asked = (texts: ReturnType<typeof useMediaTextSave>) => vi.waitFor(() => {
-  const question = texts.question.value
-  if (question === null) throw new Error('nothing is asked')
-  return question
-})
+const asked = (texts: ReturnType<typeof useMediaTextSave>) =>
+  vi.waitFor(() => {
+    const question = texts.question.value
+    if (question === null) throw new Error('nothing is asked')
+    return question
+  })
 
 describe('saving the alt text in the detail column after somebody else saved the file', () => {
   it('asks when the same alt text changed meanwhile, stores nothing until then, and stores the chosen version', async () => {
@@ -61,7 +88,11 @@ describe('saving the alt text in the detail column after somebody else saved the
 
     const saving = detail.save()
     const question = await asked(texts)
-    expect(question.conflict).toMatchObject({ kind: 'overlap', fields: ['alt'], stored: { values: { alt: 'Hafen im Winter' } } })
+    expect(question.conflict).toMatchObject({
+      kind: 'overlap',
+      fields: ['alt'],
+      stored: { values: { alt: 'Hafen im Winter' } },
+    })
     expect(question.values).toEqual({ alt: 'Hafen bei Nacht' })
     expect(server.item().alt).toBe('Hafen im Winter')
     expect(detail.saving.value).toBe(false)
@@ -130,17 +161,20 @@ describe('saving the alt text in the detail column after somebody else saved the
     ['the name', { filename: 'hafen.jpg' }],
     ['the folder', { folder: 'reise' }],
     ['the file itself', { size: 4096, path: '/media/a/b.jpg' }],
-  ])('stores the alt text without a question when only %s changed meanwhile, and keeps that change', async (_what, change) => {
-    const server = mediaServer({ de: { alt: 'Hafen' } })
-    const { detail, texts } = await setup(server)
-    detail.draft.value = { filename: 'a.jpg', alt: 'Hafen bei Nacht' }
-    server.elsewhere(change)
+  ])(
+    'stores the alt text without a question when only %s changed meanwhile, and keeps that change',
+    async (_what, change) => {
+      const server = mediaServer({ de: { alt: 'Hafen' } })
+      const { detail, texts } = await setup(server)
+      detail.draft.value = { filename: 'a.jpg', alt: 'Hafen bei Nacht' }
+      server.elsewhere(change)
 
-    await detail.save()
-    expect(texts.question.value).toBeNull()
-    expect(server.item()).toMatchObject({ alt: 'Hafen bei Nacht', ...change })
-    expect(detail.dirty.value).toBe(false)
-  })
+      await detail.save()
+      expect(texts.question.value).toBeNull()
+      expect(server.item()).toMatchObject({ alt: 'Hafen bei Nacht', ...change })
+      expect(detail.dirty.value).toBe(false)
+    },
+  )
 
   it('says that a change of another text was kept, and nothing when only the file moved', async () => {
     const other = mediaServer({ de: { alt: 'Hafen' }, en: { alt: 'Harbour' } })
@@ -164,7 +198,10 @@ describe('saving the alt text in the detail column after somebody else saved the
     detail.draft.value = { filename: 'hafen.jpg', alt: 'Hafen bei Nacht' }
 
     await detail.save()
-    expect(server.writes().map(({ body, expected }) => [Object.keys(body), expected])).toEqual([[['filename'], 1], [['locale', 'alt'], 2]])
+    expect(server.writes().map(({ body, expected }) => [Object.keys(body), expected])).toEqual([
+      [['filename'], 1],
+      [['locale', 'alt'], 2],
+    ])
     expect(server.item()).toMatchObject({ filename: 'hafen.jpg', alt: 'Hafen bei Nacht' })
     expect(detail.dirty.value).toBe(false)
   })
@@ -247,13 +284,19 @@ describe('saving the alt text in the detail column after somebody else saved the
     const { detail, error, wrapper } = await setup(server)
     detail.draft.value = { filename: 'hafen.jpg', alt: 'Hafen' }
     server.breakDown()
-    server.onNextWrite(() => { wrapper.unmount() })
+    server.onNextWrite(() => {
+      wrapper.unmount()
+    })
     await detail.save()
     expect(error).toHaveBeenCalledTimes(1)
-    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['reason.serverError']}`)
+    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(
+      `${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['reason.serverError']}`,
+    )
     const writeText = vi.fn(() => Promise.resolve())
     stubClipboard(writeText)
-    onTestFinished(() => { vi.unstubAllGlobals() })
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
     await error.mock.calls[0]?.[1].run()
     expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaDetail.name']}: hafen.jpg`)
   })
@@ -282,12 +325,18 @@ describe('saving the alt text in the detail column after somebody else saved the
     const server = mediaServer({ de: { alt: 'Hafen' } })
     const { detail, texts } = await setup(server)
     detail.draft.value = { filename: 'a.jpg', alt: 'Hafen bei Nacht' }
-    const again = () => { server.elsewhere({ folder: `f${server.writes().length}` }); server.onNextWrite(again) }
+    const again = () => {
+      server.elsewhere({ folder: `f${server.writes().length}` })
+      server.onNextWrite(again)
+    }
     server.onNextWrite(again)
 
     await detail.save()
     expect(texts.question.value).toBeNull()
-    expect(detail.error.value).toMatchObject({ message: expect.any(String) as unknown, fix: expect.any(String) as unknown })
+    expect(detail.error.value).toMatchObject({
+      message: expect.any(String) as unknown,
+      fix: expect.any(String) as unknown,
+    })
     expect(server.item().alt).toBe('Hafen')
     expect(detail.dirty.value).toBe(true)
   })

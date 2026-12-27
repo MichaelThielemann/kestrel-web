@@ -20,8 +20,7 @@ export function useMinPasswordLength() {
       const value = answer.minPasswordLength
       if (typeof value === 'number' && Number.isInteger(value) && value > 0) minPasswordLength.value = value
       fetched.value = true
-    }
-    catch {
+    } catch {
       minPasswordLength.value = DEFAULT_MIN_PASSWORD_LENGTH
     }
     settled.value = true

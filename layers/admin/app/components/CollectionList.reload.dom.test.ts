@@ -8,20 +8,58 @@ import { clearBulkJobs, useBulkJobs } from '../composables/useBulkJobs'
 import CollectionList from './CollectionList.vue'
 
 const notes: SerializedCollection = {
-  name: 'notes', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
-  blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
+  name: 'notes',
+  mode: 'multi',
+  translatable: false,
+  routed: false,
+  published: false,
+  hasSlug: false,
+  seo: false,
+  status: false,
+  layoutField: false,
+  blocks: { enabled: false },
+  editor: 'fields',
+  nav: true,
+  placement: 'rail',
   fields: { title: { type: 'text', required: true, unique: false, localized: false, label: 'Title' } },
   fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
 }
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-  collections: [{ ...notes, capabilities: { listAll: { method: 'GET', path: '/admin/notes' }, update: { method: 'PATCH', path: '/notes/:id' }, delete: { method: 'DELETE', path: '/notes/:id' } } }],
+  collections: [
+    {
+      ...notes,
+      capabilities: {
+        listAll: { method: 'GET', path: '/admin/notes' },
+        update: { method: 'PATCH', path: '/notes/:id' },
+        delete: { method: 'DELETE', path: '/notes/:id' },
+      },
+    },
+  ],
   features: [],
   capabilities: { listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' } },
 }
-mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), refresh: () => Promise.resolve('ok' as const), clear: () => {} }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
-const job: BulkJob = { id: 'j1', action: 'delete', collection: 'notes', body: {}, query: {}, total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running' }
+const job: BulkJob = {
+  id: 'j1',
+  action: 'delete',
+  collection: 'notes',
+  body: {},
+  query: {},
+  total: 30,
+  done: 0,
+  failed: 0,
+  open: 30,
+  retryable: 0,
+  state: 'running',
+}
 
 describe('the list while a job works on its entries', () => {
   let titles: string[] = []
@@ -32,12 +70,17 @@ describe('the list while a job works on its entries', () => {
     titles = ['One', 'Two', 'Three']
     reads = []
     gate = null
-    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: async (event): Promise<ListPage<unknown>> => {
-      reads.push(getHeader(event, 'x-kestrel-background'))
-      const now = titles
-      await gate
-      return { items: now.map((title) => ({ id: title, title, updatedAt: 1 })), total: now.length }
-    } }))
+    onTestFinished(
+      registerEndpoint('/api/admin/notes', {
+        method: 'GET',
+        handler: async (event): Promise<ListPage<unknown>> => {
+          reads.push(getHeader(event, 'x-kestrel-background'))
+          const now = titles
+          await gate
+          return { items: now.map((title) => ({ id: title, title, updatedAt: 1 })), total: now.length }
+        },
+      }),
+    )
   })
   afterEach(clearBulkJobs)
 
@@ -80,7 +123,9 @@ describe('the list while a job works on its entries', () => {
     useBulkJobs().note(job)
     await nextTick()
     let answer = () => {}
-    gate = new Promise((resolve) => { answer = resolve })
+    gate = new Promise((resolve) => {
+      answer = resolve
+    })
     titles = ['One', 'Three']
     useBulkJobs().note({ ...job, state: 'finished', done: 30, open: 0, expiresAt: 5 })
     await expect.poll(() => reads).toHaveLength(2)

@@ -1,7 +1,19 @@
-import { ACCOUNT_HEADER, BACKGROUND_HEADER, OTHER_ACCOUNT_REASON, accountHeaderValue } from '@michaelthielemann/kestrel-contracts/helpers/session-headers'
+import {
+  ACCOUNT_HEADER,
+  BACKGROUND_HEADER,
+  OTHER_ACCOUNT_REASON,
+  accountHeaderValue,
+} from '@michaelthielemann/kestrel-contracts/helpers/session-headers'
 import { ApiError, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { Identity } from '#kestrel-admin/types/api'
-import { heldAccount, isAccountChanged, isAccountSuspected, publishAccount, publishedAccount, suspectAccount } from '../utils/account-state'
+import {
+  heldAccount,
+  isAccountChanged,
+  isAccountSuspected,
+  publishAccount,
+  publishedAccount,
+  suspectAccount,
+} from '../utils/account-state'
 import { useAccountChange, type AccountNotice } from './useAccountChange'
 import { useSessionProbe } from '../utils/reauth'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -17,13 +29,16 @@ export function useAccountGuard() {
   const change = useAccountChange()
   const { t } = useT()
 
-  const refusal = (key: 'account.write.signedOut' | 'account.write.unchecked', code: string) => new ApiError(400, t(key), code)
+  const refusal = (key: 'account.write.signedOut' | 'account.write.unchecked', code: string) =>
+    new ApiError(400, t(key), code)
   function changedRefusal(): ApiError {
     const items = change.pending.value?.items ?? []
     const said = [
       t('account.write.changed'),
       ...(items.some((item) => item.kind === 'kept') ? [t('account.write.kept')] : []),
-      ...(items.some((item) => item.kind !== 'kept' && !(item.kind === 'upload' && item.done?.())) ? [t('account.write.lost')] : []),
+      ...(items.some((item) => item.kind !== 'kept' && !(item.kind === 'upload' && item.done?.()))
+        ? [t('account.write.lost')]
+        : []),
     ]
     return new ApiError(400, said.join(' '), 'ACCOUNT_CHANGED')
   }
@@ -79,7 +94,9 @@ export function useAccountGuard() {
   }
 
   function replaced(): ApiError {
-    return heldAccount.value === null ? refusal('account.write.signedOut', 'SIGNED_OUT') : new ApiError(400, t('account.write.changed'), 'ACCOUNT_STALE')
+    return heldAccount.value === null
+      ? refusal('account.write.signedOut', 'SIGNED_OUT')
+      : new ApiError(400, t('account.write.changed'), 'ACCOUNT_STALE')
   }
 
   function refused(): ApiError {

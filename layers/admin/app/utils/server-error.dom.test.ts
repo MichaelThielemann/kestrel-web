@@ -40,7 +40,9 @@ describe.each([
   it('keeps the error id apart', () => {
     holdSystemManager(manages)
 
-    expect(failureDisplay(t, lead, { ...answer, requestId: 'a1b2' })).toMatchObject({ technical: [{ errorId: 'a1b2' }] })
+    expect(failureDisplay(t, lead, { ...answer, requestId: 'a1b2' })).toMatchObject({
+      technical: [{ errorId: 'a1b2' }],
+    })
   })
 
   it('reads the same for a bulk result', () => {
@@ -58,9 +60,15 @@ describe.each([
   it('reads the same in the message about a public copy', () => {
     holdSystemManager(manages)
 
-    const again = copyMessage(t, { kind: 'trash', ids: ['a'], again: true, failure: { id: 'a', ...answer } }, () => 'a.png')
+    const again = copyMessage(
+      t,
+      { kind: 'trash', ids: ['a'], again: true, failure: { id: 'a', ...answer } },
+      () => 'a.png',
+    )
 
-    expect(messageOf(again)).toBe(`${t('media.trash.copyRetryAgain')} ${t('media.trash.copyFailedTrash', { names: 'a.png' })} ${cause}`)
+    expect(messageOf(again)).toBe(
+      `${t('media.trash.copyRetryAgain')} ${t('media.trash.copyFailedTrash', { names: 'a.png' })} ${cause}`,
+    )
     expect(fixOf(again)).toBe(fix)
   })
 })
@@ -83,7 +91,10 @@ describe('an answered failure the server error sentence is not for', () => {
   })
 })
 
-describe.each([['somebody who manages the system', true], ['anybody else', false]])('a failure no answer of the server backs, for %s', (_reader, manages) => {
+describe.each([
+  ['somebody who manages the system', true],
+  ['anybody else', false],
+])('a failure no answer of the server backs, for %s', (_reader, manages) => {
   const page = manages ? de['error.serverLog.fix'] : REFERRAL
 
   it('is not put on the server in a bulk removal', () => {
@@ -100,7 +111,9 @@ describe.each([['somebody who manages the system', true], ['anybody else', false
 
     const again = copyMessage(t, { kind: 'trash', ids: ['a'], again: true }, () => 'a.png')
 
-    expect(messageOf(again)).toBe(`${t('media.trash.copyRetryAgain')} ${t('media.trash.copyFailedTrash', { names: 'a.png' })}`)
+    expect(messageOf(again)).toBe(
+      `${t('media.trash.copyRetryAgain')} ${t('media.trash.copyFailedTrash', { names: 'a.png' })}`,
+    )
     expect(fixOf(again)).toBe(page)
   })
 })
@@ -108,12 +121,19 @@ describe.each([['somebody who manages the system', true], ['anybody else', false
 it('points somebody who manages the system to the server log once in the message about a public copy', () => {
   holdSystemManager(true)
 
-  const again = copyMessage(t, { kind: 'trash', ids: ['a'], again: true, failure: { id: 'a', ...answer, details: { reason: 'something-new' } } }, () => 'a.png')
+  const again = copyMessage(
+    t,
+    { kind: 'trash', ids: ['a'], again: true, failure: { id: 'a', ...answer, details: { reason: 'something-new' } } },
+    () => 'a.png',
+  )
 
   expect(plainText(again).match(/Server-Protokoll/g)).toHaveLength(1)
 })
 
-describe.each([['somebody who manages the system', true], ['anybody else', false]])('a request about a job that the server error sentence is not for, for %s', (_reader, manages) => {
+describe.each([
+  ['somebody who manages the system', true],
+  ['anybody else', false],
+])('a request about a job that the server error sentence is not for, for %s', (_reader, manages) => {
   it.each([
     ['a time limit', { status: 504 }],
     ['a reason without words', { status: 500, details: { reason: 'something-new' } }],
@@ -130,7 +150,10 @@ describe.each([['somebody who manages the system', true], ['anybody else', false
 describe('the error id of a bulk result row', () => {
   const run = { ...item, runId: 'r1' }
 
-  it.each([['somebody who manages the system', true], ['anybody else', false]])('stands beside a cause nothing words, for %s', (_reader, manages) => {
+  it.each([
+    ['somebody who manages the system', true],
+    ['anybody else', false],
+  ])('stands beside a cause nothing words, for %s', (_reader, manages) => {
     holdSystemManager(manages)
 
     expect(technicalOf(resultReason(t, run)).filter((part) => part.errorId === 'r1')).toHaveLength(1)
@@ -156,7 +179,10 @@ describe('the own fix of a place', () => {
   })
 })
 
-it.each([['de', de, 'Die Anmeldung ist fehlgeschlagen.'], ['en', en, 'The sign-in failed.']])('says in %s only that the sign-in failed, before the cause', (_lang, catalog, sentence) => {
+it.each([
+  ['de', de, 'Die Anmeldung ist fehlgeschlagen.'],
+  ['en', en, 'The sign-in failed.'],
+])('says in %s only that the sign-in failed, before the cause', (_lang, catalog, sentence) => {
   expect(catalog['login.error']).toBe(sentence)
 })
 
@@ -164,9 +190,20 @@ describe('the sentences for an unexpected server error', () => {
   it.each([
     ['de', de, /unerwartet\w* Fehler|(Auf dem|Im) Server ist ein [\w ]*Fehler aufgetreten/i],
     ['en', en, /unexpected error|error occurred (on|in) the server|server ran into an error/i],
-  ])('are one in the %s catalog, beside those for other causes: an error of the page, a time limit of a job or of a file', (_lang, catalog, sentence) => {
-    const found = Object.entries(catalog as Record<string, string>).filter(([, text]) => sentence.test(text)).map(([key]) => key)
+  ])(
+    'are one in the %s catalog, beside those for other causes: an error of the page, a time limit of a job or of a file',
+    (_lang, catalog, sentence) => {
+      const found = Object.entries(catalog as Record<string, string>)
+        .filter(([, text]) => sentence.test(text))
+        .map(([key]) => key)
 
-    expect(found.sort()).toEqual(['bulkJob.serverError', 'list.entryFailed', 'mediaConflict.serverError', 'reason.serverError', 'toast.unexpected'])
-  })
+      expect(found.sort()).toEqual([
+        'bulkJob.serverError',
+        'list.entryFailed',
+        'mediaConflict.serverError',
+        'reason.serverError',
+        'toast.unexpected',
+      ])
+    },
+  )
 })

@@ -7,7 +7,9 @@ let users = 0
 let down = false
 const waiting = new Map<symbol, () => void>()
 
-const press = (event: Event) => { if (!(event instanceof MouseEvent) || event.button === 0) down = true }
+const press = (event: Event) => {
+  if (!(event instanceof MouseEvent) || event.button === 0) down = true
+}
 
 function release() {
   down = false
@@ -40,7 +42,9 @@ function stopListening() {
 export function usePointerRelease(): (run: () => void) => void {
   const own = Symbol('kestrel.pointerRelease')
 
-  onMounted(() => { if (users++ === 0) listen() })
+  onMounted(() => {
+    if (users++ === 0) listen()
+  })
   onUnmounted(() => {
     waiting.delete(own)
     if (--users === 0) stopListening()

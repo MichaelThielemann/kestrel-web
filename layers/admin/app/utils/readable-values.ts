@@ -29,7 +29,14 @@ export interface ReadableContext {
 
 const HIDDEN_KEYS = new Set(['id', 'type'])
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const ENTITIES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': '\'', '&nbsp;': ' ' }
+const ENTITIES: Readonly<Record<string, string>> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -43,7 +50,10 @@ function plainLines(html: string): string {
 }
 
 function indented(text: string): string {
-  return text.split('\n').map((line) => `  ${line}`).join('\n')
+  return text
+    .split('\n')
+    .map((line) => `  ${line}`)
+    .join('\n')
 }
 
 function named(label: string, text: string): string {
@@ -54,7 +64,11 @@ function labelOf(context: ReadableContext, name: string, field: SerializedField 
   return fieldLabel(context.t, context.lang, name, field)
 }
 
-function entries(context: ReadableContext, value: Record<string, unknown>, fields: Record<string, SerializedField>): string[] {
+function entries(
+  context: ReadableContext,
+  value: Record<string, unknown>,
+  fields: Record<string, SerializedField>,
+): string[] {
   return Object.entries(value)
     .filter(([name, part]) => !HIDDEN_KEYS.has(name) && part !== null && part !== undefined && part !== '')
     .map(([name, part]) => named(labelOf(context, name, fields[name]), valueText(context, fields[name], part)))
@@ -65,7 +79,9 @@ function reference(context: ReadableContext, id: string): string {
 }
 
 function linkText(context: ReadableContext, value: Record<string, unknown>): string {
-  return linkParts(value, (id) => reference(context, id)).map((part) => part.text).join(', ')
+  return linkParts(value, (id) => reference(context, id))
+    .map((part) => part.text)
+    .join(', ')
 }
 
 function valueText(context: ReadableContext, field: SerializedField | undefined, value: unknown): string {
@@ -76,12 +92,17 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
     return type === 'choice' || type === 'time' ? conflictValueText(context.t, context.lang, field, value) : value
   }
   if (Array.isArray(value)) {
-    if (value.every((item) => typeof item === 'string')) return value.map((item) => valueText(context, field, item)).join(', ')
+    if (value.every((item) => typeof item === 'string'))
+      return value.map((item) => valueText(context, field, item)).join(', ')
     const fields = subFieldsOf(field)
-    return value.map((item, index) => {
-      if (!isRecord(item)) return valueText(context, undefined, item)
-      return isLinkValue(item) ? `${index + 1}. ${linkText(context, item)}` : `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}`
-    }).join('\n')
+    return value
+      .map((item, index) => {
+        if (!isRecord(item)) return valueText(context, undefined, item)
+        return isLinkValue(item)
+          ? `${index + 1}. ${linkText(context, item)}`
+          : `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}`
+      })
+      .join('\n')
   }
   if (isRecord(value) && isLinkValue(value)) return linkText(context, value)
   if (isRecord(value) && type !== 'dateRange') return entries(context, value, subFieldsOf(field)).join('\n')
@@ -91,36 +112,53 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
 function seoText(context: ReadableContext, value: Record<string, unknown>): string {
   return Object.entries(value)
     .filter(([name, part]) => name in SEO_LABELS && part !== '' && part !== null && part !== undefined)
-    .map(([name, part]) => named(context.t(seoLabelKey(name, context.searched === true) ?? name), valueText(context, undefined, part)))
+    .map(([name, part]) =>
+      named(context.t(seoLabelKey(name, context.searched === true) ?? name), valueText(context, undefined, part)),
+    )
     .join('\n')
 }
 
 function blockLabel(context: ReadableContext, type: string): string {
-  return resolveLocalized(context.blocks.find((block) => block.name === type)?.label, context.lang) ?? humanizeFieldName(type)
+  return (
+    resolveLocalized(context.blocks.find((block) => block.name === type)?.label, context.lang) ??
+    humanizeFieldName(type)
+  )
 }
 
 function aliasesText(context: ReadableContext, value: unknown): string {
   const map = isRecord(value) && context.locale !== undefined ? value[context.locale] : undefined
   if (!isRecord(map)) return ''
-  return (flattenBlockTree(context.blockTree) ?? []).flatMap((block, index) => {
-    const alias = map[block.id]
-    return typeof alias === 'string' && alias !== '' ? [named(context.t('revisions.diffBlockName', { block: blockLabel(context, block.type), position: index + 1 }), alias)] : []
-  }).join('\n')
+  return (flattenBlockTree(context.blockTree) ?? [])
+    .flatMap((block, index) => {
+      const alias = map[block.id]
+      return typeof alias === 'string' && alias !== ''
+        ? [
+            named(
+              context.t('revisions.diffBlockName', { block: blockLabel(context, block.type), position: index + 1 }),
+              alias,
+            ),
+          ]
+        : []
+    })
+    .join('\n')
 }
 
 function blocksText(context: ReadableContext, value: unknown): string {
   if (!Array.isArray(value)) return ''
-  return value.filter(isRecord).map((node) => {
-    const definition = context.blocks.find((block) => block.name === node.type)
-    const name = blockLabel(context, String(node.type))
-    const fields = definition?.fields ?? {}
-    const lines = entries(context, withPropDefaults(isRecord(node.props) ? node.props : {}, fields), fields)
-    for (const nested of Object.values(isRecord(node.slots) ? node.slots : {})) {
-      const inner = blocksText(context, nested)
-      if (inner !== '') lines.push(inner)
-    }
-    return lines.length ? `${name}\n${indented(lines.join('\n'))}` : name
-  }).join('\n')
+  return value
+    .filter(isRecord)
+    .map((node) => {
+      const definition = context.blocks.find((block) => block.name === node.type)
+      const name = blockLabel(context, String(node.type))
+      const fields = definition?.fields ?? {}
+      const lines = entries(context, withPropDefaults(isRecord(node.props) ? node.props : {}, fields), fields)
+      for (const nested of Object.values(isRecord(node.slots) ? node.slots : {})) {
+        const inner = blocksText(context, nested)
+        if (inner !== '') lines.push(inner)
+      }
+      return lines.length ? `${name}\n${indented(lines.join('\n'))}` : name
+    })
+    .join('\n')
 }
 
 /** A value as lines a person can read and copy, without a field that says what it is. */
@@ -135,15 +173,24 @@ export function readableBlocks(blocks: unknown, context: ReadableContext): strin
 
 /** The values of a form as lines a person can read and copy: each field under its name, rich text as plain lines and no ids. */
 export function readableValues(values: Record<string, unknown>, context: ReadableContext): string {
-  return Object.entries(values).map(([name, value]) => {
-    if (name === context.blocksField) return `${context.t('editor.conflictBlocks')}:\n${indented(blocksText(context, value))}`
-    const field = context.fields[name]
-    if (name === 'seo' && isRecord(value) && Object.keys(subFieldsOf(field)).length === 0) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
-    if (context.blocksField && name === BLOCK_ALIASES_FIELD) {
-      const aliases = aliasesText(context, value)
-      return aliases === '' ? named(labelOf(context, name, field), context.t('editor.conflictValueEmpty')) : `${labelOf(context, name, field)}:\n${indented(aliases)}`
-    }
-    const text = value === null || value === undefined || value === '' ? context.t('editor.conflictValueEmpty') : valueText(context, field, value)
-    return named(labelOf(context, name, field), text)
-  }).join('\n\n')
+  return Object.entries(values)
+    .map(([name, value]) => {
+      if (name === context.blocksField)
+        return `${context.t('editor.conflictBlocks')}:\n${indented(blocksText(context, value))}`
+      const field = context.fields[name]
+      if (name === 'seo' && isRecord(value) && Object.keys(subFieldsOf(field)).length === 0)
+        return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
+      if (context.blocksField && name === BLOCK_ALIASES_FIELD) {
+        const aliases = aliasesText(context, value)
+        return aliases === ''
+          ? named(labelOf(context, name, field), context.t('editor.conflictValueEmpty'))
+          : `${labelOf(context, name, field)}:\n${indented(aliases)}`
+      }
+      const text =
+        value === null || value === undefined || value === ''
+          ? context.t('editor.conflictValueEmpty')
+          : valueText(context, field, value)
+      return named(labelOf(context, name, field), text)
+    })
+    .join('\n\n')
 }

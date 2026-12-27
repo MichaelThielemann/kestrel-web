@@ -8,7 +8,8 @@ import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
 
 const SPACED = '<p>  a  b   c </p><p>d</p>'
-const PRETTY = '<h2>Head</h2>\n<ul>\n  <li>\n    <p>Point</p>\n  </li>\n</ul>\n<blockquote>\n  <p>Quote</p>\n</blockquote>\n'
+const PRETTY =
+  '<h2>Head</h2>\n<ul>\n  <li>\n    <p>Point</p>\n  </li>\n</ul>\n<blockquote>\n  <p>Quote</p>\n</blockquote>\n'
 const COMPACT = '<h2>Head</h2><ul><li><p>Point</p></li></ul><blockquote><p>Quote</p></blockquote>'
 
 async function mountWith(modelValue: string) {
@@ -19,7 +20,8 @@ async function mountWith(modelValue: string) {
   return { wrapper, editor }
 }
 
-const typeAtEnd = (editor: Editor) => editor.view.dispatch(editor.state.tr.insertText('!', editor.state.doc.content.size - 1))
+const typeAtEnd = (editor: Editor) =>
+  editor.view.dispatch(editor.state.tr.insertText('!', editor.state.doc.content.size - 1))
 
 describe('ui/Richtext spaces as typed', () => {
   it('keeps double, leading and trailing spaces when stored text is opened and edited elsewhere', async () => {
@@ -64,31 +66,55 @@ describe('ui/Richtext spaces as typed', () => {
   const enter = (editor: Editor) => editor.commands.keyboardShortcut('Enter')
   const written: [string, (editor: Editor) => void, string][] = [
     ['one empty line', enter, '<p></p><p></p>'],
-    ['two empty lines', (e) => { enter(e); enter(e) }, '<p></p><p></p><p></p>'],
-    ['a single space', (e) => { e.view.dispatch(e.state.tr.insertText(' ')) }, '<p> </p>'],
-    ['a line break', (e) => { e.commands.keyboardShortcut('Shift-Enter') }, '<p><br></p>'],
+    [
+      'two empty lines',
+      (e) => {
+        enter(e)
+        enter(e)
+      },
+      '<p></p><p></p><p></p>',
+    ],
+    [
+      'a single space',
+      (e) => {
+        e.view.dispatch(e.state.tr.insertText(' '))
+      },
+      '<p> </p>',
+    ],
+    [
+      'a line break',
+      (e) => {
+        e.commands.keyboardShortcut('Shift-Enter')
+      },
+      '<p><br></p>',
+    ],
   ]
 
-  it.each(written)('stores %s as typed, keeps it when reopened and is empty once it is deleted', async (_name, type, stored) => {
-    const { wrapper, editor } = await mountWith('')
-    editor.view.setProps({ handleScrollToSelection: () => true })
-    type(editor)
-    await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([stored])
-    const reopened = await mountWith(stored)
-    expect(reopened.editor.getHTML()).toBe(stored)
-    reopened.wrapper.unmount()
-    editor.commands.selectAll()
-    editor.commands.deleteSelection()
-    await nextTick()
-    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
-    wrapper.unmount()
-  })
+  it.each(written)(
+    'stores %s as typed, keeps it when reopened and is empty once it is deleted',
+    async (_name, type, stored) => {
+      const { wrapper, editor } = await mountWith('')
+      editor.view.setProps({ handleScrollToSelection: () => true })
+      type(editor)
+      await nextTick()
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([stored])
+      const reopened = await mountWith(stored)
+      expect(reopened.editor.getHTML()).toBe(stored)
+      reopened.wrapper.unmount()
+      editor.commands.selectAll()
+      editor.commands.deleteSelection()
+      await nextTick()
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
+      wrapper.unmount()
+    },
+  )
 
   it.each(['<h2></h2>', '<ul><li><p></p></li></ul>'])('is empty with a single empty block, %s', async (stored) => {
     const { wrapper, editor } = await mountWith(stored)
     editor.view.dispatch(editor.state.tr.insertText('a', Selection.atStart(editor.state.doc).from))
-    editor.view.dispatch(editor.state.tr.delete(Selection.atStart(editor.state.doc).from, Selection.atStart(editor.state.doc).from + 1))
+    editor.view.dispatch(
+      editor.state.tr.delete(Selection.atStart(editor.state.doc).from, Selection.atStart(editor.state.doc).from + 1),
+    )
     await nextTick()
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
     wrapper.unmount()

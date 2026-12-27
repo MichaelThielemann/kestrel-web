@@ -76,8 +76,12 @@ export function useInsightsLive() {
   onMounted(() => {
     void refresh()
     timers.push(
-      setInterval(() => { void poll() }, STATS_EVERY_MS),
-      setInterval(() => { if (!document.hidden) void readLoad(true) }, LOAD_EVERY_MS),
+      setInterval(() => {
+        void poll()
+      }, STATS_EVERY_MS),
+      setInterval(() => {
+        if (!document.hidden) void readLoad(true)
+      }, LOAD_EVERY_MS),
     )
     document.addEventListener('visibilitychange', onVisibility, { passive: true })
   })
@@ -110,7 +114,14 @@ export function useInsightsLive() {
       return last === undefined || loadReadAt.value === null ? null : last.at + clock.value - loadReadAt.value
     }),
     /** Whether both the counters and the load were read, neither failed since, and the counters are not old because their read does not end. */
-    complete: computed(() => lastUpdatedAt.value !== null && !countersStale.value && load.value !== null && !statsError.value && !serverLoadError.value),
+    complete: computed(
+      () =>
+        lastUpdatedAt.value !== null &&
+        !countersStale.value &&
+        load.value !== null &&
+        !statsError.value &&
+        !serverLoadError.value,
+    ),
     /** Whether the counters are old because the read of new ones does not end. */
     countersOld: computed(() => countersStale.value && inFlight.value && !statsError.value),
     refresh,

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { folderAncestors, folderSubtreeTotals, folderTreeRows, humanizeSize, isValidFolderName, parseMediaTypeFilter, safeFolderSegment, suggestFolderName, typeLabel } from './library'
+import {
+  folderAncestors,
+  folderSubtreeTotals,
+  folderTreeRows,
+  humanizeSize,
+  isValidFolderName,
+  parseMediaTypeFilter,
+  safeFolderSegment,
+  suggestFolderName,
+  typeLabel,
+} from './library'
 
 describe('parseMediaTypeFilter', () => {
   it('accepts each of the declared type filter values', () => {
@@ -70,7 +80,8 @@ describe('safeFolderSegment', () => {
   })
 
   it('always gives a valid folder name', () => {
-    for (const name of ['Präsentation 2026', '..', '.', '///', '日本語', 'a b', '  ']) expect(isValidFolderName(safeFolderSegment(name))).toBe(true)
+    for (const name of ['Präsentation 2026', '..', '.', '///', '日本語', 'a b', '  '])
+      expect(isValidFolderName(safeFolderSegment(name))).toBe(true)
   })
 
   it('keeps valid names unchanged', () => {
@@ -148,7 +159,13 @@ describe('typeLabel', () => {
 })
 
 describe('folder tree', () => {
-  const counts = new Map([['a', 1], ['a/b', 2], ['a/b/c', 4], ['a/d', 0], ['z', 8]])
+  const counts = new Map([
+    ['a', 1],
+    ['a/b', 2],
+    ['a/b/c', 4],
+    ['a/d', 0],
+    ['z', 8],
+  ])
 
   it('lists the ancestors of a folder, top-most first, without the folder itself', () => {
     expect(folderAncestors('a/b/c')).toEqual(['a', 'a/b'])
@@ -167,14 +184,21 @@ describe('folder tree', () => {
   })
 
   it('shows the top level only until a folder is opened, and the subfolders of an open one in name order', () => {
-    expect(folderTreeRows(counts, new Set()).map((r) => [r.path, r.depth, r.total, r.hasChildren, r.expanded])).toEqual([
-      ['a', 0, 7, true, false],
-      ['z', 0, 8, false, false],
-    ])
+    expect(folderTreeRows(counts, new Set()).map((r) => [r.path, r.depth, r.total, r.hasChildren, r.expanded])).toEqual(
+      [
+        ['a', 0, 7, true, false],
+        ['z', 0, 8, false, false],
+      ],
+    )
     const open = folderTreeRows(counts, new Set(['a', 'a/b']))
     expect(open.map((r) => r.path)).toEqual(['a', 'a/b', 'a/b/c', 'a/d', 'z'])
     expect(open.map((r) => r.depth)).toEqual([0, 1, 2, 1, 0])
-    expect(open.find((r) => r.path === 'a/d')).toMatchObject({ position: 2, siblings: 2, hasChildren: false, name: 'd' })
+    expect(open.find((r) => r.path === 'a/d')).toMatchObject({
+      position: 2,
+      siblings: 2,
+      hasChildren: false,
+      name: 'd',
+    })
   })
 
   it('does not open a folder without subfolders', () => {

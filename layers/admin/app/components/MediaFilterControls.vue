@@ -27,22 +27,33 @@ const { seesMediaField } = useSeenFields()
 
 const typeFilterModel = computed<string | string[] | null>({
   get: () => props.typeFilter ?? 'all',
-  set: (v) => { if (typeof v === 'string') emit('update:typeFilter', parseMediaTypeFilter(v)) },
+  set: (v) => {
+    if (typeof v === 'string') emit('update:typeFilter', parseMediaTypeFilter(v))
+  },
 })
 
-const SORT_OPTIONS = computed(() => [
-  { label: t('mediaToolbar.sortNewest'), value: '-createdAt' },
-  { label: t('mediaToolbar.sortOldest'), value: 'createdAt' },
-  { label: t('mediaToolbar.sortNameAsc'), value: 'filename' },
-  { label: t('mediaToolbar.sortNameDesc'), value: '-filename' },
-  { label: t('mediaToolbar.sortLargest'), value: '-size' },
-  { label: t('mediaToolbar.sortSmallest'), value: 'size' },
-].filter(({ value }) => seesMediaField(value.replace(/^-/, ''))))
-const sortItems = computed(() => SORT_OPTIONS.value.map((option) => ({ ...option, checked: option.value === props.sort })))
-const sortName = computed(() => `${t('mediaToolbar.sortLabel')}: ${SORT_OPTIONS.value.find((option) => option.value === props.sort)?.label ?? ''}`)
+const SORT_OPTIONS = computed(() =>
+  [
+    { label: t('mediaToolbar.sortNewest'), value: '-createdAt' },
+    { label: t('mediaToolbar.sortOldest'), value: 'createdAt' },
+    { label: t('mediaToolbar.sortNameAsc'), value: 'filename' },
+    { label: t('mediaToolbar.sortNameDesc'), value: '-filename' },
+    { label: t('mediaToolbar.sortLargest'), value: '-size' },
+    { label: t('mediaToolbar.sortSmallest'), value: 'size' },
+  ].filter(({ value }) => seesMediaField(value.replace(/^-/, ''))),
+)
+const sortItems = computed(() =>
+  SORT_OPTIONS.value.map((option) => ({ ...option, checked: option.value === props.sort })),
+)
+const sortName = computed(
+  () =>
+    `${t('mediaToolbar.sortLabel')}: ${SORT_OPTIONS.value.find((option) => option.value === props.sort)?.label ?? ''}`,
+)
 const sortModel = computed<string | null>({
   get: () => props.sort ?? null,
-  set: (v) => { if (v) emit('update:sort', v) },
+  set: (v) => {
+    if (v) emit('update:sort', v)
+  },
 })
 
 const USAGE_OPTIONS = computed(() => [
@@ -62,22 +73,60 @@ const usageDescribedBy = computed(() => {
 </script>
 
 <template>
-  <div v-if="show.includes('type') && typeOptions.length > 1" class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
+  <div
+    v-if="show.includes('type') && typeOptions.length > 1"
+    class="media-toolbar__filter"
+    role="group"
+    :aria-label="t('mediaToolbar.filterAriaLabel')"
+  >
     <span v-if="labelled" class="media-filter__label" aria-hidden="true">{{ t('media.colType') }}</span>
-    <KestrelUiButtonGroup v-model="typeFilterModel" :disabled="disabled" :options="typeOptions" :aria-label="t('mediaToolbar.filterAriaLabel')" />
+    <KestrelUiButtonGroup
+      v-model="typeFilterModel"
+      :disabled="disabled"
+      :options="typeOptions"
+      :aria-label="t('mediaToolbar.filterAriaLabel')"
+    />
   </div>
   <span v-if="show.includes('usage') && usageFilter != null" class="media-toolbar__usage">
     <span v-if="labelled" class="media-filter__label" aria-hidden="true">{{ t('media.usage.filterLabel') }}</span>
-    <KestrelUiSelect v-model="usageModel" slim :options="USAGE_OPTIONS" :disabled="disabled || usageUnavailable" :aria-label="t('media.usage.filterLabel')" :aria-describedby="usageDescribedBy" data-test="media-usage-filter" />
+    <KestrelUiSelect
+      v-model="usageModel"
+      slim
+      :options="USAGE_OPTIONS"
+      :disabled="disabled || usageUnavailable"
+      :aria-label="t('media.usage.filterLabel')"
+      :aria-describedby="usageDescribedBy"
+      data-test="media-usage-filter"
+    />
   </span>
-  <KestrelUiActionMenu v-if="show.includes('sort') && sort && compact" :items="sortItems" selection="single" :label="sortName" :tooltip="sortName" @select="(value: string) => emit('update:sort', value)">
+  <KestrelUiActionMenu
+    v-if="show.includes('sort') && sort && compact"
+    :items="sortItems"
+    selection="single"
+    :label="sortName"
+    :tooltip="sortName"
+    @select="(value: string) => emit('update:sort', value)"
+  >
     <template #trigger>
-      <KestrelUiButton size="sm" icon="arrow-up-down" :disabled="disabled" :aria-label="sortName" data-test="media-sort" />
+      <KestrelUiButton
+        size="sm"
+        icon="arrow-up-down"
+        :disabled="disabled"
+        :aria-label="sortName"
+        data-test="media-sort"
+      />
     </template>
   </KestrelUiActionMenu>
   <span v-else-if="show.includes('sort') && sort" class="media-toolbar__sort">
     <span v-if="labelled" class="media-filter__label" aria-hidden="true">{{ t('mediaToolbar.sortLabel') }}</span>
-    <KestrelUiSelect v-model="sortModel" slim :disabled="disabled" :options="SORT_OPTIONS" :aria-label="t('mediaToolbar.sortLabel')" data-test="media-sort" />
+    <KestrelUiSelect
+      v-model="sortModel"
+      slim
+      :disabled="disabled"
+      :options="SORT_OPTIONS"
+      :aria-label="t('mediaToolbar.sortLabel')"
+      data-test="media-sort"
+    />
   </span>
 </template>
 
@@ -110,5 +159,7 @@ const usageDescribedBy = computed(() => {
   font-weight: var(--k-weight-semibold);
 }
 .media-toolbar__usage > .media-filter__label,
-.media-toolbar__sort > .media-filter__label { margin-block-end: 0; }
+.media-toolbar__sort > .media-filter__label {
+  margin-block-end: 0;
+}
 </style>

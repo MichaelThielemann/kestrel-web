@@ -24,7 +24,9 @@ const { t } = useT()
 const { note, leave } = useCorrectedInput(hash, linkCorrection('hash'))
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
-const field = computed(() => (open.value ? root.value?.closest<HTMLElement>('.ui-combobox__anchor, .ui-link__text-wrap') ?? undefined : undefined))
+const field = computed(() =>
+  open.value ? (root.value?.closest<HTMLElement>('.ui-combobox__anchor, .ui-link__text-wrap') ?? undefined) : undefined,
+)
 </script>
 
 <template>
@@ -45,12 +47,36 @@ const field = computed(() => (open.value ? root.value?.closest<HTMLElement>('.ui
       <div class="u-stack">
         <UiField v-if="currentType === 'internal'" :label="t('field.link.anchor')" :note="note">
           <template #default="f">
-            <UiTextInput v-model="hash" :disabled="disabled" :placeholder="t('field.link.hash_placeholder')" spellcheck="false" autocapitalize="off" autocorrect="off" v-bind="f" @change="leave()" />
+            <UiTextInput
+              v-model="hash"
+              :disabled="disabled"
+              :placeholder="t('field.link.hash_placeholder')"
+              spellcheck="false"
+              autocapitalize="off"
+              autocorrect="off"
+              v-bind="f"
+              @change="leave()"
+            />
           </template>
         </UiField>
-        <UiField :label="t('field.link.text')" :cleanable="{ value: label, disabled, write: (value: string) => { label = value } }">
+        <UiField
+          :label="t('field.link.text')"
+          :cleanable="{
+            value: label,
+            disabled,
+            write: (value: string) => {
+              label = value
+            },
+          }"
+        >
           <template #default="f">
-            <UiTextInput v-model="label" :lang="lang" :disabled="disabled" :placeholder="t('field.link.label_placeholder')" v-bind="f" />
+            <UiTextInput
+              v-model="label"
+              :lang="lang"
+              :disabled="disabled"
+              :placeholder="t('field.link.label_placeholder')"
+              v-bind="f"
+            />
           </template>
         </UiField>
       </div>

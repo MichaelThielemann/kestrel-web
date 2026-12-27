@@ -4,5 +4,12 @@ export default defineNuxtPlugin(() => {
   useRouter().beforeEach((to) => {
     to.meta.pageTransition = { name: 'playground-fade', mode: 'out-in' }
   })
-  useHead({ style: [{ innerHTML: '.playground-fade-enter-active,.playground-fade-leave-active{transition:opacity .3s}.playground-fade-enter-from,.playground-fade-leave-to{opacity:0}' }] })
+  useHead({
+    style: [
+      {
+        innerHTML:
+          '.playground-fade-enter-active,.playground-fade-leave-active{transition:opacity .3s}.playground-fade-enter-from,.playground-fade-leave-to{opacity:0}',
+      },
+    ],
+  })
 })

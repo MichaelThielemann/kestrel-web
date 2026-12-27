@@ -2,15 +2,24 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import MediaFolderTree from './MediaFolderTree.vue'
 
-const counts = new Map([['brand', 1], ['brand/logos', 2], ['brand/logos/old', 4], ['events', 8]])
+const counts = new Map([
+  ['brand', 1],
+  ['brand/logos', 2],
+  ['brand/logos/old', 4],
+  ['events', 8],
+])
 
 async function mountTree(props: Partial<InstanceType<typeof MediaFolderTree>['$props']> = {}) {
-  const wrapper = await mountSuspended(MediaFolderTree, { props: { counts, folder: '', rootTotal: 20, canCreateFolder: true, ...props }, attachTo: document.body })
+  const wrapper = await mountSuspended(MediaFolderTree, {
+    props: { counts, folder: '', rootTotal: 20, canCreateFolder: true, ...props },
+    attachTo: document.body,
+  })
   onTestFinished(() => wrapper.unmount())
   return wrapper
 }
 
-const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) => wrapper.findAll('[role="treeitem"] .media-folders__name').map((el) => el.text())
+const names = (wrapper: Awaited<ReturnType<typeof mountTree>>) =>
+  wrapper.findAll('[role="treeitem"] .media-folders__name').map((el) => el.text())
 
 describe('MediaFolderTree selected row', () => {
   it('scrolls the selected row into view on mount and when the folder changes', async () => {
@@ -19,7 +28,9 @@ describe('MediaFolderTree selected row', () => {
     HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement, arg?: boolean | ScrollIntoViewOptions) {
       seen.push(`${this.dataset.test}:${typeof arg === 'object' ? arg.block : ''}`)
     }
-    onTestFinished(() => { HTMLElement.prototype.scrollIntoView = original })
+    onTestFinished(() => {
+      HTMLElement.prototype.scrollIntoView = original
+    })
 
     const wrapper = await mountTree({ folder: 'brand/logos' })
     await vi.waitFor(() => expect(seen).toContain('tree-brand/logos:nearest'))
@@ -59,7 +70,11 @@ describe('MediaFolderTree rows', () => {
 
     expect(wrapper.get('[data-test="tree-events"]').classes()).toContain('is-drop-target')
     expect(wrapper.get('[data-test="tree-brand"]').classes()).not.toContain('is-drop-target')
-    expect(wrapper.findAll('[role="treeitem"]').map((el) => el.attributes('data-drop-folder'))).toEqual(['', 'brand', 'events'])
+    expect(wrapper.findAll('[role="treeitem"]').map((el) => el.attributes('data-drop-folder'))).toEqual([
+      '',
+      'brand',
+      'events',
+    ])
   })
 })
 
@@ -74,8 +89,13 @@ describe('MediaFolderTree row layout', () => {
   it('starts every row with its icon and puts the chevron of a folder with subfolders after the name', async () => {
     const wrapper = await mountTree()
 
-    for (const row of wrapper.findAll('[role="treeitem"]')) expect(row.element.firstElementChild?.classList.contains('media-folders__icon')).toBe(true)
-    expect(wrapper.get('[data-test="tree-brand"] .media-folders__name').element.nextElementSibling?.getAttribute('data-test')).toBe('tree-toggle')
+    for (const row of wrapper.findAll('[role="treeitem"]'))
+      expect(row.element.firstElementChild?.classList.contains('media-folders__icon')).toBe(true)
+    expect(
+      wrapper
+        .get('[data-test="tree-brand"] .media-folders__name')
+        .element.nextElementSibling?.getAttribute('data-test'),
+    ).toBe('tree-toggle')
     expect(wrapper.find('[data-test="tree-events"] [data-test="tree-toggle"]').exists()).toBe(false)
   })
 })
@@ -125,7 +145,8 @@ describe('MediaFolderTree actions', () => {
 })
 
 describe('MediaFolderTree keyboard', () => {
-  const key = (wrapper: Awaited<ReturnType<typeof mountTree>>, row: string, k: string) => wrapper.get(`[data-test="tree-${row}"]`).trigger('keydown', { key: k })
+  const key = (wrapper: Awaited<ReturnType<typeof mountTree>>, row: string, k: string) =>
+    wrapper.get(`[data-test="tree-${row}"]`).trigger('keydown', { key: k })
 
   it('keeps one row in the tab order, the selected one', async () => {
     const wrapper = await mountTree({ folder: 'events' })
@@ -173,8 +194,15 @@ describe('MediaFolderTree long names', () => {
   it('makes a folder name that is cut off a tab stop, and leaves one that fits alone', async () => {
     const widths = { clientWidth: 40, scrollWidth: 200 }
     for (const [name, value] of Object.entries(widths)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) { return this.textContent === 'events' ? value : 0 } })
-      onTestFinished(() => { Reflect.deleteProperty(HTMLElement.prototype, name) })
+      Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.textContent === 'events' ? value : 0
+        },
+      })
+      onTestFinished(() => {
+        Reflect.deleteProperty(HTMLElement.prototype, name)
+      })
     }
     const wrapper = await mountTree()
     const name = (path: string) => wrapper.get(`[data-test="tree-${path}"] .media-folders__name`)
@@ -188,8 +216,12 @@ describe('MediaFolderTree selected row, late rows', () => {
   it('scrolls the selected row into view once its folder is listed', async () => {
     const seen: string[] = []
     const original = HTMLElement.prototype.scrollIntoView
-    HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement) { seen.push(this.dataset.test ?? '') }
-    onTestFinished(() => { HTMLElement.prototype.scrollIntoView = original })
+    HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement) {
+      seen.push(this.dataset.test ?? '')
+    }
+    onTestFinished(() => {
+      HTMLElement.prototype.scrollIntoView = original
+    })
 
     const wrapper = await mountTree({ folder: 'brand/logos', counts: new Map() })
     expect(seen).not.toContain('tree-brand/logos')

@@ -14,9 +14,13 @@ export function mergeAdminI18n(overrides: AdminI18n, declaredFieldTypes: readonl
   const unknownKeys: Record<string, string[]> = {}
 
   const shippedTag = (lang: string): string => (lang.toLowerCase() in catalogs ? lang.toLowerCase() : lang)
-  const isRegionalOfShipped = (lang: string): boolean => !(shippedTag(lang) in catalogs) && (lang.split('-')[0]?.toLowerCase() ?? '') in catalogs && lang.includes('-')
+  const isRegionalOfShipped = (lang: string): boolean =>
+    !(shippedTag(lang) in catalogs) && (lang.split('-')[0]?.toLowerCase() ?? '') in catalogs && lang.includes('-')
   const entries = Object.entries(overrides).map(([lang, strings]) => [shippedTag(lang), strings] as const)
-  const ordered = [...entries.filter(([lang]) => !isRegionalOfShipped(lang)), ...entries.filter(([lang]) => isRegionalOfShipped(lang))]
+  const ordered = [
+    ...entries.filter(([lang]) => !isRegionalOfShipped(lang)),
+    ...entries.filter(([lang]) => isRegionalOfShipped(lang)),
+  ]
 
   for (const [lang, strings] of ordered) {
     if (!(lang in catalogs)) {

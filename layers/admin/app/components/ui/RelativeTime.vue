@@ -3,7 +3,10 @@ import { computed } from 'vue'
 import { humanizeRelativeTime } from '../../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
-const props = withDefaults(defineProps<{ at: number | null; stacked?: boolean; now?: number }>(), { stacked: false, now: undefined })
+const props = withDefaults(defineProps<{ at: number | null; stacked?: boolean; now?: number }>(), {
+  stacked: false,
+  now: undefined,
+})
 
 const { lang, formatDateTime } = useAdminFormat()
 const relative = computed(() => (props.at === null ? '' : humanizeRelativeTime(props.at, lang.value, props.now)))
@@ -14,11 +17,15 @@ const iso = computed(() => (props.at === null ? undefined : new Date(props.at).t
 <template>
   <KestrelUiEmptyText v-if="at === null" as="span" />
   <span v-else-if="stacked" class="ui-relative-time__stack">
-    <time class="ui-relative-time" :datetime="iso"><slot :relative="relative">{{ relative }}</slot></time>
+    <time class="ui-relative-time" :datetime="iso"
+      ><slot :relative="relative">{{ relative }}</slot></time
+    >
     <span class="ui-relative-time__absolute ui-relative-time__absolute--stacked">{{ absolute }}</span>
   </span>
   <KestrelUiTooltip v-else touch>
-    <time class="ui-relative-time ui-relative-time--tip" :datetime="iso" tabindex="0"><slot :relative="relative">{{ relative }}</slot></time>
+    <time class="ui-relative-time ui-relative-time--tip" :datetime="iso" tabindex="0"
+      ><slot :relative="relative">{{ relative }}</slot></time
+    >
     <template #content>{{ absolute }}</template>
   </KestrelUiTooltip>
 </template>

@@ -3,7 +3,14 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
-import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
+import {
+  replicationNoteGroups,
+  replicationNoteLabel,
+  replicationNotes,
+  replicationNotesTitleKey,
+  replicationNotesTone,
+  type ReplicationNoteView,
+} from '../utils/replication-notes'
 import { replicationNoteBody } from '../utils/replication-note-body'
 import { pluralRule } from '../utils/validation-text'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -29,15 +36,22 @@ const title = computed(() => {
 })
 
 const outcome = await attention.read('replication')
-if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, outcome.error, t('replication.dashLoadError'))
+if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NOT_FOUND')
+  loadError.value = apiErrorDisplay(t, outcome.error, t('replication.dashLoadError'))
 </script>
 
 <template>
   <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
-  <div v-else-if="notes.length" class="dash__alert dash-replication" :class="{ 'dash__alert--error': tone === 'error' }">
+  <div
+    v-else-if="notes.length"
+    class="dash__alert dash-replication"
+    :class="{ 'dash__alert--error': tone === 'error' }"
+  >
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />
     <div class="dash-replication__text">
-      <NuxtLink to="/admin/system?tab=replication" class="dash__title" :aria-describedby="describedBy">{{ t('replication.dashTitle', { title }) }}<KestrelUiIcon name="chevron-right" :size="14" /></NuxtLink>
+      <NuxtLink to="/admin/system?tab=replication" class="dash__title" :aria-describedby="describedBy"
+        >{{ t('replication.dashTitle', { title }) }}<KestrelUiIcon name="chevron-right" :size="14"
+      /></NuxtLink>
       <div>
         <KestrelReplicationNote
           v-for="(n, i) in ordered"

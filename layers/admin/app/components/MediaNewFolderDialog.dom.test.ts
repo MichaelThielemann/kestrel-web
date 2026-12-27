@@ -85,7 +85,10 @@ describe('MediaNewFolderDialog', () => {
   })
 
   it('shows a taken name as a warning and any other failure as an error', async () => {
-    const wrapper = await mountSuspended(MediaNewFolderDialog, { props: { open: true, error: 'taken', tone: 'warning' }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaNewFolderDialog, {
+      props: { open: true, error: 'taken', tone: 'warning' },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     expect(dialog().querySelector('.ui-alert--warning')?.textContent).toContain('taken')
@@ -94,7 +97,10 @@ describe('MediaNewFolderDialog', () => {
   })
 
   it('cannot be closed by the title bar or Escape while the folder is being created', async () => {
-    const wrapper = await mountSuspended(MediaNewFolderDialog, { props: { open: true, busy: true }, attachTo: document.body })
+    const wrapper = await mountSuspended(MediaNewFolderDialog, {
+      props: { open: true, busy: true },
+      attachTo: document.body,
+    })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
 

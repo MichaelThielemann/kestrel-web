@@ -45,13 +45,17 @@ function content(): HTMLElement | null {
 }
 
 function footerButton(label: string): HTMLButtonElement {
-  const button = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker__content button')].find((b) => b.textContent?.trim() === label)
+  const button = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-datepicker__content button')].find(
+    (b) => b.textContent?.trim() === label,
+  )
   if (!button) throw new Error(`no ${label} button in the open calendar`)
   return button
 }
 
 function dayButton(day: string): HTMLElement {
-  const cell = [...document.body.querySelectorAll<HTMLElement>('.ui-datepicker__cell:not([data-outside-view])')].find((c) => c.textContent?.trim() === day)
+  const cell = [...document.body.querySelectorAll<HTMLElement>('.ui-datepicker__cell:not([data-outside-view])')].find(
+    (c) => c.textContent?.trim() === day,
+  )
   if (!cell) throw new Error(`no day ${day} in the open calendar`)
   return cell
 }
@@ -60,10 +64,14 @@ function lastValue(wrapper: VueWrapper): unknown {
   return wrapper.emitted('update:modelValue')?.at(-1)?.[0]
 }
 
-function lastRange(wrapper: VueWrapper): { from: string | null, to: string | null } {
+function lastRange(wrapper: VueWrapper): { from: string | null; to: string | null } {
   const value = lastValue(wrapper)
-  if (typeof value !== 'object' || value === null || !('from' in value) || !('to' in value)) throw new Error('no range emitted')
-  return { from: typeof value.from === 'string' ? value.from : null, to: typeof value.to === 'string' ? value.to : null }
+  if (typeof value !== 'object' || value === null || !('from' in value) || !('to' in value))
+    throw new Error('no range emitted')
+  return {
+    from: typeof value.from === 'string' ? value.from : null,
+    to: typeof value.to === 'string' ? value.to : null,
+  }
 }
 
 function ends(wrapper: VueWrapper) {
@@ -73,7 +81,11 @@ function ends(wrapper: VueWrapper) {
 
 function nameOf(element: Element): string {
   const ids = element.getAttribute('aria-labelledby') ?? ''
-  return ids.split(' ').map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+  return ids
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+    .join(' ')
+    .trim()
 }
 
 describe('KestrelUiDateRangePicker names', () => {
@@ -88,7 +100,15 @@ describe('KestrelUiDateRangePicker names', () => {
   })
 
   it('takes custom end labels and an outer label by id', async () => {
-    const wrapper = await mountRange({ precision: 'date', modelValue: null, ariaLabel: undefined, labelledby: 'outer', fromLabel: 'Start', toLabel: 'Finish', fromId: 'start-input' })
+    const wrapper = await mountRange({
+      precision: 'date',
+      modelValue: null,
+      ariaLabel: undefined,
+      labelledby: 'outer',
+      fromLabel: 'Start',
+      toLabel: 'Finish',
+      fromId: 'start-input',
+    })
     expect(wrapper.get('.ui-daterange').attributes('aria-labelledby')).toBe('outer')
     expect(nameOf(ends(wrapper).from.element)).toBe('Start')
     expect(trigger('Finish: open selection')).toBeTruthy()
@@ -198,7 +218,10 @@ describe('KestrelUiDateRangePicker for dates and times', () => {
   })
 
   it('keeps the time of the end when a day is picked in the calendar', async () => {
-    const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' } })
+    const wrapper = await mountRange({
+      precision: 'datetime',
+      modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' },
+    })
     await openFrom('To')
     dayButton('12').click()
     await flushPromises()
@@ -207,7 +230,10 @@ describe('KestrelUiDateRangePicker for dates and times', () => {
   })
 
   it('writes a changed time as soon as it is entered', async () => {
-    const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' } })
+    const wrapper = await mountRange({
+      precision: 'datetime',
+      modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' },
+    })
     typeTime('To', '1615')
     await flushPromises()
     expect(lastValue(wrapper)).toEqual({ from: '2026-03-05T08:00', to: '2026-03-09T16:15:00' })
@@ -232,7 +258,9 @@ describe('KestrelUiDateRangePicker for dates and times', () => {
   it('fills in the current date and time of the given zone with Now', async () => {
     const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: null } })
     const before = now('UTC')
-    const nowButtons = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-daterange button')].filter((b) => b.textContent?.trim() === 'Now')
+    const nowButtons = [...document.body.querySelectorAll<HTMLButtonElement>('.ui-daterange button')].filter(
+      (b) => b.textContent?.trim() === 'Now',
+    )
     expect(nowButtons).toHaveLength(2)
     nowButtons[1]?.click()
     await flushPromises()
@@ -242,15 +270,22 @@ describe('KestrelUiDateRangePicker for dates and times', () => {
   })
 
   it('reports a half end as incomplete, names what is missing and writes no value for it', async () => {
-    const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' } })
+    const wrapper = await mountRange({
+      precision: 'datetime',
+      modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' },
+    })
     typeTime('To', '')
     await flushPromises()
     expect(lastValue(wrapper)).toEqual({ from: '2026-03-05T08:00', to: null })
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, 'Time missing.'])
     expect(document.body.querySelector('.ui-datepicker__missing')).toBeNull()
-    timeInput('To').closest('.ui-datepicker')?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
+    timeInput('To')
+      .closest('.ui-datepicker')
+      ?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }))
     await flushPromises()
-    expect(document.body.querySelector('.ui-datepicker__missing')?.textContent).toBe('Time missing.Fix: Add a time or clear the date.')
+    expect(document.body.querySelector('.ui-datepicker__missing')?.textContent).toBe(
+      'Time missing.Fix: Add a time or clear the date.',
+    )
     expect(timeInput('To').getAttribute('aria-invalid')).toBe('true')
     timeInput('To').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await flushPromises()
@@ -261,7 +296,10 @@ describe('KestrelUiDateRangePicker for dates and times', () => {
   })
 
   it('clears only the end being edited', async () => {
-    const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' } })
+    const wrapper = await mountRange({
+      precision: 'datetime',
+      modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' },
+    })
     await openFrom('To')
     footerButton('Clear').click()
     await flushPromises()
@@ -278,7 +316,13 @@ describe('KestrelUiDateRangePicker states', () => {
   })
 
   it('marks both ends invalid, required and warned', async () => {
-    const wrapper = await mountRange({ precision: 'date', modelValue: null, invalid: true, required: true, warning: true })
+    const wrapper = await mountRange({
+      precision: 'date',
+      modelValue: null,
+      invalid: true,
+      required: true,
+      warning: true,
+    })
     for (const end of Object.values(ends(wrapper))) {
       expect(end.attributes('aria-invalid')).toBe('true')
       expect(end.attributes('aria-required')).toBe('true')
@@ -294,7 +338,11 @@ describe('KestrelUiDateRangePicker states', () => {
   })
 
   it('shows an empty read-only end as a dash for assistive technology, without its calendar button', async () => {
-    const wrapper = await mountRange({ precision: 'date', modelValue: { from: '2026-03-05', to: null }, readonly: true })
+    const wrapper = await mountRange({
+      precision: 'date',
+      modelValue: { from: '2026-03-05', to: null },
+      readonly: true,
+    })
     const empty = wrapper.findAll('.ui-datepicker__segment--empty')
     expect(empty).toHaveLength(1)
     expect(empty[0]!.get('[aria-hidden="true"]').text()).toBe('—')
@@ -303,7 +351,11 @@ describe('KestrelUiDateRangePicker states', () => {
   })
 
   it('shows a read-only range without the buttons that change it', async () => {
-    const wrapper = await mountRange({ precision: 'datetime', modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' }, readonly: true })
+    const wrapper = await mountRange({
+      precision: 'datetime',
+      modelValue: { from: '2026-03-05T08:00', to: '2026-03-09T18:00' },
+      readonly: true,
+    })
     for (const end of Object.values(ends(wrapper))) {
       expect(end.attributes('data-readonly')).toBeDefined()
       expect(end.attributes('data-disabled')).toBeUndefined()
@@ -330,13 +382,19 @@ describe('KestrelUiDateRangePicker for times of day', () => {
   }
 
   it('shows two labelled time inputs in a named group and no calendar', async () => {
-    const wrapper = await mountRange({ precision: 'time', modelValue: { from: '09:00', to: '17:30' }, ariaLabel: 'Opening hours' })
+    const wrapper = await mountRange({
+      precision: 'time',
+      modelValue: { from: '09:00', to: '17:30' },
+      ariaLabel: 'Opening hours',
+    })
     expect(wrapper.get('.ui-daterange').attributes('role')).toBe('group')
     expect(wrapper.get('.ui-daterange').attributes('aria-label')).toBe('Opening hours')
     expect(timeInput('From').value).toBe('09:00')
     expect(timeInput('To').value).toBe('17:30')
     expect(document.body.querySelector('.ui-datepicker__calendar')).toBeNull()
-    expect([...document.body.querySelectorAll('.ui-time__toggle')].map((button) => button.getAttribute('aria-label'))).toEqual(['From: show times', 'To: show times'])
+    expect(
+      [...document.body.querySelectorAll('.ui-time__toggle')].map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['From: show times', 'To: show times'])
   })
 
   it('writes each typed end as HH:mm', async () => {

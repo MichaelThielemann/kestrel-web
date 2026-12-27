@@ -1,5 +1,3 @@
-
-
 export function isValidSort(sort: string, validKeys: ReadonlySet<string>): boolean {
   const base = sort.startsWith('-') ? sort.slice(1) : sort
   return validKeys.has(base)

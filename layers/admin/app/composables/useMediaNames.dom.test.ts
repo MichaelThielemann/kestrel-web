@@ -32,18 +32,32 @@ describe('useMediaNames', () => {
 
   it('keeps the answer of the latest request when an older one arrives later', async () => {
     let releaseSlow: () => void = () => undefined
-    const slow = new Promise<void>((resolve) => { releaseSlow = resolve })
-    unregister.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: async (event) => {
-        const ids = String(getQuery(event).ids)
-        if (ids === 'a') { await slow; return { items: [{ id: 'a', filename: 'old.jpg' }], total: 1 } }
-        return { items: [{ id: 'b', filename: 'new.jpg' }], total: 1 }
-      },
-    }))
+    const slow = new Promise<void>((resolve) => {
+      releaseSlow = resolve
+    })
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          const ids = String(getQuery(event).ids)
+          if (ids === 'a') {
+            await slow
+            return { items: [{ id: 'a', filename: 'old.jpg' }], total: 1 }
+          }
+          return { items: [{ id: 'b', filename: 'new.jpg' }], total: 1 }
+        },
+      }),
+    )
     const ids = ref(['a'])
     let result!: ReturnType<typeof useMediaNames>
-    await mountSuspended(defineComponent({ setup() { result = useMediaNames(() => ids.value); return () => h('div') } }))
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          result = useMediaNames(() => ids.value)
+          return () => h('div')
+        },
+      }),
+    )
 
     ids.value = ['b']
     await vi.waitFor(() => expect(result.names.value.get('b')).toBe('new.jpg'))
@@ -58,18 +72,29 @@ describe('useMediaNames', () => {
 
   it('marks an id missing only after an answer that asked for it, and keeps known names across a reload', async () => {
     let releaseSecond: () => void = () => undefined
-    const second = new Promise<void>((resolve) => { releaseSecond = resolve })
-    unregister.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: async (event) => {
-        const ids = String(getQuery(event).ids).split(',')
-        if (ids.includes('c')) await second
-        return { items: ids.filter((id) => id === 'a').map((id) => ({ id, filename: 'a.jpg' })), total: 1 }
-      },
-    }))
+    const second = new Promise<void>((resolve) => {
+      releaseSecond = resolve
+    })
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          const ids = String(getQuery(event).ids).split(',')
+          if (ids.includes('c')) await second
+          return { items: ids.filter((id) => id === 'a').map((id) => ({ id, filename: 'a.jpg' })), total: 1 }
+        },
+      }),
+    )
     const ids = ref(['a', 'gone'])
     let result!: ReturnType<typeof useMediaNames>
-    await mountSuspended(defineComponent({ setup() { result = useMediaNames(() => ids.value); return () => h('div') } }))
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          result = useMediaNames(() => ids.value)
+          return () => h('div')
+        },
+      }),
+    )
     await vi.waitFor(() => expect(result.stateOf('gone')).toBe('missing'))
 
     ids.value = ['a', 'gone', 'c']
@@ -84,17 +109,26 @@ describe('useMediaNames', () => {
 
   it('shows ids that are not yet asked for as pending after an earlier lookup failed', async () => {
     let fail = true
-    unregister.push(registerEndpoint('/api/media', {
-      method: 'GET',
-      handler: async () => {
-        if (fail) throw createError({ statusCode: 500, statusMessage: 'down' })
-        await new Promise((resolve) => setTimeout(resolve, 200))
-        return { items: [], total: 0 }
-      },
-    }))
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async () => {
+          if (fail) throw createError({ statusCode: 500, statusMessage: 'down' })
+          await new Promise((resolve) => setTimeout(resolve, 200))
+          return { items: [], total: 0 }
+        },
+      }),
+    )
     const ids = ref(['a'])
     let result!: ReturnType<typeof useMediaNames>
-    await mountSuspended(defineComponent({ setup() { result = useMediaNames(() => ids.value); return () => h('div') } }))
+    await mountSuspended(
+      defineComponent({
+        setup() {
+          result = useMediaNames(() => ids.value)
+          return () => h('div')
+        },
+      }),
+    )
     await vi.waitFor(() => expect(result.stateOf('a')).toBe('unavailable'))
 
     fail = false

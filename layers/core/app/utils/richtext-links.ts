@@ -1,5 +1,3 @@
-
-
 export const RICHTEXT_LINK_SCHEME = 'kestrel'
 
 const MARKER_HREF = new RegExp(`href="${RICHTEXT_LINK_SCHEME}:([a-zA-Z0-9_-]+):([a-zA-Z0-9_-]+)"`, 'g')
@@ -27,6 +25,8 @@ export function resolveRichtextLinks(
   resolveHref: (collection: string, id: string) => string | null,
 ): string {
   if (typeof html !== 'string' || !html) return ''
-  return html.replace(MARKER_HREF, (_m, collection: string, id: string) =>
-    `href="${escapeAttr(resolveHref(collection, id) ?? '#')}"`)
+  return html.replace(
+    MARKER_HREF,
+    (_m, collection: string, id: string) => `href="${escapeAttr(resolveHref(collection, id) ?? '#')}"`,
+  )
 }

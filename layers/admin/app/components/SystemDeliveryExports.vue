@@ -1,11 +1,24 @@
 <script setup lang="ts">
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
-import { codeSegments, exportFormat, exportStatusPill, fileNameSegments, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
+import {
+  codeSegments,
+  exportFormat,
+  exportStatusPill,
+  fileNameSegments,
+  exportLines,
+  robotsPolicyLine,
+  type IndexFiles,
+} from '../utils/export-messages'
 import type { WithheldRow } from '../utils/withheld-messages'
 import DeliveryRows from './DeliveryRows.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy, withoutText?: WithheldRow[] }>()
+const props = defineProps<{
+  exports: StaleStatus['exports']
+  files: IndexFiles
+  robotsPolicy?: AdminRobotsPolicy
+  withoutText?: WithheldRow[]
+}>()
 
 const { t, lang } = useT()
 const format = computed(() => exportFormat(lang.value))
@@ -23,9 +36,20 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       <li v-for="line in lines" :key="line.id" class="delivery-exports__row" :data-tone="line.tone">
         <KestrelUiIcon :name="line.icon" :size="16" />
         <div class="delivery-exports__body">
-          <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
+          <span class="delivery-exports__name"
+            ><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"
+              ><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode
+              ><template v-else>{{ part.text }}</template></template
+            ></span
+          >
           <span class="delivery-exports__text">{{ line.text }}</span>
-          <KestrelUiFailureLines v-if="line.cause || line.fix || line.error" class="delivery-exports__failure" :cause="line.cause" :fix="line.fix" :server="line.error" />
+          <KestrelUiFailureLines
+            v-if="line.cause || line.fix || line.error"
+            class="delivery-exports__failure"
+            :cause="line.cause"
+            :fix="line.fix"
+            :server="line.error"
+          />
           <DeliveryRows v-if="line.pages" :rows="line.pages.rows" :more="line.pages.more" />
           <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
         </div>
@@ -33,9 +57,24 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       <li v-if="policy" class="delivery-exports__row delivery-exports__policy" :data-tone="policy.tone">
         <KestrelUiIcon :name="policy.icon" :size="16" />
         <div class="delivery-exports__body">
-          <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(policy.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
-          <span class="delivery-exports__text"><template v-for="(part, index) in codeSegments(policy.text)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
-          <span v-if="policy.hint" class="delivery-exports__hint"><template v-for="(part, index) in codeSegments(policy.hint)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
+          <span class="delivery-exports__name"
+            ><template v-for="(part, index) in fileNameSegments(policy.name)" :key="index"
+              ><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode
+              ><template v-else>{{ part.text }}</template></template
+            ></span
+          >
+          <span class="delivery-exports__text"
+            ><template v-for="(part, index) in codeSegments(policy.text)" :key="index"
+              ><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode
+              ><template v-else>{{ part.text }}</template></template
+            ></span
+          >
+          <span v-if="policy.hint" class="delivery-exports__hint"
+            ><template v-for="(part, index) in codeSegments(policy.hint)" :key="index"
+              ><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode
+              ><template v-else>{{ part.text }}</template></template
+            ></span
+          >
         </div>
       </li>
     </ul>

@@ -10,10 +10,11 @@ const compiled = (name: string): string => {
   return compileString(style, { url }).css
 }
 
-const declarations = (css: string, selector: string): string => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-  .filter((rule) => (rule[1] ?? '').split(/,(?![^()]*\))/).some((part) => part.trim().endsWith(` ${selector}`)))
-  .map((rule) => rule[2] ?? '')
-  .join('')
+const declarations = (css: string, selector: string): string =>
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((rule) => (rule[1] ?? '').split(/,(?![^()]*\))/).some((part) => part.trim().endsWith(` ${selector}`)))
+    .map((rule) => rule[2] ?? '')
+    .join('')
 
 describe('the muted texts of the insights pages', () => {
   it('mutes the redacted value without giving it the box of the value text', () => {
@@ -30,6 +31,8 @@ describe('the muted texts of the insights pages', () => {
   })
 
   it('draws the icon of the boot warnings in the warning colour', () => {
-    expect(declarations(compiled('InsightsBootWarnings'), '.insights-warnings__summary-label .ui-icon')).toContain('color: var(--k-warning-icon)')
+    expect(declarations(compiled('InsightsBootWarnings'), '.insights-warnings__summary-label .ui-icon')).toContain(
+      'color: var(--k-warning-icon)',
+    )
   })
 })

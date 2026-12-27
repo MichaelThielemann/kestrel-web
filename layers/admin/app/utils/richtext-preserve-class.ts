@@ -17,8 +17,10 @@ export const RichtextSpanClass = Mark.create({
 
 export const RichtextBlockClass = Extension.create({
   name: 'blockClass',
-  addGlobalAttributes: () => [{
-    types: ['heading', 'paragraph', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'codeBlock'],
-    attributes: classAttr,
-  }],
+  addGlobalAttributes: () => [
+    {
+      types: ['heading', 'paragraph', 'blockquote', 'bulletList', 'orderedList', 'listItem', 'codeBlock'],
+      attributes: classAttr,
+    },
+  ],
 })

@@ -20,7 +20,8 @@ export interface FormSpot {
 type Holder = Record<string, unknown>
 type Fields = Record<string, SerializedField>
 
-const isHolder = (value: unknown): value is Holder => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isHolder = (value: unknown): value is Holder =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 const token = (name: string) => `/${name.replaceAll('~', '~0').replaceAll('/', '~1')}`
 
 function* inHolder(fields: Fields, holder: Holder, at: Omit<FormSpot, 'field' | 'value'>): Generator<FormSpot> {
@@ -31,18 +32,29 @@ function* inHolder(fields: Fields, holder: Holder, at: Omit<FormSpot, 'field' | 
     if (field.type !== 'repeater' || !Array.isArray(value)) continue
     const members = boundaryCast<Fields>(field.options?.fields ?? {}, 'json')
     for (const [index, row] of value.entries()) {
-      if (isHolder(row)) yield* inHolder(members, row, { ...spot, pointer: `${spot.pointer}/${index}`, way: [...spot.way, String(index)] })
+      if (isHolder(row))
+        yield* inHolder(members, row, {
+          ...spot,
+          pointer: `${spot.pointer}/${index}`,
+          way: [...spot.way, String(index)],
+        })
     }
   }
 }
 
-function* inBlocks(list: readonly BlockRow[], defs: ReadonlyMap<string, Fields>, at: string, carrier: string): Generator<FormSpot> {
+function* inBlocks(
+  list: readonly BlockRow[],
+  defs: ReadonlyMap<string, Fields>,
+  at: string,
+  carrier: string,
+): Generator<FormSpot> {
   for (const [index, block] of list.entries()) {
     const here = `${at}/${index}`
     const fields = defs.get(block.type) ?? {}
     yield* inHolder(fields, block.props ?? {}, { carrier, blockId: block.id, pointer: `${here}/props`, way: [] })
     for (const [slot, held] of Object.entries(block.slots ?? {})) {
-      if (Array.isArray(held)) yield* inBlocks(boundaryCast<BlockRow[]>(held, 'json'), defs, `${here}/slots${token(slot)}`, carrier)
+      if (Array.isArray(held))
+        yield* inBlocks(boundaryCast<BlockRow[]>(held, 'json'), defs, `${here}/slots${token(slot)}`, carrier)
     }
   }
 }
@@ -51,5 +63,11 @@ function* inBlocks(list: readonly BlockRow[], defs: ReadonlyMap<string, Fields>,
 export function* formSpots({ fields, values, blocksField, blocks }: DocumentForm): Generator<FormSpot> {
   const own = Object.fromEntries(Object.entries(fields).filter(([name]) => name !== blocksField))
   yield* inHolder(own, values, { carrier: '', pointer: '', way: [] })
-  if (blocksField) yield* inBlocks(blocksOf(values, blocksField), new Map(blocks.map((def) => [def.name, def.fields])), `/${blocksField}`, blocksField)
+  if (blocksField)
+    yield* inBlocks(
+      blocksOf(values, blocksField),
+      new Map(blocks.map((def) => [def.name, def.fields])),
+      `/${blocksField}`,
+      blocksField,
+    )
 }

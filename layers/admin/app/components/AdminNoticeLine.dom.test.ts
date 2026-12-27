@@ -7,13 +7,23 @@ import BulkBar from './ui/BulkBar.vue'
 
 const state = reactive({ wanted: true, action: true, selection: false, dismissed: 0 })
 const Page = defineComponent({
-  setup: () => () => h('main', { id: 'admin-main', tabindex: -1 }, [
-    state.selection ? h(BulkBar, { count: 1 }) : null,
-    h(AdminNoticeLine, { wanted: state.wanted, onDismiss: () => { state.dismissed += 1 } }, {
-      default: () => h('span', 'A job runs'),
-      ...(state.action ? { actions: () => h('button', { id: 'cancel' }, 'Cancel') } : {}),
-    }),
-  ]),
+  setup: () => () =>
+    h('main', { id: 'admin-main', tabindex: -1 }, [
+      state.selection ? h(BulkBar, { count: 1 }) : null,
+      h(
+        AdminNoticeLine,
+        {
+          wanted: state.wanted,
+          onDismiss: () => {
+            state.dismissed += 1
+          },
+        },
+        {
+          default: () => h('span', 'A job runs'),
+          ...(state.action ? { actions: () => h('button', { id: 'cancel' }, 'Cancel') } : {}),
+        },
+      ),
+    ]),
 })
 
 let unmount = () => {}

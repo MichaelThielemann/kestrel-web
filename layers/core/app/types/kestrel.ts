@@ -40,11 +40,7 @@ export interface ConditionRule {
   op?: ConditionOperator
 }
 
-export type Condition =
-  | ConditionRule
-  | { and: Condition[] }
-  | { or: Condition[] }
-  | { not: Condition }
+export type Condition = ConditionRule | { and: Condition[] } | { or: Condition[] } | { not: Condition }
 
 export type LinkType = 'internal' | 'external' | 'email' | 'tel'
 
@@ -68,8 +64,17 @@ interface BaseFieldDef {
 }
 
 export type LayoutTrack = number | string
-export interface LayoutRow { kind: 'row'; fields: string[]; tracks: LayoutTrack[] }
-export interface LayoutGroup { kind: 'group'; label: Localized; hint?: Localized; rows: LayoutRow[] }
+export interface LayoutRow {
+  kind: 'row'
+  fields: string[]
+  tracks: LayoutTrack[]
+}
+export interface LayoutGroup {
+  kind: 'group'
+  label: Localized
+  hint?: Localized
+  rows: LayoutRow[]
+}
 export type LayoutNode = LayoutRow | LayoutGroup
 
 export type DatetimeFieldDefOptions = {
@@ -96,8 +101,20 @@ export type DateRangeFieldDefOptions = {
 
 /** The formats a `richtext` field can offer besides headings; `link` covers the external and the internal link button. */
 export const RICHTEXT_FORMATS = [
-  'bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'subscript', 'superscript', 'link',
-  'bulletList', 'orderedList', 'blockquote', 'codeBlock', 'horizontalRule',
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'highlight',
+  'subscript',
+  'superscript',
+  'link',
+  'bulletList',
+  'orderedList',
+  'blockquote',
+  'codeBlock',
+  'horizontalRule',
 ] as const
 export type RichtextFormat = (typeof RICHTEXT_FORMATS)[number]
 export type RichtextHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
@@ -130,17 +147,47 @@ export type FieldDef =
   | (BaseFieldDef & { type: 'text'; options?: TextFieldDefOptions })
   | (BaseFieldDef & { type: 'slug'; options?: { from?: string; prefix?: string } })
   | (BaseFieldDef & { type: 'richtext'; options?: RichtextFieldDefOptions })
-  | (BaseFieldDef & { type: 'number'; options?: { min?: number; max?: number; integer?: boolean; decimals?: number; unit?: string; units?: string[] } })
+  | (BaseFieldDef & {
+      type: 'number'
+      options?: { min?: number; max?: number; integer?: boolean; decimals?: number; unit?: string; units?: string[] }
+    })
   | (BaseFieldDef & { type: 'boolean' })
   | (BaseFieldDef & { type: 'datetime'; options?: DatetimeFieldDefOptions })
   | (BaseFieldDef & { type: 'dateRange'; options?: DateRangeFieldDefOptions })
   | (BaseFieldDef & { type: 'time'; options?: { step?: number } })
   | (BaseFieldDef & { type: 'timeZone' })
-  | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; min?: number; max?: number; sortable?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
+  | (BaseFieldDef & {
+      type: 'choice'
+      options: {
+        choices: { label: Localized; value: string }[]
+        multiple?: boolean
+        min?: number
+        max?: number
+        sortable?: boolean
+        display?: 'select' | 'buttons' | 'checkboxes'
+      }
+    })
   | (BaseFieldDef & { type: 'link'; options?: { types?: LinkType[]; collections?: string[] } })
-  | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: MediaAccept; min?: number; max?: number; imageSizes?: string[]; sizeHint?: boolean } })
-  | (BaseFieldDef & { type: 'relation'; relation: { collection: string; many?: boolean; labelField?: string }; options?: { min?: number; max?: number } })
-  | (BaseFieldDef & { type: 'repeater'; options: { fields: Record<string, FieldDef>; fieldLayout?: LayoutNode[]; min?: number; max?: number } })
+  | (BaseFieldDef & {
+      type: 'media'
+      options?: {
+        multiple?: boolean
+        accept?: MediaAccept
+        min?: number
+        max?: number
+        imageSizes?: string[]
+        sizeHint?: boolean
+      }
+    })
+  | (BaseFieldDef & {
+      type: 'relation'
+      relation: { collection: string; many?: boolean; labelField?: string }
+      options?: { min?: number; max?: number }
+    })
+  | (BaseFieldDef & {
+      type: 'repeater'
+      options: { fields: Record<string, FieldDef>; fieldLayout?: LayoutNode[]; min?: number; max?: number }
+    })
   | (BaseFieldDef & { type: 'json' })
   | (BaseFieldDef & { type: string & {}; options?: Record<string, unknown> })
 
@@ -264,7 +311,7 @@ export interface AdminCollection extends SerializedCollection {
   /** Present for a collection that keeps working copies: `fourEyes` is true when the person who saved into a copy cannot apply it. */
   workingCopy?: { fourEyes: boolean }
   /** The address field whose empty value names the start page, and the slug `site-default` serves at a locale's root; absent for a collection that has no start page. */
-  startPage?: { field: string, slug: string }
+  startPage?: { field: string; slug: string }
   /** The route that starts each action on many entries as a job the server runs, by action (without a workflow `publish` and `unpublish`, then `delete` and, with a trash, `restore`); an action without one runs entry by entry. A transition names its own route in `transitions[].bulk`. Absent without the `bulk` feature, or when the caller may start none. */
   bulk?: Record<string, Capability>
 }

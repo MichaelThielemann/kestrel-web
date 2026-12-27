@@ -3,8 +3,14 @@ import type { BlockRow } from './block-tree'
 import type { RowMemory } from './row-memory'
 import { uploadPlace } from './upload-place'
 
-const block = (id: string, props: Record<string, unknown>, slots?: Record<string, unknown>): BlockRow => ({ id, type: 'hero', props, ...(slots ? { slots } : {}) })
-const memory = (path: string, rows: Record<string, unknown>[], keys: number[] = rows.map((_, i) => i)) => new Map<string, RowMemory>([[path, { rows, keys, next: Math.max(-1, ...keys) + 1, open: [] }]])
+const block = (id: string, props: Record<string, unknown>, slots?: Record<string, unknown>): BlockRow => ({
+  id,
+  type: 'hero',
+  props,
+  ...(slots ? { slots } : {}),
+})
+const memory = (path: string, rows: Record<string, unknown>[], keys: number[] = rows.map((_, i) => i)) =>
+  new Map<string, RowMemory>([[path, { rows, keys, next: Math.max(-1, ...keys) + 1, open: [] }]])
 const place = (values: Record<string, unknown>, address: string, known: Map<string, RowMemory> = new Map()) =>
   uploadPlace({ values, blocksField: 'body', address, memory: known, propsOf: (b) => b.props })
 
@@ -30,12 +36,24 @@ describe('the place of an upload', () => {
   })
 
   it('is the row of a list, followed where the row moved', () => {
-    const rows = [{ note: 'one', pic: null }, { note: 'two', pic: null }]
+    const rows = [
+      { note: 'one', pic: null },
+      { note: 'two', pic: null },
+    ]
     const known = memory('items/items', rows, [3, 4])
     const found = place({ items: [rows[1], rows[0]] }, 'items/items#4/pic', known)!
-    expect(found.replaced('n')).toEqual([{ note: 'two', pic: 'n' }, { note: 'one', pic: null }])
+    expect(found.replaced('n')).toEqual([
+      { note: 'two', pic: 'n' },
+      { note: 'one', pic: null },
+    ])
     found.remember('n')
-    expect(known.get('items/items')).toMatchObject({ rows: [{ note: 'two', pic: 'n' }, { note: 'one', pic: null }], keys: [4, 3] })
+    expect(known.get('items/items')).toMatchObject({
+      rows: [
+        { note: 'two', pic: 'n' },
+        { note: 'one', pic: null },
+      ],
+      keys: [4, 3],
+    })
   })
 
   it('is the row of a list in a block, and never a row at its place that differs from it', () => {
@@ -47,7 +65,10 @@ describe('the place of an upload', () => {
 
   it('is the one of two equal rows while the list is as it was', () => {
     const rows = [{ pic: null }, { pic: null }]
-    expect(place({ items: rows }, 'items/items#1/pic', memory('items/items', rows))!.replaced('n')).toEqual([{ pic: null }, { pic: 'n' }])
+    expect(place({ items: rows }, 'items/items#1/pic', memory('items/items', rows))!.replaced('n')).toEqual([
+      { pic: null },
+      { pic: 'n' },
+    ])
   })
 
   it('is gone with its row, and never a row that is only equal or stands where it stood', () => {

@@ -6,7 +6,11 @@ import { hiddenFix, liesIn, missingKind } from '../utils/notice-place'
 import { pluralRule } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ namedInRefusal: readonly string[], unshown: readonly string[], limits: readonly LimitPlace[] }>()
+const props = defineProps<{
+  namedInRefusal: readonly string[]
+  unshown: readonly string[]
+  limits: readonly LimitPlace[]
+}>()
 const emit = defineEmits<{ jump: [place: MissingPlace] }>()
 
 const { t, lang } = useT()
@@ -17,11 +21,26 @@ const own = computed(() => places.value.filter(({ key }) => !props.namedInRefusa
 const refused = computed(() => own.value.filter((place) => place.blocking))
 const shown = computed(() => (refused.value.length > 0 ? refused.value : own.value))
 const kind = computed(() => missingKind(shown.value.map((place) => place.kind)))
-const lead = computed(() => t(`editor.missing.${refused.value.length > 0 ? 'refused' : 'lead'}_${pluralRule(lang.value, shown.value.length)}`, { count: shown.value.length, target: t(`editor.missing.target.${kind.value}`) }))
-const fix = computed(() => [t(`editor.missing.fix.${kind.value}`), hiddenFix(t, lang.value, shown.value)].filter(Boolean).join(' '))
+const lead = computed(() =>
+  t(`editor.missing.${refused.value.length > 0 ? 'refused' : 'lead'}_${pluralRule(lang.value, shown.value.length)}`, {
+    count: shown.value.length,
+    target: t(`editor.missing.target.${kind.value}`),
+  }),
+)
+const fix = computed(() =>
+  [t(`editor.missing.fix.${kind.value}`), hiddenFix(t, lang.value, shown.value)].filter(Boolean).join(' '),
+)
 </script>
 
 <template>
-  <KestrelEditorPlacesNotice :places="shown" :open="places.length" :lead="lead" :fix="fix" :cleared="t('editor.missing.cleared')" stacked @jump="emit('jump', $event)" />
+  <KestrelEditorPlacesNotice
+    :places="shown"
+    :open="places.length"
+    :lead="lead"
+    :fix="fix"
+    :cleared="t('editor.missing.cleared')"
+    stacked
+    @jump="emit('jump', $event)"
+  />
   <KestrelEditorUnshownFields :names="unshown" :places="missing" :limits="limits" />
 </template>

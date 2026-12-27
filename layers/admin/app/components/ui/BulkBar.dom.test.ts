@@ -22,7 +22,9 @@ describe('BulkBar', () => {
     expect(bar.find('[role="status"], [aria-live]').exists()).toBe(false)
     expect(bar.get('.ui-bulkbar__count').text()).toBe('3 selected')
 
-    const order = Array.from(bar.element.querySelectorAll('.extra, .action, button')).map((el) => el.className || el.tagName)
+    const order = Array.from(bar.element.querySelectorAll('.extra, .action, button')).map(
+      (el) => el.className || el.tagName,
+    )
     expect(order[0]).toBe('extra')
     expect(order[1]).toBe('action')
     const clear = bar.findAll('button').at(-1)
@@ -34,7 +36,10 @@ describe('BulkBar', () => {
   })
 
   it('describes itself by its note, and has none without one', async () => {
-    const wrapper = await mountSuspended(BulkBar, { props: { count: 2 }, slots: { note: () => 'At most 1,000 at once.' } })
+    const wrapper = await mountSuspended(BulkBar, {
+      props: { count: 2 },
+      slots: { note: () => 'At most 1,000 at once.' },
+    })
     const bar = wrapper.get('[role="toolbar"]')
     expect(wrapper.get(`[id="${bar.attributes('aria-describedby')}"]`).text()).toBe('At most 1,000 at once.')
     wrapper.unmount()
@@ -46,8 +51,12 @@ describe('BulkBar', () => {
   it('opens the tooltips of a two-line bar below it, but above it where a note stands there', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
-    onTestFinished(() => { vi.restoreAllMocks() })
-    const actions = [{ key: 'all', label: 'Select all', shortcut: { keys: 'Control+A', label: 'Ctrl A' }, run: () => {} }]
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    const actions = [
+      { key: 'all', label: 'Select all', shortcut: { keys: 'Control+A', label: 'Ctrl A' }, run: () => {} },
+    ]
     const sides = async (slots: Record<string, () => string>) => {
       const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, slots })
       onTestFinished(() => wrapper.unmount())
@@ -68,7 +77,9 @@ describe('BulkBar', () => {
 
   it('keeps the button of the running action in reach of the keyboard', async () => {
     const run = vi.fn()
-    const wrapper = await mountSuspended(BulkBar, { props: { count: 2, busy: true, actions: [{ key: 'delete', label: 'Delete', loading: true, run }] } })
+    const wrapper = await mountSuspended(BulkBar, {
+      props: { count: 2, busy: true, actions: [{ key: 'delete', label: 'Delete', loading: true, run }] },
+    })
 
     const button = wrapper.get('[data-bulk-key="delete"]')
     expect(button.attributes('disabled')).toBeUndefined()
@@ -102,20 +113,34 @@ describe('BulkBar', () => {
 
   it('folds the actions between the first and the destructive one from the end, keeping the order', async () => {
     const inRow = '.ui-bulkbar__actions button:not(.ui-bulkbar__away)'
-    const needed = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) { return this.querySelectorAll(inRow).length * 100 })
+    const needed = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
+      return this.querySelectorAll(inRow).length * 100
+    })
     const room = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
-    const actions = ['Submit', 'Approve', 'Reject', 'Withdraw', 'Delete'].map((label) => ({ key: label, label, danger: label === 'Delete', run: () => {} }))
+    const actions = ['Submit', 'Approve', 'Reject', 'Withdraw', 'Delete'].map((label) => ({
+      key: label,
+      label,
+      danger: label === 'Delete',
+      run: () => {},
+    }))
     const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
     await flushPromises()
 
-    expect(wrapper.findAll(inRow).map((button) => button.attributes('aria-label') ?? button.text())).toEqual(['Submit', 'Approve', en['editor.moreActions'], 'Delete'])
+    expect(wrapper.findAll(inRow).map((button) => button.attributes('aria-label') ?? button.text())).toEqual([
+      'Submit',
+      'Approve',
+      en['editor.moreActions'],
+      'Delete',
+    ])
     wrapper.unmount()
     needed.mockRestore()
     room.mockRestore()
   })
 
   it('disables its actions while one of them runs', async () => {
-    const wrapper = await mountSuspended(BulkBar, { props: { count: 1, busy: true, actions: [{ key: 'delete', label: 'Delete', run: () => {} }] } })
+    const wrapper = await mountSuspended(BulkBar, {
+      props: { count: 1, busy: true, actions: [{ key: 'delete', label: 'Delete', run: () => {} }] },
+    })
 
     expect(wrapper.findAll('button')[0]?.attributes('disabled')).toBeDefined()
     wrapper.unmount()
@@ -171,9 +196,20 @@ describe('BulkBar', () => {
   })
 
   describe('with an action beside the count', () => {
-    const all = (over: Partial<BulkAction> = {}): BulkAction => ({ key: 'all', label: 'Select all 480', short: { label: 'All 480', name: 'Select all 480' }, beside: true, run: () => {}, ...over })
-    const rest: BulkAction[] = [{ key: 'publish', label: 'Publish', run: () => {} }, { key: 'purge', label: 'Delete', danger: true, run: () => {} }]
-    const labels = (part: Element) => Array.from(part.querySelectorAll('button'), (button) => button.textContent?.trim())
+    const all = (over: Partial<BulkAction> = {}): BulkAction => ({
+      key: 'all',
+      label: 'Select all 480',
+      short: { label: 'All 480', name: 'Select all 480' },
+      beside: true,
+      run: () => {},
+      ...over,
+    })
+    const rest: BulkAction[] = [
+      { key: 'publish', label: 'Publish', run: () => {} },
+      { key: 'purge', label: 'Delete', danger: true, run: () => {} },
+    ]
+    const labels = (part: Element) =>
+      Array.from(part.querySelectorAll('button'), (button) => button.textContent?.trim())
 
     it('draws it there and not among the others, first in the order of the keyboard', async () => {
       const wrapper = await mountSuspended(BulkBar, { props: { count: 1, actions: [all(), ...rest] } })
@@ -185,7 +221,10 @@ describe('BulkBar', () => {
     it('keeps the room of the count until the pointer leaves the bar, so that no action comes under it', async () => {
       const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(270)
       onTestFinished(() => width.mockRestore())
-      const wrapper = await mountSuspended(BulkBar, { props: { count: 1, actions: [all(), ...rest] }, attachTo: document.body })
+      const wrapper = await mountSuspended(BulkBar, {
+        props: { count: 1, actions: [all(), ...rest] },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       const room = () => wrapper.get<HTMLElement>('.ui-bulkbar__head').element.style.minInlineSize
       expect(room()).toBe('')
@@ -201,7 +240,10 @@ describe('BulkBar', () => {
     })
 
     it('hands its focus to the next action when it goes', async () => {
-      const wrapper = await mountSuspended(BulkBar, { props: { count: 1, actions: [all(), ...rest] }, attachTo: document.body })
+      const wrapper = await mountSuspended(BulkBar, {
+        props: { count: 1, actions: [all(), ...rest] },
+        attachTo: document.body,
+      })
       onTestFinished(() => wrapper.unmount())
       const button = wrapper.get<HTMLElement>('[data-bulk-key="all"]')
       button.element.focus()
@@ -239,13 +281,23 @@ describe('BulkBar', () => {
 
     async function squeezed(room: number, actions: BulkAction[]) {
       const needed = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
-        return Array.from(this.querySelectorAll(inRow)).reduce((sum, button) => sum + (button.textContent?.trim().length ?? 0) * 10 + 20, 0)
+        return Array.from(this.querySelectorAll(inRow)).reduce(
+          (sum, button) => sum + (button.textContent?.trim().length ?? 0) * 10 + 20,
+          0,
+        )
       })
       const given = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(room)
       const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
-      onTestFinished(() => { wrapper.unmount(); needed.mockRestore(); given.mockRestore() })
+      onTestFinished(() => {
+        wrapper.unmount()
+        needed.mockRestore()
+        given.mockRestore()
+      })
       await flushPromises()
-      return { wrapper, shown: () => wrapper.findAll(inRow).map((button) => button.text() || button.attributes('aria-label')) }
+      return {
+        wrapper,
+        shown: () => wrapper.findAll(inRow).map((button) => button.text() || button.attributes('aria-label')),
+      }
     }
 
     const restore = { key: 'restore', label: 'Restore', run: () => {} }
@@ -273,29 +325,69 @@ describe('BulkBar', () => {
     })
 
     it('shortens a label that has a short form before it puts the destructive action into the menu', async () => {
-      const { shown } = await squeezed(260, [{ key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }, { ...purge(), label: 'Delete' }])
+      const { shown } = await squeezed(260, [
+        {
+          key: 'all',
+          label: 'Select all 57 on this page',
+          short: { label: 'Select all', name: 'Select all (57 on this page)' },
+          run: () => {},
+        },
+        { ...purge(), label: 'Delete' },
+      ])
       expect(shown()).toEqual(['Select all', 'Delete'])
     })
 
     it('shortens a label that has a short form before it folds the action that carries it', async () => {
-      const all = { key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }
-      const { shown } = await squeezed(340, [{ key: 'details', label: 'Details', run: () => {} }, all, { ...purge(), label: 'Delete' }])
+      const all = {
+        key: 'all',
+        label: 'Select all 57 on this page',
+        short: { label: 'Select all', name: 'Select all (57 on this page)' },
+        run: () => {},
+      }
+      const { shown } = await squeezed(340, [
+        { key: 'details', label: 'Details', run: () => {} },
+        all,
+        { ...purge(), label: 'Delete' },
+      ])
       expect(shown()).toEqual(['Details', 'Select all', 'Delete'])
     })
 
     it('shortens an action beside the count, but never folds it', async () => {
-      const beside: BulkAction = { key: 'all', label: 'Select all 480', short: { label: 'All 480', name: 'Select all 480' }, beside: true, run: () => {} }
-      const { wrapper, shown } = await squeezed(200, [beside, { key: 'publish', label: 'Publish', run: () => {} }, { key: 'unpublish', label: 'Unpublish', run: () => {} }, { ...purge(), label: 'Delete' }])
+      const beside: BulkAction = {
+        key: 'all',
+        label: 'Select all 480',
+        short: { label: 'All 480', name: 'Select all 480' },
+        beside: true,
+        run: () => {},
+      }
+      const { wrapper, shown } = await squeezed(200, [
+        beside,
+        { key: 'publish', label: 'Publish', run: () => {} },
+        { key: 'unpublish', label: 'Unpublish', run: () => {} },
+        { ...purge(), label: 'Delete' },
+      ])
       expect(wrapper.get('.ui-bulkbar__head').text()).toContain('All 480')
       expect(shown()).toEqual(['Publish', en['editor.moreActions'], 'Delete'])
       await wrapper.get('.ui-bulkbar__more').trigger('click')
       await flushPromises()
-      expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Unpublish'])
+      expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual([
+        'Unpublish',
+      ])
     })
 
     it('takes an action out of the menu while it shows its progress, spelled out beside the spinner', async () => {
-      const all = { key: 'all', label: 'Select all 480', short: { label: 'All 480', name: 'Select all 480' }, icon: 'check' as const, run: () => {} }
-      const others = (last: BulkAction): BulkAction[] => [{ key: 'publish', label: 'Publish', run: () => {} }, last, { ...purge(), label: 'Delete' }]
+      const all = {
+        key: 'all',
+        label: 'Select all 480',
+        short: { label: 'All 480', name: 'Select all 480' },
+        icon: 'check' as const,
+        run: () => {},
+      }
+      const others = (last: BulkAction): BulkAction[] => [
+        { key: 'publish', label: 'Publish', run: () => {} },
+        last,
+        { ...purge(), label: 'Delete' },
+      ]
       const { wrapper, shown } = await squeezed(200, others(all))
       expect(shown()).toEqual(['Publish', en['editor.moreActions'], 'Delete'])
       await wrapper.setProps({ actions: others({ ...all, loading: true, progress: '200 of 480' }) })
@@ -310,7 +402,14 @@ describe('BulkBar', () => {
   it('shows the short label of an action in the narrow forms, keeping a name that holds it', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
-    const actions = [{ key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }]
+    const actions = [
+      {
+        key: 'all',
+        label: 'Select all 57 on this page',
+        short: { label: 'Select all', name: 'Select all (57 on this page)' },
+        run: () => {},
+      },
+    ]
     const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions } })
     await flushPromises()
 

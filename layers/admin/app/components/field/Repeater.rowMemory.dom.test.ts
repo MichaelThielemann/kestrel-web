@@ -28,14 +28,20 @@ async function mount(modelValue: Record<string, unknown>[], memory: Map<string, 
 }
 
 describe('the keys of the rows, compared with the stored rows', () => {
-  const pairs = (memory: Map<string, RowMemory>, now: Record<string, unknown>[]) => rowHeirs(STORED, now, memory.get('items/items')).flatMap(([first], from) => (first?.changed ? [[from, first.at]] : []))
+  const pairs = (memory: Map<string, RowMemory>, now: Record<string, unknown>[]) =>
+    rowHeirs(STORED, now, memory.get('items/items')).flatMap(([first], from) =>
+      first?.changed ? [[from, first.at]] : [],
+    )
 
   it('does not go by the places of rows that a restored draft moved and changed', async () => {
     const memory = new Map<string, RowMemory>()
     const wrapper = await mount(STORED, memory)
     const draft = rowsOf('Lockers at the south gate', 'The harbour opens at ten')
     await wrapper.setProps({ modelValue: draft })
-    expect(pairs(memory, draft)).toEqual([[0, 1], [1, 0]])
+    expect(pairs(memory, draft)).toEqual([
+      [0, 1],
+      [1, 0],
+    ])
   })
 
   it('does not go by them after such a change either that came while the list was not on screen', async () => {

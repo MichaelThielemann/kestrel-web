@@ -28,7 +28,11 @@ describe('layoutGraph', () => {
     const { nodes } = buildGraph(typedManifest)
     const { lanes } = layoutGraph(nodes)
     expect(lanes.map((lane) => lane.level)).toEqual([0, 1, 2])
-    expect(lanes.map((lane) => lane.x)).toEqual([0, GRAPH_LANE.width + GRAPH_LANE.gap, 2 * (GRAPH_LANE.width + GRAPH_LANE.gap)])
+    expect(lanes.map((lane) => lane.x)).toEqual([
+      0,
+      GRAPH_LANE.width + GRAPH_LANE.gap,
+      2 * (GRAPH_LANE.width + GRAPH_LANE.gap),
+    ])
     expect(lanes.map((lane) => lane.count)).toEqual([3, 6, 2])
   })
 
@@ -57,7 +61,10 @@ describe('layoutGraph', () => {
     const { nodes } = buildGraph(typedManifest)
     const { positions } = layoutGraph(nodes)
     for (const level of [0, 1, 2]) {
-      const ys = nodes.filter((n) => n.level === level).map((n) => positions.get(n.id)!.y).sort((a, b) => a - b)
+      const ys = nodes
+        .filter((n) => n.level === level)
+        .map((n) => positions.get(n.id)!.y)
+        .sort((a, b) => a - b)
       for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(GRAPH_CARD.height)
     }
   })
@@ -72,7 +79,10 @@ describe('layoutGraph', () => {
     const before = layoutGraph(plain.nodes).positions
     const after = layoutGraph(full.nodes.filter((n) => n.kind === 'module')).positions
     for (const node of plain.nodes) expect(after.get(node.id)).toEqual(before.get(node.id))
-    const level1 = plain.nodes.filter((n) => n.level === 1).sort((a, b) => before.get(a.id)!.y - before.get(b.id)!.y).map((n) => n.label)
+    const level1 = plain.nodes
+      .filter((n) => n.level === 1)
+      .sort((a, b) => before.get(a.id)!.y - before.get(b.id)!.y)
+      .map((n) => n.label)
     expect(level1).toEqual([...level1].sort((a, b) => a.localeCompare(b)))
   })
 })

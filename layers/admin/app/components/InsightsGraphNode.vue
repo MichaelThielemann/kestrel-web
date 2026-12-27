@@ -8,25 +8,99 @@ const props = defineProps<{ data: GraphNode & { dim?: boolean }; selected: boole
 
 const { t } = useT()
 
-const TRIGGER_LABEL_KEYS = { http: 'insights.graph.triggerHttp', event: 'insights.graph.triggerEvent', cron: 'insights.graph.triggerCron' } as const
+const TRIGGER_LABEL_KEYS = {
+  http: 'insights.graph.triggerHttp',
+  event: 'insights.graph.triggerEvent',
+  cron: 'insights.graph.triggerCron',
+} as const
 
 const label = computed(() => {
   const trigger = props.data.trigger
   return trigger ? `${t(TRIGGER_LABEL_KEYS[trigger.kind])} (${trigger.count})` : props.data.label
 })
-const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph.panel.configMissing_one' : 'insights.graph.panel.configMissing_other', { count: props.data.counts.notOk }))
+const missing = computed(() =>
+  t(
+    props.data.counts.notOk === 1
+      ? 'insights.graph.panel.configMissing_one'
+      : 'insights.graph.panel.configMissing_other',
+    { count: props.data.counts.notOk },
+  ),
+)
 </script>
 
 <template>
-  <div class="insights-graph-node" :class="{ 'insights-graph-node--selected': selected, 'insights-graph-node--trigger': data.kind === 'trigger', 'insights-graph-node--dim': data.dim }">
-    <Handle id="contracts-in" :style="{ top: '32%' }" type="target" :position="Position.Left" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="steps-in" :style="{ top: '68%' }" type="target" :position="Position.Left" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="trigger-in" :style="{ top: '50%' }" type="target" :position="Position.Left" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="events-in" :style="{ top: '50%' }" type="target" :position="Position.Left" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="contracts-out" :style="{ top: '32%' }" type="source" :position="Position.Right" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="steps-out" :style="{ top: '68%' }" type="source" :position="Position.Right" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="events-out" :style="{ top: '50%' }" type="source" :position="Position.Right" :connectable="false" class="insights-graph-node__handle" />
-    <Handle id="trigger-out" :style="{ top: '50%' }" type="source" :position="Position.Right" :connectable="false" class="insights-graph-node__handle" />
+  <div
+    class="insights-graph-node"
+    :class="{
+      'insights-graph-node--selected': selected,
+      'insights-graph-node--trigger': data.kind === 'trigger',
+      'insights-graph-node--dim': data.dim,
+    }"
+  >
+    <Handle
+      id="contracts-in"
+      :style="{ top: '32%' }"
+      type="target"
+      :position="Position.Left"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="steps-in"
+      :style="{ top: '68%' }"
+      type="target"
+      :position="Position.Left"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="trigger-in"
+      :style="{ top: '50%' }"
+      type="target"
+      :position="Position.Left"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="events-in"
+      :style="{ top: '50%' }"
+      type="target"
+      :position="Position.Left"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="contracts-out"
+      :style="{ top: '32%' }"
+      type="source"
+      :position="Position.Right"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="steps-out"
+      :style="{ top: '68%' }"
+      type="source"
+      :position="Position.Right"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="events-out"
+      :style="{ top: '50%' }"
+      type="source"
+      :position="Position.Right"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
+    <Handle
+      id="trigger-out"
+      :style="{ top: '50%' }"
+      type="source"
+      :position="Position.Right"
+      :connectable="false"
+      class="insights-graph-node__handle"
+    />
 
     <KestrelUiClipped class="insights-graph-node__name" :focusable="false" :text="label" />
     <span v-if="data.counts.notOk > 0" class="insights-graph-node__missing">

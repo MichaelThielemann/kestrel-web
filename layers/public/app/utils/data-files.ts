@@ -1,6 +1,14 @@
 import type { DataFile } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { parseDataFile } from './collection-items'
-import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, renewExportedFile, type ExportedFile } from './exported-file'
+import {
+  exportedFileAt,
+  isFreshFile,
+  jsonObject,
+  loadExportedFile,
+  releaseExportedFile,
+  renewExportedFile,
+  type ExportedFile,
+} from './exported-file'
 import { withoutTrailingSlashes } from './site-path'
 
 const heldFiles = new WeakMap<object, Map<string, ExportedFile<DataFile>>>()

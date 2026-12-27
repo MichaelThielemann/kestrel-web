@@ -25,8 +25,15 @@ export type BlockChoices = Extract<BlockMergePlan, { kind: 'choose' }>
  * that merge once a version is chosen for each block changed on both sides.
  */
 export type RebasePlan =
-  | { kind: 'merge', keep: Record<string, unknown>, own?: true }
-  | { kind: 'overlap', keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices, status?: StatusConflict }
+  | { kind: 'merge'; keep: Record<string, unknown>; own?: true }
+  | {
+      kind: 'overlap'
+      keep: Record<string, unknown>
+      fields: string[]
+      blocks: boolean
+      blockChoices?: BlockChoices
+      status?: StatusConflict
+    }
 
 /**
  * Why an overlap asks for the workflow status, which `fields` then lists too. `changed`: the stored status differs
@@ -43,7 +50,15 @@ export interface StatusConflict {
 
 /** A save the editor cannot finish on its own: the stored record differs from the one the form was read from in a field the form changed too, or no longer exists. */
 export type SaveConflict =
-  | { kind: 'overlap', stored: StoredRecord, keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices, status?: StatusConflict }
+  | {
+      kind: 'overlap'
+      stored: StoredRecord
+      keep: Record<string, unknown>
+      fields: string[]
+      blocks: boolean
+      blockChoices?: BlockChoices
+      status?: StatusConflict
+    }
   | { kind: 'gone' }
 
 export interface RebaseInput {
@@ -62,7 +77,7 @@ export interface RebaseInput {
    * meanwhile and the form holds another one, or when the write publishes over other fields changed meanwhile that
    * the overlap does not list already.
    */
-  status?: { field: string, publishing: boolean }
+  status?: { field: string; publishing: boolean }
   /** The values of the last write of this form that got no answer. */
   sent?: Record<string, unknown> | null
   /** Compares two values of a field; without it every difference counts, that between an empty text and `null` too. */
@@ -76,26 +91,50 @@ function aliasMaps(value: unknown): LocaleAliasMaps | undefined {
 }
 
 /** Whether two values of one field are the same for the editor of `locale`: the block alias maps only in that locale, every other field as a whole, by `equal` where it is given. */
-export function sameFieldValue(key: string, a: unknown, b: unknown, locale: string, equal?: FieldContentEqual): boolean {
+export function sameFieldValue(
+  key: string,
+  a: unknown,
+  b: unknown,
+  locale: string,
+  equal?: FieldContentEqual,
+): boolean {
   if (key !== BLOCK_ALIASES_FIELD) return equal === undefined ? valuesEqual(a, b) : equal(key, a, b)
   return valuesEqual(aliasMaps(a)?.[locale], aliasMaps(b)?.[locale])
 }
 
-function ownValue(key: string, stored: Record<string, unknown>, values: Record<string, unknown>, locale: string): unknown {
-  return key === BLOCK_ALIASES_FIELD ? withLocaleAliasMap(aliasMaps(stored[key]), locale, aliasMaps(values[key])?.[locale] ?? {}) : values[key]
+function ownValue(
+  key: string,
+  stored: Record<string, unknown>,
+  values: Record<string, unknown>,
+  locale: string,
+): unknown {
+  return key === BLOCK_ALIASES_FIELD
+    ? withLocaleAliasMap(aliasMaps(stored[key]), locale, aliasMaps(values[key])?.[locale] ?? {})
+    : values[key]
 }
 
 /** The values a block merge puts into the blocks field and the edited locale's block aliases, the other locales' aliases as stored. */
-export function mergedBlockValues(merged: MergedBlocks, input: { fieldKeys: readonly string[], stored: Record<string, unknown>, blocksField: string, locale: string }): Record<string, unknown> {
+export function mergedBlockValues(
+  merged: MergedBlocks,
+  input: { fieldKeys: readonly string[]; stored: Record<string, unknown>; blocksField: string; locale: string },
+): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   if (input.fieldKeys.includes(input.blocksField)) out[input.blocksField] = merged.blocks
-  if (input.fieldKeys.includes(BLOCK_ALIASES_FIELD)) out[BLOCK_ALIASES_FIELD] = withLocaleAliasMap(aliasMaps(input.stored[BLOCK_ALIASES_FIELD]), input.locale, merged.aliases)
+  if (input.fieldKeys.includes(BLOCK_ALIASES_FIELD))
+    out[BLOCK_ALIASES_FIELD] = withLocaleAliasMap(
+      aliasMaps(input.stored[BLOCK_ALIASES_FIELD]),
+      input.locale,
+      merged.aliases,
+    )
   return out
 }
 
 function planBlocks(input: RebaseInput): BlockMergePlan {
   const { baseline, values, stored, blocksField, blockFields, locale } = input
-  const version = (source: Record<string, unknown>) => ({ blocks: source[blocksField], aliases: aliasMaps(source[BLOCK_ALIASES_FIELD])?.[locale] })
+  const version = (source: Record<string, unknown>) => ({
+    blocks: source[blocksField],
+    aliases: aliasMaps(source[BLOCK_ALIASES_FIELD])?.[locale],
+  })
   return mergeBlockTrees(version(baseline), version(values), version(stored), blockFields)
 }
 
@@ -104,7 +143,8 @@ function overOwnWrite(input: RebaseInput, sent: Record<string, unknown>): Rebase
   const keep: Record<string, unknown> = {}
   for (const key of input.fieldKeys) {
     const putBack = key === input.status?.field && sameFieldValue(key, values[key], baseline[key], locale, equal)
-    if (!putBack && !sameFieldValue(key, values[key], sent[key], locale, equal)) keep[key] = ownValue(key, stored, values, locale)
+    if (!putBack && !sameFieldValue(key, values[key], sent[key], locale, equal))
+      keep[key] = ownValue(key, stored, values, locale)
   }
   return { kind: 'merge', keep, own: true }
 }
@@ -116,19 +156,30 @@ function overOwnWrite(input: RebaseInput, sent: Record<string, unknown>): Rebase
  */
 export function planRebase(input: RebaseInput): RebasePlan {
   const { sent } = input
-  if (sent && input.fieldKeys.every((key) => sameFieldValue(key, input.stored[key], sent[key], input.locale, input.equal))) return overOwnWrite(input, sent)
+  if (
+    sent &&
+    input.fieldKeys.every((key) => sameFieldValue(key, input.stored[key], sent[key], input.locale, input.equal))
+  )
+    return overOwnWrite(input, sent)
   const { baseline, values, stored, blocksField, locale, equal } = input
   const keep: Record<string, unknown> = {}
   const fields: string[] = []
-  const unit = blocksField && input.fieldKeys.includes(blocksField) ? [blocksField, BLOCK_ALIASES_FIELD].filter((key) => input.fieldKeys.includes(key)) : []
-  const unitDiffers = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => unit.some((key) => !sameFieldValue(key, a[key], b[key], locale, equal))
+  const unit =
+    blocksField && input.fieldKeys.includes(blocksField)
+      ? [blocksField, BLOCK_ALIASES_FIELD].filter((key) => input.fieldKeys.includes(key))
+      : []
+  const unitDiffers = (a: Record<string, unknown>, b: Record<string, unknown>): boolean =>
+    unit.some((key) => !sameFieldValue(key, a[key], b[key], locale, equal))
   let blocks = unitDiffers(values, baseline) && unitDiffers(stored, baseline) && unitDiffers(stored, values)
 
   for (const key of input.fieldKeys) {
     const aliases = key === BLOCK_ALIASES_FIELD
     if (blocks && unit.includes(key)) continue
     if (sameFieldValue(key, values[key], baseline[key], locale, equal) && input.nullChanged?.(key) !== true) continue
-    if (sameFieldValue(key, stored[key], baseline[key], locale, equal) || sameFieldValue(key, stored[key], values[key], locale, equal)) {
+    if (
+      sameFieldValue(key, stored[key], baseline[key], locale, equal) ||
+      sameFieldValue(key, stored[key], values[key], locale, equal)
+    ) {
       keep[key] = ownValue(key, stored, values, locale)
       continue
     }
@@ -156,7 +207,15 @@ export function planRebase(input: RebaseInput): RebasePlan {
     Reflect.deleteProperty(keep, status.field)
   }
 
-  if (fields.length > 0 || blocks || blockChoices) return { kind: 'overlap', keep, fields, blocks, ...(blockChoices ? { blockChoices } : {}), ...(status ? { status } : {}) }
+  if (fields.length > 0 || blocks || blockChoices)
+    return {
+      kind: 'overlap',
+      keep,
+      fields,
+      blocks,
+      ...(blockChoices ? { blockChoices } : {}),
+      ...(status ? { status } : {}),
+    }
   return { kind: 'merge', keep }
 }
 
@@ -170,9 +229,19 @@ function statusConflict(input: RebaseInput, fields: readonly string[], blocksSho
   if (!same(field, stored[field], loaded)) return { field, reason: 'changed', loaded, unseen: [] }
   if (!status.publishing) return null
   const unit = new Set([input.blocksField, BLOCK_ALIASES_FIELD])
-  const unseen = [...new Set(input.fieldKeys
-    .filter((key) => key !== field && !fields.includes(key) && !(blocksShown && unit.has(key)) && !same(key, stored[key], baseline[key]))
-    .map((key) => (key === BLOCK_ALIASES_FIELD && input.blocksField ? input.blocksField : key)))]
+  const unseen = [
+    ...new Set(
+      input.fieldKeys
+        .filter(
+          (key) =>
+            key !== field &&
+            !fields.includes(key) &&
+            !(blocksShown && unit.has(key)) &&
+            !same(key, stored[key], baseline[key]),
+        )
+        .map((key) => (key === BLOCK_ALIASES_FIELD && input.blocksField ? input.blocksField : key)),
+    ),
+  ]
   return unseen.length ? { field, reason: 'publishing', loaded, unseen } : null
 }
 
@@ -180,7 +249,12 @@ function statusConflict(input: RebaseInput, fields: readonly string[], blocksSho
  * The values that put the form's own version over the stored record in every field of an overlap, the blocks and the
  * edited locale's block aliases included; with them, a save replaces what the other write stored in those fields.
  */
-export function ownVersionOver(conflict: Extract<SaveConflict, { kind: 'overlap' }>, values: Record<string, unknown>, blocksField: string, locale: string): Record<string, unknown> {
+export function ownVersionOver(
+  conflict: Extract<SaveConflict, { kind: 'overlap' }>,
+  values: Record<string, unknown>,
+  blocksField: string,
+  locale: string,
+): Record<string, unknown> {
   const keys = [...conflict.fields, ...(conflict.blocks ? [blocksField, BLOCK_ALIASES_FIELD] : [])]
   const own: Record<string, unknown> = { ...conflict.keep }
   for (const key of keys) {
@@ -190,7 +264,7 @@ export function ownVersionOver(conflict: Extract<SaveConflict, { kind: 'overlap'
 }
 
 /** Whether a write was refused because the stored `updatedAt` differs from the `expectedUpdatedAt` it carried. */
-export function isStaleConflict(failure: { code?: string, details?: ApiErrorDetails } | null | undefined): boolean {
+export function isStaleConflict(failure: { code?: string; details?: ApiErrorDetails } | null | undefined): boolean {
   return failure?.code === 'CONFLICT' && failure.details?.reason === 'stale'
 }
 
@@ -200,18 +274,27 @@ const VERSION_UNKNOWN = 'VERSION_UNKNOWN'
 export const versionUnknown = { code: VERSION_UNKNOWN, reached: false } as const
 
 /** `versionUnknown` of a record whose `updatedAt` the account does not see. */
-export const versionHidden = { ...versionUnknown, status: 0, retryable: false, message: '', details: { reason: 'version-hidden' } } as const
+export const versionHidden = {
+  ...versionUnknown,
+  status: 0,
+  retryable: false,
+  message: '',
+  details: { reason: 'version-hidden' },
+} as const
 
 /** The failure of a write that names `expectedUpdatedAt`: `versionHidden` when that is `null`, which stands for one the account does not see. */
-export const hiddenVersion = (expectedUpdatedAt: number | null | undefined): typeof versionHidden | null => (expectedUpdatedAt === null ? versionHidden : null)
+export const hiddenVersion = (expectedUpdatedAt: number | null | undefined): typeof versionHidden | null =>
+  expectedUpdatedAt === null ? versionHidden : null
 
 /** Whether a write was left unsent for want of the record's `updatedAt` (`versionUnknown`). */
-export function isVersionUnknown(failure: { code?: string, reached?: boolean } | null | undefined): boolean {
+export function isVersionUnknown(failure: { code?: string; reached?: boolean } | null | undefined): boolean {
   return failure?.code === VERSION_UNKNOWN && failure.reached === false
 }
 
 /** Whether a write was left unsent because the account does not see the record's `updatedAt` (`versionHidden`). */
-export function isVersionHidden(failure: { code?: string, reached?: boolean, details?: Pick<ApiErrorDetails, 'reason'> } | null | undefined): boolean {
+export function isVersionHidden(
+  failure: { code?: string; reached?: boolean; details?: Pick<ApiErrorDetails, 'reason'> } | null | undefined,
+): boolean {
   return isVersionUnknown(failure) && failure?.details?.reason === versionHidden.details.reason
 }
 
@@ -219,7 +302,10 @@ export function isVersionHidden(failure: { code?: string, reached?: boolean, det
 export const NEVER_STORED = 0
 
 /** The query of a write that carries `expectedUpdatedAt` when the record was read with one; `undefined` when there is nothing to send. */
-export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined, expectedUpdatedAt: number | null | undefined): Record<string, unknown> | undefined {
+export function withExpectedUpdatedAt(
+  query: Record<string, unknown> | undefined,
+  expectedUpdatedAt: number | null | undefined,
+): Record<string, unknown> | undefined {
   if (expectedUpdatedAt === null || expectedUpdatedAt === undefined) return query
   return { ...query, expectedUpdatedAt }
 }
@@ -228,13 +314,21 @@ export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined
  * The plan for laying a working copy (`values`) over the entry as stored. Without the state the copy began from nothing
  * tells which side changed a field, so every field that differs is asked about; blocks are then chosen as a whole.
  */
-export function planCopyMerge(input: Omit<RebaseInput, 'baseline' | 'status'> & { baseline: Record<string, unknown> | null }): RebasePlan {
+export function planCopyMerge(
+  input: Omit<RebaseInput, 'baseline' | 'status'> & { baseline: Record<string, unknown> | null },
+): RebasePlan {
   const { baseline, fieldKeys, values, stored, blocksField, locale, equal, nullChanged } = input
   if (baseline !== null) return planRebase({ ...input, baseline })
   const differing = fieldKeys.filter((key) => !sameFieldValue(key, values[key], stored[key], locale, equal))
-  const keep = Object.fromEntries(fieldKeys.filter((key) => !differing.includes(key) && nullChanged?.(key) === true).map((key) => [key, values[key]]))
+  const keep = Object.fromEntries(
+    fieldKeys.filter((key) => !differing.includes(key) && nullChanged?.(key) === true).map((key) => [key, values[key]]),
+  )
   if (differing.length === 0) return { kind: 'merge', keep }
   const blocks = differing.some((key) => key === blocksField || key === BLOCK_ALIASES_FIELD)
-  return { kind: 'overlap', keep, fields: differing.filter((key) => key !== blocksField && key !== BLOCK_ALIASES_FIELD), blocks }
+  return {
+    kind: 'overlap',
+    keep,
+    fields: differing.filter((key) => key !== blocksField && key !== BLOCK_ALIASES_FIELD),
+    blocks,
+  }
 }
-

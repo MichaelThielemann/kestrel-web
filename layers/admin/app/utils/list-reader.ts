@@ -49,7 +49,10 @@ export interface EntriesRead<T = Row> {
   moved: boolean
 }
 
-async function readOnce<T extends { id?: unknown }>(api: ApiClient, wanted: PagesWanted<T>): Promise<EntriesRead<T> | null> {
+async function readOnce<T extends { id?: unknown }>(
+  api: ApiClient,
+  wanted: PagesWanted<T>,
+): Promise<EntriesRead<T> | null> {
   const { route, maxLimit, query, background, signal, keep, serverLimit, most, enough, leavesOut, onBatch } = wanted
   const limit = Math.min(MOST, maxLimit ?? UNSTATED)
   const stopped = () => signal?.aborted === true
@@ -58,7 +61,11 @@ async function readOnce<T extends { id?: unknown }>(api: ApiClient, wanted: Page
   let moved = false
   let expected: string | undefined
   for (let offset = 0; ;) {
-    const page = await api<ListPage<T>>(route, { query: { ...(serverLimit === true ? {} : { limit }), offset, ...query }, ...(background === undefined ? {} : { background }), ...(signal === undefined ? {} : { signal }) })
+    const page = await api<ListPage<T>>(route, {
+      query: { ...(serverLimit === true ? {} : { limit }), offset, ...query },
+      ...(background === undefined ? {} : { background }),
+      ...(signal === undefined ? {} : { signal }),
+    })
     if (stopped()) return null
     moved ||= total !== undefined && total !== page.total
     moved ||= expected !== undefined && String(page.items[0]?.id) !== expected
@@ -71,16 +78,22 @@ async function readOnce<T extends { id?: unknown }>(api: ApiClient, wanted: Page
     const read = [...rows.values()]
     onBatch?.(read, total, page)
     if (stopped()) return null
-    if ((most !== undefined && read.length >= most) || enough?.(read) === true) return { rows: read.slice(0, most), total, moved }
-    const served = leavesOut === true && maxLimit !== undefined && serverLimit !== true ? limit : page.items.length || limit
-    if (offset + served >= total) return { rows: read, total, moved: moved || (leavesOut !== true && read.length < total) }
+    if ((most !== undefined && read.length >= most) || enough?.(read) === true)
+      return { rows: read.slice(0, most), total, moved }
+    const served =
+      leavesOut === true && maxLimit !== undefined && serverLimit !== true ? limit : page.items.length || limit
+    if (offset + served >= total)
+      return { rows: read, total, moved: moved || (leavesOut !== true && read.length < total) }
     expected = served > 1 && page.items.length === served ? String(page.items[served - 1]?.id) : undefined
     offset += expected === undefined ? served : served - 1
   }
 }
 
 /** Reads every entry a route lists, request by request, and once more from the start where the list changed meanwhile. Each request after a full page starts at the last entry of that page, so that an entry removed or added before it shows. Rejects with the error of a request that failed. */
-export async function readPages<T extends { id?: unknown }>(api: ApiClient, wanted: PagesWanted<T>): Promise<EntriesRead<T> | null> {
+export async function readPages<T extends { id?: unknown }>(
+  api: ApiClient,
+  wanted: PagesWanted<T>,
+): Promise<EntriesRead<T> | null> {
   try {
     const read = await readOnce(api, wanted)
     return read?.moved === true ? await readOnce(api, wanted) : read
@@ -90,12 +103,18 @@ export async function readPages<T extends { id?: unknown }>(api: ApiClient, want
   }
 }
 
-type Deps = { api: ActionDeps['api'], capabilities: Pick<ActionDeps['capabilities'], 'verbRoute' | 'verbMaxLimit'> }
+type Deps = { api: ActionDeps['api']; capabilities: Pick<ActionDeps['capabilities'], 'verbRoute' | 'verbMaxLimit'> }
 
 /** Reads every entry of a collection as `readPages` does. */
-export async function readListEntries({ api, capabilities }: Deps, { collection, verb, sort, locale, ...reading }: EntriesWanted): Promise<EntriesRead | null> {
+export async function readListEntries(
+  { api, capabilities }: Deps,
+  { collection, verb, sort, locale, ...reading }: EntriesWanted,
+): Promise<EntriesRead | null> {
   return readPages<Row>(api, {
-    ...reading, route: capabilities.verbRoute(collection, verb), maxLimit: capabilities.verbMaxLimit(collection, verb),
-    query: { sort, ...(locale === undefined ? {} : { locale }) }, leavesOut: verb === 'listWorkingCopies',
+    ...reading,
+    route: capabilities.verbRoute(collection, verb),
+    maxLimit: capabilities.verbMaxLimit(collection, verb),
+    query: { sort, ...(locale === undefined ? {} : { locale }) },
+    leavesOut: verb === 'listWorkingCopies',
   })
 }

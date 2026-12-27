@@ -16,7 +16,7 @@ export function useListUrlState(schema: ListedCollection) {
     read: (stored) => rememberedPerPage(stored, maxLimit.value),
   })
   const validSortKeys = sortableKeys(schema)
-  const defaultSort = validSortKeys.has('updatedAt') ? DEFAULT_SORT : [...validSortKeys][0] ?? DEFAULT_SORT
+  const defaultSort = validSortKeys.has('updatedAt') ? DEFAULT_SORT : ([...validSortKeys][0] ?? DEFAULT_SORT)
 
   function firstStr(v: unknown): string | undefined {
     const s = Array.isArray(v) ? (v as unknown[])[0] : v
@@ -37,16 +37,27 @@ export function useListUrlState(schema: ListedCollection) {
   })
 
   if (import.meta.client) {
-    watch([() => firstStr(route.query.perPage), perPage, maxLimit], ([fromUrl, shown, max]) => {
-      if (max === undefined || fromUrl === undefined || Number(fromUrl) === shown) return
-      void router.replace({ query: { ...route.query, perPage: shown } })
-    }, { immediate: true })
+    watch(
+      [() => firstStr(route.query.perPage), perPage, maxLimit],
+      ([fromUrl, shown, max]) => {
+        if (max === undefined || fromUrl === undefined || Number(fromUrl) === shown) return
+        void router.replace({ query: { ...route.query, perPage: shown } })
+      },
+      { immediate: true },
+    )
   }
 
   function go(patch: Partial<{ sort: string; page: number; perPage: number }>, mode: 'push' | 'replace') {
     const next = { sort: sort.value, page: page.value, perPage: perPage.value, ...patch }
     const locale = route.query.locale
-    return router[mode]({ query: { sort: next.sort, page: next.page, perPage: next.perPage, ...(typeof locale === 'string' ? { locale } : {}) } })
+    return router[mode]({
+      query: {
+        sort: next.sort,
+        page: next.page,
+        perPage: next.perPage,
+        ...(typeof locale === 'string' ? { locale } : {}),
+      },
+    })
   }
 
   const setSort = (f: string) => go({ sort: toggleSort(sort.value, f), page: 1 }, 'replace')

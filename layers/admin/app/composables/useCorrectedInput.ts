@@ -21,12 +21,20 @@ export interface CorrectedInput {
 export function useCorrectedInput(value: Ref<string>, { correct, kind, stored }: CorrectedInput) {
   const { t, lang } = useT()
   const afterRelease = usePointerRelease()
-  const said = shallowRef<{ given: string, corrected: CorrectedValue } | null>(null)
+  const said = shallowRef<{ given: string; corrected: CorrectedValue } | null>(null)
   const shown = ref(false)
   let seen = false
   let painted: ReturnType<typeof setTimeout> | undefined
 
-  const text = computed(() => (said.value === null ? null : correctionText(t, lang.value, said.value.corrected, { ...(kind === undefined ? {} : { kind: typeof kind === 'function' ? kind() : kind }), given: said.value.given, stored: said.value.corrected.value })))
+  const text = computed(() =>
+    said.value === null
+      ? null
+      : correctionText(t, lang.value, said.value.corrected, {
+          ...(kind === undefined ? {} : { kind: typeof kind === 'function' ? kind() : kind }),
+          given: said.value.given,
+          stored: said.value.corrected.value,
+        }),
+  )
   const note = computed(() => (shown.value ? text.value : null))
 
   function clear() {
@@ -39,7 +47,9 @@ export function useCorrectedInput(value: Ref<string>, { correct, kind, stored }:
   function show() {
     shown.value = said.value !== null
     clearTimeout(painted)
-    painted = setTimeout(() => { seen = shown.value }, 0)
+    painted = setTimeout(() => {
+      seen = shown.value
+    }, 0)
   }
 
   function apply() {
@@ -60,10 +70,12 @@ export function useCorrectedInput(value: Ref<string>, { correct, kind, stored }:
     const told = seen && value.value === said.value?.corrected.value
     apply()
     show()
-    return told ? undefined : text.value ?? undefined
+    return told ? undefined : (text.value ?? undefined)
   }
 
-  const stop = watch(value, (next) => { if (next !== said.value?.corrected.value) clear() })
+  const stop = watch(value, (next) => {
+    if (next !== said.value?.corrected.value) clear()
+  })
   onUnmounted(() => {
     stop()
     clearTimeout(painted)

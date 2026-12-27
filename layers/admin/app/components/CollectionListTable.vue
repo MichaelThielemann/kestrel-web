@@ -33,7 +33,7 @@ const props = defineProps<{
   statusChoices: StatusChoice[]
 
   workflow?: Workflow
-  schedules?: Record<string, { text: string, missed: boolean } | undefined>
+  schedules?: Record<string, { text: string; missed: boolean } | undefined>
   canDuplicate?: boolean
   duplicatingId?: string
   checkingId?: string
@@ -53,15 +53,31 @@ const capabilities = useCapabilities()
 const canEdit = computed(() => capabilities.hasVerb(props.collection, 'readAny'))
 const editTo = (row: Record<string, unknown>) => `/admin/${props.collection}/${String(row.id)}${props.localeQuery}`
 const canDelete = computed(() => capabilities.hasVerb(props.collection, 'delete'))
-const working = (row: Record<string, unknown>) => props.duplicatingId === String(row.id) || props.checkingId === String(row.id)
+const working = (row: Record<string, unknown>) =>
+  props.duplicatingId === String(row.id) || props.checkingId === String(row.id)
 
 const isPhone = useIsPhone()
-const presence = usePresenceMarks(() => [{ collection: props.collection, ids: props.rows.map((row) => String(row.id)) }])
+const presence = usePresenceMarks(() => [
+  { collection: props.collection, ids: props.rows.map((row) => String(row.id)) },
+])
 
 function overflowItems(row: Record<string, unknown>): MenuItem[] {
   return [
-    ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }] : []),
-    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy || !!props.deleteBlocked, ...(props.deleteBlocked ? { hint: props.deleteBlocked } : {}) }] : []),
+    ...(canDuplicateRow(row)
+      ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }]
+      : []),
+    ...(canDelete.value
+      ? [
+          {
+            label: t('common.delete'),
+            value: 'delete',
+            icon: 'trash' as const,
+            danger: true,
+            disabled: props.busy || !!props.deleteBlocked,
+            ...(props.deleteBlocked ? { hint: props.deleteBlocked } : {}),
+          },
+        ]
+      : []),
   ]
 }
 
@@ -105,7 +121,8 @@ function cellText(c: ListColumn, row: Record<string, unknown>): string {
   return cellDisplay(c, row, props.locale ?? props.primaryLocale, lang.value)
 }
 
-const valueText = (c: ListColumn, row: Record<string, unknown>) => cellText(c, row) || (c.key === 'path' ? t('tree.noPath') : '')
+const valueText = (c: ListColumn, row: Record<string, unknown>) =>
+  cellText(c, row) || (c.key === 'path' ? t('tree.noPath') : '')
 
 function lacksStatus(row: Record<string, unknown>): boolean {
   const field = props.workflow?.field
@@ -138,8 +155,16 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
         />
       </th>
 
-      <th v-for="c in columns" :key="c.key" scope="col" :class="[`list-table__col--${c.key}`, { 'ui-table__col--name': c.key === 'title' }]" :aria-sort="c.sortable ? ariaSort(columnField(c)) : undefined">
-        <KestrelUiTableSort v-if="c.sortable" :field="columnField(c)" :sort="sort" @sort="emit('sort', $event)">{{ colLabel(c) }}</KestrelUiTableSort>
+      <th
+        v-for="c in columns"
+        :key="c.key"
+        scope="col"
+        :class="[`list-table__col--${c.key}`, { 'ui-table__col--name': c.key === 'title' }]"
+        :aria-sort="c.sortable ? ariaSort(columnField(c)) : undefined"
+      >
+        <KestrelUiTableSort v-if="c.sortable" :field="columnField(c)" :sort="sort" @sort="emit('sort', $event)">{{
+          colLabel(c)
+        }}</KestrelUiTableSort>
         <span v-else>{{ colLabel(c) }}</span>
       </th>
       <th class="ui-table__col--actions" scope="col">
@@ -147,7 +172,11 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
       </th>
     </template>
     <template #body>
-      <tr v-for="row in rows" :key="String(row.id)" :class="{ 'ui-table__row--muted': untranslated(row), 'is-selected': selected.has(String(row.id)) }">
+      <tr
+        v-for="row in rows"
+        :key="String(row.id)"
+        :class="{ 'ui-table__row--muted': untranslated(row), 'is-selected': selected.has(String(row.id)) }"
+      >
         <td class="ui-table__col--select">
           <KestrelUiCheckbox
             standalone
@@ -156,48 +185,139 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
             @update:model-value="(v) => emit('toggleRow', String(row.id), v)"
           />
         </td>
-        <td v-for="c in columns" :key="c.key" :class="[`list-table__col--${c.key}`, { 'ui-table__cell--meta': META.has(c.key) }]">
+        <td
+          v-for="c in columns"
+          :key="c.key"
+          :class="[`list-table__col--${c.key}`, { 'ui-table__cell--meta': META.has(c.key) }]"
+        >
           <template v-if="c.key === 'title'">
-            <KestrelRecordName :name="rowTitle(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitledRow(row)" />
-            <KestrelTitleLocale v-if="!ownName(row)" :locale="borrowsTitle(row) ? primaryLocale : undefined" :translated="!untranslated(row)" />
+            <KestrelRecordName
+              :name="rowTitle(row)"
+              :to="canEdit ? editTo(row) : undefined"
+              :untitled="isUntitledRow(row)"
+            />
+            <KestrelTitleLocale
+              v-if="!ownName(row)"
+              :locale="borrowsTitle(row) ? primaryLocale : undefined"
+              :translated="!untranslated(row)"
+            />
             <KestrelOrphanMark :above="row._missingAbove" :collection="collection" />
             <KestrelUiTooltip v-if="staleIds?.has(String(row.id))" touch>
-              <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
+              <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{
+                t('list.translationStale')
+              }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
-            <KestrelPresenceMark v-if="presence.enabled(collection)" class="list-table__presence" :class="{ 'presence-mark--wide': secondaryColumns.length }" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
+            <KestrelPresenceMark
+              v-if="presence.enabled(collection)"
+              class="list-table__presence"
+              :class="{ 'presence-mark--wide': secondaryColumns.length }"
+              :names="presence.of(collection, String(row.id))"
+              :label="rowLabel(row)"
+            />
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="sub in secondaryColumns" :key="sub.key">
-                <KestrelEntryStatus v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card" :live="isLiveRow(row)" :copy="row._workingCopy === true">
+                <KestrelEntryStatus
+                  v-if="sub.key === 'status' && workflow"
+                  class="list-table__status list-table__status--card"
+                  :live="isLiveRow(row)"
+                  :copy="row._workingCopy === true"
+                >
                   <KestrelUiEmptyText v-if="lacksStatus(row)" as="span" :label="t('list.noTranslation')" />
-                  <KestrelUiBadge v-else :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
+                  <KestrelUiBadge
+                    v-else
+                    :class="`list-table__sub-${sub.key}`"
+                    :variant="isLiveRow(row) ? 'success' : 'muted'"
+                    >{{ cellText(sub, row) }}</KestrelUiBadge
+                  >
                 </KestrelEntryStatus>
-                <span v-else :class="`list-table__sub-${sub.key}`"><KestrelPathText v-if="sub.key === 'path' && cellText(sub, row)" :path="cellText(sub, row)" /><KestrelUiEmptyText v-else as="span" :value="valueText(sub, row)" /></span>
+                <span v-else :class="`list-table__sub-${sub.key}`"
+                  ><KestrelPathText
+                    v-if="sub.key === 'path' && cellText(sub, row)"
+                    :path="cellText(sub, row)" /><KestrelUiEmptyText v-else as="span" :value="valueText(sub, row)"
+                /></span>
               </template>
-              <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
+              <KestrelPresenceMark
+                v-if="presence.enabled(collection)"
+                class="presence-mark--narrow"
+                :names="presence.of(collection, String(row.id))"
+                :label="rowLabel(row)"
+              />
             </span>
-            <span v-if="schedules?.[String(row.id)]" class="list-table__scheduled" :data-missed="schedules[String(row.id)]?.missed || undefined">
-              <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{ schedules[String(row.id)]?.text }}
+            <span
+              v-if="schedules?.[String(row.id)]"
+              class="list-table__scheduled"
+              :data-missed="schedules[String(row.id)]?.missed || undefined"
+            >
+              <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{
+                schedules[String(row.id)]?.text
+              }}
             </span>
           </template>
-          <KestrelEntryStatus v-else-if="c.key === 'status' && workflow" class="list-table__status" :live="isLiveRow(row)" :copy="row._workingCopy === true">
+          <KestrelEntryStatus
+            v-else-if="c.key === 'status' && workflow"
+            class="list-table__status"
+            :live="isLiveRow(row)"
+            :copy="row._workingCopy === true"
+          >
             <KestrelUiEmptyText v-if="lacksStatus(row)" as="span" :label="t('list.noTranslation')" />
-            <KestrelUiBadge v-else :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+            <KestrelUiBadge v-else :variant="isLiveRow(row) ? 'success' : 'muted'">{{
+              cellText(c, row)
+            }}</KestrelUiBadge>
           </KestrelEntryStatus>
           <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row)" :path="cellText(c, row)" />
           <KestrelUiEmptyText v-else as="span" :value="valueText(c, row)" />
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
-            <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
+            <KestrelUiButton
+              v-if="canEdit"
+              :to="editTo(row)"
+              variant="ghost"
+              size="sm"
+              icon="pencil"
+              :aria-label="t('list.rowEdit', { name: rowLabel(row) })"
+            />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
-              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" @select="(value: string) => onOverflow(row, value)" />
+              <KestrelUiActionMenu
+                :items="overflowItems(row)"
+                :label="t('list.rowMore', { name: rowLabel(row) })"
+                :disabled="busy && checkingId !== String(row.id)"
+                :busy="working(row)"
+                @select="(value: string) => onOverflow(row, value)"
+              />
             </template>
             <template v-else>
-              <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === String(row.id)" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
-              <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
+              <KestrelUiButton
+                v-if="canDuplicateRow(row)"
+                variant="ghost"
+                size="sm"
+                icon="copy"
+                :loading="duplicatingId === String(row.id)"
+                :disabled="busy"
+                :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })"
+                @click="emit('duplicate', String(row.id))"
+              />
+              <KestrelUiButton
+                v-else-if="canDuplicate"
+                variant="ghost"
+                size="sm"
+                icon="copy"
+                disabled
+                aria-hidden="true"
+                tabindex="-1"
+                class="ui-table__action-gap"
+              />
               <KestrelUiDisabledHint v-if="canDelete" :reason="deleteBlocked">
-                <KestrelUiButton variant="icon-danger" size="sm" icon="trash" :loading="checkingId === String(row.id)" :disabled="!!deleteBlocked || (busy && checkingId !== String(row.id))" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+                <KestrelUiButton
+                  variant="icon-danger"
+                  size="sm"
+                  icon="trash"
+                  :loading="checkingId === String(row.id)"
+                  :disabled="!!deleteBlocked || (busy && checkingId !== String(row.id))"
+                  :aria-label="t('list.rowDelete', { name: rowLabel(row) })"
+                  @click="emit('delete', [String(row.id)])"
+                />
               </KestrelUiDisabledHint>
             </template>
           </div>
@@ -309,6 +429,5 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
   .list-table__status--card {
     flex-wrap: wrap;
   }
-
 }
 </style>

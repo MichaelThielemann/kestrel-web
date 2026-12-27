@@ -6,18 +6,29 @@ import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 
 /** The JSON Pointer of `path`. */
-export const pointerOf = (path: ValuePath) => path.map((part) => `/${String(part).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('')
-export const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
+export const pointerOf = (path: ValuePath) =>
+  path.map((part) => `/${String(part).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('')
+export const tokensOf = (pointer: string) =>
+  pointer
+    .split('/')
+    .slice(1)
+    .map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
 
 /** The label of the field `name` in the admin language, or its name in words where it has none. */
-export const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
+export const labelOf = (field: SerializedField | undefined, name: string, lang: string) =>
+  resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
 
 /** The labels of the fields that decide whether `hidden` is on screen. */
 export function hidingFields({ field, beside }: HiddenField, lang: string): string[] {
-  return [...new Set(field.condition ? conditionFields(field.condition) : [])].map((name) => labelOf(beside[name], name, lang))
+  return [...new Set(field.condition ? conditionFields(field.condition) : [])].map((name) =>
+    labelOf(beside[name], name, lang),
+  )
 }
 
-function shownDecider({ field, beside, values }: HiddenField, passed: readonly SerializedField[] = []): string | undefined {
+function shownDecider(
+  { field, beside, values }: HiddenField,
+  passed: readonly SerializedField[] = [],
+): string | undefined {
   const names = field.condition ? conditionFields(field.condition) : []
   const shown = names.find((name) => beside[name] && isFieldVisible(beside[name], values))
   if (shown !== undefined) return shown

@@ -7,6 +7,7 @@ describe('isEmptyValue', () => {
   })
 
   it('counts every other value as a value, a blank-looking one included', () => {
-    for (const value of [' ', 0, false, ['media-1'], [''], {}, { type: 'external', url: '' }, '<p></p>']) expect(isEmptyValue(value)).toBe(false)
+    for (const value of [' ', 0, false, ['media-1'], [''], {}, { type: 'external', url: '' }, '<p></p>'])
+      expect(isEmptyValue(value)).toBe(false)
   })
 })

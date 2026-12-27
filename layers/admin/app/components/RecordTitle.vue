@@ -2,7 +2,16 @@
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; borrowed?: { locale: string; translated: boolean }; focusable?: boolean; fit?: boolean }>()
+const props = defineProps<{
+  heading: string
+  generic?: boolean
+  untitled?: boolean
+  listPath: string
+  plural: string
+  borrowed?: { locale: string; translated: boolean }
+  focusable?: boolean
+  fit?: boolean
+}>()
 
 const { t } = useT()
 const titleEl = ref<HTMLElement | null>(null)
@@ -25,7 +34,9 @@ defineExpose({ element: titleEl })
           class="record-title__heading"
           :class="{ 'record-title__heading--generic': generic, 'record-title__heading--untitled': untitled }"
           :tabindex="clipped ? 0 : focusable ? -1 : undefined"
-        >{{ heading }}</h1>
+        >
+          {{ heading }}
+        </h1>
         <template #content>{{ heading }}</template>
       </KestrelUiTooltip>
       <KestrelTitleLocale v-if="borrowed" v-bind="borrowed" />

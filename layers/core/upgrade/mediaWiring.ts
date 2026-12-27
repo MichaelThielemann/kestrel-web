@@ -1,5 +1,5 @@
-import type { LoadedProject, MediaWiring } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { MEDIA_PUBLIC_PATH, MOUNT_PATH } from "../mount-path";
+import type { LoadedProject, MediaWiring } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { MEDIA_PUBLIC_PATH, MOUNT_PATH } from '../mount-path'
 
 /**
  * The layer's own, fixed media wiring (consuming-kestrel-web.md §6): the server always answers media and
@@ -8,6 +8,10 @@ import { MEDIA_PUBLIC_PATH, MOUNT_PATH } from "../mount-path";
  * this varies per project, so `modules/delivery-media` can always use it directly.
  */
 export function layerMediaWiring(project: LoadedProject): MediaWiring | undefined {
-  void project;
-  return { publicPath: MEDIA_PUBLIC_PATH, copyPrefix: "site/", reservedPaths: [MOUNT_PATH, "/admin", MEDIA_PUBLIC_PATH] };
+  void project
+  return {
+    publicPath: MEDIA_PUBLIC_PATH,
+    copyPrefix: 'site/',
+    reservedPaths: [MOUNT_PATH, '/admin', MEDIA_PUBLIC_PATH],
+  }
 }

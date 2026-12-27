@@ -3,8 +3,8 @@ import type { WorkingCopyState } from '../utils/working-copy'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ state: WorkingCopyState, canWrite: boolean, stateWord?: string }>()
-const emit = defineEmits<{ load: [], discard: [] }>()
+const props = defineProps<{ state: WorkingCopyState; canWrite: boolean; stateWord?: string }>()
+const emit = defineEmits<{ load: []; discard: [] }>()
 const { t } = useT()
 const { formatDateTime } = useAdminFormat()
 
@@ -20,7 +20,9 @@ function leftover(): string {
   if (props.state.loaded) return t('workingCopy.notice.leftoverLoaded')
   if (props.state.equal) return t('workingCopy.notice.leftoverEqual')
   const when = formatDateTime(props.state.savedAt ?? 0)
-  return state === undefined ? t('workingCopy.notice.leftover', { when }) : t('workingCopy.notice.leftoverEntry', { state, when })
+  return state === undefined
+    ? t('workingCopy.notice.leftover', { when })
+    : t('workingCopy.notice.leftoverEntry', { state, when })
 }
 const text = computed(() => {
   if (kind.value === 'blocked') return t('workingCopy.notice.blocked')
@@ -30,11 +32,35 @@ const text = computed(() => {
 </script>
 
 <template>
-  <KestrelUiAlert v-if="kind" :variant="kind === 'blocked' || (kind === 'leftover' && !state.equal) ? 'warning' : 'info'" class="working-copy-notice" :data-kind="kind">
+  <KestrelUiAlert
+    v-if="kind"
+    :variant="kind === 'blocked' || (kind === 'leftover' && !state.equal) ? 'warning' : 'info'"
+    class="working-copy-notice"
+    :data-kind="kind"
+  >
     <KestrelUiMessageLines :text="text" />
     <template v-if="kind === 'leftover' && !state.loaded && (canWrite || state.canDiscard)" #actions>
-      <KestrelUiButton v-if="canWrite && !state.equal" type="button" variant="secondary" size="sm" icon="download" data-test="working-copy-load" :aria-label="t('workingCopy.loadLabel')" @click="emit('load')">{{ t('workingCopy.loadShort') }}</KestrelUiButton>
-      <KestrelUiButton v-if="state.canDiscard" type="button" variant="secondary" size="sm" icon="trash" data-test="working-copy-drop" @click="emit('discard')">{{ t('workingCopy.drop') }}</KestrelUiButton>
+      <KestrelUiButton
+        v-if="canWrite && !state.equal"
+        type="button"
+        variant="secondary"
+        size="sm"
+        icon="download"
+        data-test="working-copy-load"
+        :aria-label="t('workingCopy.loadLabel')"
+        @click="emit('load')"
+        >{{ t('workingCopy.loadShort') }}</KestrelUiButton
+      >
+      <KestrelUiButton
+        v-if="state.canDiscard"
+        type="button"
+        variant="secondary"
+        size="sm"
+        icon="trash"
+        data-test="working-copy-drop"
+        @click="emit('discard')"
+        >{{ t('workingCopy.drop') }}</KestrelUiButton
+      >
     </template>
   </KestrelUiAlert>
 </template>

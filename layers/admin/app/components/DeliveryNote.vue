@@ -4,17 +4,20 @@ import DeliveryRows from './DeliveryRows.vue'
 import RenderFailureList from './RenderFailureList.vue'
 import type { RenderFailureView } from '../utils/render-failure'
 
-withDefaults(defineProps<{
-  tone: 'failed' | 'info'
-  text: string
-  cause?: string | null
-  visitors?: string
-  fix?: string
-  server?: string
-  failure?: RenderFailureView
-  rows: WithheldRow[]
-  more: number
-}>(), { cause: undefined, visitors: undefined, fix: undefined, server: undefined, failure: undefined })
+withDefaults(
+  defineProps<{
+    tone: 'failed' | 'info'
+    text: string
+    cause?: string | null
+    visitors?: string
+    fix?: string
+    server?: string
+    failure?: RenderFailureView
+    rows: WithheldRow[]
+    more: number
+  }>(),
+  { cause: undefined, visitors: undefined, fix: undefined, server: undefined, failure: undefined },
+)
 </script>
 
 <template>
@@ -23,10 +26,17 @@ withDefaults(defineProps<{
       <KestrelUiIcon :name="tone === 'failed' ? 'circle-x' : 'info'" :size="16" />
       <div class="delivery-note__text">
         <p>{{ text }} <slot /></p>
-        <KestrelUiFailureLines v-if="cause || cause === null || (visitors && !failure) || fix || server" :cause="cause" :fix="fix" :server="server">
+        <KestrelUiFailureLines
+          v-if="cause || cause === null || (visitors && !failure) || fix || server"
+          :cause="cause"
+          :fix="fix"
+          :server="server"
+        >
           <span v-if="visitors && !failure" class="delivery-note__visitors">{{ visitors }}</span>
         </KestrelUiFailureLines>
-        <RenderFailureList v-if="failure" :failure="failure"><p v-if="visitors" class="delivery-note__visitors">{{ visitors }}</p></RenderFailureList>
+        <RenderFailureList v-if="failure" :failure="failure"
+          ><p v-if="visitors" class="delivery-note__visitors">{{ visitors }}</p></RenderFailureList
+        >
       </div>
     </div>
     <DeliveryRows :rows="rows" :more="more" />

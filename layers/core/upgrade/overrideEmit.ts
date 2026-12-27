@@ -1,152 +1,198 @@
-import { arrayElements, isArrayExpression, isAstNode, objectProperty, parseTs, span, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
-import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
-import type { Edit, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
-import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
-import { checkPreset } from "../pipelines/checkPreset";
-import type { PresetOptions } from "../pipelines/checkPreset";
-import { dependentsPipelineNames } from "../pipelines/features/delivery";
-import { applySplices, insertAfterElement, removeElement, wrapElements } from "./arraySplices";
-import { layerProjectData } from "./load";
-import { presetOverrideArrays } from "./locators";
-import { fileForPipeline, presetOptionsCast } from "./ruleHelpers";
+import {
+  arrayElements,
+  isArrayExpression,
+  isAstNode,
+  objectProperty,
+  parseTs,
+  span,
+  stringValue,
+  walk,
+} from '@michaelthielemann/kestrel-upgrade/codemods'
+import type { AstNode } from '@michaelthielemann/kestrel-upgrade/codemods'
+import type { Edit, RuleContext } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { pipelineSteps } from '@michaelthielemann/kestrel/definePipeline'
+import type { PipelineEntry } from '@michaelthielemann/kestrel/definePipeline'
+import { checkPreset } from '../pipelines/checkPreset'
+import type { PresetOptions } from '../pipelines/checkPreset'
+import { dependentsPipelineNames } from '../pipelines/features/delivery'
+import { applySplices, insertAfterElement, removeElement, wrapElements } from './arraySplices'
+import { layerProjectData } from './load'
+import { presetOverrideArrays } from './locators'
+import { fileForPipeline, presetOptionsCast } from './ruleHelpers'
 
-const WATCHED_EMIT_PROBLEM = "preset/override-drops-watched-emit";
-const INLINE_EXPORT = "delivery.exportLlms";
-const RELAY = "events.relay";
-const EMIT = "events.emit:";
+const WATCHED_EMIT_PROBLEM = 'preset/override-drops-watched-emit'
+const INLINE_EXPORT = 'delivery.exportLlms'
+const RELAY = 'events.relay'
+const EMIT = 'events.emit:'
 
-const isEmit = (step: string): boolean => step.startsWith(EMIT);
-const isJudge = (step: string): boolean => step.startsWith("content.complete:");
-const isInlineExport = (step: string | undefined): boolean => step === INLINE_EXPORT || (step?.startsWith(`${INLINE_EXPORT}?`) ?? false);
-const eventOf = (step: string): string => step.slice(EMIT.length).split("?")[0] ?? "";
+const isEmit = (step: string): boolean => step.startsWith(EMIT)
+const isJudge = (step: string): boolean => step.startsWith('content.complete:')
+const isInlineExport = (step: string | undefined): boolean =>
+  step === INLINE_EXPORT || (step?.startsWith(`${INLINE_EXPORT}?`) ?? false)
+const eventOf = (step: string): string => step.slice(EMIT.length).split('?')[0] ?? ''
 
 function defaultSteps(cast: PresetOptions, name: string): readonly PipelineEntry[] {
-  return checkPreset({ ...cast, overrides: {} }).preset.pipelines.find((p) => p.name === name)?.steps ?? [];
+  return checkPreset({ ...cast, overrides: {} }).preset.pipelines.find((p) => p.name === name)?.steps ?? []
 }
 
 function watchedEvents(cast: PresetOptions): Set<string> {
-  const dependents = new Set(dependentsPipelineNames(cast.collections ?? {}));
-  const { triggers } = checkPreset({ ...cast, overrides: {} }).preset;
-  return new Set(triggers.flatMap((trigger) => ("event" in trigger && dependents.has(trigger.pipeline) ? [trigger.event] : [])));
+  const dependents = new Set(dependentsPipelineNames(cast.collections ?? {}))
+  const { triggers } = checkPreset({ ...cast, overrides: {} }).preset
+  return new Set(
+    triggers.flatMap((trigger) => ('event' in trigger && dependents.has(trigger.pipeline) ? [trigger.event] : [])),
+  )
 }
 
 function isGroupEntry(entry: PipelineEntry | undefined): entry is { atomic: readonly string[] } {
-  return typeof entry === "object";
+  return typeof entry === 'object'
 }
 
-function emitFollowsWriteGroup(defaults: readonly PipelineEntry[], own: readonly PipelineEntry[], watched: ReadonlySet<string>): boolean {
-  const group = defaults.find(isGroupEntry);
-  if (group === undefined) return false;
-  const members = group.atomic.filter((step) => !isEmit(step));
-  const events = new Set(group.atomic.filter(isEmit).map(eventOf).filter((event) => watched.has(event)));
-  const at = own.findIndex((entry) => isGroupEntry(entry) && entry.atomic.some((step) => members.includes(step)));
-  const next = own[at + 1];
-  return at !== -1 && typeof next === "string" && isEmit(next) && events.has(eventOf(next));
+function emitFollowsWriteGroup(
+  defaults: readonly PipelineEntry[],
+  own: readonly PipelineEntry[],
+  watched: ReadonlySet<string>,
+): boolean {
+  const group = defaults.find(isGroupEntry)
+  if (group === undefined) return false
+  const members = group.atomic.filter((step) => !isEmit(step))
+  const events = new Set(
+    group.atomic
+      .filter(isEmit)
+      .map(eventOf)
+      .filter((event) => watched.has(event)),
+  )
+  const at = own.findIndex((entry) => isGroupEntry(entry) && entry.atomic.some((step) => members.includes(step)))
+  const next = own[at + 1]
+  return at !== -1 && typeof next === 'string' && isEmit(next) && events.has(eventOf(next))
 }
 
 function atomicArray(node: AstNode | undefined): AstNode | undefined {
-  if (node === undefined || node.type !== "ObjectExpression") return undefined;
-  const atomic = objectProperty(node, "atomic");
-  return isArrayExpression(atomic) ? atomic : undefined;
+  if (node === undefined || node.type !== 'ObjectExpression') return undefined
+  const atomic = objectProperty(node, 'atomic')
+  return isArrayExpression(atomic) ? atomic : undefined
 }
 
-type Anchor = { kind: "group"; members: readonly string[] } | { kind: "step"; step: string };
+type Anchor = { kind: 'group'; members: readonly string[] } | { kind: 'step'; step: string }
 
 interface Plan {
-  anchor: Anchor;
-  inGroup: string[];
-  groupEvents: Set<string>;
-  after: string[];
-  dropExport: boolean;
+  anchor: Anchor
+  inGroup: string[]
+  groupEvents: Set<string>
+  after: string[]
+  dropExport: boolean
 }
 
-function planFor(defaults: readonly PipelineEntry[], own: readonly PipelineEntry[], keepExport: boolean): Plan | string {
-  const ownEvents = new Set(pipelineSteps(own).filter(isEmit).map(eventOf));
-  const missing = (steps: readonly string[]): string[] => steps.filter((step) => isEmit(step) && !ownEvents.has(eventOf(step)));
-  const dropExport = !keepExport && !pipelineSteps(defaults).some(isInlineExport);
-  const group = defaults.find(isGroupEntry);
-  const after = missing(defaults.filter((entry): entry is string => typeof entry === "string"));
+function planFor(
+  defaults: readonly PipelineEntry[],
+  own: readonly PipelineEntry[],
+  keepExport: boolean,
+): Plan | string {
+  const ownEvents = new Set(pipelineSteps(own).filter(isEmit).map(eventOf))
+  const missing = (steps: readonly string[]): string[] =>
+    steps.filter((step) => isEmit(step) && !ownEvents.has(eventOf(step)))
+  const dropExport = !keepExport && !pipelineSteps(defaults).some(isInlineExport)
+  const group = defaults.find(isGroupEntry)
+  const after = missing(defaults.filter((entry): entry is string => typeof entry === 'string'))
   if (group !== undefined) {
-    const members = group.atomic.filter((step) => !isEmit(step) && !isJudge(step));
-    return { anchor: { kind: "group", members }, inGroup: missing(group.atomic), groupEvents: new Set(group.atomic.filter(isEmit).map(eventOf)), after, dropExport };
+    const members = group.atomic.filter((step) => !isEmit(step) && !isJudge(step))
+    return {
+      anchor: { kind: 'group', members },
+      inGroup: missing(group.atomic),
+      groupEvents: new Set(group.atomic.filter(isEmit).map(eventOf)),
+      after,
+      dropExport,
+    }
   }
-  const firstEmit = defaults.findIndex((entry) => typeof entry === "string" && isEmit(entry));
-  const step = defaults[firstEmit - 1];
-  return typeof step === "string" ? { anchor: { kind: "step", step }, inGroup: [], groupEvents: new Set(), after, dropExport } : "the preset's default has no write step before its emit";
+  const firstEmit = defaults.findIndex((entry) => typeof entry === 'string' && isEmit(entry))
+  const step = defaults[firstEmit - 1]
+  return typeof step === 'string'
+    ? { anchor: { kind: 'step', step }, inGroup: [], groupEvents: new Set(), after, dropExport }
+    : "the preset's default has no write step before its emit"
 }
 
 function literalSteps(array: AstNode): { steps: string[]; complete: boolean } {
-  const steps: string[] = [];
-  let complete = true;
+  const steps: string[] = []
+  let complete = true
   for (const element of arrayElements(array)) {
-    const inner = atomicArray(element);
-    const values = inner === undefined ? [stringValue(element)] : arrayElements(inner).map((el) => stringValue(el));
+    const inner = atomicArray(element)
+    const values = inner === undefined ? [stringValue(element)] : arrayElements(inner).map((el) => stringValue(el))
     for (const value of values) {
-      if (value === undefined) complete = false;
-      else steps.push(value);
+      if (value === undefined) complete = false
+      else steps.push(value)
     }
   }
-  return { steps, complete };
+  return { steps, complete }
 }
 
 function holdsLoadedSteps(array: AstNode, loaded: readonly string[]): boolean {
-  const { steps, complete } = literalSteps(array);
-  return complete ? steps.length === loaded.length && steps.every((step, i) => step === loaded[i]) : steps.every((step) => loaded.includes(step));
+  const { steps, complete } = literalSteps(array)
+  return complete
+    ? steps.length === loaded.length && steps.every((step, i) => step === loaded[i])
+    : steps.every((step) => loaded.includes(step))
 }
 
 function overrideArray(source: string, pipelineName: string, own: readonly PipelineEntry[]): AstNode | string {
-  const candidates = presetOverrideArrays(parseTs(source), pipelineName);
-  if (candidates.length === 0) return "the override's own step array could not be located";
-  const loaded = candidates.filter((array) => holdsLoadedSteps(array, pipelineSteps(own)));
-  if (loaded.length === 1) return loaded[0]!;
-  return candidates.length === 1 ? "the override written in the file does not hold the steps the project loads" : `${candidates.length} definePreset() calls override the pipeline, and not exactly one of them holds the steps the project loads`;
+  const candidates = presetOverrideArrays(parseTs(source), pipelineName)
+  if (candidates.length === 0) return "the override's own step array could not be located"
+  const loaded = candidates.filter((array) => holdsLoadedSteps(array, pipelineSteps(own)))
+  if (loaded.length === 1) return loaded[0]!
+  return candidates.length === 1
+    ? 'the override written in the file does not hold the steps the project loads'
+    : `${candidates.length} definePreset() calls override the pipeline, and not exactly one of them holds the steps the project loads`
 }
 
 interface Located {
-  array: AstNode;
-  values: (string | undefined)[];
-  anchorIndex: number;
-  run?: { from: number; to: number };
-  group?: AstNode;
+  array: AstNode
+  values: (string | undefined)[]
+  anchorIndex: number
+  run?: { from: number; to: number }
+  group?: AstNode
 }
 
 function locateAnchor(source: string, pipelineName: string, arrayStart: number, anchor: Anchor): Located | string {
-  const array = presetOverrideArrays(parseTs(source), pipelineName).find((candidate) => span(candidate).start === arrayStart);
-  if (array === undefined) return "the override's own step array could not be located";
-  const elements = arrayElements(array);
-  const values = elements.map((el) => stringValue(el));
-  const groups = elements.map((el) => atomicArray(el));
-  if (groups.some((group) => group !== undefined && arrayElements(group).some((el) => stringValue(el) === RELAY))) return `"${RELAY}" sits inside an atomic group`;
-  const occurrences = (step: string): number[] => values.flatMap((value, i) => (value === step ? [i] : []));
-  if (anchor.kind === "step") {
-    const at = occurrences(anchor.step);
-    return at.length === 1 ? { array, values, anchorIndex: at[0]! } : `the write step "${anchor.step}" is not in the override exactly once`;
+  const array = presetOverrideArrays(parseTs(source), pipelineName).find(
+    (candidate) => span(candidate).start === arrayStart,
+  )
+  if (array === undefined) return "the override's own step array could not be located"
+  const elements = arrayElements(array)
+  const values = elements.map((el) => stringValue(el))
+  const groups = elements.map((el) => atomicArray(el))
+  if (groups.some((group) => group !== undefined && arrayElements(group).some((el) => stringValue(el) === RELAY)))
+    return `"${RELAY}" sits inside an atomic group`
+  const occurrences = (step: string): number[] => values.flatMap((value, i) => (value === step ? [i] : []))
+  if (anchor.kind === 'step') {
+    const at = occurrences(anchor.step)
+    return at.length === 1
+      ? { array, values, anchorIndex: at[0]! }
+      : `the write step "${anchor.step}" is not in the override exactly once`
   }
-  const writeGroups = groups.flatMap((group, i) => (group !== undefined && arrayElements(group).some((el) => anchor.members.includes(stringValue(el) ?? "")) ? [i] : []));
-  if (writeGroups.length > 1) return "more than one atomic group holds the write";
-  if (writeGroups.length === 1) return { array, values, anchorIndex: writeGroups[0]!, group: groups[writeGroups[0]!] };
-  const at = anchor.members.map(occurrences);
-  const from = at[0]?.[0] ?? -1;
-  const exact = from >= 0 && at.every((indices, i) => indices.length === 1 && indices[0] === from + i);
-  if (!exact) return `the write steps ${anchor.members.map((m) => `"${m}"`).join(", ")} sit in the override neither in an atomic group nor as one run in the default's order`;
-  const start = isJudge(values[from - 1] ?? "") ? from - 1 : from;
-  return { array, values, anchorIndex: start, run: { from: start, to: from + anchor.members.length - 1 } };
+  const writeGroups = groups.flatMap((group, i) =>
+    group !== undefined && arrayElements(group).some((el) => anchor.members.includes(stringValue(el) ?? '')) ? [i] : [],
+  )
+  if (writeGroups.length > 1) return 'more than one atomic group holds the write'
+  if (writeGroups.length === 1) return { array, values, anchorIndex: writeGroups[0]!, group: groups[writeGroups[0]!] }
+  const at = anchor.members.map(occurrences)
+  const from = at[0]?.[0] ?? -1
+  const exact = from >= 0 && at.every((indices, i) => indices.length === 1 && indices[0] === from + i)
+  if (!exact)
+    return `the write steps ${anchor.members.map((m) => `"${m}"`).join(', ')} sit in the override neither in an atomic group nor as one run in the default's order`
+  const start = isJudge(values[from - 1] ?? '') ? from - 1 : from
+  return { array, values, anchorIndex: start, run: { from: start, to: from + anchor.members.length - 1 } }
 }
 
 function quoteOf(source: string, array: AstNode): string {
-  const first = arrayElements(array).find((el) => stringValue(el) !== undefined);
-  return first !== undefined && source[span(first).start] === "'" ? "'" : '"';
+  const first = arrayElements(array).find((el) => stringValue(el) !== undefined)
+  return first !== undefined && source[span(first).start] === "'" ? "'" : '"'
 }
 
 export interface EmitRewrite {
-  edit?: Edit;
-  reason?: string;
-  moved?: number;
+  edit?: Edit
+  reason?: string
+  moved?: number
 }
 
 export interface EmitRewriteOptions {
-  keepExport?: boolean;
+  keepExport?: boolean
 }
 
 /**
@@ -160,81 +206,104 @@ export interface EmitRewriteOptions {
  * place. The edit spans the whole array, so a narrower edit of another rule into it (the group wrap, the
  * relay) is superseded instead of conflicting.
  */
-export function rewriteOverrideEmits(file: string, source: string, pipelineName: string, defaults: readonly PipelineEntry[], own: readonly PipelineEntry[], options: EmitRewriteOptions = {}): EmitRewrite {
-  const plan = planFor(defaults, own, options.keepExport ?? false);
-  if (typeof plan === "string") return { reason: plan };
-  const original = overrideArray(source, pipelineName, own);
-  if (typeof original === "string") return { reason: original };
-  const arrayStart = span(original).start;
-  const quote = quoteOf(source, original);
-  const literal = (step: string): string => `${quote}${step}${quote}`;
-  let text = source;
-  let located = locateAnchor(text, pipelineName, arrayStart, plan.anchor);
+export function rewriteOverrideEmits(
+  file: string,
+  source: string,
+  pipelineName: string,
+  defaults: readonly PipelineEntry[],
+  own: readonly PipelineEntry[],
+  options: EmitRewriteOptions = {},
+): EmitRewrite {
+  const plan = planFor(defaults, own, options.keepExport ?? false)
+  if (typeof plan === 'string') return { reason: plan }
+  const original = overrideArray(source, pipelineName, own)
+  if (typeof original === 'string') return { reason: original }
+  const arrayStart = span(original).start
+  const quote = quoteOf(source, original)
+  const literal = (step: string): string => `${quote}${step}${quote}`
+  let text = source
+  let located = locateAnchor(text, pipelineName, arrayStart, plan.anchor)
   for (;;) {
-    if (typeof located === "string") return { reason: located };
-    const { anchorIndex } = located;
-    const stray = located.values.findIndex((value, i) => (plan.dropExport && isInlineExport(value)) || (value === RELAY && i < anchorIndex));
-    if (stray === -1) break;
-    text = applySplices(text, removeElement(text, located.array, stray));
-    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor);
+    if (typeof located === 'string') return { reason: located }
+    const { anchorIndex } = located
+    const stray = located.values.findIndex(
+      (value, i) => (plan.dropExport && isInlineExport(value)) || (value === RELAY && i < anchorIndex),
+    )
+    if (stray === -1) break
+    text = applySplices(text, removeElement(text, located.array, stray))
+    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor)
   }
   if (located.run !== undefined) {
-    text = applySplices(text, wrapElements(located.array, located.run.from, located.run.to));
-    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor);
-    if (typeof located === "string") return { reason: located };
+    text = applySplices(text, wrapElements(located.array, located.run.from, located.run.to))
+    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor)
+    if (typeof located === 'string') return { reason: located }
   }
-  const moved: string[] = [];
+  const moved: string[] = []
   for (;;) {
-    const next = arrayElements(located.array)[located.anchorIndex + 1];
-    const value = located.values[located.anchorIndex + 1];
-    if (located.group === undefined || next === undefined || value === undefined || !isEmit(value) || !plan.groupEvents.has(eventOf(value))) break;
-    moved.push(text.slice(span(next).start, span(next).end));
-    text = applySplices(text, removeElement(text, located.array, located.anchorIndex + 1));
-    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor);
-    if (typeof located === "string") return { reason: located };
+    const next = arrayElements(located.array)[located.anchorIndex + 1]
+    const value = located.values[located.anchorIndex + 1]
+    if (
+      located.group === undefined ||
+      next === undefined ||
+      value === undefined ||
+      !isEmit(value) ||
+      !plan.groupEvents.has(eventOf(value))
+    )
+      break
+    moved.push(text.slice(span(next).start, span(next).end))
+    text = applySplices(text, removeElement(text, located.array, located.anchorIndex + 1))
+    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor)
+    if (typeof located === 'string') return { reason: located }
   }
-  const inGroup = [...moved, ...plan.inGroup.map(literal)];
+  const inGroup = [...moved, ...plan.inGroup.map(literal)]
   if (inGroup.length > 0) {
-    if (located.group === undefined) return { reason: "the write has no atomic group to hold the emit" };
-    text = applySplices(text, insertAfterElement(text, located.group, arrayElements(located.group).length - 1, inGroup));
-    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor);
-    if (typeof located === "string") return { reason: located };
+    if (located.group === undefined) return { reason: 'the write has no atomic group to hold the emit' }
+    text = applySplices(text, insertAfterElement(text, located.group, arrayElements(located.group).length - 1, inGroup))
+    located = locateAnchor(text, pipelineName, arrayStart, plan.anchor)
+    if (typeof located === 'string') return { reason: located }
   }
-  const anchorIndex = located.anchorIndex;
-  const relayed = located.values.some((value, i) => value === RELAY && i > anchorIndex);
-  const after = [...plan.after, ...(relayed ? [] : [RELAY])];
-  if (after.length > 0) text = applySplices(text, insertAfterElement(text, located.array, anchorIndex, after.map(literal)));
-  const rewritten = presetOverrideArrays(parseTs(text), pipelineName).find((candidate) => span(candidate).start === arrayStart);
-  if (rewritten === undefined) return { reason: "the override's own step array could not be located" };
-  return { edit: { file, start: arrayStart, end: span(original).end, text: text.slice(arrayStart, span(rewritten).end) }, moved: moved.length };
+  const anchorIndex = located.anchorIndex
+  const relayed = located.values.some((value, i) => value === RELAY && i > anchorIndex)
+  const after = [...plan.after, ...(relayed ? [] : [RELAY])]
+  if (after.length > 0)
+    text = applySplices(text, insertAfterElement(text, located.array, anchorIndex, after.map(literal)))
+  const rewritten = presetOverrideArrays(parseTs(text), pipelineName).find(
+    (candidate) => span(candidate).start === arrayStart,
+  )
+  if (rewritten === undefined) return { reason: "the override's own step array could not be located" }
+  return {
+    edit: { file, start: arrayStart, end: span(original).end, text: text.slice(arrayStart, span(rewritten).end) },
+    moved: moved.length,
+  }
 }
 
 function propertyStart(source: string, valueStart: number): number | undefined {
-  let found: number | undefined;
+  let found: number | undefined
   walk(parseTs(source), (node) => {
-    if (found !== undefined || (node.type !== "Property" && node.type !== "ObjectProperty")) return;
-    if (isAstNode(node.value) && span(node.value).start === valueStart && span(node).start < valueStart) found = span(node).start;
-  });
-  return found;
+    if (found !== undefined || (node.type !== 'Property' && node.type !== 'ObjectProperty')) return
+    if (isAstNode(node.value) && span(node.value).start === valueStart && span(node).start < valueStart)
+      found = span(node).start
+  })
+  return found
 }
 
 interface OverrideTarget {
-  name: string;
-  file: string | undefined;
-  source: string | undefined;
-  own: readonly PipelineEntry[];
+  name: string
+  file: string | undefined
+  source: string | undefined
+  own: readonly PipelineEntry[]
 }
 
 function ownSteps(ctx: RuleContext, cast: PresetOptions, name: string): readonly PipelineEntry[] {
-  const written = Object.entries(cast.overrides ?? {}).find(([pipeline]) => pipeline === name)?.[1];
-  return written ?? ctx.project.input.pipelines.find((p) => p.name === name)?.steps ?? [];
+  const written = Object.entries(cast.overrides ?? {}).find(([pipeline]) => pipeline === name)?.[1]
+  return written ?? ctx.project.input.pipelines.find((p) => p.name === name)?.steps ?? []
 }
 
 function overrideTargets(ctx: RuleContext, cast: PresetOptions, names: readonly string[]): OverrideTarget[] {
   return names.map((name) => {
-    const file = fileForPipeline(ctx, name);
-    return { name, file, source: file === undefined ? undefined : ctx.readFile(file), own: ownSteps(ctx, cast, name) };
-  });
+    const file = fileForPipeline(ctx, name)
+    return { name, file, source: file === undefined ? undefined : ctx.readFile(file), own: ownSteps(ctx, cast, name) }
+  })
 }
 
 /**
@@ -244,19 +313,25 @@ function overrideTargets(ctx: RuleContext, cast: PresetOptions, names: readonly 
  * property. Overrides the rewrite cannot place are left as they are.
  */
 export function queueEmitPlacementEdits(ctx: RuleContext): Edit[] {
-  const cast = presetOptionsCast(ctx);
-  const data = layerProjectData(ctx.project);
-  if (cast === undefined || data === undefined || (cast.features ?? []).includes("eventsQueue")) return [];
-  const queued: PresetOptions = { ...cast, features: [...(cast.features ?? []), "eventsQueue"] };
-  const watched = watchedEvents(cast);
-  const dropping = new Set(data.presetProblems.filter((p) => p.code === WATCHED_EMIT_PROBLEM).map((p) => p.pipeline));
-  const edits: Edit[] = [];
+  const cast = presetOptionsCast(ctx)
+  const data = layerProjectData(ctx.project)
+  if (cast === undefined || data === undefined || (cast.features ?? []).includes('eventsQueue')) return []
+  const queued: PresetOptions = { ...cast, features: [...(cast.features ?? []), 'eventsQueue'] }
+  const watched = watchedEvents(cast)
+  const dropping = new Set(data.presetProblems.filter((p) => p.code === WATCHED_EMIT_PROBLEM).map((p) => p.pipeline))
+  const edits: Edit[] = []
   for (const { name, file, source, own } of overrideTargets(ctx, cast, Object.keys(cast.overrides ?? {}))) {
-    const defaults = defaultSteps(queued, name);
-    if (file === undefined || source === undefined || (!dropping.has(name) && !emitFollowsWriteGroup(defaults, own, watched))) continue;
-    const { edit } = rewriteOverrideEmits(file, source, name, defaults, own, { keepExport: !dropping.has(name) });
-    const start = edit === undefined ? undefined : propertyStart(source, edit.start);
-    if (edit !== undefined && start !== undefined) edits.push({ ...edit, start, text: source.slice(start, edit.start) + edit.text });
+    const defaults = defaultSteps(queued, name)
+    if (
+      file === undefined ||
+      source === undefined ||
+      (!dropping.has(name) && !emitFollowsWriteGroup(defaults, own, watched))
+    )
+      continue
+    const { edit } = rewriteOverrideEmits(file, source, name, defaults, own, { keepExport: !dropping.has(name) })
+    const start = edit === undefined ? undefined : propertyStart(source, edit.start)
+    if (edit !== undefined && start !== undefined)
+      edits.push({ ...edit, start, text: source.slice(start, edit.start) + edit.text })
   }
-  return edits;
+  return edits
 }

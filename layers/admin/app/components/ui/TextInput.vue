@@ -26,7 +26,9 @@ const props = withDefaults(
 const model = defineModel<string | null>()
 const shown = computed({
   get: () => (props.type === 'password' || typeof model.value !== 'string' ? model.value : onOneLine(model.value)),
-  set: (value) => { model.value = value },
+  set: (value) => {
+    model.value = value
+  },
 })
 const { t } = useT()
 const attrs = useAttrs()
@@ -42,7 +44,9 @@ const revealed = ref(false)
 const inputType = computed(() => (revealable.value && revealed.value ? 'text' : props.type))
 
 const field = ref<HTMLInputElement | null>(null)
-const clearable = computed(() => props.type === 'search' && !props.disabled && !isReadonly.value && Boolean(model.value))
+const clearable = computed(
+  () => props.type === 'search' && !props.disabled && !isReadonly.value && Boolean(model.value),
+)
 
 const pasteNote = inject(pasteNoteKey, null)
 let replacesBreaks = false
@@ -58,7 +62,8 @@ function readInserted(data: DataTransfer | null): void {
 }
 
 function notePaste(event: Event): void {
-  const replaced = replacesBreaks && event instanceof InputEvent && ['insertFromPaste', 'insertFromDrop'].includes(event.inputType)
+  const replaced =
+    replacesBreaks && event instanceof InputEvent && ['insertFromPaste', 'insertFromDrop'].includes(event.inputType)
   replacesBreaks = false
   if (pasteNote && (replaced || pasteNote.value)) pasteNote.value = replaced ? t('input.lineBreaksReplaced') : null
 }
@@ -87,8 +92,10 @@ function clear(): void {
         class="ui-input"
         :class="{ 'ui-input--slim': slim, 'ui-input--icon': icon }"
         v-bind="$attrs"
+      />
+      <template #content
+        ><span class="ui-input__full">{{ model }}</span></template
       >
-      <template #content><span class="ui-input__full">{{ model }}</span></template>
     </KestrelUiTooltip>
     <input
       v-else
@@ -98,14 +105,27 @@ function clear(): void {
       :placeholder="shownPlaceholder"
       :disabled="disabled"
       class="ui-input"
-      :class="{ 'ui-input--revealable': revealable, 'ui-input--slim': slim, 'ui-input--icon': icon, 'ui-input--search': type === 'search' }"
+      :class="{
+        'ui-input--revealable': revealable,
+        'ui-input--slim': slim,
+        'ui-input--icon': icon,
+        'ui-input--search': type === 'search',
+      }"
       v-bind="$attrs"
       @focus="listenForPaste"
       @paste="readInserted($event.clipboardData)"
       @drop="readInserted($event.dataTransfer)"
       @input="notePaste"
-    >
-    <UiButton v-if="clearable" variant="icon" size="xs" icon="x" class="ui-input__clear" :aria-label="t('input.clearSearch')" @click="clear" />
+    />
+    <UiButton
+      v-if="clearable"
+      variant="icon"
+      size="xs"
+      icon="x"
+      class="ui-input__clear"
+      :aria-label="t('input.clearSearch')"
+      @click="clear"
+    />
     <button
       v-if="revealable"
       type="button"

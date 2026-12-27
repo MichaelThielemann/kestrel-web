@@ -8,20 +8,30 @@ import type { ApiRoute } from '../utils/capabilities'
 import { PRESENCE_IDLE_MS, PRESENCE_TOUCH_MS } from './presenceActivity'
 import { usePresence } from './usePresence'
 
-interface Call { method: string, path: string, background: boolean, keepalive: boolean }
+interface Call {
+  method: string
+  path: string
+  background: boolean
+  keepalive: boolean
+}
 
 function setHidden(hidden: boolean): void {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
-function harness(options: { verbs?: boolean, answer?: (call: Call) => Promise<unknown> } = {}) {
+function harness(options: { verbs?: boolean; answer?: (call: Call) => Promise<unknown> } = {}) {
   const calls: Call[] = []
   const verbs = ref(options.verbs ?? true)
   const signingOut = ref(false)
   const answer = options.answer ?? (() => Promise.resolve({ present: ['Ada'] }))
   const api = <T>(route: ApiRoute, request: ApiRequestOptions = {}): Promise<T> => {
-    const call = { method: route.method, path: route.path, background: request.background === true, keepalive: request.keepalive === true }
+    const call = {
+      method: route.method,
+      path: route.path,
+      background: request.background === true,
+      keepalive: request.keepalive === true,
+    }
     calls.push(call)
     return answer(call).then((value) => boundaryCast<T>(value, 'json'))
   }
@@ -40,7 +50,14 @@ async function mountProbe(setup: ReturnType<typeof harness>, id = 'p1') {
   const root = ref<HTMLElement | null>(null)
   const Probe = defineComponent({
     setup() {
-      state = usePresence({ collection: 'pages', id, root, api: setup.api, capabilities: setup.capabilities, signingOut: () => setup.signingOut.value })
+      state = usePresence({
+        collection: 'pages',
+        id,
+        root,
+        api: setup.api,
+        capabilities: setup.capabilities,
+        signingOut: () => setup.signingOut.value,
+      })
       return () => h('section', { ref: root }, [h('input', { 'data-field': '' })])
     },
   })
@@ -65,7 +82,9 @@ describe('usePresence', () => {
     const setup = harness()
     const { wrapper, state } = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(0)
-    expect(touches(setup.calls)).toEqual([{ method: 'POST', path: '/pages/p1/presence', background: true, keepalive: false }])
+    expect(touches(setup.calls)).toEqual([
+      { method: 'POST', path: '/pages/p1/presence', background: true, keepalive: false },
+    ])
     expect(state.present.value).toEqual(['Ada'])
     await vi.advanceTimersByTimeAsync(PRESENCE_TOUCH_MS - 1)
     expect(touches(setup.calls)).toHaveLength(1)
@@ -122,7 +141,9 @@ describe('usePresence', () => {
 
   it('stops for good after a 401 and leaves nothing behind', async () => {
     vi.useFakeTimers()
-    const setup = harness({ answer: () => Promise.reject(new ApiError(401, 'Not signed in', 'UNAUTHENTICATED', false)) })
+    const setup = harness({
+      answer: () => Promise.reject(new ApiError(401, 'Not signed in', 'UNAUTHENTICATED', false)),
+    })
     const { wrapper, state } = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(0)
     await vi.advanceTimersByTimeAsync(4 * PRESENCE_TOUCH_MS)
@@ -134,21 +155,29 @@ describe('usePresence', () => {
     expect(setup.calls).toHaveLength(1)
   })
 
-  it.each([403, 404])('stops for good after a %i, such as lost write access or a presence route the server does not serve', async (status) => {
-    vi.useFakeTimers()
-    let call = 0
-    const setup = harness({ answer: () => (call++ === 0 ? Promise.resolve({ present: ['Ada'] }) : Promise.reject(new ApiError(status, 'Refused', 'REFUSED', true))) })
-    const { wrapper, state } = await mountProbe(setup)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(state.present.value).toEqual(['Ada'])
-    await vi.advanceTimersByTimeAsync(PRESENCE_TOUCH_MS)
-    expect(state.present.value).toEqual([])
-    await vi.advanceTimersByTimeAsync(4 * PRESENCE_TOUCH_MS)
-    wrapper.find('input').element.dispatchEvent(new Event('input', { bubbles: true }))
-    await vi.advanceTimersByTimeAsync(0)
-    wrapper.unmount()
-    expect(setup.calls).toHaveLength(2)
-  })
+  it.each([403, 404])(
+    'stops for good after a %i, such as lost write access or a presence route the server does not serve',
+    async (status) => {
+      vi.useFakeTimers()
+      let call = 0
+      const setup = harness({
+        answer: () =>
+          call++ === 0
+            ? Promise.resolve({ present: ['Ada'] })
+            : Promise.reject(new ApiError(status, 'Refused', 'REFUSED', true)),
+      })
+      const { wrapper, state } = await mountProbe(setup)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(state.present.value).toEqual(['Ada'])
+      await vi.advanceTimersByTimeAsync(PRESENCE_TOUCH_MS)
+      expect(state.present.value).toEqual([])
+      await vi.advanceTimersByTimeAsync(4 * PRESENCE_TOUCH_MS)
+      wrapper.find('input').element.dispatchEvent(new Event('input', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(0)
+      wrapper.unmount()
+      expect(setup.calls).toHaveLength(2)
+    },
+  )
 
   it('does not touch on an input while the tab is hidden after the editor went idle, and touches once it shows', async () => {
     vi.useFakeTimers()
@@ -169,7 +198,12 @@ describe('usePresence', () => {
   it('keeps touching after a failure that may pass, such as a lost connection', async () => {
     vi.useFakeTimers()
     let call = 0
-    const setup = harness({ answer: () => (call++ === 0 ? Promise.reject(new ApiError(0, 'Request failed', 'HTTP', true)) : Promise.resolve({ present: ['Ada'] })) })
+    const setup = harness({
+      answer: () =>
+        call++ === 0
+          ? Promise.reject(new ApiError(0, 'Request failed', 'HTTP', true))
+          : Promise.resolve({ present: ['Ada'] }),
+    })
     const { wrapper, state } = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(PRESENCE_TOUCH_MS)
     expect(touches(setup.calls)).toHaveLength(2)
@@ -183,7 +217,12 @@ describe('usePresence', () => {
     const { wrapper } = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(0)
     wrapper.unmount()
-    expect(setup.calls.at(-1)).toEqual({ method: 'DELETE', path: '/pages/p1/presence', background: true, keepalive: false })
+    expect(setup.calls.at(-1)).toEqual({
+      method: 'DELETE',
+      path: '/pages/p1/presence',
+      background: true,
+      keepalive: false,
+    })
     await vi.advanceTimersByTimeAsync(4 * PRESENCE_TOUCH_MS)
     expect(touches(setup.calls)).toHaveLength(1)
   })
@@ -194,7 +233,12 @@ describe('usePresence', () => {
     const { wrapper } = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(0)
     window.dispatchEvent(new Event('pagehide'))
-    expect(setup.calls.at(-1)).toEqual({ method: 'DELETE', path: '/pages/p1/presence', background: true, keepalive: true })
+    expect(setup.calls.at(-1)).toEqual({
+      method: 'DELETE',
+      path: '/pages/p1/presence',
+      background: true,
+      keepalive: true,
+    })
     await vi.advanceTimersByTimeAsync(2 * PRESENCE_TOUCH_MS)
     wrapper.unmount()
     expect(setup.calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
@@ -217,7 +261,12 @@ describe('usePresence', () => {
     vi.useFakeTimers()
     let leaveArrived: () => void = () => undefined
     const setup = harness({
-      answer: (call) => (call.method === 'DELETE' ? new Promise((resolve) => { leaveArrived = () => resolve({ ok: true }) }) : Promise.resolve({ present: [] })),
+      answer: (call) =>
+        call.method === 'DELETE'
+          ? new Promise((resolve) => {
+              leaveArrived = () => resolve({ ok: true })
+            })
+          : Promise.resolve({ present: [] }),
     })
     const first = await mountProbe(setup)
     await vi.advanceTimersByTimeAsync(0)
@@ -257,7 +306,13 @@ describe('usePresence', () => {
     const root = ref<HTMLElement | null>(null)
     const Probe = defineComponent({
       setup() {
-        state = usePresence({ collection: 'footer', root, api: setup.api, capabilities: setup.capabilities, signingOut: () => false })
+        state = usePresence({
+          collection: 'footer',
+          root,
+          api: setup.api,
+          capabilities: setup.capabilities,
+          signingOut: () => false,
+        })
         return () => h('section', { ref: root })
       },
     })
@@ -265,7 +320,10 @@ describe('usePresence', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(state?.present.value).toEqual(['Ada'])
     wrapper.unmount()
-    expect(setup.calls.map((call) => `${call.method} ${call.path}`)).toEqual(['POST /footer/presence', 'DELETE /footer/presence'])
+    expect(setup.calls.map((call) => `${call.method} ${call.path}`)).toEqual([
+      'POST /footer/presence',
+      'DELETE /footer/presence',
+    ])
   })
 
   it('sends nothing without the presence verbs, nor for a record not created yet', async () => {

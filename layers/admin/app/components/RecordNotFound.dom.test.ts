@@ -19,7 +19,9 @@ describe('RecordNotFound', () => {
   })
 
   it('says the list is not available to the account, under the list name, and links back to it', async () => {
-    const wrapper = await mountSuspended(RecordNotFound, { props: { backPath: '/admin/pages', backLabel: 'Pages', unavailable: true } })
+    const wrapper = await mountSuspended(RecordNotFound, {
+      props: { backPath: '/admin/pages', backLabel: 'Pages', unavailable: true },
+    })
     expect(wrapper.get('h1').text()).toBe('Pages')
     expect(wrapper.text()).toContain(en['capability.unavailable'])
     expect(wrapper.get('a').attributes('href')).toBe('/admin/pages')

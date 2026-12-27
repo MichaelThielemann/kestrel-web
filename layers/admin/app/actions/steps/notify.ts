@@ -1,7 +1,31 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
-import { compactText, fixOf, linesOf, messageOf, partsOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
+import {
+  accountPartialText,
+  answeredMessage,
+  errorIdOf,
+  errorIdPart,
+  failureDisplay,
+  isAnsweredRefusal,
+  itemMessage,
+  retryableMessage,
+  withDetail,
+  type FailureTrace,
+  type AnswerNames,
+} from '../../utils/api-failure'
+import {
+  compactText,
+  fixOf,
+  linesOf,
+  messageOf,
+  partsOf,
+  shownErrorId,
+  technicalOf,
+  withMessage,
+  type DisplayText,
+  withFix,
+  isUnworded,
+} from '../../utils/display-text'
 import { isStaleConflict, isVersionHidden, isVersionUnknown } from '../../utils/save-conflict'
 import { passesByItself, pauseOf } from '../../utils/server-pause'
 import { defineUiStep } from '../define'
@@ -25,12 +49,16 @@ export interface ToastErrorPick {
 export const FAILURE_TOAST_MS = 0
 
 /** Toasts `text`, which already names its request; a toast that shows the error id stays until it is dismissed. */
-export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text: DisplayText, trace: FailureTrace): void {
+export function toastFailureText(
+  deps: { toast: Pick<ToastPort, 'error'> },
+  text: DisplayText,
+  trace: FailureTrace,
+): void {
   if (shownErrorId(text, errorIdOf(trace))) deps.toast.error(text, FAILURE_TOAST_MS)
   else deps.toast.error(text)
 }
 
-type ToastDeps = { t: Translate, toast: Pick<ToastPort, 'error' | 'warning'> }
+type ToastDeps = { t: Translate; toast: Pick<ToastPort, 'error' | 'warning'> }
 
 function toastOutcome(deps: ToastDeps, text: DisplayText, trace: FailureTrace): void {
   const expected = isAnsweredRefusal(trace) || isVersionUnknown(trace) || passesByItself(pauseOf(trace))
@@ -46,7 +74,11 @@ export const isAccountRefusal = (trace: Pick<FailureTrace, 'code'>): boolean => 
 export type ItemNames = (id: string) => string | undefined
 
 /** A lead that names its item: `key` with the item's name as `id`, or `unnamedKey` for an item without a name. */
-export interface NamedLead { key: string, unnamedKey: string, names: ItemNames }
+export interface NamedLead {
+  key: string
+  unnamedKey: string
+  names: ItemNames
+}
 
 /** A lead key that takes the item's own `id`, or a `NamedLead`. */
 export type ItemLead = string | NamedLead
@@ -67,13 +99,20 @@ export function itemLead(t: Translate, lead: ItemLead, id: string): string {
  * The last failure of `report` as `lead`, followed by the message of its answer and the error id of its request, see
  * `answeredMessage` and `failureDisplay`, or by why its version was refused; null when it has none.
  */
-export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead, names?: AnswerNames): DisplayText | null {
+export function lastFailureText(
+  t: Translate,
+  report: EachReport<unknown>,
+  lead: ItemLead,
+  names?: AnswerNames,
+): DisplayText | null {
   const last = [...report.results].reverse().find((item) => !item.ok)
   if (!last) return null
   const led = itemLead(t, lead, last.id)
-  if (isStaleConflict(last)) return { message: withDetail(t, led, t('list.statusStale')), fix: t('editor.deleteStale.fix') }
+  if (isStaleConflict(last))
+    return { message: withDetail(t, led, t('list.statusStale')), fix: t('editor.deleteStale.fix') }
   if (isVersionHidden(last)) return answeredMessage(t, last, led)
-  if (isVersionUnknown(last)) return { message: withDetail(t, led, t('list.statusVersionUnknown')), fix: t('list.statusVersionUnknown.fix') }
+  if (isVersionUnknown(last))
+    return { message: withDetail(t, led, t('list.statusVersionUnknown')), fix: t('list.statusVersionUnknown.fix') }
   return failureDisplay(t, answeredMessage(t, last, led, names), last)
 }
 
@@ -87,7 +126,10 @@ export function lastFailureRefused(report: EachReport<unknown>): boolean {
  * Toasts, for a run that partly succeeded, how many records went through, followed by the last failed item of the
  * report that `skip` does not exclude; a run where nothing succeeded reports through the inline error instead.
  */
-export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => ItemLead, skip?: (item: EachItemResult<unknown>) => boolean): ActionStep<I, EachReport<unknown>> {
+export function toastPartialFailure<I extends WithDeps>(
+  lead: (input: I) => ItemLead,
+  skip?: (item: EachItemResult<unknown>) => boolean,
+): ActionStep<I, EachReport<unknown>> {
   return defineUiStep<I, EachReport<unknown>>('toast.partialFailure', (ctx) => {
     const report = ctx.result
     if (!report || report.failed === 0) return
@@ -97,12 +139,19 @@ export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => Item
     const outcome = t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
     const named = itemLead(t, lead(ctx.input), last.id)
     const failure = failureDisplay(t, itemMessage(t, last, named, { collection: ctx.input.deps.collectionLabel }), last)
-    toastOutcome(ctx.input.deps, withMessage(failure, (message) => `${outcome} ${message}`), last)
+    toastOutcome(
+      ctx.input.deps,
+      withMessage(failure, (message) => `${outcome} ${message}`),
+      last,
+    )
   })
 }
 
 /** Whether `report` has a failed item that `skip` does not exclude, which `toastPartialFailure` reports. */
-export function hasReportedFailure(report: EachReport<unknown> | undefined, skip?: (item: EachItemResult<unknown>) => boolean): boolean {
+export function hasReportedFailure(
+  report: EachReport<unknown> | undefined,
+  skip?: (item: EachItemResult<unknown>) => boolean,
+): boolean {
   return report !== undefined && report.results.some((item) => !item.ok && !skip?.(item))
 }
 
@@ -111,7 +160,8 @@ export function itemReason(t: Translate, item: EachItemResult<unknown>): Display
   const partial = accountPartialText(t, item.code)
   if (partial !== undefined) return failureDisplay(t, partial, item, { id: false })
   if (isStaleConflict(item)) return { message: t('list.statusStale'), fix: t('list.statusStale.fix') }
-  if (isVersionUnknown(item)) return { message: t('list.statusVersionUnknown'), fix: t('list.statusVersionUnknown.fix') }
+  if (isVersionUnknown(item))
+    return { message: t('list.statusVersionUnknown'), fix: t('list.statusVersionUnknown.fix') }
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
   return failureDisplay(t, answeredMessage(t, item, ''), item, { id: false })
 }
@@ -121,7 +171,14 @@ export function itemReasonDisplay(t: Translate, item: EachItemResult<unknown>): 
   const reason = itemReason(t, item)
   const unworded = typeof reason === 'string' ? undefined : reason.unworded
   const id = isAnsweredRefusal(item) && !unworded ? undefined : errorIdPart(t, item)
-  return id ? compactText({ message: messageOf(reason), fix: fixOf(reason), technical: [...technicalOf(reason), id], ...(unworded ? { unworded } : {}) }) : reason
+  return id
+    ? compactText({
+        message: messageOf(reason),
+        fix: fixOf(reason),
+        technical: [...technicalOf(reason), id],
+        ...(unworded ? { unworded } : {}),
+      })
+    : reason
 }
 
 /** `text` followed by `note` as a sentence of its own. */
@@ -131,10 +188,17 @@ export function withNote(text: string, note: string | undefined): string {
 }
 
 /** `withNote` for a text that may carry a technical line, which stays after the note. */
-export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => (note ? withMessage(text, (message) => withNote(message, note)) : text)
+export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText =>
+  note ? withMessage(text, (message) => withNote(message, note)) : text
 
 /** Toasts `message` as `failureDisplay` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
-export function toastFailure(deps: ToastDeps, message: DisplayText, trace: FailureTrace, note?: string, fix?: string): void {
+export function toastFailure(
+  deps: ToastDeps,
+  message: DisplayText,
+  trace: FailureTrace,
+  note?: string,
+  fix?: string,
+): void {
   toastOutcome(deps, withDisplayNote(withFix(failureDisplay(deps.t, message, trace), fix), note), trace)
 }
 
@@ -145,17 +209,27 @@ type DoneTone = 'success' | 'info' | 'warning'
  * to say. A correction stays until it is dismissed, since nothing else says it, and so does `done` where it names
  * something line by line or says what to do. A port without `warning` shows one as `info`.
  */
-export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, 'success' | 'info' | 'warning'> }, done: DisplayText | null, corrected: DisplayText | null, tone: DoneTone = 'success'): unknown {
-  const say = (...said: Parameters<ToastPort['info']>): unknown => (tone === 'warning' && toast.warning ? toast.warning(...said) : toast[tone === 'success' ? 'success' : 'info'](...said))
+export function toastDone(
+  { t, toast }: { t: Translate; toast: Pick<ToastPort, 'success' | 'info' | 'warning'> },
+  done: DisplayText | null,
+  corrected: DisplayText | null,
+  tone: DoneTone = 'success',
+): unknown {
+  const say = (...said: Parameters<ToastPort['info']>): unknown =>
+    tone === 'warning' && toast.warning
+      ? toast.warning(...said)
+      : toast[tone === 'success' ? 'success' : 'info'](...said)
   const named = done === null ? [] : linesOf(done)
   const fix = done === null ? undefined : fixOf(done)
-  if (corrected === null) return done === null ? undefined : named.length > 0 || fix !== undefined ? say(done, FAILURE_TOAST_MS) : say(done)
+  if (corrected === null)
+    return done === null ? undefined : named.length > 0 || fix !== undefined ? say(done, FAILURE_TOAST_MS) : say(done)
   const { places: _places, ...said } = partsOf(corrected)
   if (done === null) return toast.info(compactText(said), FAILURE_TOAST_MS)
   const lead = t('corrections.alongLead')
   const fixes = [fix, fixOf(said)].filter((part) => part !== undefined)
   const both = { ...said, ...(fixes.length > 0 ? { fix: fixes.join(' ') } : {}) }
-  if (named.length > 0) return say({ ...both, message: messageOf(done), lines: [...named, lead, ...linesOf(said)] }, FAILURE_TOAST_MS)
+  if (named.length > 0)
+    return say({ ...both, message: messageOf(done), lines: [...named, lead, ...linesOf(said)] }, FAILURE_TOAST_MS)
   return say({ ...both, message: withNote(messageOf(done), lead) }, FAILURE_TOAST_MS)
 }
 
@@ -163,17 +237,38 @@ export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, '
  * Toasts the message `pick` names, followed by what is `listed` with a line for each, together with what `corrected`
  * answers, see `toastDone`.
  */
-export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, listed?: { lead: string, lines: readonly string[], fix?: string }, tone?: Exclude<DoneTone, 'success'> } | null, corrected?: (ctx: ActionContext<I, R>) => DisplayText | null): ActionStep<I, R> {
+export function toastSuccess<I extends WithDeps, R = unknown>(
+  pick: (ctx: ActionContext<I, R>) => {
+    key: string
+    params?: Record<string, unknown>
+    listed?: { lead: string; lines: readonly string[]; fix?: string }
+    tone?: Exclude<DoneTone, 'success'>
+  } | null,
+  corrected?: (ctx: ActionContext<I, R>) => DisplayText | null,
+): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.success', (ctx) => {
     const message = pick(ctx)
     const { deps } = ctx.input
     const said = message && deps.t(message.key, message.params)
     const listed = message?.listed
-    toastDone(deps, said !== null && listed ? compactText({ message: withNote(said, listed.lead), lines: [...listed.lines], ...(listed.fix === undefined ? {} : { fix: listed.fix }) }) : said, corrected?.(ctx) ?? null, message?.tone)
+    toastDone(
+      deps,
+      said !== null && listed
+        ? compactText({
+            message: withNote(said, listed.lead),
+            lines: [...listed.lines],
+            ...(listed.fix === undefined ? {} : { fix: listed.fix }),
+          })
+        : said,
+      corrected?.(ctx) ?? null,
+      message?.tone,
+    )
   })
 }
 
-export function toastError<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => ToastErrorPick | null): ActionStep<I, R> {
+export function toastError<I extends WithDeps, R = unknown>(
+  pick: (ctx: ActionContext<I, R>) => ToastErrorPick | null,
+): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.error', (ctx) => {
     const picked = pick(ctx)
     if (!picked) return
@@ -185,7 +280,13 @@ export function toastError<I extends WithDeps, R = unknown>(pick: (ctx: ActionCo
   })
 }
 
-export function toastSummary<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { report: EachReport<unknown>, successKey: string, params?: Record<string, unknown> }): ActionStep<I, R> {
+export function toastSummary<I extends WithDeps, R = unknown>(
+  pick: (ctx: ActionContext<I, R>) => {
+    report: EachReport<unknown>
+    successKey: string
+    params?: Record<string, unknown>
+  },
+): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.summary', (ctx) => {
     const { report, successKey, params } = pick(ctx)
     if (report.failed > 0) return

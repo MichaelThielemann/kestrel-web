@@ -1,83 +1,114 @@
-import { rmSync } from "node:fs";
-import { Server } from "node:net";
-import { resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineConfig } from "@michaelthielemann/kestrel";
-import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { presetModules } from "#kestrel/modules";
-import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
-import { tempDir } from "../../../../test-setup/temp-dir.ts";
+import { rmSync } from 'node:fs'
+import { Server } from 'node:net'
+import { resolve } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineConfig } from '@michaelthielemann/kestrel'
+import { boundaryCast } from '@michaelthielemann/kestrel/cast'
+import { presetModules } from '#kestrel/modules'
+import { definePreset, presetModuleConfig } from '#kestrel/pipelines'
+import { tempDir } from '../../../../test-setup/temp-dir.ts'
 
 const consumer = vi.hoisted(() => {
-  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; collectionsUi: unknown } = { config: undefined, pipelines: [], modules: [], collectionsUi: {} };
-  return state;
-});
+  const state: { config: unknown; pipelines: unknown[]; modules: unknown[]; collectionsUi: unknown } = {
+    config: undefined,
+    pipelines: [],
+    modules: [],
+    collectionsUi: {},
+  }
+  return state
+})
 
-vi.mock("~~/kestrel.config", () => ({ default: consumer.config }));
-vi.mock("#kestrel/field-types", () => ({ default: {} }));
-vi.mock("~~/shared/collections-ui", () => ({ default: consumer.collectionsUi }));
-vi.mock("~~/shared/model", () => ({ prefixPrimary: false, homeSlug: "home", contentTypes: {}, locales: [] }));
-vi.mock("#kestrel/build-assets", () => ({ default: [] }));
-vi.mock("#kestrel/schemas", () => ({ default: { mode: "inline", schemas: {} } }));
-vi.mock("#kestrel/consumer-pipelines", () => ({ pipelines: consumer.pipelines }));
-vi.mock("#kestrel/consumer-modules", () => ({ default: consumer.modules }));
-vi.mock("#kestrel/consumer-data", () => ({ default: { collections: {} } }));
-vi.mock("#kestrel/image-sizes", () => ({ imageSizes: [] }));
-vi.mock("#kestrel/migration-files", () => ({ migrationFiles: [] }));
+vi.mock('~~/kestrel.config', () => ({ default: consumer.config }))
+vi.mock('#kestrel/field-types', () => ({ default: {} }))
+vi.mock('~~/shared/collections-ui', () => ({ default: consumer.collectionsUi }))
+vi.mock('~~/shared/model', () => ({ prefixPrimary: false, homeSlug: 'home', contentTypes: {}, locales: [] }))
+vi.mock('#kestrel/build-assets', () => ({ default: [] }))
+vi.mock('#kestrel/schemas', () => ({ default: { mode: 'inline', schemas: {} } }))
+vi.mock('#kestrel/consumer-pipelines', () => ({ pipelines: consumer.pipelines }))
+vi.mock('#kestrel/consumer-modules', () => ({ default: consumer.modules }))
+vi.mock('#kestrel/consumer-data', () => ({ default: { collections: {} } }))
+vi.mock('#kestrel/image-sizes', () => ({ imageSizes: [] }))
+vi.mock('#kestrel/migration-files', () => ({ migrationFiles: [] }))
 
 const PASSWORD_HASH =
-  "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
+  'scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98'
 
-const cleanups: (() => Promise<void> | void)[] = [];
+const cleanups: (() => Promise<void> | void)[] = []
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-  vi.unstubAllGlobals();
-});
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe("the kestrel Nitro plugin's status-filter check of your own pipelines", () => {
-  it("refuses to boot when a pipeline of your own that an HTTP trigger reaches lists drafts, naming the pipeline and the expected step", async () => {
-    const listenSpy = vi.spyOn(Server.prototype, "listen");
-    cleanups.push(() => listenSpy.mockRestore());
+  it('refuses to boot when a pipeline of your own that an HTTP trigger reaches lists drafts, naming the pipeline and the expected step', async () => {
+    const listenSpy = vi.spyOn(Server.prototype, 'listen')
+    cleanups.push(() => listenSpy.mockRestore())
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- process.exit's signature returns never; the mock must not actually exit the test process
-    const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
-    cleanups.push(() => exitSpy.mockRestore());
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never)
+    cleanups.push(() => exitSpy.mockRestore())
 
-    const appRoot = tempDir("kestrel-web-own-status-filter-");
-    cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }));
+    const appRoot = tempDir('kestrel-web-own-status-filter-')
+    cleanups.push(() => rmSync(appRoot, { recursive: true, force: true }))
     const collections = {
-      settings: { kind: "single" as const, fields: { title: { type: "text" } } },
-      news: { kind: "multi" as const, fields: { title: { type: "text" }, status: { type: "enum", options: ["draft", "finished", "published"] } } },
-    };
+      settings: { kind: 'single' as const, fields: { title: { type: 'text' } } },
+      news: {
+        kind: 'multi' as const,
+        fields: { title: { type: 'text' }, status: { type: 'enum', options: ['draft', 'finished', 'published'] } },
+      },
+    }
     const modules = presetModuleConfig({
       dataDir: appRoot,
-      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
+      blobstore: {
+        use: '@michaelthielemann/kestrel-blobstore-filesystem',
+        config: { root: resolve(appRoot, 'blobs') },
+      },
       model: { types: collections },
       features: [],
-      roles: { roles: { admin: ["*"] }, anonymous: ["news.read"] },
-      bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
-    });
-    const preset = definePreset({ modules, features: [], collections });
-    const latestNews = { name: "latestNews", steps: ["authn.identifyUser", "authz.require:news.read", "content.list:news", "authz.fields:news?shape=list"] };
-    const config = defineConfig({ modules, triggers: [...preset.triggers, { http: "GET /latest-news", pipeline: "latestNews" }], http: { port: 0 } });
-    consumer.config = config;
-    consumer.pipelines = [...preset.pipelines, latestNews];
-    consumer.modules = presetModules(config.modules);
-    consumer.collectionsUi = {};
+      roles: { roles: { admin: ['*'] }, anonymous: ['news.read'] },
+      bootstrap: { username: 'admin', passwordHash: PASSWORD_HASH },
+    })
+    const preset = definePreset({ modules, features: [], collections })
+    const latestNews = {
+      name: 'latestNews',
+      steps: ['authn.identifyUser', 'authz.require:news.read', 'content.list:news', 'authz.fields:news?shape=list'],
+    }
+    const config = defineConfig({
+      modules,
+      triggers: [...preset.triggers, { http: 'GET /latest-news', pipeline: 'latestNews' }],
+      http: { port: 0 },
+    })
+    consumer.config = config
+    consumer.pipelines = [...preset.pipelines, latestNews]
+    consumer.modules = presetModules(config.modules)
+    consumer.collectionsUi = {}
 
-    vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
-    vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, kestrel: { limits: {} }, public: { siteUrl: "" } }));
-    const { default: plugin, getKestrel } = await import("./kestrel");
+    vi.stubGlobal('defineNitroPlugin', (plugin: unknown) => plugin)
+    vi.stubGlobal('useRuntimeConfig', () => ({
+      app: { baseURL: '/', buildAssetsDir: '/_nuxt/', cdnURL: '' },
+      kestrel: { limits: {} },
+      public: { siteUrl: '' },
+    }))
+    const { default: plugin, getKestrel } = await import('./kestrel')
 
-    const closeHooks: (() => Promise<void>)[] = [];
+    const closeHooks: (() => Promise<void>)[] = []
     const nitro = {
-      hooks: { beforeEach: () => undefined, hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
-      localFetch: () => Promise.reject(new Error("not rendering in this test")),
-    };
-    plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));
-    cleanups.push(async () => { for (const close of closeHooks) await close(); });
+      hooks: {
+        beforeEach: () => undefined,
+        hook: (name: string, fn: () => Promise<void>) => {
+          if (name === 'close') closeHooks.push(fn)
+        },
+      },
+      localFetch: () => Promise.reject(new Error('not rendering in this test')),
+    }
+    plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, 'host'))
+    cleanups.push(async () => {
+      for (const close of closeHooks) await close()
+    })
 
-    await expect(getKestrel()).rejects.toThrow(/pipeline "latestNews" runs "content\.list:news" – the declared workflow needs "content\.list:news\?status=published"/);
-    expect(listenSpy).not.toHaveBeenCalled();
-  });
-});
+    await expect(getKestrel()).rejects.toThrow(
+      /pipeline "latestNews" runs "content\.list:news" – the declared workflow needs "content\.list:news\?status=published"/,
+    )
+    expect(listenSpy).not.toHaveBeenCalled()
+  })
+})

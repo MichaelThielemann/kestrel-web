@@ -21,7 +21,7 @@ function revision(id: string, parentId: string | null, extra: Partial<RevisionSu
   }
 }
 
-const laneOf = (rows: { revision: RevisionSummary, lane: number }[], id: string): number | undefined =>
+const laneOf = (rows: { revision: RevisionSummary; lane: number }[], id: string): number | undefined =>
   rows.find((row) => row.revision.id === id)?.lane
 
 describe('layoutRevisions', () => {
@@ -68,7 +68,10 @@ describe('layoutRevisions', () => {
 
     expect(layout.lanes).toBe(3)
     expect([laneOf(layout.rows, 'e'), laneOf(layout.rows, 'd'), laneOf(layout.rows, 'c')]).toEqual([0, 1, 2])
-    expect(layout.rows.find((row) => row.revision.id === 'a')?.merges).toEqual([{ lane: 1, colour: 1 }, { lane: 2, colour: 2 }])
+    expect(layout.rows.find((row) => row.revision.id === 'a')?.merges).toEqual([
+      { lane: 1, colour: 1 },
+      { lane: 2, colour: 2 },
+    ])
     expect(layout.rows.map((row) => row.colour)).toEqual(layout.rows.map((row) => branchColour(row.branch)))
   })
 

@@ -4,6 +4,13 @@ import { isoToDate, type IsoPrecision } from './iso-date'
 export function shownDate(iso: string | null | undefined, precision: IsoPrecision, locale: string): string {
   const value = isoToDate(iso, precision)
   if (!value) return ''
-  const time: Intl.DateTimeFormatOptions = precision === 'datetime' ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}
-  return new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric', ...time, timeZone: 'UTC' }).format(value.toDate('UTC'))
+  const time: Intl.DateTimeFormatOptions =
+    precision === 'datetime' ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : {}
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    ...time,
+    timeZone: 'UTC',
+  }).format(value.toDate('UTC'))
 }

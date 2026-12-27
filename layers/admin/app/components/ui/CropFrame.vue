@@ -33,17 +33,37 @@ const keysId = `${useId()}-keys`
 const frame = ref<HTMLElement | null>(null)
 const stage = ref<HTMLElement | null>(null)
 
-const { crop, zoom, maxZoom, position, imageStyle, dragging, guides, settledSnap, zoomBy, zoomTo, setPosition, onKeydown, ZOOM_STEP } = usePanZoom(frame, {
-  ratio: () => props.ratio,
-  width: () => props.width,
-  height: () => props.height,
-  focus: () => props.focus,
-  crop: () => model.value,
-  commit: (rect) => { model.value = rect },
-  maxZoom: () => props.maxZoom,
-  disabled: () => props.disabled,
-  snap: () => props.snap,
-}, stage)
+const {
+  crop,
+  zoom,
+  maxZoom,
+  position,
+  imageStyle,
+  dragging,
+  guides,
+  settledSnap,
+  zoomBy,
+  zoomTo,
+  setPosition,
+  onKeydown,
+  ZOOM_STEP,
+} = usePanZoom(
+  frame,
+  {
+    ratio: () => props.ratio,
+    width: () => props.width,
+    height: () => props.height,
+    focus: () => props.focus,
+    crop: () => model.value,
+    commit: (rect) => {
+      model.value = rect
+    },
+    maxZoom: () => props.maxZoom,
+    disabled: () => props.disabled,
+    snap: () => props.snap,
+  },
+  stage,
+)
 
 const frameStyle = computed(() => {
   const [w, h] = props.ratio.split(':').map(Number)
@@ -51,7 +71,9 @@ const frameStyle = computed(() => {
   return { '--ui-crop-frame-ratio': `${w ?? 1} / ${h ?? 1}`, '--ui-crop-frame-ratio-value': String(value) }
 })
 
-const maskStyle = computed(() => (crop.value ? { clipPath: imageInset(crop.value, props.width, props.height) } : undefined))
+const maskStyle = computed(() =>
+  crop.value ? { clipPath: imageInset(crop.value, props.width, props.height) } : undefined,
+)
 
 function onStageMousedown(event: MouseEvent): void {
   if (props.disabled || !(event.target instanceof Node) || frame.value?.contains(event.target)) return
@@ -59,7 +81,9 @@ function onStageMousedown(event: MouseEvent): void {
   frame.value?.focus({ preventScroll: true })
 }
 
-const outline = computed(() => (props.focus && crop.value ? focusBox(props.focus, crop.value, props.width, props.height) : null))
+const outline = computed(() =>
+  props.focus && crop.value ? focusBox(props.focus, crop.value, props.width, props.height) : null,
+)
 const outlineStyle = computed(() => {
   const box = outline.value
   if (!box) return undefined
@@ -78,7 +102,11 @@ const zoomPercent = computed(() => Math.round(zoom.value * 100))
 const sliderZoom = computed({ get: () => zoom.value, set: (value: number) => zoomTo(value) })
 
 type NumberField = 'x' | 'y' | 'zoom'
-const NUMBER_FIELDS: readonly { name: NumberField, step: number }[] = [{ name: 'x', step: 0.1 }, { name: 'y', step: 0.1 }, { name: 'zoom', step: 1 }]
+const NUMBER_FIELDS: readonly { name: NumberField; step: number }[] = [
+  { name: 'x', step: 0.1 },
+  { name: 'y', step: 0.1 },
+  { name: 'zoom', step: 1 },
+]
 const typed = reactive(new Map<NumberField, number | null>())
 const readings = { x: useNumberReading(), y: useNumberReading(), zoom: useNumberReading() }
 
@@ -90,7 +118,7 @@ function onReading(field: NumberField, reading: NumberInputReading): void {
   if (reading.problem !== null) typed.delete(field)
 }
 const live = (field: NumberField) => (field === 'zoom' ? zoomPercent.value : position.value[field])
-const shown = (field: NumberField) => (typed.has(field) ? typed.get(field) ?? null : live(field))
+const shown = (field: NumberField) => (typed.has(field) ? (typed.get(field) ?? null) : live(field))
 
 async function commitNumber(field: NumberField): Promise<void> {
   if (!typed.has(field)) return
@@ -100,10 +128,17 @@ async function commitNumber(field: NumberField): Promise<void> {
   if (field === 'zoom') zoomTo(value / 100)
   else setPosition(field, value / 100)
   await nextTick()
-  if (live(field) !== value) readings[field].adjust(value, live(field), { min: field === 'zoom' ? 100 : 0, max: field === 'zoom' ? Math.floor(maxZoom.value * 100) : 100 })
+  if (live(field) !== value)
+    readings[field].adjust(value, live(field), {
+      min: field === 'zoom' ? 100 : 0,
+      max: field === 'zoom' ? Math.floor(maxZoom.value * 100) : 100,
+    })
 }
 
-watch(() => typed.size > 0, (value) => emit('pending', value))
+watch(
+  () => typed.size > 0,
+  (value) => emit('pending', value),
+)
 onBeforeUnmount(() => {
   if (typed.size > 0) emit('pending', false)
 })
@@ -129,7 +164,12 @@ defineExpose({ focus: () => frame.value?.focus() })
 </script>
 
 <template>
-  <div ref="root" class="ui-crop-frame" :class="{ 'ui-crop-frame--dragging': dragging }" :data-disabled="disabled || undefined">
+  <div
+    ref="root"
+    class="ui-crop-frame"
+    :class="{ 'ui-crop-frame--dragging': dragging }"
+    :data-disabled="disabled || undefined"
+  >
     <div ref="stage" class="ui-crop-frame__stage" @mousedown="onStageMousedown">
       <div
         ref="frame"
@@ -142,10 +182,16 @@ defineExpose({ focus: () => frame.value?.focus() })
         :aria-disabled="disabled || undefined"
         @keydown="onKeydown"
       >
-        <img :src="src" :alt="alt" class="ui-crop-frame__image" :style="imageStyle" draggable="false">
+        <img :src="src" :alt="alt" class="ui-crop-frame__image" :style="imageStyle" draggable="false" />
         <span class="ui-crop-frame__mask" data-test="crop-mask" :style="maskStyle" aria-hidden="true" />
         <span class="ui-crop-frame__ring" aria-hidden="true" />
-        <span v-if="outline" class="ui-crop-frame__focus" :class="{ 'ui-crop-frame__focus--point': outline.point }" :style="outlineStyle" aria-hidden="true" />
+        <span
+          v-if="outline"
+          class="ui-crop-frame__focus"
+          :class="{ 'ui-crop-frame__focus--point': outline.point }"
+          :style="outlineStyle"
+          aria-hidden="true"
+        />
         <KestrelUiCropGuides :snapped="guides" />
       </div>
       <span :id="keysId" class="ui-crop-frame__sr">{{ t('cropFrame.keys') }}</span>
@@ -155,7 +201,9 @@ defineExpose({ focus: () => frame.value?.focus() })
       <KestrelUiInfoToggle v-model:open="help" :label="t('cropFrame.helpToggle')">
         <template #head><slot name="aside-start" /></template>
         <slot name="help-intro" />
-        <p class="ui-crop-frame__help">{{ snap ? `${t('cropFrame.help')} ${t('cropFrame.snapHelp')}` : t('cropFrame.help') }}</p>
+        <p class="ui-crop-frame__help">
+          {{ snap ? `${t('cropFrame.help')} ${t('cropFrame.snapHelp')}` : t('cropFrame.help') }}
+        </p>
       </KestrelUiInfoToggle>
       <div class="ui-crop-frame__zoom">
         <KestrelUiButton
@@ -190,7 +238,13 @@ defineExpose({ focus: () => frame.value?.focus() })
       </div>
       <KestrelUiFieldset :label="t('cropFrame.fields')">
         <div class="ui-crop-frame__grid-fields">
-          <KestrelUiField v-for="field in NUMBER_FIELDS" :key="field.name" :label="t(`cropFrame.${field.name}`)" :error="readings[field.name].error.value" :note="readings[field.name].note.value">
+          <KestrelUiField
+            v-for="field in NUMBER_FIELDS"
+            :key="field.name"
+            :label="t(`cropFrame.${field.name}`)"
+            :error="readings[field.name].error.value"
+            :note="readings[field.name].note.value"
+          >
             <template #default="f">
               <KestrelUiNumberInput
                 v-bind="f"
@@ -224,7 +278,9 @@ defineExpose({ focus: () => frame.value?.focus() })
 @use '../../assets/scss/scope' as *;
 
 @keyframes ui-crop-frame-mask-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 
 #{$root} .ui-crop-frame {
@@ -243,7 +299,10 @@ defineExpose({ focus: () => frame.value?.focus() })
 
   &__frame {
     --ui-crop-frame-reach: 0.86;
-    --ui-crop-frame-width: min(calc(100cqw * var(--ui-crop-frame-reach)), calc(100cqh * var(--ui-crop-frame-reach) * var(--ui-crop-frame-ratio-value)));
+    --ui-crop-frame-width: min(
+      calc(100cqw * var(--ui-crop-frame-reach)),
+      calc(100cqh * var(--ui-crop-frame-reach) * var(--ui-crop-frame-ratio-value))
+    );
     position: relative;
     width: var(--ui-crop-frame-width);
     aspect-ratio: var(--ui-crop-frame-ratio);
@@ -256,7 +315,10 @@ defineExpose({ focus: () => frame.value?.focus() })
 
     @media (max-width: crop-stage.$narrow) {
       --ui-crop-frame-reach: 0.9;
-      --ui-crop-frame-width: min(calc(100cqw * var(--ui-crop-frame-reach)), calc(#{crop-stage.$narrow-stage-height} * var(--ui-crop-frame-ratio-value)));
+      --ui-crop-frame-width: min(
+        calc(100cqw * var(--ui-crop-frame-reach)),
+        calc(#{crop-stage.$narrow-stage-height} * var(--ui-crop-frame-ratio-value))
+      );
       margin-inline: auto;
       margin-block: calc(var(--ui-crop-frame-width) / var(--ui-crop-frame-ratio-value) * 0.16);
     }
@@ -288,7 +350,9 @@ defineExpose({ focus: () => frame.value?.focus() })
     position: absolute;
     inset: 0;
     border: 2px solid var(--k-on-media);
-    box-shadow: 0 0 0 100vmax var(--k-overlay), inset 0 0 0 1px var(--k-media-scrim);
+    box-shadow:
+      0 0 0 100vmax var(--k-overlay),
+      inset 0 0 0 1px var(--k-media-scrim);
     pointer-events: none;
   }
 
@@ -309,7 +373,9 @@ defineExpose({ focus: () => frame.value?.focus() })
   &__focus {
     position: absolute;
     border: 2px dashed var(--k-accent);
-    box-shadow: 0 0 0 1px var(--k-media-edge-strong), inset 0 0 0 1px var(--k-media-edge-strong);
+    box-shadow:
+      0 0 0 1px var(--k-media-edge-strong),
+      inset 0 0 0 1px var(--k-media-edge-strong);
     pointer-events: none;
   }
 
@@ -352,11 +418,17 @@ defineExpose({ focus: () => frame.value?.focus() })
     }
 
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__image {
-      transition: transform var(--k-duration) var(--k-ease), width var(--k-duration) var(--k-ease);
+      transition:
+        transform var(--k-duration) var(--k-ease),
+        width var(--k-duration) var(--k-ease);
     }
 
     &:not(.ui-crop-frame--dragging) .ui-crop-frame__focus {
-      transition: left var(--k-duration) var(--k-ease), top var(--k-duration) var(--k-ease), width var(--k-duration) var(--k-ease), height var(--k-duration) var(--k-ease);
+      transition:
+        left var(--k-duration) var(--k-ease),
+        top var(--k-duration) var(--k-ease),
+        width var(--k-duration) var(--k-ease),
+        height var(--k-duration) var(--k-ease);
     }
   }
 }

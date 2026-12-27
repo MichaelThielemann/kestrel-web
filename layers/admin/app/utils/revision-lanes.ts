@@ -88,7 +88,7 @@ export function layoutRevisions(items: readonly RevisionSummary[], head: string 
 
   for (const row of rows) {
     const parentId = row.revision.parentId
-    row.parentLane = parentId === null ? null : laneOf.get(parentId) ?? null
+    row.parentLane = parentId === null ? null : (laneOf.get(parentId) ?? null)
   }
 
   return { rows, lanes: width, truncated: lanes.some((entry) => entry !== null) }

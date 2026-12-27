@@ -21,7 +21,9 @@ const rule = computed(() => pluralRule(lang.value, shown.value.length))
 const inside = computed(() => shown.value.filter(({ blockId, way }) => blockId !== undefined || way.length > 1))
 const where = computed(() => {
   const list = new Intl.ListFormat(lang.value, { type: 'conjunction' })
-  const names = [...new Set(inside.value.filter((place) => !place.inBlocks).map((place) => place.fieldLabel))].map((name) => t('editor.limit.fieldName', { name }))
+  const names = [...new Set(inside.value.filter((place) => !place.inBlocks).map((place) => place.fieldLabel))].map(
+    (name) => t('editor.limit.fieldName', { name }),
+  )
   return list.format([
     ...(names.length > 0 ? [t('editor.limit.inFields', { names: list.format(names) })] : []),
     ...(inside.value.some((place) => place.inBlocks) ? [t('editor.limit.inBlocks')] : []),
@@ -32,15 +34,31 @@ const sentence = computed(() => {
   if (inside.value.length === 0) return 'saveable'
   return inside.value.length === shown.value.length ? 'saveableInside' : 'saveableMixed'
 })
-const lead = computed(() => t(`editor.limit.${sentence.value}_${rule.value}`, { count: shown.value.length, where: where.value }))
+const lead = computed(() =>
+  t(`editor.limit.${sentence.value}_${rule.value}`, { count: shown.value.length, where: where.value }),
+)
 const fix = computed(() => {
-  const shared = fixApart(t, shown.value.map(({ message }) => ({ cause: message }))).fix
+  const shared = fixApart(
+    t,
+    shown.value.map(({ message }) => ({ cause: message })),
+  ).fix
   const kinds = new Set(shown.value.map((place) => place.kind))
-  const change = shared ?? t(`editor.limit.fix.${kinds.has('length') || kinds.has('bound') ? 'bound' : kinds.has('type') ? 'mixed' : 'limit'}`)
+  const change =
+    shared ??
+    t(`editor.limit.fix.${kinds.has('length') || kinds.has('bound') ? 'bound' : kinds.has('type') ? 'mixed' : 'limit'}`)
   return [change, hiddenFix(t, lang.value, shown.value)].filter(Boolean).join(' ')
 })
 </script>
 
 <template>
-  <KestrelEditorPlacesNotice :places="shown" :open="places.length" :blocking="blocking.length > 0" :lead="lead" :fix="fix" :cleared="t('editor.limit.cleared')" stacked @jump="emit('jump', $event)" />
+  <KestrelEditorPlacesNotice
+    :places="shown"
+    :open="places.length"
+    :blocking="blocking.length > 0"
+    :lead="lead"
+    :fix="fix"
+    :cleared="t('editor.limit.cleared')"
+    stacked
+    @jump="emit('jump', $event)"
+  />
 </template>

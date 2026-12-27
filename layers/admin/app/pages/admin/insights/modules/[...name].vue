@@ -23,19 +23,33 @@ if (!openedDirectly) await loaded
 
 const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
-const contracts = computed(() => ([
-  ['provides', 'insights.colProvides', module.value?.provides ?? []],
-  ['requires', 'insights.colRequires', module.value?.requires ?? []],
-  ['optional', 'insights.colOptional', module.value?.optional ?? []],
-] as const).filter(([, , names]) => names.length > 0))
+const contracts = computed(() =>
+  (
+    [
+      ['provides', 'insights.colProvides', module.value?.provides ?? []],
+      ['requires', 'insights.colRequires', module.value?.requires ?? []],
+      ['optional', 'insights.colOptional', module.value?.optional ?? []],
+    ] as const
+  ).filter(([, , names]) => names.length > 0),
+)
 const loading = computed(() => hasManifestCapability.value && !manifest.value && availability.value === 'unknown')
 const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, name.value) : []))
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
-useAdminTitle(() => (hasManifestCapability.value && (module.value || loading.value) ? `${name.value} · ${t('insights.title')}` : t('insights.title')))
+useAdminTitle(() =>
+  hasManifestCapability.value && (module.value || loading.value)
+    ? `${name.value} · ${t('insights.title')}`
+    : t('insights.title'),
+)
 const showModules = ref(false)
 const title = ref<{ element: HTMLElement | null } | null>(null)
-const { reloading, recovered, reload } = useLoadRetry(() => loadManifest(true), () => availability.value === 'error', computed(() => ({ focusTitle: () => title.value?.element?.focus() })))
-const hasAtomicGroup = computed(() => pipelines.value.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')))
+const { reloading, recovered, reload } = useLoadRetry(
+  () => loadManifest(true),
+  () => availability.value === 'error',
+  computed(() => ({ focusTitle: () => title.value?.element?.focus() })),
+)
+const hasAtomicGroup = computed(() =>
+  pipelines.value.some((p) => stepSegments(p.steps).some((segment) => segment.kind === 'group')),
+)
 
 function segmentsOf(steps: InsightsPipelineStep[]) {
   return stepSegments(steps)
@@ -49,7 +63,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
         <KestrelRecordTitle
           ref="title"
           focusable
-          :heading="hasManifestCapability ? module?.name ?? name : t('insights.title')"
+          :heading="hasManifestCapability ? (module?.name ?? name) : t('insights.title')"
           :generic="hasManifestCapability && !module && !loading"
           :list-path="hasManifestCapability ? '/admin/insights?tab=modules' : '/admin'"
           :plural="hasManifestCapability ? t('insights.title') : t('nav.dashboard')"
@@ -58,7 +72,9 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       <template v-if="module && hasManifestCapability" #context>
         <KestrelUiDotList>
           <span>{{ module.use }}</span>
-          <span>{{ module.version ? t('insights.moduleVersion') + ' ' + module.version : t('insights.moduleNoVersion') }}</span>
+          <span>{{
+            module.version ? t('insights.moduleVersion') + ' ' + module.version : t('insights.moduleNoVersion')
+          }}</span>
           <span class="insights-module__fact">{{ t('insights.moduleCoreVersion') }} {{ manifest?.core.version }}</span>
         </KestrelUiDotList>
       </template>
@@ -66,13 +82,31 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     <div class="insights-module__body">
       <KestrelUiLiveStatus :message="recovered" />
-      <KestrelBlockedView v-if="!hasManifestCapability" class="insights-module__missing" :title="t('capability.unavailable')" />
-      <KestrelUiLoadingText v-else-if="loading" class="insights-module__loading">{{ t('common.loading') }}</KestrelUiLoadingText>
-      <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
+      <KestrelBlockedView
+        v-if="!hasManifestCapability"
+        class="insights-module__missing"
+        :title="t('capability.unavailable')"
+      />
+      <KestrelUiLoadingText v-else-if="loading" class="insights-module__loading">{{
+        t('common.loading')
+      }}</KestrelUiLoadingText>
+      <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{
+        t('insights.notAvailable')
+      }}</KestrelUiAlert>
       <KestrelBlockedView v-else-if="availability === 'forbidden'" :title="t('insights.forbidden')" />
       <KestrelUiAlert v-else-if="availability === 'error'" variant="error">
         <KestrelUiMessageLines :text="error" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            @click="reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
 
       <KestrelUiEmptyState
@@ -83,15 +117,30 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       />
 
       <template v-else>
-        <header v-if="module.provides.length || module.requires.length || module.optional.length || module.eventHook || module.atomicScope" class="insights-module__head">
+        <header
+          v-if="
+            module.provides.length ||
+            module.requires.length ||
+            module.optional.length ||
+            module.eventHook ||
+            module.atomicScope
+          "
+          class="insights-module__head"
+        >
           <KestrelUiFactList v-if="contracts.length" labels="secondary">
             <template v-for="[kind, column, names] in contracts" :key="kind">
               <dt>{{ t(column) }}</dt>
-              <dd><div class="insights-chips"><KestrelInsightsContractChips :kind="kind" :names="names" /></div></dd>
+              <dd>
+                <div class="insights-chips"><KestrelInsightsContractChips :kind="kind" :names="names" /></div>
+              </dd>
             </template>
           </KestrelUiFactList>
-          <KestrelUiBadge v-if="module.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
-          <KestrelUiBadge v-if="module.atomicScope" variant="outline" tone="accent" class="insights-badge">{{ t('insights.atomicScopeBadge') }}</KestrelUiBadge>
+          <KestrelUiBadge v-if="module.eventHook" variant="outline" tone="accent" class="insights-badge">{{
+            t('insights.eventHookBadge')
+          }}</KestrelUiBadge>
+          <KestrelUiBadge v-if="module.atomicScope" variant="outline" tone="accent" class="insights-badge">{{
+            t('insights.atomicScopeBadge')
+          }}</KestrelUiBadge>
         </header>
 
         <KestrelUiPanel :title="t('insights.tabs.config')" :flush="module.config.variables.length > 0">
@@ -120,7 +169,10 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                   <td class="ui-table__cell--code"><KestrelInsightsName :name="p.name" /></td>
                   <td class="insights-chip-cell">
                     <div class="insights-chips">
-                      <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
+                      <template
+                        v-for="segment in segmentsOf(p.steps)"
+                        :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec"
+                      >
                         <KestrelInsightsStepChip
                           v-if="segment.kind === 'step'"
                           :spec="segment.step.spec"
@@ -128,7 +180,12 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                           :highlight="segment.step.module === module.name"
                           :show-module="showModules"
                         />
-                        <span v-else class="insights-chip-group" role="group" :aria-label="t('insights.pipelines.atomic')">
+                        <span
+                          v-else
+                          class="insights-chip-group"
+                          role="group"
+                          :aria-label="t('insights.pipelines.atomic')"
+                        >
                           <KestrelInsightsStepChip
                             v-for="s in segment.steps"
                             :key="s.spec"
@@ -143,7 +200,14 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                   </td>
                   <td class="insights-chip-cell">
                     <div v-if="triggersOf(manifest!, p.name).length" class="insights-chips">
-                      <KestrelUiBadge v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelUiBreakableText :text="tr.label" /></KestrelUiBadge>
+                      <KestrelUiBadge
+                        v-for="tr in triggersOf(manifest!, p.name)"
+                        :key="`${tr.kind}:${tr.label}`"
+                        variant="outline"
+                        wrap
+                        class="insights-chip"
+                        ><KestrelUiBreakableText :text="tr.label"
+                      /></KestrelUiBadge>
                     </div>
                     <KestrelUiEmptyText v-else as="span" />
                   </td>

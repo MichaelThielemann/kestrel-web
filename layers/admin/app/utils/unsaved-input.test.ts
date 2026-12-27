@@ -5,11 +5,13 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
-const TYPED = /<(?:KestrelUi(?:TextInput|Textarea|PasswordInput|Select|Combobox|Checkbox|Switch|DatePicker|TagInput|RadioGroup)|input|textarea)\b[^>]*?(?:\sv-model|@update:model-value)/s
-const REGISTERS = /\b(?:useUnsavedInput|useUnsavedGuard|beforeAccountLeave|useEditForm|useMediaDetail|useMediaCropEditor|useMediaReplace|useTransferImport)\(/
+const TYPED =
+  /<(?:KestrelUi(?:TextInput|Textarea|PasswordInput|Select|Combobox|Checkbox|Switch|DatePicker|TagInput|RadioGroup)|input|textarea)\b[^>]*?(?:\sv-model|@update:model-value)/s
+const REGISTERS =
+  /\b(?:useUnsavedInput|useUnsavedGuard|beforeAccountLeave|useEditForm|useMediaDetail|useMediaCropEditor|useMediaReplace|useTransferImport)\(/
 
 const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
-  'components/BlockAlias.vue': 'the record\'s form holds it and registers',
+  'components/BlockAlias.vue': "the record's form holds it and registers",
   'components/BlockPicker.vue': 'a search, filter, selection or view switch',
   'components/CollectionListBar.vue': 'a search, filter, selection or view switch',
   'components/CollectionListPager.vue': 'a search, filter, selection or view switch',
@@ -23,10 +25,10 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/LoginRecoveryCodes.vue': 'nobody is signed in on this page yet',
   'components/LoginSecondFactor.vue': 'nobody is signed in on this page yet',
   'components/LoginSecondFactorSetup.vue': 'nobody is signed in on this page yet',
-  'components/MediaAltField.vue': 'the record\'s form holds it and registers',
+  'components/MediaAltField.vue': "the record's form holds it and registers",
   'components/MediaCropRatio.vue': 'the crop editor holds it and registers',
   'components/MediaDeleteDialog.vue': 'it only confirms an action',
-  'components/MediaDetail.vue': 'the record\'s form holds it and registers',
+  'components/MediaDetail.vue': "the record's form holds it and registers",
   'components/MediaFilterControls.vue': 'a search, filter, selection or view switch',
   'components/MediaItemCheck.vue': 'a search, filter, selection or view switch',
   'components/MediaMoveToDialog.vue': 'it only confirms an action',
@@ -35,9 +37,9 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/MediaToolField.vue': 'the dialog around it holds it and registers',
   'components/MediaToolbar.vue': 'a search, filter, selection or view switch',
   'components/MediaTrashTable.vue': 'a search, filter, selection or view switch',
-  'components/PageFields.vue': 'the record\'s form holds it and registers',
+  'components/PageFields.vue': "the record's form holds it and registers",
   'components/ReauthDialog.vue': 'it only confirms an action',
-  'components/SeoFields.vue': 'the record\'s form holds it and registers',
+  'components/SeoFields.vue': "the record's form holds it and registers",
   'components/TransferImportConfirm.vue': 'it only confirms an action',
   'components/TranslationCopyBanner.vue': 'a search, filter, selection or view switch',
   'components/UserDeleteDialog.vue': 'it only confirms an action',

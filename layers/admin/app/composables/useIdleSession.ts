@@ -1,6 +1,14 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { suspectAccount } from '../utils/account-state'
-import { ACTIVITY_EVENTS, ACTIVITY_SIGNAL_MS, idleMinutes, isSessionTimes, sessionActivityOf, warningLeadSeconds, type SessionTimes } from '../utils/idle-session'
+import {
+  ACTIVITY_EVENTS,
+  ACTIVITY_SIGNAL_MS,
+  idleMinutes,
+  isSessionTimes,
+  sessionActivityOf,
+  warningLeadSeconds,
+  type SessionTimes,
+} from '../utils/idle-session'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { useIdleLimit } from './useIdleLimit'
@@ -48,7 +56,9 @@ export function useIdleSession() {
   let readFailure: { error: unknown } | null = null
   let stopAvailable: (() => void) | null = null
 
-  const secondsLeft = computed(() => (endsAt.value === null ? 0 : Math.max(0, Math.ceil((endsAt.value - now.value) / 1000))))
+  const secondsLeft = computed(() =>
+    endsAt.value === null ? 0 : Math.max(0, Math.ceil((endsAt.value - now.value) / 1000)),
+  )
 
   function clearTimers(): void {
     if (timer !== null) clearTimeout(timer)
@@ -73,7 +83,13 @@ export function useIdleSession() {
 
   function at(ms: number, run: () => void): void {
     if (timer !== null) clearTimeout(timer)
-    timer = setTimeout(() => { timer = null; run() }, Math.max(0, ms - Date.now()))
+    timer = setTimeout(
+      () => {
+        timer = null
+        run()
+      },
+      Math.max(0, ms - Date.now()),
+    )
   }
 
   function expire(): void {
@@ -90,7 +106,10 @@ export function useIdleSession() {
 
   function apply(times: SessionTimes | 'ended' | null): boolean {
     if (disposed) return false
-    if (times === 'ended') { expire(); return false }
+    if (times === 'ended') {
+      expire()
+      return false
+    }
     if (times === null) return false
     if (times.idleTimeoutSeconds === null || times.idleRemainingSeconds === null) {
       clearTimers()
@@ -108,7 +127,10 @@ export function useIdleSession() {
     ended.value = false
     now.value = Date.now()
     endsAt.value = now.value + times.idleRemainingSeconds * 1000
-    idleLimit.value = times.idleRemainingSeconds < times.remainingSeconds ? { endsAt: endsAt.value, minutes: idleMinutes(times.idleTimeoutSeconds) } : null
+    idleLimit.value =
+      times.idleRemainingSeconds < times.remainingSeconds
+        ? { endsAt: endsAt.value, minutes: idleMinutes(times.idleTimeoutSeconds) }
+        : null
     return true
   }
 
@@ -118,12 +140,18 @@ export function useIdleSession() {
       if (ticker !== null) clearInterval(ticker)
       ticker = null
       state.value = 'active'
-      at(endsAt.value - lead(), () => { void beforeWarning() })
+      at(endsAt.value - lead(), () => {
+        void beforeWarning()
+      })
       return
     }
     state.value = 'warning'
-    ticker ??= setInterval(() => { now.value = Date.now() }, 1000)
-    at(endsAt.value, () => { void atEnd() })
+    ticker ??= setInterval(() => {
+      now.value = Date.now()
+    }, 1000)
+    at(endsAt.value, () => {
+      void atEnd()
+    })
   }
 
   async function beforeWarning(): Promise<void> {
@@ -133,9 +161,17 @@ export function useIdleSession() {
   async function atEnd(): Promise<void> {
     const times = await readTimes(true)
     if (disposed) return
-    if (times !== null && times !== 'ended' && times.idleRemainingSeconds === 0) { at(Date.now() + 1500, () => { void atEnd() }); return }
+    if (times !== null && times !== 'ended' && times.idleRemainingSeconds === 0) {
+      at(Date.now() + 1500, () => {
+        void atEnd()
+      })
+      return
+    }
     if (apply(times)) follow()
-    else if (times === null) at(Date.now() + 5000, () => { void atEnd() })
+    else if (times === null)
+      at(Date.now() + 5000, () => {
+        void atEnd()
+      })
   }
 
   async function signal(): Promise<void> {
@@ -147,7 +183,10 @@ export function useIdleSession() {
     lastSignalAt = Date.now()
     const times = await readTimes(false)
     if (disposed) return
-    if (apply(times)) { follow(); return }
+    if (apply(times)) {
+      follow()
+      return
+    }
     if (times === null && readFailure !== null) extendFailure.value = readFailure
   }
 
@@ -167,17 +206,28 @@ export function useIdleSession() {
     if (endsAt.value !== null && apply(await readTimes(true))) follow()
   }
 
-  function onVisible(): void { void recheck() }
+  function onVisible(): void {
+    void recheck()
+  }
 
   onMounted(() => {
     if (!import.meta.client) return
     for (const type of ACTIVITY_EVENTS) document.addEventListener(type, onActivity, { passive: true, capture: true })
     document.addEventListener('visibilitychange', onVisible, { passive: true })
     window.addEventListener('focus', onVisible, { passive: true })
-    stopAvailable = watch(available, (yes) => {
-      if (yes) void signal()
-      else { clearTimers(); endsAt.value = null; idleLimit.value = null; state.value = 'active' }
-    }, { immediate: true })
+    stopAvailable = watch(
+      available,
+      (yes) => {
+        if (yes) void signal()
+        else {
+          clearTimers()
+          endsAt.value = null
+          idleLimit.value = null
+          state.value = 'active'
+        }
+      },
+      { immediate: true },
+    )
   })
 
   onUnmounted(() => {
@@ -197,11 +247,14 @@ export function useIdleSession() {
     state: computed(() => state.value),
     secondsLeft,
     idleTimeoutSeconds: computed(() => idleTimeoutSeconds.value),
-    noticeOpen: computed(() => (state.value === 'warning' || (state.value === 'expired' && noticeOpen.value))),
+    noticeOpen: computed(() => state.value === 'warning' || (state.value === 'expired' && noticeOpen.value)),
     extend,
     /** The failure of the last `extend` that got no answer from the server, for the dialog to show; `null` when it succeeded or none ran. */
     extendFailure: computed(() => extendFailure.value),
     /** Hides the notice of an ended session; the state stays `expired` until a check finds a live session. */
-    dismiss: () => { noticeOpen.value = false; ended.value = state.value === 'expired' },
+    dismiss: () => {
+      noticeOpen.value = false
+      ended.value = state.value === 'expired'
+    },
   }
 }

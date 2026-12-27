@@ -8,6 +8,8 @@ describe('WorkflowHistory styles', () => {
     const root = /<div class="([\w-]+)"/.exec(source('./ui/EmptyState.vue'))?.[1]
 
     expect(root).toBeDefined()
-    expect(source('./WorkflowHistory.vue')).toMatch(new RegExp(`:where\\([^)]*\\.${root ?? ''}\\) \\{[^}]*align-self: stretch;`))
+    expect(source('./WorkflowHistory.vue')).toMatch(
+      new RegExp(`:where\\([^)]*\\.${root ?? ''}\\) \\{[^}]*align-self: stretch;`),
+    )
   })
 })

@@ -3,7 +3,14 @@ import { referrersOf } from './references'
 
 describe('referrersOf', () => {
   it('reads the structured referrers', () => {
-    expect(referrersOf({ referrers: [{ type: 'pages', id: '1', fields: ['hero'] }, { type: 'pages', id: '2', fields: ['body'] }] })).toEqual([
+    expect(
+      referrersOf({
+        referrers: [
+          { type: 'pages', id: '1', fields: ['hero'] },
+          { type: 'pages', id: '2', fields: ['body'] },
+        ],
+      }),
+    ).toEqual([
       { type: 'pages', id: '1', fields: ['hero'] },
       { type: 'pages', id: '2', fields: ['body'] },
     ])

@@ -1,5 +1,9 @@
 import type { Correction, Corrections } from '#kestrel-core/app/types/api'
-import { CORRECTION_CHANGES, type CorrectedValue, type CorrectionChange } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
+import {
+  CORRECTION_CHANGES,
+  type CorrectedValue,
+  type CorrectionChange,
+} from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { controlCharactersIn } from '@michaelthielemann/kestrel-contracts/helpers/text-characters'
 import { boundaryCast } from '#kestrel/cast'
 import type { Translate } from '../actions/types'
@@ -46,10 +50,13 @@ function addressForm(t: Translate, { kind, given, stored }: CorrectedFrom): stri
   if (kind === 'fileName') return t('corrections.fileNameForm')
   if (kind === 'anchor') return t('corrections.anchorForm')
   if (kind === undefined || kind === 'file') return t('corrections.addressForm')
-  const said = given === undefined || stored === undefined ? [] : [
-    ...(stored.startsWith('/') && !given.replace(/^\s+/, '').startsWith('/') ? ['corrections.slashAdded'] : []),
-    ...(/\/\s*$/.test(given) && !stored.endsWith('/') ? ['corrections.slashRemoved'] : []),
-  ]
+  const said =
+    given === undefined || stored === undefined
+      ? []
+      : [
+          ...(stored.startsWith('/') && !given.replace(/^\s+/, '').startsWith('/') ? ['corrections.slashAdded'] : []),
+          ...(/\/\s*$/.test(given) && !stored.endsWith('/') ? ['corrections.slashRemoved'] : []),
+        ]
   return said.length > 0 ? said.map((key) => t(key)).join(' ') : t('corrections.slashes')
 }
 
@@ -65,10 +72,15 @@ const NAMED_MARKUP = 5
 function codeText(t: Translate, markup: RemovedMarkup | undefined): string {
   const named = markup?.removed.slice(0, NAMED_MARKUP) ?? []
   if (markup === undefined || named.length === 0) return t('corrections.markupUnnamed')
-  const names = named.map(({ element, attribute, count }) => {
-    const name = attribute === undefined ? `<${element}>` : t('corrections.markupAttribute', { attribute, element: `<${element}>` })
-    return count === 1 ? name : t('corrections.markupTimes', { name, n: count })
-  }).join(', ')
+  const names = named
+    .map(({ element, attribute, count }) => {
+      const name =
+        attribute === undefined
+          ? `<${element}>`
+          : t('corrections.markupAttribute', { attribute, element: `<${element}>` })
+      return count === 1 ? name : t('corrections.markupTimes', { name, n: count })
+    })
+    .join(', ')
   const rest = markup.total - named.reduce((sum, { count }) => sum + count, 0)
   return t('corrections.markup', { names: rest > 0 ? t('gaps.more', { places: names, n: rest }) : names })
 }
@@ -82,25 +94,53 @@ function contentText(t: Translate, markup: RemovedMarkup | undefined, given: str
   return t('corrections.content', { items: rest > 0 ? t('gaps.more', { places: items, n: rest }) : items })
 }
 
-function changeText(t: Translate, lang: string | undefined, change: CorrectionChange, removed: readonly string[], markup: RemovedMarkup | undefined, from: CorrectedFrom): string {
+function changeText(
+  t: Translate,
+  lang: string | undefined,
+  change: CorrectionChange,
+  removed: readonly string[],
+  markup: RemovedMarkup | undefined,
+  from: CorrectedFrom,
+): string {
   if (change === 'edge-white-space') return t('corrections.edgeWhiteSpace')
-  if (change === 'control-characters') return t(`corrections.controlCharacters_${pluralRule(lang, removed.length)}`, { names: removed.map((code) => characterName(t, code)).join(', ') })
+  if (change === 'control-characters')
+    return t(`corrections.controlCharacters_${pluralRule(lang, removed.length)}`, {
+      names: removed.map((code) => characterName(t, code)).join(', '),
+    })
   if (change === 'unicode-form') return t('corrections.unicodeForm')
   if (change === 'shortened') return shortenedText(t, from)
-  if (change === 'disallowed-markup') return from.kind === 'file' ? codeText(t, markup) : contentText(t, markup, from.given)
+  if (change === 'disallowed-markup')
+    return from.kind === 'file' ? codeText(t, markup) : contentText(t, markup, from.given)
   return addressForm(t, from)
 }
 
 /** The corrections of a value, in one line of a sentence each; `null` for a value that stays as it is given. */
-export function correctionText(t: Translate, lang: string | undefined, { changes, removed = [], markup }: Pick<CorrectedValue, 'changes' | 'removed'> & Pick<SaidCorrection, 'markup'>, from: CorrectedFrom = {}): string | null {
-  return changes.length === 0 ? null : changes.map((change) => changeText(t, lang, change, removed, markup, from)).join(' ')
+export function correctionText(
+  t: Translate,
+  lang: string | undefined,
+  { changes, removed = [], markup }: Pick<CorrectedValue, 'changes' | 'removed'> & Pick<SaidCorrection, 'markup'>,
+  from: CorrectedFrom = {},
+): string | null {
+  return changes.length === 0
+    ? null
+    : changes.map((change) => changeText(t, lang, change, removed, markup, from)).join(' ')
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 function markupOf(value: unknown): RemovedMarkup | undefined {
   if (!isRecord(value) || !Array.isArray(value.removed) || typeof value.total !== 'number') return undefined
-  const removed = value.removed.flatMap((one: unknown) => (isRecord(one) && typeof one.element === 'string' && typeof one.count === 'number' ? [{ element: one.element, count: one.count, ...(typeof one.attribute === 'string' ? { attribute: one.attribute } : {}) }] : []))
+  const removed = value.removed.flatMap((one: unknown) =>
+    isRecord(one) && typeof one.element === 'string' && typeof one.count === 'number'
+      ? [
+          {
+            element: one.element,
+            count: one.count,
+            ...(typeof one.attribute === 'string' ? { attribute: one.attribute } : {}),
+          },
+        ]
+      : [],
+  )
   return { removed, total: value.total }
 }
 
@@ -136,7 +176,16 @@ export function withoutCorrections<T extends object>(answer: T): T {
 
 /** The texts `corrections` changed as they were sent in `body`, by the JSON Pointer of each. */
 export function givenIn(body: unknown, { corrections }: SaidCorrections): Record<string, string> {
-  const texts = corrections.map(({ path }) => [path, path.split('/').slice(1).reduce<unknown>((held, token) => (isRecord(held) ? held[token] : undefined), body)] as const)
+  const texts = corrections.map(
+    ({ path }) =>
+      [
+        path,
+        path
+          .split('/')
+          .slice(1)
+          .reduce<unknown>((held, token) => (isRecord(held) ? held[token] : undefined), body),
+      ] as const,
+  )
   return Object.fromEntries(texts.flatMap(([path, text]) => (typeof text === 'string' ? [[path, text]] : [])))
 }
 
@@ -149,13 +198,31 @@ export interface CorrectedPlace extends Omit<CorrectedFrom, 'stored'> {
 }
 
 /** The corrections of an answer as a notice: a line for each of the first places with what changed there, unless the place says that itself, and how many more there are. */
-export function correctionsNotice(t: Translate, lang: string | undefined, { corrections, total }: SaidCorrections, placeOf: (correction: SaidCorrection) => CorrectedPlace, lead = t('corrections.lead')): DisplayText {
-  const places = listedPlaces(corrections.map((correction) => {
-    const { label, pointer, saidThere, ...place } = placeOf(correction)
-    const from = place.kind === undefined && correction.path.endsWith('/hash') ? { ...place, kind: 'anchor' as const } : place
-    if (saidThere) return { label, ...(pointer === undefined ? {} : { pointer }) }
-    return { label, cause: correctionText(t, lang, correction, { ...from, ...(correction.written === undefined ? {} : { stored: correction.written }) }) ?? '', ...(pointer === undefined ? {} : { pointer }) }
-  }), total - corrections.length)
+export function correctionsNotice(
+  t: Translate,
+  lang: string | undefined,
+  { corrections, total }: SaidCorrections,
+  placeOf: (correction: SaidCorrection) => CorrectedPlace,
+  lead = t('corrections.lead'),
+): DisplayText {
+  const places = listedPlaces(
+    corrections.map((correction) => {
+      const { label, pointer, saidThere, ...place } = placeOf(correction)
+      const from =
+        place.kind === undefined && correction.path.endsWith('/hash') ? { ...place, kind: 'anchor' as const } : place
+      if (saidThere) return { label, ...(pointer === undefined ? {} : { pointer }) }
+      return {
+        label,
+        cause:
+          correctionText(t, lang, correction, {
+            ...from,
+            ...(correction.written === undefined ? {} : { stored: correction.written }),
+          }) ?? '',
+        ...(pointer === undefined ? {} : { pointer }),
+      }
+    }),
+    total - corrections.length,
+  )
   const links = places.links.filter(({ pointer }) => pointer !== undefined)
   return { message: lead, lines: placeLines(t, places), ...(links.length ? { places: links } : {}) }
 }

@@ -94,10 +94,19 @@ function jump(to: 'first' | 'last'): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'ArrowDown') { event.preventDefault(); move(1) }
-  else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1) }
-  else if (event.key === 'Home') { event.preventDefault(); jump('first') }
-  else if (event.key === 'End') { event.preventDefault(); jump('last') }
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    move(1)
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    move(-1)
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    jump('first')
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    jump('last')
+  }
 }
 
 function onActivate(row: RevisionRow, event: KeyboardEvent): void {
@@ -187,14 +196,24 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
           <span class="history-tree__line-1">
             <span class="history-tree__time">{{ timeOf(row) }}</span>
             <span v-if="!narrow" class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>
-            <KestrelUiBadge v-if="row.head" variant="info" dot class="history-tree__badge">{{ t('revisions.headMarker') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.revision.live" variant="success" class="history-tree__badge">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.head" variant="info" dot class="history-tree__badge">{{
+              t('revisions.headMarker')
+            }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.live" variant="success" class="history-tree__badge">{{
+              t('revisions.liveMarker')
+            }}</KestrelUiBadge>
             <KestrelUiBadge v-if="row.fork" class="history-tree__badge">{{ t('revisions.forkMarker') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.revision.kind === 'restore'" class="history-tree__badge">{{ t('revisions.kindRestore') }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row.revision.skipped" variant="warning" class="history-tree__badge">{{ t('revisions.skippedMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.kind === 'restore'" class="history-tree__badge">{{
+              t('revisions.kindRestore')
+            }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.skipped" variant="warning" class="history-tree__badge">{{
+              t('revisions.skippedMarker')
+            }}</KestrelUiBadge>
           </span>
           <span class="history-tree__line-2">
-            <span>{{ narrow ? `${authorOf(row)} · ${t('revisions.branchN', { n: row.branch })}` : authorOf(row) }}</span>
+            <span>{{
+              narrow ? `${authorOf(row)} · ${t('revisions.branchN', { n: row.branch })}` : authorOf(row)
+            }}</span>
             <span v-if="row.revision.label" class="history-tree__label">{{ row.revision.label }}</span>
           </span>
         </span>
@@ -204,7 +223,14 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 
     <p v-if="layout.truncated && !hasMore" class="history-tree__note">{{ t('revisions.prunedNote') }}</p>
     <div v-if="hasMore" class="history-tree__more">
-      <KestrelUiButton variant="secondary" size="sm" icon="chevron-down" :loading="loadingMore" @click="emit('loadMore')">{{ t('revisions.loadOlder') }}</KestrelUiButton>
+      <KestrelUiButton
+        variant="secondary"
+        size="sm"
+        icon="chevron-down"
+        :loading="loadingMore"
+        @click="emit('loadMore')"
+        >{{ t('revisions.loadOlder') }}</KestrelUiButton
+      >
     </div>
   </div>
 </template>
@@ -312,7 +338,9 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   padding-block: var(--k-space-6);
 }
 @media (prefers-reduced-motion: reduce) {
-  .history-tree__row { transition: none; }
+  .history-tree__row {
+    transition: none;
+  }
 }
 @media (max-width: 48rem) {
   .history-tree__list {
@@ -321,10 +349,20 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   }
 }
 @media (max-width: 30rem) {
-  .history-tree__lanes { display: none; }
-  .history-tree__row { padding-block: var(--k-space-4); }
-  .history-tree__line-1 { flex-wrap: wrap; row-gap: var(--k-space-2); }
-  .history-tree__time { overflow: visible; text-overflow: clip; }
+  .history-tree__lanes {
+    display: none;
+  }
+  .history-tree__row {
+    padding-block: var(--k-space-4);
+  }
+  .history-tree__line-1 {
+    flex-wrap: wrap;
+    row-gap: var(--k-space-2);
+  }
+  .history-tree__time {
+    overflow: visible;
+    text-overflow: clip;
+  }
   .history-tree__row {
     margin-inline-start: var(--lane-indent, 0);
     border-inline-start: var(--k-line-strong) solid var(--lane-colour, var(--k-border));

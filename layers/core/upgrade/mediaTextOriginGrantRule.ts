@@ -1,22 +1,27 @@
-import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import type { Finding, Rule, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { anonymousHolds } from "../pipelines/field-grants";
-import { docsAnchor } from "./ruleHelpers";
+import { effectiveModuleConfig } from '@michaelthielemann/kestrel'
+import type { Finding, Rule, RuleContext } from '@michaelthielemann/kestrel-upgrade/plugin'
+import { anonymousHolds } from '../pipelines/field-grants'
+import { docsAnchor } from './ruleHelpers'
 
-const RULE = "preset/media-text-origin-grant";
-const AUTHZ_ROLES_MODULE = "@michaelthielemann/kestrel-authz-roles";
-const TEXT_FIELDS = ["alt", "title", "description"] as const;
+const RULE = 'preset/media-text-origin-grant'
+const AUTHZ_ROLES_MODULE = '@michaelthielemann/kestrel-authz-roles'
+const TEXT_FIELDS = ['alt', 'title', 'description'] as const
 
 function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : undefined;
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : undefined
 }
 
 function strings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
 }
 
 function keepsOrigin(paths: readonly string[], field: string): boolean {
-  return paths.includes("textOrigin") || paths.some((path) => path === `textOrigin.${field}` || path.startsWith(`textOrigin.${field}.`));
+  return (
+    paths.includes('textOrigin') ||
+    paths.some((path) => path === `textOrigin.${field}` || path.startsWith(`textOrigin.${field}.`))
+  )
 }
 
 /**
@@ -27,27 +32,27 @@ function keepsOrigin(paths: readonly string[], field: string): boolean {
  */
 export const mediaTextOriginGrantRule: Rule = {
   id: RULE,
-  since: "4.0.0",
+  since: '4.0.0',
   check(ctx: RuleContext) {
-    const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === AUTHZ_ROLES_MODULE);
-    const authz = entry === undefined ? undefined : recordOf(effectiveModuleConfig(entry));
-    if (authz === undefined || !anonymousHolds(strings(authz.anonymous), "media.read")) return [];
-    const media = strings(recordOf(authz.anonymousFields)?.media);
-    if (media.length === 0) return [];
-    const unmarked = TEXT_FIELDS.filter((field) => media.includes(field) && !keepsOrigin(media, field));
-    if (unmarked.length === 0) return [];
-    const missing = unmarked.map((field) => `textOrigin.${field}.kind`);
+    const entry = ctx.project.input.config.modules.find((candidate) => candidate.use === AUTHZ_ROLES_MODULE)
+    const authz = entry === undefined ? undefined : recordOf(effectiveModuleConfig(entry))
+    if (authz === undefined || !anonymousHolds(strings(authz.anonymous), 'media.read')) return []
+    const media = strings(recordOf(authz.anonymousFields)?.media)
+    if (media.length === 0) return []
+    const unmarked = TEXT_FIELDS.filter((field) => media.includes(field) && !keepsOrigin(media, field))
+    if (unmarked.length === 0) return []
+    const missing = unmarked.map((field) => `textOrigin.${field}.kind`)
     const finding: Finding = {
       id: RULE,
       rule: RULE,
-      severity: "warning",
-      tier: "source",
+      severity: 'warning',
+      tier: 'source',
       where: { module: AUTHZ_ROLES_MODULE, file: ctx.project.configFile },
-      message: `roles.anonymousFields.media keeps ${unmarked.join(", ")} for visitors but not ${missing.join(", ")}, so a public media item no longer says which part an AI had in those texts`,
-      suggestion: `add ${missing.map((path) => `"${path}"`).join(", ")} to roles.anonymousFields.media`,
-      fix: { kind: "manual" },
-      docs: docsAnchor("preset-media-text-origin-grant"),
-    };
-    return [finding];
+      message: `roles.anonymousFields.media keeps ${unmarked.join(', ')} for visitors but not ${missing.join(', ')}, so a public media item no longer says which part an AI had in those texts`,
+      suggestion: `add ${missing.map((path) => `"${path}"`).join(', ')} to roles.anonymousFields.media`,
+      fix: { kind: 'manual' },
+      docs: docsAnchor('preset-media-text-origin-grant'),
+    }
+    return [finding]
   },
-};
+}

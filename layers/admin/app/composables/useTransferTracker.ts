@@ -51,7 +51,9 @@ function readFile(): UploadedFile | null {
       store(TRANSFER_FILE_KEY, null)
       return null
     }
-    return typeof stored.name === 'string' && typeof stored.sha256 === 'string' ? { name: stored.name, sha256: stored.sha256 } : null
+    return typeof stored.name === 'string' && typeof stored.sha256 === 'string'
+      ? { name: stored.name, sha256: stored.sha256 }
+      : null
   } catch {
     return null
   }
@@ -68,7 +70,8 @@ const job = computed<TransferJob | null>({
     latest.value = next
     known.value = next?.phase ?? null
     store(TRANSFER_PHASE_KEY, known.value)
-    if (next !== null && uploadedFile.value !== null) keepFile(isOpenUpload(next.phase) ? uploadedFile.value : null, next.expiresAt)
+    if (next !== null && uploadedFile.value !== null)
+      keepFile(isOpenUpload(next.phase) ? uploadedFile.value : null, next.expiresAt)
   },
 })
 
@@ -93,7 +96,13 @@ function load(account: string | null): void {
 }
 
 /** The import the signed-in account follows, its last known state and phase and the file of its open upload, shared by the import panel and the notice on every page. */
-export function useTransferTracker(): { id: Ref<string | null>, job: WritableComputedRef<TransferJob | null>, phase: Readonly<Ref<string | null>>, file: Readonly<Ref<UploadedFile | null>>, track: (id: string | null, file?: UploadedFile | null) => void } {
+export function useTransferTracker(): {
+  id: Ref<string | null>
+  job: WritableComputedRef<TransferJob | null>
+  phase: Readonly<Ref<string | null>>
+  file: Readonly<Ref<UploadedFile | null>>
+  track: (id: string | null, file?: UploadedFile | null) => void
+} {
   watch(heldAccount, load, { immediate: true, flush: 'sync' })
   function track(id: string | null, file: UploadedFile | null = null) {
     tracked.value = id

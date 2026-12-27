@@ -12,20 +12,50 @@ const { schema, panel } = vi.hoisted(() => {
   const rowFields: Record<string, SerializedField> = {
     note: { type: 'text', required: false, unique: false, localized: false, label: 'Note' },
     timed: { type: 'boolean', required: false, unique: false, localized: false, label: 'Timed' },
-    at: { type: 'time', required: false, unique: false, localized: false, label: 'At', condition: { field: 'timed', op: { ne: false } } },
+    at: {
+      type: 'time',
+      required: false,
+      unique: false,
+      localized: false,
+      label: 'At',
+      condition: { field: 'timed', op: { ne: false } },
+    },
   }
-  const slots: SerializedField = { type: 'repeater', required: false, unique: false, localized: false, label: 'Slots', options: { fields: rowFields } }
+  const slots: SerializedField = {
+    type: 'repeater',
+    required: false,
+    unique: false,
+    localized: false,
+    label: 'Slots',
+    options: { fields: rowFields },
+  }
   const panel: SerializedBlock = {
     name: 'panel',
     label: 'Panel',
     fields: {
       withTime: { type: 'boolean', required: false, unique: false, localized: false, label: 'With time' },
-      opens: { type: 'time', required: false, unique: false, localized: false, label: 'Opens', condition: { field: 'withTime', op: { ne: false } } },
+      opens: {
+        type: 'time',
+        required: false,
+        unique: false,
+        localized: false,
+        label: 'Opens',
+        condition: { field: 'withTime', op: { ne: false } },
+      },
       slots: { ...slots, condition: { field: 'withTime', op: { ne: false } } },
     },
   }
   const shared = {
-    mode: 'single', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false, nav: true, placement: 'rail',
+    mode: 'single',
+    translatable: false,
+    routed: false,
+    published: false,
+    hasSlug: false,
+    seo: false,
+    status: false,
+    layoutField: false,
+    nav: true,
+    placement: 'rail',
   } as const
   const flat: AdminSchema['collections'][number] = {
     ...shared,
@@ -45,9 +75,18 @@ const { schema, panel } = vi.hoisted(() => {
     fields: { body: { type: 'json', required: false, unique: false, localized: false, label: 'Body' } },
     fieldLayout: [],
     editorOwned: ['body'],
-    capabilities: { get: { method: 'GET', path: '/keptBlocks' }, getAny: { method: 'GET', path: '/admin/keptBlocks' }, set: { method: 'PUT', path: '/keptBlocks' } },
+    capabilities: {
+      get: { method: 'GET', path: '/keptBlocks' },
+      getAny: { method: 'GET', path: '/admin/keptBlocks' },
+      set: { method: 'PUT', path: '/keptBlocks' },
+    },
   }
-  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [flat, paged], features: [], capabilities: {} }
+  const schema: AdminSchema = {
+    locales: { all: ['de'], primary: 'de', prefixPrimary: false },
+    collections: [flat, paged],
+    features: [],
+    capabilities: {},
+  }
   return { schema, panel }
 })
 
@@ -61,8 +100,14 @@ vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [panel] }))
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
-    matches: false, media, onchange: null,
-    addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    matches: false,
+    media,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
   })
 })
 
@@ -74,7 +119,10 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const twoRows = () => [{ note: 'one', timed: true, at: '' }, { note: 'two', timed: true, at: '' }]
+const twoRows = () => [
+  { note: 'one', timed: true, at: '' },
+  { note: 'two', timed: true, at: '' },
+]
 const body = () => [
   { id: 'b1', type: 'panel', props: { withTime: true, opens: '', slots: twoRows() } },
   { id: 'b2', type: 'panel', props: { withTime: false, opens: '', slots: [] } },
@@ -84,7 +132,10 @@ async function mount(collection: 'keptFlat' | 'keptBlocks') {
   const stored = collection === 'keptFlat' ? { slots: twoRows() } : { body: body() }
   const saved: Record<string, unknown>[] = []
   unregisterAll.push(
-    registerEndpoint(collection === 'keptFlat' ? '/api/keptFlat' : '/api/admin/keptBlocks', { method: 'GET', handler: (): Document => ({ id: 'single', ...stored, createdAt: 0, updatedAt: 1 }) }),
+    registerEndpoint(collection === 'keptFlat' ? '/api/keptFlat' : '/api/admin/keptBlocks', {
+      method: 'GET',
+      handler: (): Document => ({ id: 'single', ...stored, createdAt: 0, updatedAt: 1 }),
+    }),
     registerEndpoint(`/api/${collection}`, {
       method: 'PUT',
       handler: async (event) => {
@@ -93,16 +144,29 @@ async function mount(collection: 'keptFlat' | 'keptBlocks') {
       },
     }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection, id: 'single' }, attachTo: document.body })
+  const wrapper = await mountSuspended(CollectionEditor, {
+    props: { collection, id: 'single' },
+    attachTo: document.body,
+  })
   mounted.push(wrapper)
-  await vi.waitFor(() => expect(wrapper.find(collection === 'keptFlat' ? '.ui-repeater__row' : '[data-block-id="b2"] .block-tree__node-label').exists()).toBe(true))
+  await vi.waitFor(() =>
+    expect(
+      wrapper
+        .find(collection === 'keptFlat' ? '.ui-repeater__row' : '[data-block-id="b2"] .block-tree__node-label')
+        .exists(),
+    ).toBe(true),
+  )
   return { wrapper, saved }
 }
 
 type Editor = Awaited<ReturnType<typeof mount>>['wrapper']
 
 const rows = (wrapper: Editor) => wrapper.findAll('.ui-repeater__row')
-const timeOf = (wrapper: Editor, row: number) => boundaryCast<HTMLInputElement>(rows(wrapper)[row]!.get('[data-field-key="at"] input:not([type=hidden])').element, 'dom')
+const timeOf = (wrapper: Editor, row: number) =>
+  boundaryCast<HTMLInputElement>(
+    rows(wrapper)[row]!.get('[data-field-key="at"] input:not([type=hidden])').element,
+    'dom',
+  )
 
 async function type(input: HTMLInputElement, value: string) {
   input.value = value
@@ -113,7 +177,9 @@ async function type(input: HTMLInputElement, value: string) {
 
 async function select(wrapper: Editor, block: 'b1' | 'b2') {
   await wrapper.get(`[data-block-id="${block}"] .block-tree__node-label`).trigger('click')
-  await vi.waitFor(() => expect(wrapper.find(`[data-history-panel="${block}"] [data-field-key="withTime"]`).exists()).toBe(true))
+  await vi.waitFor(() =>
+    expect(wrapper.find(`[data-history-panel="${block}"] [data-field-key="withTime"]`).exists()).toBe(true),
+  )
 }
 
 async function press(wrapper: Editor, label: string) {
@@ -123,7 +189,10 @@ async function press(wrapper: Editor, label: string) {
 }
 
 async function switchOff(within: { findAll: Editor['findAll'] }, field: string) {
-  await within.findAll(`[data-field-key="${field}"] button`).find((button) => button.text() === en['field.boolean.no'])!.trigger('click')
+  await within
+    .findAll(`[data-field-key="${field}"] button`)
+    .find((button) => button.text() === en['field.boolean.no'])!
+    .trigger('click')
   await nextTick()
   await nextTick()
 }
@@ -162,7 +231,10 @@ describe('input that is no value yet, in a row or field that is gone', () => {
   it('goes with a field of a block that its condition hides', async () => {
     const { wrapper, saved } = await mount('keptBlocks')
     await select(wrapper, 'b1')
-    await type(boundaryCast<HTMLInputElement>(wrapper.get('[data-field-key="opens"] input:not([type=hidden])').element, 'dom'), '25:99')
+    await type(
+      boundaryCast<HTMLInputElement>(wrapper.get('[data-field-key="opens"] input:not([type=hidden])').element, 'dom'),
+      '25:99',
+    )
 
     await switchOff(wrapper, 'withTime')
 

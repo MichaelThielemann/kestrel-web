@@ -12,17 +12,13 @@ const props = withDefaults(
 
 const model = defineModel<string | null>()
 const attrs = useAttrs()
-const shownPlaceholder = computed(() => (attrs.readonly !== undefined && attrs.readonly !== false ? '—' : props.placeholder))
+const shownPlaceholder = computed(() =>
+  attrs.readonly !== undefined && attrs.readonly !== false ? '—' : props.placeholder,
+)
 </script>
 
 <template>
-  <textarea
-    v-model="model"
-    :rows="rows"
-    :placeholder="shownPlaceholder"
-    :disabled="disabled"
-    class="ui-textarea"
-  />
+  <textarea v-model="model" :rows="rows" :placeholder="shownPlaceholder" :disabled="disabled" class="ui-textarea" />
 </template>
 
 <style lang="scss">

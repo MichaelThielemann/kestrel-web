@@ -34,23 +34,38 @@ function reset() {
   confirmError.value = null
   currentError.value = null
 }
-watch(open, (v) => {
-  if (!v) { reset(); return }
-  void ensureMinPasswordLength()
-}, { immediate: true })
+watch(
+  open,
+  (v) => {
+    if (!v) {
+      reset()
+      return
+    }
+    void ensureMinPasswordLength()
+  },
+  { immediate: true },
+)
 
 const guard = useSubmitGuard(busy)
 const formId = useId()
 
-watch(current, () => { currentError.value = null })
+watch(current, () => {
+  currentError.value = null
+})
 
 const submit = guard(async () => {
   error.value = null
   currentError.value = null
   confirmError.value = null
   await ensureMinPasswordLength()
-  if (next.value.length < minPasswordLength.value) { error.value = t('account.password.tooShort', { n: minPasswordLength.value }); return }
-  if (next.value !== confirm.value) { confirmError.value = t('password.mismatch'); return }
+  if (next.value.length < minPasswordLength.value) {
+    error.value = t('account.password.tooShort', { n: minPasswordLength.value })
+    return
+  }
+  if (next.value !== confirm.value) {
+    confirmError.value = t('password.mismatch')
+    return
+  }
   busy.value = true
   try {
     await changePassword(current.value, next.value)
@@ -68,14 +83,21 @@ const submit = guard(async () => {
   }
 })
 
-const mayClose = useUnsavedInput(() => open.value && `${current.value}${next.value}${confirm.value}` !== '', { guard: true })
+const mayClose = useUnsavedInput(() => open.value && `${current.value}${next.value}${confirm.value}` !== '', {
+  guard: true,
+})
 async function close(): Promise<void> {
   if (await mayClose()) open.value = false
 }
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('account.password.title')" :locked="busy" @update:open="(v) => (v ? (open = v) : close())">
+  <KestrelUiDialog
+    :open="open"
+    :title="t('account.password.title')"
+    :locked="busy"
+    @update:open="(v) => (v ? (open = v) : close())"
+  >
     <form :id="formId" class="change-password" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="currentField" :label="t('account.password.current')" :error="currentError">
@@ -83,7 +105,11 @@ async function close(): Promise<void> {
           <KestrelUiTextInput v-model="current" type="password" autocomplete="current-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('account.password.new')" hint-visible :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
+      <KestrelUiField
+        :label="t('account.password.new')"
+        hint-visible
+        :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')"
+      >
         <template #default="f">
           <KestrelUiTextInput v-model="next" type="password" autocomplete="new-password" v-bind="f" />
         </template>
@@ -96,7 +122,9 @@ async function close(): Promise<void> {
     </form>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
-      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{
+        t('common.save')
+      }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

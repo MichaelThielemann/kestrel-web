@@ -106,7 +106,11 @@ export interface VisibilityChanges {
   shown: BlockNode[]
 }
 
-interface Placed { node: BlockNode; parent: string | null; hidden: boolean }
+interface Placed {
+  node: BlockNode
+  parent: string | null
+  hidden: boolean
+}
 
 function placeBlocks(blocks: readonly BlockNode[]): Map<string, Placed> {
   const placed = new Map<string, Placed>()
@@ -114,8 +118,10 @@ function placeBlocks(blocks: readonly BlockNode[]): Map<string, Placed> {
     for (const node of list) {
       if (!node || typeof node !== 'object') continue
       const hidden = inHidden || node.hidden === true
-      if (typeof node.id === 'string' && node.id !== '' && !placed.has(node.id)) placed.set(node.id, { node, parent, hidden })
-      for (const children of Object.values(node.slots ?? {})) walk(asBlocks(children), typeof node.id === 'string' ? node.id : null, hidden)
+      if (typeof node.id === 'string' && node.id !== '' && !placed.has(node.id))
+        placed.set(node.id, { node, parent, hidden })
+      for (const children of Object.values(node.slots ?? {}))
+        walk(asBlocks(children), typeof node.id === 'string' ? node.id : null, hidden)
     }
   }
   walk(blocks, null, false)

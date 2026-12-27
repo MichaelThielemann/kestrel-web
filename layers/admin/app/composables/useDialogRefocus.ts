@@ -39,14 +39,18 @@ export function useDialogRefocus(body: Ref<HTMLElement | null>) {
     held = null
   }
 
-  const stop = watch(body, (node) => {
-    release()
-    content = node?.closest<HTMLElement>('.ui-dialog__content') ?? null
-    if (!content) return
-    content.addEventListener('focusin', onFocusIn)
-    observer = new MutationObserver(refocus)
-    observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] })
-  }, { immediate: true })
+  const stop = watch(
+    body,
+    (node) => {
+      release()
+      content = node?.closest<HTMLElement>('.ui-dialog__content') ?? null
+      if (!content) return
+      content.addEventListener('focusin', onFocusIn)
+      observer = new MutationObserver(refocus)
+      observer.observe(content, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] })
+    },
+    { immediate: true },
+  )
 
   onUnmounted(() => {
     stop()

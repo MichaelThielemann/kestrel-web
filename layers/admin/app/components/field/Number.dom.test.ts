@@ -15,21 +15,50 @@ import { useNumberField } from '../../composables/useNumberField'
 import UiField from '../ui/Field.vue'
 import UiNumberInput from '../ui/NumberInput.vue'
 
-const meta = boundaryCast<SerializedField>({ type: 'number', required: false, unique: false, options: { integer: false } }, 'json')
-const rows = boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: { amount: meta } } }, 'json')
+const meta = boundaryCast<SerializedField>(
+  { type: 'number', required: false, unique: false, options: { integer: false } },
+  'json',
+)
+const rows = boundaryCast<SerializedField>(
+  { type: 'repeater', required: false, unique: false, options: { fields: { amount: meta } } },
+  'json',
+)
 
-async function mountForm(component: Component, props: () => Record<string, unknown>, fields: Record<string, SerializedField>, values: Record<string, unknown>, lang: 'de' | 'en' = 'de', blocksField = '') {
+async function mountForm(
+  component: Component,
+  props: () => Record<string, unknown>,
+  fields: Record<string, SerializedField>,
+  values: Record<string, unknown>,
+  lang: 'de' | 'en' = 'de',
+  blocksField = '',
+) {
   const adminLang = useAdminLang()
   const before = adminLang.value
   adminLang.value = lang
-  onTestFinished(() => { adminLang.value = before })
+  onTestFinished(() => {
+    adminLang.value = before
+  })
   const state = reactive(values)
-  const validation = useEditFormValidation({ fields: ref(fields), values: state, blocksField: computed(() => blocksField), t: catalogTranslate(lang), written: () => Object.keys(fields) })
+  const validation = useEditFormValidation({
+    fields: ref(fields),
+    values: state,
+    blocksField: computed(() => blocksField),
+    t: catalogTranslate(lang),
+    written: () => Object.keys(fields),
+  })
   const shown = ref(true)
   const Host = defineComponent({ render: () => (shown.value ? h(component, props()) : h('div')) })
   const wrapper = await mountSuspended(Host, {
     attachTo: document.body,
-    global: { provide: { [editorFormContextKey as symbol]: boundaryCast<EditorFormContext>({ markInvalid: validation.markInvalid, kept: validation.kept }, 'host'), [rowMemoryKey as symbol]: validation.rowMemory } },
+    global: {
+      provide: {
+        [editorFormContextKey as symbol]: boundaryCast<EditorFormContext>(
+          { markInvalid: validation.markInvalid, kept: validation.kept },
+          'host',
+        ),
+        [rowMemoryKey as symbol]: validation.rowMemory,
+      },
+    },
   })
   onTestFinished(() => wrapper.unmount())
   const toggle = async () => {
@@ -43,10 +72,23 @@ async function mountForm(component: Component, props: () => Record<string, unkno
 async function mountEntry(initial: number | null = null, lang: 'de' | 'en' = 'de', field: SerializedField = meta) {
   const values: Record<string, unknown> = { amount: initial }
   const state = reactive(values)
-  const form = await mountForm(FieldNumber, () => ({
-    'field': boundaryCast<FieldDef>({ ...field, label: 'Amount' }, 'json'), 'name': 'Amount', 'fieldKey': 'amount', 'locale': 'en', 'id': 'amount',
-    'modelValue': state.amount, 'onUpdate:modelValue': (next: unknown) => { state.amount = next },
-  }), { amount: field }, state, lang)
+  const form = await mountForm(
+    FieldNumber,
+    () => ({
+      field: boundaryCast<FieldDef>({ ...field, label: 'Amount' }, 'json'),
+      name: 'Amount',
+      fieldKey: 'amount',
+      locale: 'en',
+      id: 'amount',
+      modelValue: state.amount,
+      'onUpdate:modelValue': (next: unknown) => {
+        state.amount = next
+      },
+    }),
+    { amount: field },
+    state,
+    lang,
+  )
   return { ...form, state }
 }
 
@@ -259,7 +301,11 @@ describe('a number field', () => {
     ['too many decimal places', { decimals: 2 }, '1,239', 1.239, 'Darf höchstens 2 Nachkommastellen haben.'],
     ['a fraction', undefined, '1,5', 1.5, 'Muss eine ganze Zahl sein.'],
   ])('keeps %s as typed, and the check refuses it', async (_, options, typed, value, message) => {
-    const { validation, state } = await mountEntry(null, 'de', boundaryCast<SerializedField>({ ...meta, options }, 'json'))
+    const { validation, state } = await mountEntry(
+      null,
+      'de',
+      boundaryCast<SerializedField>({ ...meta, options }, 'json'),
+    )
     await enter(typed)
     expect(input().value).toBe(typed)
     expect(state.amount).toBe(value)
@@ -271,10 +317,21 @@ describe('a number field', () => {
 describe('a number field in a repeater row', () => {
   async function mountRows() {
     const state = reactive<Record<string, unknown>>({ items: [{ amount: 1 }, { amount: 2 }] })
-    const form = await mountForm(FieldRepeater, () => ({
-      'field': boundaryCast<FieldDef>({ ...rows, label: 'Items' }, 'json'), 'name': 'Items', 'fieldKey': 'items', 'locale': 'en',
-      'modelValue': state.items, 'onUpdate:modelValue': (next: unknown) => { state.items = next },
-    }), { items: rows }, state)
+    const form = await mountForm(
+      FieldRepeater,
+      () => ({
+        field: boundaryCast<FieldDef>({ ...rows, label: 'Items' }, 'json'),
+        name: 'Items',
+        fieldKey: 'items',
+        locale: 'en',
+        modelValue: state.items,
+        'onUpdate:modelValue': (next: unknown) => {
+          state.items = next
+        },
+      }),
+      { items: rows },
+      state,
+    )
     return { ...form, state }
   }
 
@@ -291,7 +348,12 @@ describe('a number field in a repeater row', () => {
 describe('a number field in a block', () => {
   it('marks the block and names the field with the cause', async () => {
     const def: SerializedBlock = { name: 'hero', label: 'Hero', fields: { amount: { ...meta, label: 'Amount' } } }
-    const { validation } = await mountForm(BlockFields, () => ({ block: { id: 'b1', type: 'hero', props: { amount: 1 } }, def, locale: 'en' }), {}, {})
+    const { validation } = await mountForm(
+      BlockFields,
+      () => ({ block: { id: 'b1', type: 'hero', props: { amount: 1 } }, def, locale: 'en' }),
+      {},
+      {},
+    )
     await enter('abc')
     expect(errorText()).toContain('Keine lesbare Zahl.')
     expect(validation.holdsInput.value).toBe(true)
@@ -303,7 +365,14 @@ describe('a number field in a block that leaves the screen', () => {
   it('keeps its mark while away and once it is back', async () => {
     const def: SerializedBlock = { name: 'probe', label: 'Hero', fields: { amount: { ...meta, label: 'Amount' } } }
     const block = { id: 'b1', type: 'probe', props: { amount: 1 } }
-    const { validation, toggle } = await mountForm(BlockFields, () => ({ block, def, locale: 'en' }), {}, { body: [block] }, 'de', 'body')
+    const { validation, toggle } = await mountForm(
+      BlockFields,
+      () => ({ block, def, locale: 'en' }),
+      {},
+      { body: [block] },
+      'de',
+      'body',
+    )
     await enter('abc')
     validation.validateBlocksClientSide()
     const marks = validation.blockErrors.value.get('b1')
@@ -323,14 +392,17 @@ describe('a number field whose text gives no number', () => {
     for (let end = 1; end <= text.length; end += 1) await type(text.slice(0, end))
   }
 
-  it.each(['12345678901234567890', '12 Etage'])('holds the value from before the edit while %s is typed', async (text) => {
-    const { state } = await mountEntry(7)
-    await typeByKey(text)
-    expect(state.amount).toBe(7)
-    await leave()
-    expect(state.amount).toBe(7)
-    expect(input().value).toBe(text)
-  })
+  it.each(['12345678901234567890', '12 Etage'])(
+    'holds the value from before the edit while %s is typed',
+    async (text) => {
+      const { state } = await mountEntry(7)
+      await typeByKey(text)
+      expect(state.amount).toBe(7)
+      await leave()
+      expect(state.amount).toBe(7)
+      expect(input().value).toBe(text)
+    },
+  )
 
   it('takes the text back into the value once the language of the admin can read it', async () => {
     const { state } = await mountEntry(7)
@@ -353,21 +425,43 @@ describe('a number field whose text gives no number', () => {
   })
 })
 
-describe('useNumberField in a field of a site\'s own', () => {
+describe("useNumberField in a field of a site's own", () => {
   const Own = defineComponent({
     props: { modelValue: { type: Number, default: null } },
     emits: ['update:modelValue'],
     setup(props, { emit }) {
       const number = useNumberField({ fieldKey: () => 'amount', label: () => 'Amount', value: () => props.modelValue })
-      return () => h(UiField, { id: 'amount', label: 'Amount', error: number.error.value, note: number.note.value }, {
-        default: (f: Record<string, unknown>) => h(UiNumberInput, { ...f, 'modelValue': props.modelValue, 'rejected': number.rejected.value, 'onUpdate:modelValue': (next: unknown) => emit('update:modelValue', next), 'onReading': number.onReading }),
-      })
+      return () =>
+        h(
+          UiField,
+          { id: 'amount', label: 'Amount', error: number.error.value, note: number.note.value },
+          {
+            default: (f: Record<string, unknown>) =>
+              h(UiNumberInput, {
+                ...f,
+                modelValue: props.modelValue,
+                rejected: number.rejected.value,
+                'onUpdate:modelValue': (next: unknown) => emit('update:modelValue', next),
+                onReading: number.onReading,
+              }),
+          },
+        )
     },
   })
 
   it('says why the text is no number, holds the save and keeps the text while the field is away', async () => {
     const state = reactive<{ amount: number | null }>({ amount: 5 })
-    const { validation, toggle } = await mountForm(Own, () => ({ 'modelValue': state.amount, 'onUpdate:modelValue': (next: number | null) => { state.amount = next } }), { amount: meta }, state)
+    const { validation, toggle } = await mountForm(
+      Own,
+      () => ({
+        modelValue: state.amount,
+        'onUpdate:modelValue': (next: number | null) => {
+          state.amount = next
+        },
+      }),
+      { amount: meta },
+      state,
+    )
     await enter('12e')
     expect(errorText()).toContain('Keine lesbare Zahl.')
     await toggle()

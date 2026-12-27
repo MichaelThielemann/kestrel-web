@@ -4,7 +4,9 @@ import Slider from './Slider.vue'
 
 describe('KestrelUiSlider', () => {
   it('labels a native range input and passes its bounds and value text', async () => {
-    const wrapper = await mountSuspended(Slider, { props: { label: 'Zoom', min: 1, max: 8, step: 0.01, modelValue: 2, valueText: '200 %' } })
+    const wrapper = await mountSuspended(Slider, {
+      props: { label: 'Zoom', min: 1, max: 8, step: 0.01, modelValue: 2, valueText: '200 %' },
+    })
 
     const input = wrapper.get<HTMLInputElement>('input[type="range"]')
     const label = wrapper.get('label')
@@ -52,7 +54,9 @@ describe('KestrelUiSlider', () => {
     expect(shown.get('.ui-slider__value').text()).toBe('40')
     expect(shown.get('.ui-slider__value').attributes('aria-hidden')).toBe('true')
 
-    const withText = await mountSuspended(Slider, { props: { label: 'Zoom', modelValue: 150, valueText: '150 %', showValue: true } })
+    const withText = await mountSuspended(Slider, {
+      props: { label: 'Zoom', modelValue: 150, valueText: '150 %', showValue: true },
+    })
     expect(withText.get('.ui-slider__value').text()).toBe('150 %')
   })
 })

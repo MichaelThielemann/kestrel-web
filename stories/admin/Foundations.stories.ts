@@ -1,46 +1,99 @@
-import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import Icon from "#kestrel-admin/components/ui/Icon.vue";
-import Mark from "#kestrel-admin/components/ui/Mark.vue";
-import Brand from "#kestrel-admin/components/ui/Brand.vue";
-import { kestrelIcons } from "#kestrel-admin/utils/kestrel-icons";
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import Icon from '#kestrel-admin/components/ui/Icon.vue'
+import Mark from '#kestrel-admin/components/ui/Mark.vue'
+import Brand from '#kestrel-admin/components/ui/Brand.vue'
+import { kestrelIcons } from '#kestrel-admin/utils/kestrel-icons'
 
 const COLOURS: Record<string, string[]> = {
-  Surfaces: ["bg-canvas", "bg-surface", "bg-subtle", "bg-active", "bg-inverse", "overlay"],
-  Borders: ["border", "border-strong"],
-  Text: ["text", "text-secondary", "text-muted", "link-visited", "on-inverse"],
-  Disabled: ["disabled-text", "disabled-bg", "disabled-border", "disabled-fill"],
-  Accent: ["accent", "accent-hover", "accent-active", "on-accent", "accent-tint", "accent-tint-hover", "accent-tint-active", "focus-ring", "selection-bg"],
-  Success: ["success", "success-hover", "success-active", "on-success", "success-text", "success-tint"],
-  "Info and neutral": ["info", "on-info", "info-text", "info-tint", "neutral-text", "neutral-tint"],
-  Danger: ["danger", "danger-hover", "danger-active", "on-danger", "danger-text", "danger-tint", "danger-tint-active"],
-  "Warning and search hits": ["warning", "warning-hover", "warning-active", "on-warning", "warning-icon", "warning-text", "warning-tint", "highlight", "highlight-current"],
-  "History lanes": ["lane-1", "lane-2", "lane-3", "lane-4", "lane-5", "lane-6"],
-};
+  Surfaces: ['bg-canvas', 'bg-surface', 'bg-subtle', 'bg-active', 'bg-inverse', 'overlay'],
+  Borders: ['border', 'border-strong'],
+  Text: ['text', 'text-secondary', 'text-muted', 'link-visited', 'on-inverse'],
+  Disabled: ['disabled-text', 'disabled-bg', 'disabled-border', 'disabled-fill'],
+  Accent: [
+    'accent',
+    'accent-hover',
+    'accent-active',
+    'on-accent',
+    'accent-tint',
+    'accent-tint-hover',
+    'accent-tint-active',
+    'focus-ring',
+    'selection-bg',
+  ],
+  Success: ['success', 'success-hover', 'success-active', 'on-success', 'success-text', 'success-tint'],
+  'Info and neutral': ['info', 'on-info', 'info-text', 'info-tint', 'neutral-text', 'neutral-tint'],
+  Danger: ['danger', 'danger-hover', 'danger-active', 'on-danger', 'danger-text', 'danger-tint', 'danger-tint-active'],
+  'Warning and search hits': [
+    'warning',
+    'warning-hover',
+    'warning-active',
+    'on-warning',
+    'warning-icon',
+    'warning-text',
+    'warning-tint',
+    'highlight',
+    'highlight-current',
+  ],
+  'History lanes': ['lane-1', 'lane-2', 'lane-3', 'lane-4', 'lane-5', 'lane-6'],
+}
 
 const TYPE = [
-  { name: "text-sm / leading-sm", size: "--k-text-sm", leading: "--k-leading-sm", weight: "--k-weight-semibold", sample: "Label, table head, meta, help text" },
-  { name: "text-md / leading-md", size: "--k-text-md", leading: "--k-leading-md", weight: "--k-weight-regular", sample: "Content, fields, tabs, navigation, tables" },
-  { name: "text-md, medium", size: "--k-text-md", leading: "--k-leading-md", weight: "--k-weight-medium", sample: "Button label" },
-  { name: "text-lg / leading-lg", size: "--k-text-lg", leading: "--k-leading-lg", weight: "--k-weight-bold", sample: "Page title in the header" },
-  { name: "text-xl / leading-xl", size: "--k-text-xl", leading: "--k-leading-xl", weight: "--k-weight-semibold", sample: "1.284 key figure" },
-];
+  {
+    name: 'text-sm / leading-sm',
+    size: '--k-text-sm',
+    leading: '--k-leading-sm',
+    weight: '--k-weight-semibold',
+    sample: 'Label, table head, meta, help text',
+  },
+  {
+    name: 'text-md / leading-md',
+    size: '--k-text-md',
+    leading: '--k-leading-md',
+    weight: '--k-weight-regular',
+    sample: 'Content, fields, tabs, navigation, tables',
+  },
+  {
+    name: 'text-md, medium',
+    size: '--k-text-md',
+    leading: '--k-leading-md',
+    weight: '--k-weight-medium',
+    sample: 'Button label',
+  },
+  {
+    name: 'text-lg / leading-lg',
+    size: '--k-text-lg',
+    leading: '--k-leading-lg',
+    weight: '--k-weight-bold',
+    sample: 'Page title in the header',
+  },
+  {
+    name: 'text-xl / leading-xl',
+    size: '--k-text-xl',
+    leading: '--k-leading-xl',
+    weight: '--k-weight-semibold',
+    sample: '1.284 key figure',
+  },
+]
 
-const SPACES = [2, 4, 6, 8, 10, 12, 16, 20, 24];
-const RADII = ["sm", "md", "lg", "full"];
-const HEIGHTS = ["target-min", "status", "control-sm", "row", "control", "row-lg", "nav", "panel-head", "bar"];
+const SPACES = [2, 4, 6, 8, 10, 12, 16, 20, 24]
+const RADII = ['sm', 'md', 'lg', 'full']
+const HEIGHTS = ['target-min', 'status', 'control-sm', 'row', 'control', 'row-lg', 'nav', 'panel-head', 'bar']
 
-const section = "display: grid; gap: var(--k-space-12); margin-block-end: var(--k-space-24)";
-const heading = "margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-semibold)";
-const grid = "list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--k-space-8)";
-const code = "font-family: var(--k-font-mono); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary)";
+const section = 'display: grid; gap: var(--k-space-12); margin-block-end: var(--k-space-24)'
+const heading =
+  'margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-semibold)'
+const grid =
+  'list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--k-space-8)'
+const code =
+  'font-family: var(--k-font-mono); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary)'
 
 const meta = {
-  title: "Admin/Foundations",
-  parameters: { layout: "fullscreen" },
-} satisfies Meta;
+  title: 'Admin/Foundations',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
 export const Colours: Story = {
   render: () => ({
@@ -57,7 +110,7 @@ export const Colours: Story = {
       </section>
     </div>`,
   }),
-};
+}
 
 export const Type: Story = {
   render: () => ({
@@ -70,7 +123,7 @@ export const Type: Story = {
       <p style="margin: 0"><em>Kursiv für Hervorhebungen im Text</em> und <a href="#type">ein Link im Fließtext</a>.</p>
     </section>`,
   }),
-};
+}
 
 export const Spacing: Story = {
   render: () => ({
@@ -107,7 +160,7 @@ export const Spacing: Story = {
       </section>
     </div>`,
   }),
-};
+}
 
 export const Icons: Story = {
   render: () => ({
@@ -120,10 +173,10 @@ export const Icons: Story = {
       </li>
     </ul>`,
   }),
-};
+}
 
 export const BirdMark: Story = {
-  name: "Bird mark",
+  name: 'Bird mark',
   render: () => ({
     components: { Mark, Brand },
     setup: () => ({ section, heading, code }),
@@ -146,4 +199,4 @@ export const BirdMark: Story = {
       </section>
     </div>`,
   }),
-};
+}

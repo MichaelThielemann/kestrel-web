@@ -6,7 +6,7 @@ import { pluralRule } from './validation-text'
 export interface ShownFacts {
   elsewhere: number
   /** How many shown entries others have open, and for how many entries that was not asked; absent in a list without marks. */
-  open?: { seen: number, unasked: number } | undefined
+  open?: { seen: number; unasked: number } | undefined
 }
 
 /** What a dialog says about the entries an action is about to change, counted when it opens. */
@@ -35,7 +35,11 @@ export interface FactsAsked {
 }
 
 /** What there is to say about chosen entries: one line for each fact, and the sentences that explain them. */
-export function factText(t: Translate, lang: string, { action, label, facts, count, notes }: FactsAsked): { lines: string[], details: string[] } {
+export function factText(
+  t: Translate,
+  lang: string,
+  { action, label, facts, count, notes }: FactsAsked,
+): { lines: string[]; details: string[] } {
   const { chosen, elsewhere, open, copies = 0, copiesUnknown = 0, inTab } = facts
   const { seen, unasked } = open ?? { seen: 0, unasked: 0 }
   const form = (n: number) => (chosen === 1 ? 'single' : pluralRule(lang, n))
@@ -50,19 +54,26 @@ export function factText(t: Translate, lang: string, { action, label, facts, cou
   }
 
   function whoHasThemOpen(): string {
-    if (seen > 0 && unasked > 0) return t(`list.openBoth_${pluralRule(lang, seen)}`, { n: number(seen), unasked: number(unasked) })
+    if (seen > 0 && unasked > 0)
+      return t(`list.openBoth_${pluralRule(lang, seen)}`, { n: number(seen), unasked: number(unasked) })
     if (seen > 0) return t(`list.openElsewhere_${form(seen)}`, { n: number(seen) })
     return unasked > 0 ? t(`list.openUnasked_${form(unasked)}`, { n: number(unasked) }) : ''
   }
 
   const whoOpen = whoHasThemOpen()
-  const input = whoOpen === '' ? (open === undefined && several ? t('list.openKeptAny') : '') : `${whoOpen} ${t('list.openKept')}`
-  const copyGoesLive = action === 'publish' && copies > 0 ? t('list.copyGoesLive', { button: t('workingCopy.apply') }) : ''
+  const input =
+    whoOpen === '' ? (open === undefined && several ? t('list.openKeptAny') : '') : `${whoOpen} ${t('list.openKept')}`
+  const copyGoesLive =
+    action === 'publish' && copies > 0 ? t('list.copyGoesLive', { button: t('workingCopy.apply') }) : ''
   const lines = [
     whereShown(),
     ...notes,
-    copies > 0 && (action === 'publish' || action === 'trash') ? t(`list.copies.${action}_${form(copies)}`, { n: number(copies) }) : '',
-    copiesUnknown > 0 && action === 'trash' ? t(`list.copiesUnknown_${form(copiesUnknown)}`, { n: number(copiesUnknown) }) : '',
+    copies > 0 && (action === 'publish' || action === 'trash')
+      ? t(`list.copies.${action}_${form(copies)}`, { n: number(copies) })
+      : '',
+    copiesUnknown > 0 && action === 'trash'
+      ? t(`list.copiesUnknown_${form(copiesUnknown)}`, { n: number(copiesUnknown) })
+      : '',
     count === 0 ? copyGoesLive : '',
     input,
     inTab ? t('list.runsInTab') : '',

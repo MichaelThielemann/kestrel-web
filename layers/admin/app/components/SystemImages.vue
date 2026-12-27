@@ -3,7 +3,13 @@ import type { ImageSizeRow, ImagesJob, ImagesStatus } from '#kestrel-admin/types
 import { imageSizes } from '#kestrel/blocks'
 import { imagesFailedPill, imagesSizesPill } from '#kestrel-admin/utils/images-pill'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
-import { imagesRegisterAndSync, imagesRetryFailed, previewPrune, prune, type PrunePreview } from '#kestrel-admin/actions/system'
+import {
+  imagesRegisterAndSync,
+  imagesRetryFailed,
+  previewPrune,
+  prune,
+  type PrunePreview,
+} from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -37,8 +43,7 @@ async function load(background = false) {
     status.value = next
     sent.answer(next)
     loadError.value = null
-  }
-  catch (e) {
+  } catch (e) {
     sent.failed(e)
     if (mine === latest) loadError.value = apiErrorDisplay(t, e, t('images.loadError'))
   }
@@ -59,24 +64,37 @@ async function poll() {
 }
 function startPolling() {
   if (pollId !== null) return
-  pollId = setInterval(() => { void poll() }, POLL_MS)
+  pollId = setInterval(() => {
+    void poll()
+  }, POLL_MS)
 }
 
-onMounted(() => { if (loadError.value !== null || status.value?.job?.state === 'running') startPolling() })
+onMounted(() => {
+  if (loadError.value !== null || status.value?.job?.state === 'running') startPolling()
+})
 onUnmounted(stopPolling)
 
 const panel = ref<{ focusTitle: () => void } | null>(null)
-const { reloading, recovered, reload } = useLoadRetry(async () => {
-  await load()
-  if (loadError.value !== null || status.value?.job?.state === 'running') startPolling()
-}, () => loadError.value !== null, panel)
+const { reloading, recovered, reload } = useLoadRetry(
+  async () => {
+    await load()
+    if (loadError.value !== null || status.value?.job?.state === 'running') startPolling()
+  },
+  () => loadError.value !== null,
+  panel,
+)
 
 const syncBusy = ref(false)
 async function onSync() {
   const result = await runAction(imagesRegisterAndSync, {
     deps,
     sizes: imageSizes,
-    ops: { setBusy: (on) => { syncBusy.value = on }, busy: () => syncBusy.value },
+    ops: {
+      setBusy: (on) => {
+        syncBusy.value = on
+      },
+      busy: () => syncBusy.value,
+    },
     refresh: load,
   })
   toastUnexpected(deps, result)
@@ -105,9 +123,13 @@ async function onConfirmPrune() {
     sizes: pruneTarget.value.sizes,
     confirmed: true,
     ops: {
-      setBusy: (on) => { pruneBusy.value = on },
+      setBusy: (on) => {
+        pruneBusy.value = on
+      },
       busy: () => pruneBusy.value,
-      setError: (message) => { pruneError.value = message },
+      setError: (message) => {
+        pruneError.value = message
+      },
     },
     refresh: load,
   })
@@ -133,9 +155,13 @@ async function onConfirmRetryFailed() {
     variants: failedVariants.value,
     confirmed: true,
     ops: {
-      setBusy: (on) => { retryBusy.value = on },
+      setBusy: (on) => {
+        retryBusy.value = on
+      },
       busy: () => retryBusy.value,
-      setError: (message) => { retryError.value = message },
+      setError: (message) => {
+        retryError.value = message
+      },
     },
     refresh: load,
   })
@@ -148,32 +174,59 @@ async function onConfirmRetryFailed() {
 type DeclaredSize = (typeof imageSizes)[number]
 
 function sameSpec(row: ImageSizeRow, decl: DeclaredSize): boolean {
-  return row.width === decl.width
-    && (row.height ?? null) === (decl.height ?? null)
-    && row.fit === decl.fit
-    && row.format === decl.format
-    && row.quality === decl.quality
+  return (
+    row.width === decl.width &&
+    (row.height ?? null) === (decl.height ?? null) &&
+    row.fit === decl.fit &&
+    row.format === decl.format &&
+    row.quality === decl.quality
+  )
 }
 
 const missingSizes = computed(() => imageSizes.filter((d) => !status.value?.sizes.some((e) => e.name === d.name)))
-const conflictingSizes = computed(() => imageSizes.filter((d) => {
-  const row = status.value?.sizes.find((e) => e.name === d.name)
-  return !!row && row.source === 'config' && !sameSpec(row, d)
-}))
+const conflictingSizes = computed(() =>
+  imageSizes.filter((d) => {
+    const row = status.value?.sizes.find((e) => e.name === d.name)
+    return !!row && row.source === 'config' && !sameSpec(row, d)
+  }),
+)
 
 const orphanedNames = computed(() => new Set(status.value?.orphaned.sizes ?? []))
 const orphanCount = computed(() => status.value?.orphaned.sizes.length ?? 0)
 
 const job = computed<ImagesJob | null>(() => status.value?.job ?? null)
-const jobFailure = computed(() => reasonText(t, { step: 'images.job', details: { reason: job.value?.reason ?? undefined } }))
-const notes = computed(() => missingSizes.value.length > 0 || conflictingSizes.value.length > 0 || job.value?.state === 'running' || job.value?.state === 'error' || canPrune.value || orphanCount.value > 0)
+const jobFailure = computed(() =>
+  reasonText(t, { step: 'images.job', details: { reason: job.value?.reason ?? undefined } }),
+)
+const notes = computed(
+  () =>
+    missingSizes.value.length > 0 ||
+    conflictingSizes.value.length > 0 ||
+    job.value?.state === 'running' ||
+    job.value?.state === 'error' ||
+    canPrune.value ||
+    orphanCount.value > 0,
+)
 
 const pendingVariants = computed(() => (status.value?.sizes ?? []).reduce((sum, row) => sum + row.variants.pending, 0))
-const sizesPill = computed(() => imagesSizesPill(t, { jobState: job.value?.state ?? null, conflicts: conflictingSizes.value.length, orphaned: orphanCount.value, pending: pendingVariants.value }))
+const sizesPill = computed(() =>
+  imagesSizesPill(t, {
+    jobState: job.value?.state ?? null,
+    conflicts: conflictingSizes.value.length,
+    orphaned: orphanCount.value,
+    pending: pendingVariants.value,
+  }),
+)
 const failedPill = computed(() => imagesFailedPill(t, failedVariants.value))
 const syncing = computed(() => syncBusy.value || job.value?.state === 'running')
 
-const FIT_KEYS: Readonly<Record<string, string>> = { cover: 'images.fit.cover', contain: 'images.fit.contain', fill: 'images.fit.fill', inside: 'images.fit.inside', outside: 'images.fit.outside' }
+const FIT_KEYS: Readonly<Record<string, string>> = {
+  cover: 'images.fit.cover',
+  contain: 'images.fit.contain',
+  fill: 'images.fit.fill',
+  inside: 'images.fit.inside',
+  outside: 'images.fit.outside',
+}
 
 function dimensions(row: ImageSizeRow): string {
   if (row.height) return formatDimensions(row.width, row.height)
@@ -181,7 +234,9 @@ function dimensions(row: ImageSizeRow): string {
   return `${row.width} (${key === undefined ? row.fit : t(key)})`
 }
 
-function relative(ms: number | null): string { return ms === null ? '—' : humanizeRelativeTime(ms, lang.value) }
+function relative(ms: number | null): string {
+  return ms === null ? '—' : humanizeRelativeTime(ms, lang.value)
+}
 </script>
 
 <template>
@@ -190,7 +245,18 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     <KestrelUiPanel v-if="loadError" :title="t('images.title')">
       <KestrelUiAlert variant="error">
         <KestrelUiMessageLines :text="loadError" />
-        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" data-test="images-retry" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reloading"
+            data-test="images-retry"
+            @click="reload"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
       </KestrelUiAlert>
     </KestrelUiPanel>
 
@@ -201,8 +267,27 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <KestrelUiBadge :variant="sizesPill.variant">{{ sizesPill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canSync || canPrune" #actions>
-          <KestrelUiButton v-if="canSync" type="button" size="sm" variant="primary" icon="rotate-cw" :loading="syncing" :disabled="syncing" @click="onSync">{{ t('images.sync') }}</KestrelUiButton>
-          <KestrelUiButton v-if="canPrune" type="button" size="sm" variant="secondary" icon="trash" :disabled="!orphanCount || syncing" @click="onPreviewPrune">{{ t('images.pruneOrphans') }}</KestrelUiButton>
+          <KestrelUiButton
+            v-if="canSync"
+            type="button"
+            size="sm"
+            variant="primary"
+            icon="rotate-cw"
+            :loading="syncing"
+            :disabled="syncing"
+            @click="onSync"
+            >{{ t('images.sync') }}</KestrelUiButton
+          >
+          <KestrelUiButton
+            v-if="canPrune"
+            type="button"
+            size="sm"
+            variant="secondary"
+            icon="trash"
+            :disabled="!orphanCount || syncing"
+            @click="onPreviewPrune"
+            >{{ t('images.pruneOrphans') }}</KestrelUiButton
+          >
         </template>
         <div v-if="notes" class="images__notes">
           <KestrelUiAlert v-if="missingSizes.length" variant="info">
@@ -210,19 +295,42 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
             <KestrelUiFixLine v-if="canSync" :fix="t('images.registryMissing.fix')" />
           </KestrelUiAlert>
           <KestrelUiAlert v-if="conflictingSizes.length" variant="warning">
-            {{ t(`images.registryConflict_${pluralRule(lang, conflictingSizes.length)}`, { count: conflictingSizes.length }) }}: {{ conflictingSizes.map((d) => d.name).join(', ') }}
+            {{
+              t(`images.registryConflict_${pluralRule(lang, conflictingSizes.length)}`, {
+                count: conflictingSizes.length,
+              })
+            }}: {{ conflictingSizes.map((d) => d.name).join(', ') }}
           </KestrelUiAlert>
-          <KestrelUiAlert v-if="job && (job.state === 'running' || job.state === 'error')" :variant="job.state === 'error' ? 'error' : 'info'">
+          <KestrelUiAlert
+            v-if="job && (job.state === 'running' || job.state === 'error')"
+            :variant="job.state === 'error' ? 'error' : 'info'"
+          >
             <template v-if="job.state === 'error'">
               {{ t('images.jobFailed') }}
               <KestrelUiFailureLines :cause="jobFailure?.message ?? t('images.jobFailedHint')" :fix="jobFailure?.fix" />
             </template>
-            <template v-else>{{ t('images.jobRunning', { done: job.done, total: job.total, failed: job.failed }) }} ({{ relative(job.startedAt) }})</template>
+            <template v-else
+              >{{ t('images.jobRunning', { done: job.done, total: job.total, failed: job.failed }) }} ({{
+                relative(job.startedAt)
+              }})</template
+            >
           </KestrelUiAlert>
           <p v-if="canPrune" class="images__desc">{{ t('images.pruneEffect') }}</p>
-          <p v-if="orphanCount" class="images__orphan-hint">{{ t('images.orphanedSummary', { sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }), variants: variantFiles(status.orphaned.variants) }) }}</p>
+          <p v-if="orphanCount" class="images__orphan-hint">
+            {{
+              t('images.orphanedSummary', {
+                sizes: t(`images.orphanedSizes_${pluralRule(lang, orphanCount)}`, { n: orphanCount }),
+                variants: variantFiles(status.orphaned.variants),
+              })
+            }}
+          </p>
         </div>
-        <KestrelUiEmptyState v-if="!status.sizes.length" icon="image" :title="t('images.empty.title')" :description="t('images.empty.desc')" />
+        <KestrelUiEmptyState
+          v-if="!status.sizes.length"
+          icon="image"
+          :title="t('images.empty.title')"
+          :description="t('images.empty.desc')"
+        />
         <KestrelUiTableScroll v-else :label="t('images.title')">
           <KestrelUiTable :sticky="false" stack class="images__table">
             <template #head>
@@ -236,15 +344,26 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               <th scope="col" data-numeric>{{ t('images.colFailed') }}</th>
             </template>
             <template #body>
-              <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
+              <tr
+                v-for="row in status.sizes"
+                :key="row.name"
+                class="images__row"
+                :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }"
+              >
                 <td class="ui-table__cell--code">
-                  <KestrelUiIcon v-if="orphanedNames.has(row.name)" name="triangle-alert" :label="t('images.orphanedSize')" />
+                  <KestrelUiIcon
+                    v-if="orphanedNames.has(row.name)"
+                    name="triangle-alert"
+                    :label="t('images.orphanedSize')"
+                  />
                   <KestrelUiClipped :text="row.name" limited />
                 </td>
                 <td>{{ dimensions(row) }}</td>
                 <td>{{ t(`images.source.${row.source}`) }}</td>
                 <td>
-                  <KestrelUiBadge dot :variant="row.used ? 'success' : 'muted'">{{ row.used ? t('images.usedYes') : t('images.usedNo') }}</KestrelUiBadge>
+                  <KestrelUiBadge dot :variant="row.used ? 'success' : 'muted'">{{
+                    row.used ? t('images.usedYes') : t('images.usedNo')
+                  }}</KestrelUiBadge>
                 </td>
                 <td data-numeric>{{ row.variants.done }}</td>
                 <td data-numeric>{{ row.variants.pending }}</td>
@@ -262,7 +381,17 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <KestrelUiBadge :variant="failedPill.variant">{{ failedPill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canRetryFailed" #actions>
-          <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retryBusy" :disabled="!failedVariants" :aria-label="t('images.retryFailedLabel')" @click="retryConfirmOpen = true">{{ t('images.retryFailedShort') }}</KestrelUiButton>
+          <KestrelUiButton
+            type="button"
+            size="sm"
+            variant="secondary"
+            icon="rotate-cw"
+            :loading="retryBusy"
+            :disabled="!failedVariants"
+            :aria-label="t('images.retryFailedLabel')"
+            @click="retryConfirmOpen = true"
+            >{{ t('images.retryFailedShort') }}</KestrelUiButton
+          >
         </template>
         <div v-if="retryError" class="images__notes">
           <KestrelUiAlert variant="error"><KestrelUiMessageLines :text="retryError" /></KestrelUiAlert>
@@ -274,15 +403,42 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <KestrelSystemMediaReconcile />
     </template>
 
-    <KestrelUiDialog :open="retryConfirmOpen" :title="t(pluralRule(lang, failedVariants) === 'one' ? 'images.retryFailedTitle_one' : 'images.retryFailedTitle_other', { n: failedVariants })" :locked="retryBusy" @update:open="(v) => { if (!v) closeRetry() }">
+    <KestrelUiDialog
+      :open="retryConfirmOpen"
+      :title="
+        t(
+          pluralRule(lang, failedVariants) === 'one' ? 'images.retryFailedTitle_one' : 'images.retryFailedTitle_other',
+          { n: failedVariants },
+        )
+      "
+      :locked="retryBusy"
+      @update:open="
+        (v) => {
+          if (!v) closeRetry()
+        }
+      "
+    >
       <p>{{ t('images.retryFailedConfirm') }}</p>
       <template #footer>
         <KestrelUiDialogCancel :disabled="retryBusy" @cancel="closeRetry" />
-        <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{ t(pluralRule(lang, failedVariants) === 'one' ? 'images.retryFailedAction_one' : 'images.retryFailedAction_other', { n: failedVariants }) }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{
+          t(
+            pluralRule(lang, failedVariants) === 'one'
+              ? 'images.retryFailedAction_one'
+              : 'images.retryFailedAction_other',
+            { n: failedVariants },
+          )
+        }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
 
-    <KestrelSystemImagesPruneDialog :target="pruneTarget" :busy="pruneBusy" :error="pruneError" @close="closePrune" @confirm="onConfirmPrune" />
+    <KestrelSystemImagesPruneDialog
+      :target="pruneTarget"
+      :busy="pruneBusy"
+      :error="pruneError"
+      @close="closePrune"
+      @confirm="onConfirmPrune"
+    />
   </section>
 </template>
 

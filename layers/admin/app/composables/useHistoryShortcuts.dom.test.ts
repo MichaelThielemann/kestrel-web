@@ -13,15 +13,23 @@ async function setup() {
   const undo = vi.fn()
   const redo = vi.fn()
   const changed = { panel: 'open' }
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      useHistoryShortcuts({ enabled: () => true, undo, redo, reaches: (panel) => panel === changed.panel })
-      return () => h('div', [
-        h('div', { 'data-history-panel': 'open' }, [h('input', { id: 'untouched' }), h('input', { id: 'typed' }), h('button', { id: 'button' })]),
-        h('input', { id: 'search' }),
-      ])
-    },
-  }), { attachTo: document.body })
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        useHistoryShortcuts({ enabled: () => true, undo, redo, reaches: (panel) => panel === changed.panel })
+        return () =>
+          h('div', [
+            h('div', { 'data-history-panel': 'open' }, [
+              h('input', { id: 'untouched' }),
+              h('input', { id: 'typed' }),
+              h('button', { id: 'button' }),
+            ]),
+            h('input', { id: 'search' }),
+          ])
+      },
+    }),
+    { attachTo: document.body },
+  )
   mounted.push(wrapper)
   const press = (id: string, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true, ...init })

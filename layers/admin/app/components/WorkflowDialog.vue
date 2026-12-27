@@ -52,10 +52,18 @@ const whenProblem = computed(() => {
   if (at.value === null) return t('workflow.scheduleEmpty')
   return past.value ? t('workflow.schedulePast') : null
 })
-const commentProblem = computed(() => (attempted.value && props.request?.comment === 'required' ? commentProblemOf(t, comment.value) : null))
+const commentProblem = computed(() =>
+  attempted.value && props.request?.comment === 'required' ? commentProblemOf(t, comment.value) : null,
+)
 
-const result = computed(() => (at.value === null || past.value || incomplete.value ? '' : t('workflow.scheduleResult', { when: formatMoment(at.value) })))
-const existingWords = computed(() => (props.request?.existingAt === undefined ? '' : formatMoment(props.request.existingAt)))
+const result = computed(() =>
+  at.value === null || past.value || incomplete.value
+    ? ''
+    : t('workflow.scheduleResult', { when: formatMoment(at.value) }),
+)
+const existingWords = computed(() =>
+  props.request?.existingAt === undefined ? '' : formatMoment(props.request.existingAt),
+)
 
 const title = computed(() => {
   const action = props.request?.action ?? ''
@@ -65,13 +73,16 @@ const title = computed(() => {
   return t(verb === undefined ? 'workflow.runTitleOf' : `workflow.runTitleOf.${verb}`, { action, name: props.name })
 })
 
-watch(() => props.request, (next, previous) => {
-  if (next?.refused !== undefined && previous?.action === next.action) return
-  comment.value = ''
-  when.value = null
-  incomplete.value = false
-  attempted.value = false
-})
+watch(
+  () => props.request,
+  (next, previous) => {
+    if (next?.refused !== undefined && previous?.action === next.action) return
+    comment.value = ''
+    when.value = null
+    incomplete.value = false
+    attempted.value = false
+  },
+)
 
 function commentMissing(): boolean {
   if (props.request?.comment !== 'required' || commentProblemOf(t, comment.value) === null) return false
@@ -96,15 +107,27 @@ function confirm(): void {
   emit('run', comment.value)
 }
 
-
-const mayClose = useUnsavedInput(() => open.value && (comment.value !== '' || when.value !== null || incomplete.value), { guard: true, updateDrops: leavesContent })
+const mayClose = useUnsavedInput(
+  () => open.value && (comment.value !== '' || when.value !== null || incomplete.value),
+  { guard: true, updateDrops: leavesContent },
+)
 async function close(): Promise<void> {
-  if (!props.busy && await mayClose()) emit('cancel')
+  if (!props.busy && (await mayClose())) emit('cancel')
 }
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="title" ignore-double-click @update:open="(value) => { if (!value) close() }" @open-auto-focus="focusFirstField">
+  <KestrelUiDialog
+    :open="open"
+    :title="title"
+    ignore-double-click
+    @update:open="
+      (value) => {
+        if (!value) close()
+      }
+    "
+    @open-auto-focus="focusFirstField"
+  >
     <div v-if="request" ref="body" class="ui-dialog__stack">
       <template v-if="scheduling">
         <KestrelUiAlert v-if="blocked" variant="warning">
@@ -112,8 +135,17 @@ async function close(): Promise<void> {
           <KestrelUiFailureLines :cause="blocked.cause" :fix="blocked.fix" />
         </KestrelUiAlert>
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.scheduleDirty') }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="request.existingAt !== undefined" variant="warning">{{ t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords }) }}</KestrelUiAlert>
-        <KestrelUiField v-slot="fieldProps" :label="t('workflow.scheduleWhen')" :hint="t('workflow.scheduleZone', { zone })" hint-visible :error="whenProblem" required>
+        <KestrelUiAlert v-if="request.existingAt !== undefined" variant="warning">{{
+          t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords })
+        }}</KestrelUiAlert>
+        <KestrelUiField
+          v-slot="fieldProps"
+          :label="t('workflow.scheduleWhen')"
+          :hint="t('workflow.scheduleZone', { zone })"
+          hint-visible
+          :error="whenProblem"
+          required
+        >
           <KestrelUiDatePicker
             v-model="when"
             precision="datetime"
@@ -130,22 +162,38 @@ async function close(): Promise<void> {
       <template v-else>
         <KestrelUiAlert v-if="request.takesOffline" variant="warning">{{ t('workflow.goesOffline') }}</KestrelUiAlert>
         <template v-if="request.refused">
-          <KestrelUiAlert :variant="request.refused.tone" class="workflow-dialog__refusal"><KestrelUiMessageLines :text="request.refused.text" link-places /></KestrelUiAlert>
+          <KestrelUiAlert :variant="request.refused.tone" class="workflow-dialog__refusal"
+            ><KestrelUiMessageLines :text="request.refused.text" link-places
+          /></KestrelUiAlert>
           <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>
           <KestrelUiAlert v-if="request.keepsCopy" variant="info">{{ t('workflow.copyStays') }}</KestrelUiAlert>
         </template>
-        <KestrelUiAlert v-else-if="dirty && request.savesToCopy" variant="info">{{ t('workflow.saveToCopyFirst') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="dirty && request.savesToCopy" variant="info">{{
+          t('workflow.saveToCopyFirst')
+        }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="request.keepsCopy" variant="info">{{ t('workflow.copyKept') }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="dirty" variant="info">{{ t('workflow.saveFirst') }}</KestrelUiAlert>
-        <KestrelUiField v-if="request.comment !== 'none'" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="t(request.comment === 'required' ? 'workflow.commentRequired' : 'workflow.commentOptional')" hint-visible :error="commentProblem" :required="request.comment === 'required'">
+        <KestrelUiField
+          v-if="request.comment !== 'none'"
+          v-slot="fieldProps"
+          :label="t('workflow.commentLabel')"
+          :hint="t(request.comment === 'required' ? 'workflow.commentRequired' : 'workflow.commentOptional')"
+          hint-visible
+          :error="commentProblem"
+          :required="request.comment === 'required'"
+        >
           <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="4" />
         </KestrelUiField>
       </template>
     </div>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
-      <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="confirmWithoutInput">{{ t('workflow.withoutInput') }}</KestrelUiButton>
-      <KestrelUiButton v-else variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
+      <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="confirmWithoutInput">{{
+        t('workflow.withoutInput')
+      }}</KestrelUiButton>
+      <KestrelUiButton v-else variant="primary" :loading="busy" @click="confirm">{{
+        scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '')
+      }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

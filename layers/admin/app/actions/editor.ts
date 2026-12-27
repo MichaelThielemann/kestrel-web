@@ -12,14 +12,67 @@ import type { StartPage } from '../utils/edit-form'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { correctedIn, placesOf } from './steps/corrected'
-import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
+import {
+  deliveryOwed,
+  deliveryRefresh,
+  deliverySnapshot,
+  deliveryToast,
+  isQueuedDelivery,
+  ownDeliveryStatus,
+  retrySuffix,
+} from './steps/delivery'
 import { formRebase } from './steps/rebase'
-import { correctedForm, formCorrected, formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, goneText, saysCorrections, sentAs, statusFailedLead } from './steps/form'
-import { dialogConfirm, guardAnySucceeded, guardBypass, guardRemoval, guardStatus, guardTab, guardUnsaved } from './steps/guard'
+import {
+  correctedForm,
+  formCorrected,
+  formMapErrors,
+  formOutcome,
+  formRebaseline,
+  formReset,
+  formRestoreStatus,
+  formRevealError,
+  formSaving,
+  formSetStatus,
+  formValidate,
+  goneText,
+  saysCorrections,
+  sentAs,
+  statusFailedLead,
+} from './steps/form'
+import {
+  dialogConfirm,
+  guardAnySucceeded,
+  guardBypass,
+  guardRemoval,
+  guardStatus,
+  guardTab,
+  guardUnsaved,
+} from './steps/guard'
 import { defineUiStep } from './define'
-import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import {
+  FAILURE_TOAST_MS,
+  hasReportedFailure,
+  isAccountRefusal,
+  opsBusy,
+  toastFailure,
+  toastFailureText,
+  toastPartialFailure,
+  toastSuccess,
+  type ItemNames,
+} from './steps/notify'
 import { routeNavigate } from './steps/route'
-import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, RefreshPort, SaveOutcome, Translate, WithDeps } from './types'
+import type {
+  BusyPort,
+  ConfirmPort,
+  EachReport,
+  EditFormPort,
+  NavigatePort,
+  QueryValue,
+  RefreshPort,
+  SaveOutcome,
+  Translate,
+  WithDeps,
+} from './types'
 import { hiddenVersion, isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { duplicateQuestion } from '../utils/questions'
 
@@ -153,14 +206,22 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
     formOutcome<I>(),
     defineUiStep<I, SaveOutcome>('toast.uploadsLeft', (ctx) => {
       if (!ctx.result || ctx.result.failed) return
-      ctx.input.form.sayUploadsLeft?.({ published: publishing?.(ctx.input) === true, merged: ctx.result.merged === true })
+      ctx.input.form.sayUploadsLeft?.({
+        published: publishing?.(ctx.input) === true,
+        merged: ctx.result.merged === true,
+      })
     }),
-    toastSuccess<I, SaveOutcome>((ctx) => {
-      if (deliveryOwed(ctx) || ctx.input.form.leavingLive?.() === true || ctx.input.form.uploadsLeft?.().length) return null
-      if (ctx.input.recreate) return { key: 'toast.recreated' }
-      if (ctx.result?.merged) return { key: 'toast.savedMerged' }
-      return ctx.input.form.statusShown ? null : { key: 'toast.saved' }
-    }, ({ input: { deps, form }, result }) => (saysCorrections(form) ? null : correctedForm(deps, form, result?.corrected, result?.sent))),
+    toastSuccess<I, SaveOutcome>(
+      (ctx) => {
+        if (deliveryOwed(ctx) || ctx.input.form.leavingLive?.() === true || ctx.input.form.uploadsLeft?.().length)
+          return null
+        if (ctx.input.recreate) return { key: 'toast.recreated' }
+        if (ctx.result?.merged) return { key: 'toast.savedMerged' }
+        return ctx.input.form.statusShown ? null : { key: 'toast.saved' }
+      },
+      ({ input: { deps, form }, result }) =>
+        saysCorrections(form) ? null : correctedForm(deps, form, result?.corrected, result?.sent),
+    ),
   ]
 }
 
@@ -187,8 +248,7 @@ function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | und
         const notice = deps.t(isOutcomeUnknown(failure) ? 'editor.noAnswerSeeForm' : 'editor.notSavedSeeForm')
         if (form.formErrorTone?.() === 'warning' && deps.toast.warning) deps.toast.warning(notice)
         else deps.toast.error(notice)
-      }
-      else {
+      } else {
         const { status, previousStatus } = ctx.input as Partial<SetStatusInput>
         const sent = ctx.result.failure ? sentAs(deps.t, form, ctx.result.failure, status, previousStatus) : failure
         toastFailureText(deps, failureDisplay(deps.t, lead ?? deps.t('editor.saveFailed'), sent, { save: true }), sent)
@@ -210,7 +270,12 @@ export const setStatus = defineAction<SetStatusInput, SaveOutcome>({
     formSetStatus<SetStatusInput, SaveOutcome>(),
     ...saveSteps<SetStatusInput>((input) => input.status === input.form.workflow()?.live),
   ],
-  always: [formRestoreStatus<SetStatusInput>(), ...saveAlways<SetStatusInput>((input) => statusFailedLead(input.deps.t, input.form, input.status, input.previousStatus))],
+  always: [
+    formRestoreStatus<SetStatusInput>(),
+    ...saveAlways<SetStatusInput>((input) =>
+      statusFailedLead(input.deps.t, input.form, input.status, input.previousStatus),
+    ),
+  ],
 })
 
 export const discardRecord = defineAction<DiscardInput, undefined>({
@@ -231,7 +296,9 @@ export const leaveEditor = defineAction<LeaveInput, undefined>({
 
 export const previewDeleteRecord = previewDeleteAction('previewDeleteRecord')
 
-interface DeleteResponse { _events?: EventRelayStatus }
+interface DeleteResponse {
+  _events?: EventRelayStatus
+}
 
 type DeleteReport = EachReport<DeleteResponse>
 
@@ -245,16 +312,21 @@ function worstDeliveryStatus(report: DeleteReport): EventRelayStatus['status'] |
   return statuses[0]
 }
 
-function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean, online?: boolean }>(): ActionStep<I, DeleteReport> {
+function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean; online?: boolean }>(): ActionStep<
+  I,
+  DeleteReport
+> {
   return defineUiStep<I, DeleteReport>('delivery.deleteToast', (ctx) => {
     if (!ctx.input.hasDelivery || ctx.result === undefined) return
     const status = worstDeliveryStatus(ctx.result)
     if (status !== 'error') return
     const { t, toast } = ctx.input.deps
-    toast.error(`${t(ctx.input.online === true ? 'editorStatus.delivery.deleteFailed' : 'editorStatus.delivery.deleteUpdateFailed')}${retrySuffix(t, isQueuedDelivery(status))}`, FAILURE_TOAST_MS)
+    toast.error(
+      `${t(ctx.input.online === true ? 'editorStatus.delivery.deleteFailed' : 'editorStatus.delivery.deleteUpdateFailed')}${retrySuffix(t, isQueuedDelivery(status))}`,
+      FAILURE_TOAST_MS,
+    )
   })
 }
-
 
 export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
   name: 'deleteRecord',
@@ -285,7 +357,15 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
     toastPartialFailure<DeleteRecordInput>(deleteLead, isReferenced),
     guardBypass<DeleteRecordInput, DeleteReport>(),
     routeNavigate<DeleteRecordInput, DeleteReport>((ctx) => ({ kind: 'path', to: ctx.input.to })),
-    toastSuccess<DeleteRecordInput, DeleteReport>((ctx) => (hasReportedFailure(ctx.result, isReferenced) ? null : { key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.movedToTrash' : 'toast.deleted' })),
+    toastSuccess<DeleteRecordInput, DeleteReport>((ctx) =>
+      hasReportedFailure(ctx.result, isReferenced)
+        ? null
+        : {
+            key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash')
+              ? 'toast.movedToTrash'
+              : 'toast.deleted',
+          },
+    ),
   ],
   always: [opsBusy<DeleteRecordInput, DeleteReport>(false)],
 })
@@ -299,7 +379,10 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
       refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
-        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'deleteTranslation', { id: ctx.input.id, locale: ctx.input.locale })
+        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'deleteTranslation', {
+          id: ctx.input.id,
+          locale: ctx.input.locale,
+        })
         const outcome = outcomeWords(ctx.input.deps.t, 'translationDelete')
         return query === undefined ? { route, outcome } : { route, outcome, query }
       },
@@ -307,14 +390,19 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         if (isStaleConflict(err)) {
-          ctx.input.ops.setError?.({ message: t('editor.translationDeleteStale'), fix: t('editor.translationDeleteStale.fix') }, 'warning')
+          ctx.input.ops.setError?.(
+            { message: t('editor.translationDeleteStale'), fix: t('editor.translationDeleteStale.fix') },
+            'warning',
+          )
           void ctx.input.onStale?.()
           ctx.fail(err.message)
           return
         }
         const below = err.details?.fields?.find((f) => f.reason === 'publishedBelowLosePath')
-        const named = [{ reason: err.details?.reason, locale: undefined }, ...(err.details?.fields ?? [])]
-          .flatMap(({ reason, locale }) => (reason !== undefined && isTranslationRefusalReason(reason) ? [{ reason, locale: locale ?? '' }] : []))
+        const named = [{ reason: err.details?.reason, locale: undefined }, ...(err.details?.fields ?? [])].flatMap(
+          ({ reason, locale }) =>
+            reason !== undefined && isTranslationRefusalReason(reason) ? [{ reason, locale: locale ?? '' }] : [],
+        )
         if (!below && named.length > 0) {
           const removed = ctx.input.locale
           const refusals = named.map(({ reason, locale }) => ({ reason, step: '', type: ctx.input.collection, locale }))
@@ -325,7 +413,15 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
         if (below) {
           const locales = new Set((below.affected ?? []).map((a) => a.locale || ctx.input.locale))
           if (locales.size === 0) locales.add(ctx.input.locale)
-          ctx.input.ops.setError?.({ message: t('editor.translationDeleteBelow', { locales: [...locales].map((l) => l.toUpperCase()).join(', ') }), fix: t('editor.translationDeleteBelow.fix') }, 'warning')
+          ctx.input.ops.setError?.(
+            {
+              message: t('editor.translationDeleteBelow', {
+                locales: [...locales].map((l) => l.toUpperCase()).join(', '),
+              }),
+              fix: t('editor.translationDeleteBelow.fix'),
+            },
+            'warning',
+          )
           ctx.fail(err.message)
           return
         }
@@ -335,7 +431,11 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
     }),
     guardBypass<DeleteTranslationInput, undefined>(),
     routeNavigate<DeleteTranslationInput, undefined>((ctx) => ({ kind: 'path', to: ctx.input.to })),
-    toastSuccess<DeleteTranslationInput, undefined>((ctx) => ({ key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.translationMovedToTrash' : 'toast.translationDeleted' })),
+    toastSuccess<DeleteTranslationInput, undefined>((ctx) => ({
+      key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash')
+        ? 'toast.translationMovedToTrash'
+        : 'toast.translationDeleted',
+    })),
   ],
   always: [opsBusy<DeleteTranslationInput, undefined>(false)],
 })
@@ -348,7 +448,10 @@ export const markTranslationCurrent = defineAction<MarkTranslationCurrentInput, 
       refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
-        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'markTranslationCurrent', { id: ctx.input.id, locale: ctx.input.locale })
+        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'markTranslationCurrent', {
+          id: ctx.input.id,
+          locale: ctx.input.locale,
+        })
         const outcome = outcomeWords(ctx.input.deps.t, 'translationCurrent')
         return query === undefined ? { route, outcome } : { route, outcome, query }
       },
@@ -375,18 +478,29 @@ export const copyTranslation = defineAction<CopyTranslationInput, undefined>({
   steps: [
     dialogConfirm<CopyTranslationInput, undefined>((ctx) => ctx.input.confirmed),
     apiRequest<CopyTranslationInput, undefined, Record<string, unknown>>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.form.collection, 'readAny', { id: ctx.input.form.id }), outcome: null, query: { locale: ctx.input.source } }),
+      call: (ctx) => ({
+        route: ctx.input.deps.capabilities.verbRoute(ctx.input.form.collection, 'readAny', { id: ctx.input.form.id }),
+        outcome: null,
+        query: { locale: ctx.input.source },
+      }),
       onSuccess: (ctx, doc) => {
         const values = translationSourceValues(ctx.input.fields, doc, ctx.input.startPage, ctx.input.fromDefault)
         for (const [name, value] of Object.entries(values)) ctx.input.form.setField(name, value)
       },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
-        toastFailure(ctx.input.deps, answeredMessage(t, err, t('localeBar.copyFailed', { locale: ctx.input.source.toUpperCase() })), err)
+        toastFailure(
+          ctx.input.deps,
+          answeredMessage(t, err, t('localeBar.copyFailed', { locale: ctx.input.source.toUpperCase() })),
+          err,
+        )
         ctx.fail(err.message)
       },
     }),
-    toastSuccess<CopyTranslationInput, undefined>((ctx) => ({ key: 'toast.translationCopied', params: { locale: ctx.input.source.toUpperCase() } })),
+    toastSuccess<CopyTranslationInput, undefined>((ctx) => ({
+      key: 'toast.translationCopied',
+      params: { locale: ctx.input.source.toUpperCase() },
+    })),
   ],
 })
 
@@ -395,7 +509,10 @@ export const switchSystemTab = defineAction<SwitchTabInput, undefined>({
   steps: [
     guardTab<SwitchTabInput, undefined>(),
     guardUnsaved<SwitchTabInput, undefined>(),
-    routeNavigate<SwitchTabInput, undefined>((ctx) => ({ kind: 'query', query: { ...ctx.input.query, tab: ctx.input.tab } })),
+    routeNavigate<SwitchTabInput, undefined>((ctx) => ({
+      kind: 'query',
+      query: { ...ctx.input.query, tab: ctx.input.tab },
+    })),
   ],
 })
 
@@ -405,7 +522,7 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
   steps: [
     defineUiStep<DuplicateRecordInput, DuplicateOutcome>('guard.unsaved', async (ctx) => {
       const { deps, confirm } = ctx.input
-      if (!await confirm(duplicateQuestion(deps.t))) ctx.fail('guard.unsaved')
+      if (!(await confirm(duplicateQuestion(deps.t)))) ctx.fail('guard.unsaved')
     }),
     opsBusy<DuplicateRecordInput, DuplicateOutcome>(true),
     apiRequest<DuplicateRecordInput, DuplicateOutcome, Record<string, unknown>>('api.request', {
@@ -429,16 +546,22 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
       const copyId = ctx.result?.copy?.id
       return copyId === undefined ? null : { kind: 'path', to: ctx.input.to(copyId) }
     }),
-    toastSuccess<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
-      const { skipped = [], leftOut = [] } = ctx.result ?? {}
-      const partial = ctx.input.partial === true
-      const fields = skipped.join(', ')
-      return {
-        ...(fields === '' ? { key: partial ? 'toast.duplicatedPartial' : 'toast.duplicated' } : { key: partial ? 'toast.duplicatedPartialWithout' : 'toast.duplicatedWithout', params: { fields } }),
-        ...(leftOut.length > 0 ? { listed: { lead: ctx.input.deps.t('duplicate.leftOut'), lines: leftOut } } : {}),
-        ...(partial || fields !== '' || leftOut.length > 0 ? { tone: 'info' as const } : {}),
-      }
-    }, ({ input: { deps, fields }, result }) => correctedIn(deps, [{ answer: result?.copy }], placesOf(deps, { fields, blocks: [] }))),
+    toastSuccess<DuplicateRecordInput, DuplicateOutcome>(
+      (ctx) => {
+        const { skipped = [], leftOut = [] } = ctx.result ?? {}
+        const partial = ctx.input.partial === true
+        const fields = skipped.join(', ')
+        return {
+          ...(fields === ''
+            ? { key: partial ? 'toast.duplicatedPartial' : 'toast.duplicated' }
+            : { key: partial ? 'toast.duplicatedPartialWithout' : 'toast.duplicatedWithout', params: { fields } }),
+          ...(leftOut.length > 0 ? { listed: { lead: ctx.input.deps.t('duplicate.leftOut'), lines: leftOut } } : {}),
+          ...(partial || fields !== '' || leftOut.length > 0 ? { tone: 'info' as const } : {}),
+        }
+      },
+      ({ input: { deps, fields }, result }) =>
+        correctedIn(deps, [{ answer: result?.copy }], placesOf(deps, { fields, blocks: [] })),
+    ),
   ],
   always: [opsBusy<DuplicateRecordInput, DuplicateOutcome>(false)],
 })

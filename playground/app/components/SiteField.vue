@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ inputId: string, label: string, labelLang?: string }>()
+defineProps<{ inputId: string; label: string; labelLang?: string }>()
 </script>
 
 <template>
@@ -40,9 +40,10 @@ defineProps<{ inputId: string, label: string, labelLang?: string }>()
     appearance: none;
     padding-right: var(--space-8);
     background-image:
-      linear-gradient(45deg, transparent 50%, currentColor 0),
-      linear-gradient(-45deg, transparent 50%, currentColor 0);
-    background-position: right 1.0625rem center, right 0.75rem center;
+      linear-gradient(45deg, transparent 50%, currentColor 0), linear-gradient(-45deg, transparent 50%, currentColor 0);
+    background-position:
+      right 1.0625rem center,
+      right 0.75rem center;
     background-size: 0.3125rem 0.3125rem;
     background-repeat: no-repeat;
 
@@ -58,8 +59,10 @@ defineProps<{ inputId: string, label: string, labelLang?: string }>()
     height: 1.5rem;
     cursor: pointer;
     background:
-      linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat,
-      linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50% 50% no-repeat;
+      linear-gradient(45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50%
+        50% no-repeat,
+      linear-gradient(-45deg, transparent calc(50% - 1px), currentColor 0 calc(50% + 1px), transparent 0) center / 50%
+        50% no-repeat;
 
     @media (forced-colors: active) {
       forced-color-adjust: none;

@@ -8,12 +8,10 @@ import { resolveLocalized } from './localized'
 
 /** What one field of a repeater row contributes to the row's header. */
 export type RowPart =
-  | { kind: 'text', text: string }
-  | { kind: 'media', ids: string[] }
-  | { kind: 'link', link: LinkValue }
+  { kind: 'text'; text: string } | { kind: 'media'; ids: string[] } | { kind: 'link'; link: LinkValue }
 
 const SHOWN = ['text', 'slug', 'richtext', 'media', 'link'] as const
-type Shown = typeof SHOWN[number]
+type Shown = (typeof SHOWN)[number]
 
 const isShown = (type: string | undefined): type is Shown => (SHOWN as readonly string[]).includes(type ?? '')
 
@@ -30,7 +28,9 @@ function isLink(value: unknown): value is LinkValue {
 function partOf(kind: Shown, value: unknown): RowPart | null {
   if (kind === 'link') return isLink(value) ? { kind: 'link', link: value } : null
   if (kind === 'media') {
-    const ids = (Array.isArray(value) ? value : [value]).filter((id): id is string => typeof id === 'string' && id !== '')
+    const ids = (Array.isArray(value) ? value : [value]).filter(
+      (id): id is string => typeof id === 'string' && id !== '',
+    )
     return ids.length ? { kind: 'media', ids } : null
   }
   if (typeof value !== 'string') return null
@@ -38,7 +38,7 @@ function partOf(kind: Shown, value: unknown): RowPart | null {
   return text ? { kind: 'text', text } : null
 }
 
-function filled(fields: Record<string, FieldDef>, row: Record<string, unknown>): { name: string, part: RowPart }[] {
+function filled(fields: Record<string, FieldDef>, row: Record<string, unknown>): { name: string; part: RowPart }[] {
   return Object.entries(fields).flatMap(([name, field]) => {
     const kind = shownAs(field)
     const part = kind && isFieldVisible(field, row) ? partOf(kind, row[name]) : null
@@ -64,7 +64,11 @@ function plainValue(field: FieldDef, value: unknown, lang: string): string {
 }
 
 /** What names a repeater row in its header: `rowTitle`, else the label of a choice, a number, a date or a file. */
-export function rowHeading(fields: Record<string, FieldDef>, row: Record<string, unknown>, lang: string): RowPart | null {
+export function rowHeading(
+  fields: Record<string, FieldDef>,
+  row: Record<string, unknown>,
+  lang: string,
+): RowPart | null {
   const title = rowTitle(fields, row)
   if (title) return { kind: 'text', text: title }
   for (const [name, field] of Object.entries(fields)) {

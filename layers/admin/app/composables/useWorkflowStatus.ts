@@ -18,7 +18,9 @@ export function useWorkflowStatus(collection: Ref<AdminCollection | null>, id: s
   const loading = ref(false)
   let request = 0
 
-  const active = computed(() => id !== 'new' && collection.value?.transitions !== undefined && collection.value.workflowStatus !== undefined)
+  const active = computed(
+    () => id !== 'new' && collection.value?.transitions !== undefined && collection.value.workflowStatus !== undefined,
+  )
 
   async function reload(): Promise<void> {
     const capability = collection.value?.workflowStatus
@@ -68,7 +70,7 @@ export function useWorkflowHistory(collection: Ref<AdminCollection | null>, id: 
     if (!more) failed.value = false
     errorId.value = undefined
     try {
-      const page = await deps.api<{ items: HistoryItem[], total: number }>(routeFrom(capability, { id }), {
+      const page = await deps.api<{ items: HistoryItem[]; total: number }>(routeFrom(capability, { id }), {
         query: { locale: locale(), limit: WORKFLOW_HISTORY_PAGE, offset: more ? items.value.length : 0 },
         background: true,
       })

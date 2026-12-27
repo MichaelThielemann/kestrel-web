@@ -29,29 +29,41 @@ describe('disabled button styles', () => {
   })
 
   it('uses the dedicated icon token so a disabled icon button differs from an active one', () => {
-    expect(rulesFor(button, '.ui-button--icon:is(.ui-button--disabled').join('\n')).toContain('color: var(--k-disabled-text)')
+    expect(rulesFor(button, '.ui-button--icon:is(.ui-button--disabled').join('\n')).toContain(
+      'color: var(--k-disabled-text)',
+    )
   })
 
   it('does not apply the disabled look to a busy button', () => {
     expect(rulesFor(button, '.ui-button:is(').join('\n')).toContain(':not([aria-busy=true])')
   })
 
-  it.each(['.ui-button--icon', '.ui-button--bare'])('does not apply the disabled look to a busy %s button', (selector) => {
-    const disabledRules = rulesFor(button, `${selector}:is(.ui-button--disabled`)
-    expect(disabledRules.length).toBeGreaterThan(0)
-    for (const rule of disabledRules) expect(rule).toContain(':not([aria-busy=true])')
-  })
+  it.each(['.ui-button--icon', '.ui-button--bare'])(
+    'does not apply the disabled look to a busy %s button',
+    (selector) => {
+      const disabledRules = rulesFor(button, `${selector}:is(.ui-button--disabled`)
+      expect(disabledRules.length).toBeGreaterThan(0)
+      for (const rule of disabledRules) expect(rule).toContain(':not([aria-busy=true])')
+    },
+  )
 
-  it.each(['.ui-button', '.ui-button--icon', '.ui-button--bare'])('shows a progress cursor on a busy %s button and keeps its content at full strength', (selector) => {
-    const busyRules = rulesFor(button, '[aria-busy=true]').filter((rule) => rule.startsWith(`${ROOT_PREFIX}:is(`))
-    const matching = busyRules.filter((rule) => {
-      const members = /^:where\(\.admin, \.admin-portal\) :is\(([^)]*)\)/.exec(rule)?.[1]?.split(',').map((member) => member.trim()) ?? []
-      return members.includes(selector)
-    })
-    expect(matching.join('\n')).toContain('cursor: progress')
-    expect(matching.join('\n')).not.toContain('opacity')
-    expect(rulesFor(button, '[aria-busy=true] > *')).toEqual([])
-  })
+  it.each(['.ui-button', '.ui-button--icon', '.ui-button--bare'])(
+    'shows a progress cursor on a busy %s button and keeps its content at full strength',
+    (selector) => {
+      const busyRules = rulesFor(button, '[aria-busy=true]').filter((rule) => rule.startsWith(`${ROOT_PREFIX}:is(`))
+      const matching = busyRules.filter((rule) => {
+        const members =
+          /^:where\(\.admin, \.admin-portal\) :is\(([^)]*)\)/
+            .exec(rule)?.[1]
+            ?.split(',')
+            .map((member) => member.trim()) ?? []
+        return members.includes(selector)
+      })
+      expect(matching.join('\n')).toContain('cursor: progress')
+      expect(matching.join('\n')).not.toContain('opacity')
+      expect(rulesFor(button, '[aria-busy=true] > *')).toEqual([])
+    },
+  )
 
   it('gives a disabled danger-ghost button the dedicated icon colour so it differs from the active danger colour', () => {
     const rule = rulesFor(button, '.ui-button--danger-ghost:is(').join('\n')

@@ -53,21 +53,48 @@ export function useListSearch(opts: ListSearchOptions) {
   const titleKey = () => opts.titleKey?.() ?? 'title'
   const needsAll = computed(() => query.value !== '' && opts.enabled() && opts.total.value > opts.perPage.value)
 
-  async function readAll(verb: ListVerb, locale: string | undefined, signal: AbortSignal, background: boolean, onBatch?: (read: readonly Row[]) => void): Promise<Row[] | null> {
-    const read = await readListEntries({ api, capabilities }, {
-      collection: opts.collection.value, verb, sort: opts.sort.value, locale: locale || undefined, background, signal,
-      onBatch: (rows) => {
-        if (needsAll.value) onBatch?.(rows)
-        else invalidate()
+  async function readAll(
+    verb: ListVerb,
+    locale: string | undefined,
+    signal: AbortSignal,
+    background: boolean,
+    onBatch?: (read: readonly Row[]) => void,
+  ): Promise<Row[] | null> {
+    const read = await readListEntries(
+      { api, capabilities },
+      {
+        collection: opts.collection.value,
+        verb,
+        sort: opts.sort.value,
+        locale: locale || undefined,
+        background,
+        signal,
+        onBatch: (rows) => {
+          if (needsAll.value) onBatch?.(rows)
+          else invalidate()
+        },
       },
-    })
+    )
     return read?.rows ?? null
   }
 
-  async function readTitles(items: readonly Row[], locale: string | undefined, signal: AbortSignal, background: boolean): Promise<Record<string, string> | null> {
+  async function readTitles(
+    items: readonly Row[],
+    locale: string | undefined,
+    signal: AbortSignal,
+    background: boolean,
+  ): Promise<Record<string, string> | null> {
     if (!locale || locale === primary.value || !items.some((row) => row[titleKey()] == null)) return {}
     const named = await readAll('listAll', primary.value, signal, background)
-    return named && Object.fromEntries(named.flatMap((row) => { const name = row[titleKey()]; return typeof name === 'string' && name ? [[String(row.id), name]] : [] }))
+    return (
+      named &&
+      Object.fromEntries(
+        named.flatMap((row) => {
+          const name = row[titleKey()]
+          return typeof name === 'string' && name ? [[String(row.id), name]] : []
+        }),
+      )
+    )
   }
 
   function startReading(): AbortSignal {
@@ -101,7 +128,9 @@ export function useListSearch(opts: ListSearchOptions) {
     loaded.value = []
     loadedTitles.value = {}
     try {
-      const items = await readAll(opts.verb(), locale, signal, false, (read) => { if (read.length > loaded.value.length) loaded.value = [...read] })
+      const items = await readAll(opts.verb(), locale, signal, false, (read) => {
+        if (read.length > loaded.value.length) loaded.value = [...read]
+      })
       if (items === null) return
       const titles = await readTitles(items, locale, signal, false)
       if (titles === null) return

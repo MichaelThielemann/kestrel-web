@@ -10,15 +10,28 @@ import { useWorkflowStatus } from './useWorkflowStatus'
 
 describe('useWorkflowStatus', () => {
   it('says of a status it could not read what failed, what to do and the error id', async () => {
-    const unregister = registerEndpoint('/api/admin/pages/p1/workflow', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'broken', code: 'INTERNAL' } } })
-    const collection = ref(boundaryCast<AdminCollection>({ name: 'pages', transitions: [], workflowStatus: { method: 'GET', path: '/admin/pages/:id/workflow' } }, 'json'))
-    let read: ReturnType<typeof useWorkflowStatus> | undefined
-    const wrapper = await mountSuspended(defineComponent({
-      setup() {
-        read = useWorkflowStatus(collection, 'p1', () => 'en')
-        return () => h('div')
+    const unregister = registerEndpoint('/api/admin/pages/p1/workflow', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 500)
+        return { error: 'broken', code: 'INTERNAL' }
       },
-    }))
+    })
+    const collection = ref(
+      boundaryCast<AdminCollection>(
+        { name: 'pages', transitions: [], workflowStatus: { method: 'GET', path: '/admin/pages/:id/workflow' } },
+        'json',
+      ),
+    )
+    let read: ReturnType<typeof useWorkflowStatus> | undefined
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          read = useWorkflowStatus(collection, 'p1', () => 'en')
+          return () => h('div')
+        },
+      }),
+    )
 
     await read?.reload()
 

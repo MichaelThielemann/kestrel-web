@@ -6,7 +6,11 @@ describe('breakParts', () => {
     expect(breakParts('/data/db-snap.bin')).toEqual(['/data/', 'db-', 'snap.bin'])
   })
 
-  it.each([['„/data/**“', ['„/data/', '**“']], ['“/data/*”', ['“/data/', '*”']], ['ruft /data/x auf', ['ruft /data/', 'x auf']]])('leaves the first slash of %s with what stands before it and what follows', (text, parts) => {
+  it.each([
+    ['„/data/**“', ['„/data/', '**“']],
+    ['“/data/*”', ['“/data/', '*”']],
+    ['ruft /data/x auf', ['ruft /data/', 'x auf']],
+  ])('leaves the first slash of %s with what stands before it and what follows', (text, parts) => {
     expect(breakParts(text)).toEqual(parts)
   })
 })

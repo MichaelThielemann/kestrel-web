@@ -3,10 +3,20 @@ import type { LibraryItem } from './library'
 
 export type OpItem = { type: 'file'; id: string } | { type: 'folder'; path: string }
 
-export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean }
+export interface MenuItem {
+  label: string
+  value: string
+  danger?: boolean
+  disabled?: boolean
+}
 
 /** An entry of the context menu; `labelKey` takes `what` where it is about several targets. */
-export interface MenuItemSpec { labelKey: string; value: string; icon: 'pencil' | 'folder-input' | 'trash'; danger?: boolean }
+export interface MenuItemSpec {
+  labelKey: string
+  value: string
+  icon: 'pencil' | 'folder-input' | 'trash'
+  danger?: boolean
+}
 
 export function toOpItem(item: LibraryItem): OpItem {
   return item.type === 'folder' ? { type: 'folder', path: item.folder.path } : { type: 'file', id: item.file.id }
@@ -39,15 +49,36 @@ export function resolveTargetItem(el: Element | null, items: LibraryItem[]): Lib
   return null
 }
 
-export function effectiveTargets(clicked: LibraryItem, isSelected: (i: LibraryItem) => boolean, selected: LibraryItem[]): LibraryItem[] {
+export function effectiveTargets(
+  clicked: LibraryItem,
+  isSelected: (i: LibraryItem) => boolean,
+  selected: LibraryItem[],
+): LibraryItem[] {
   return isSelected(clicked) ? selected : [clicked]
 }
 
-export function buildMenuItems(ctx: { targetCount: number; canRename: boolean; canMove?: boolean; canDelete: boolean }): MenuItemSpec[] {
+export function buildMenuItems(ctx: {
+  targetCount: number
+  canRename: boolean
+  canMove?: boolean
+  canDelete: boolean
+}): MenuItemSpec[] {
   if (ctx.targetCount === 0) return []
   const items: MenuItemSpec[] = []
-  if (ctx.targetCount === 1 && ctx.canRename) items.push({ labelKey: 'media.menu.rename', value: 'rename', icon: 'pencil' })
-  if (ctx.canMove) items.push({ labelKey: ctx.targetCount === 1 ? 'media.menu.move' : 'media.menu.moveWhat', value: 'move', icon: 'folder-input' })
-  if (ctx.canDelete) items.push({ labelKey: ctx.targetCount === 1 ? 'media.menu.delete' : 'media.menu.deleteWhat', value: 'delete', icon: 'trash', danger: true })
+  if (ctx.targetCount === 1 && ctx.canRename)
+    items.push({ labelKey: 'media.menu.rename', value: 'rename', icon: 'pencil' })
+  if (ctx.canMove)
+    items.push({
+      labelKey: ctx.targetCount === 1 ? 'media.menu.move' : 'media.menu.moveWhat',
+      value: 'move',
+      icon: 'folder-input',
+    })
+  if (ctx.canDelete)
+    items.push({
+      labelKey: ctx.targetCount === 1 ? 'media.menu.delete' : 'media.menu.deleteWhat',
+      value: 'delete',
+      icon: 'trash',
+      danger: true,
+    })
   return items
 }

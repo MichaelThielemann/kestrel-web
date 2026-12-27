@@ -49,7 +49,7 @@ const VIEW_OPTIONS = computed<{ label: string; value: string; icon: IconName }[]
   { label: t('mediaToolbar.viewTable'), value: 'table', icon: 'list' },
 ])
 
-const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]>(() => (
+const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]>(() =>
   props.accept === 'image'
     ? [{ label: t('mediaToolbar.filterImages'), value: 'image' }]
     : [
@@ -57,12 +57,14 @@ const TYPE_FILTER_OPTIONS = computed<{ label: string; value: MediaTypeFilter }[]
         { label: t('mediaToolbar.filterImages'), value: 'image' },
         { label: t('mediaToolbar.filterVideos'), value: 'video' },
         { label: t('mediaToolbar.filterOther'), value: 'other' },
-      ]
-))
+      ],
+)
 
-const activeFilters = computed(() =>
-  (TYPE_FILTER_OPTIONS.value.length > 1 && (props.typeFilter ?? 'all') !== 'all' ? 1 : 0)
-  + (props.usageFilter != null && props.usageFilter !== 'all' ? 1 : 0))
+const activeFilters = computed(
+  () =>
+    (TYPE_FILTER_OPTIONS.value.length > 1 && (props.typeFilter ?? 'all') !== 'all' ? 1 : 0) +
+    (props.usageFilter != null && props.usageFilter !== 'all' ? 1 : 0),
+)
 const hasFilters = computed(() => TYPE_FILTER_OPTIONS.value.length > 1 || props.usageFilter != null)
 const filtersOpen = ref(false)
 function onClearFilters() {
@@ -120,11 +122,15 @@ const resultLabel = computed(() => {
   const n = props.resultCount
   if (n === undefined) return props.loading ? t('mediaToolbar.loading') : ''
   if (props.usageShown !== undefined && props.usageFilter && props.usageFilter !== 'all') {
-    const listed = props.usagePageOnly ? props.usageListed ?? n : n
+    const listed = props.usagePageOnly ? (props.usageListed ?? n) : n
     const key = props.usagePageOnly ? 'mediaToolbar.resultCountFilteredPage' : 'mediaToolbar.resultCountFiltered'
     return t(listed === 1 ? key : `${key}Plural`, { shown: props.usageShown, n: listed })
   }
-  if (props.rootTotal != null && props.rootTotal >= n && (props.typeFilter ?? 'all') === 'all' && !props.searching) return t(n === 1 ? 'mediaToolbar.resultCountRoot' : 'mediaToolbar.resultCountRootPlural', { n, total: props.rootTotal })
+  if (props.rootTotal != null && props.rootTotal >= n && (props.typeFilter ?? 'all') === 'all' && !props.searching)
+    return t(n === 1 ? 'mediaToolbar.resultCountRoot' : 'mediaToolbar.resultCountRootPlural', {
+      n,
+      total: props.rootTotal,
+    })
   const form = n === 1 ? 'one' : 'many'
   const type = props.typeFilter ?? 'all'
   if (type === 'all') return t(COUNT_KEYS[form][props.searching ? 'search' : 'all'], { n })
@@ -132,7 +138,9 @@ const resultLabel = computed(() => {
   return props.searching ? t('mediaToolbar.countInAllFolders', { count }) : count
 })
 
-const summaryText = computed(() => [resultLabel.value, props.namesOnly ? t('mediaToolbar.namesOnly') : ''].filter(Boolean).join(' · '))
+const summaryText = computed(() =>
+  [resultLabel.value, props.namesOnly ? t('mediaToolbar.namesOnly') : ''].filter(Boolean).join(' · '),
+)
 const summary = ref<HTMLElement | null>(null)
 const summaryClipped = useTruncated(summary, () => summaryText.value)
 
@@ -142,7 +150,9 @@ function isView(value: string): value is View {
 
 const viewModel = computed<string | string[] | null>({
   get: () => props.view,
-  set: (v) => { if (typeof v === 'string' && isView(v)) emit('update:view', v) },
+  set: (v) => {
+    if (typeof v === 'string' && isView(v)) emit('update:view', v)
+  },
 })
 
 const fileAccept = computed(() => mediaAcceptPatterns(props.accept)?.join(',') ?? undefined)
@@ -158,15 +168,29 @@ const fileInput = ref<{ open: () => void } | null>(null)
           <slot name="path" />
           <KestrelUiTooltip :disabled="!summaryClipped" touch>
             <span ref="summary" class="media-toolbar__summary" :tabindex="summaryClipped ? 0 : undefined">
-              <span id="media-toolbar-count" class="media-toolbar__count" :role="loading ? 'status' : undefined" :aria-busy="loading ? true : undefined" :aria-live="quietCount ? 'off' : 'polite'" data-test="media-count">{{ resultLabel || '\u00a0' }}</span>
-              <span v-if="namesOnly" class="media-toolbar__count media-toolbar__count--note" data-test="names-only">{{ t('mediaToolbar.namesOnly') }}</span>
+              <span
+                id="media-toolbar-count"
+                class="media-toolbar__count"
+                :role="loading ? 'status' : undefined"
+                :aria-busy="loading ? true : undefined"
+                :aria-live="quietCount ? 'off' : 'polite'"
+                data-test="media-count"
+                >{{ resultLabel || '\u00a0' }}</span
+              >
+              <span v-if="namesOnly" class="media-toolbar__count media-toolbar__count--note" data-test="names-only">{{
+                t('mediaToolbar.namesOnly')
+              }}</span>
             </span>
             <template #content>{{ summaryText }}</template>
           </KestrelUiTooltip>
         </div>
       </div>
 
-      <KestrelMediaFilterControls v-if="!folded && TYPE_FILTER_OPTIONS.length > 1" :show="['type']" v-bind="filterProps" />
+      <KestrelMediaFilterControls
+        v-if="!folded && TYPE_FILTER_OPTIONS.length > 1"
+        :show="['type']"
+        v-bind="filterProps"
+      />
 
       <div class="media-toolbar__search">
         <KestrelUiTextInput
@@ -185,25 +209,70 @@ const fileInput = ref<{ open: () => void } | null>(null)
           <KestrelMediaFilterControls v-if="!folded" :show="['usage', 'sort']" v-bind="filterProps" />
           <template v-else>
             <KestrelMediaFilterControls :show="['sort']" :compact="narrow" v-bind="filterProps" />
-            <KestrelUiPopover v-if="hasFilters" v-model:open="filtersOpen" :label="t('list.filter')" :tooltip="t('list.filter')">
+            <KestrelUiPopover
+              v-if="hasFilters"
+              v-model:open="filtersOpen"
+              :label="t('list.filter')"
+              :tooltip="t('list.filter')"
+            >
               <template #trigger>
-                <KestrelUiButton size="sm" icon="filter" :disabled="disabled" class="media-toolbar__filters" data-test="media-filters">
+                <KestrelUiButton
+                  size="sm"
+                  icon="filter"
+                  :disabled="disabled"
+                  class="media-toolbar__filters"
+                  data-test="media-filters"
+                >
                   <span class="ui-button__hideable media-toolbar__filters-label">{{ t('list.filter') }}</span>
-                  <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent" size="sm" class="media-toolbar__filters-count">{{ activeFilters }}</KestrelUiBadge>
+                  <KestrelUiBadge
+                    v-if="activeFilters"
+                    variant="counter"
+                    tone="accent"
+                    size="sm"
+                    class="media-toolbar__filters-count"
+                    >{{ activeFilters }}</KestrelUiBadge
+                  >
                 </KestrelUiButton>
               </template>
               <KestrelMediaFilterControls :show="['type', 'usage']" labelled v-bind="filterProps" />
-              <KestrelUiButton v-if="activeFilters" size="sm" variant="ghost" icon="x" data-test="media-filters-clear" @click="onClearFilters">{{ t('list.filterClearAll') }}</KestrelUiButton>
+              <KestrelUiButton
+                v-if="activeFilters"
+                size="sm"
+                variant="ghost"
+                icon="x"
+                data-test="media-filters-clear"
+                @click="onClearFilters"
+                >{{ t('list.filterClearAll') }}</KestrelUiButton
+              >
             </KestrelUiPopover>
           </template>
-          <KestrelUiButtonGroup v-model="viewModel" icon-only :disabled="disabled" :options="VIEW_OPTIONS" :aria-label="t('mediaToolbar.viewAriaLabel')" />
+          <KestrelUiButtonGroup
+            v-model="viewModel"
+            icon-only
+            :disabled="disabled"
+            :options="VIEW_OPTIONS"
+            :aria-label="t('mediaToolbar.viewAriaLabel')"
+          />
         </div>
         <KestrelUiSeparator v-if="!hideActions && (canUpload || canCreateFolder)">
           <template v-if="canUpload">
-            <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()"><span class="ui-button__hideable media-toolbar__action-label">{{ t('mediaToolbar.upload') }}</span></KestrelUiButton>
+            <KestrelUiFileInput
+              ref="fileInput"
+              multiple
+              :accept="fileAccept"
+              @select="(files) => emit('upload', files)"
+            />
+            <KestrelUiButton icon="upload" :disabled="disabled" @click="fileInput?.open()"
+              ><span class="ui-button__hideable media-toolbar__action-label">{{
+                t('mediaToolbar.upload')
+              }}</span></KestrelUiButton
+            >
           </template>
-          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')"><span class="ui-button__hideable media-toolbar__action-label">{{ t('mediaToolbar.newFolder') }}</span></KestrelUiButton>
+          <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" :disabled="disabled" @click="emit('new-folder')"
+            ><span class="ui-button__hideable media-toolbar__action-label">{{
+              t('mediaToolbar.newFolder')
+            }}</span></KestrelUiButton
+          >
         </KestrelUiSeparator>
       </div>
     </div>
@@ -230,7 +299,9 @@ const fileInput = ref<{ open: () => void } | null>(null)
     flex: 999 1 14rem;
     min-inline-size: 0;
 
-    > * { min-inline-size: 0; }
+    > * {
+      min-inline-size: 0;
+    }
   }
 
   &--split &__lead {

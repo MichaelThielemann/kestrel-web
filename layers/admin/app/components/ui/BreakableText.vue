@@ -7,5 +7,7 @@ const parts = computed(() => (props.breaks ? wordBreakParts(props.text) : [props
 </script>
 
 <template>
-  <template v-for="(part, i) in parts" :key="i">{{ part }}<wbr v-if="i < parts.length - 1 || (breaks && breaksAtEnd(part))"></template>
+  <template v-for="(part, i) in parts" :key="i"
+    >{{ part }}<wbr v-if="i < parts.length - 1 || (breaks && breaksAtEnd(part))"
+  /></template>
 </template>

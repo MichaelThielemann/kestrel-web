@@ -26,7 +26,12 @@ const props = defineProps<{
   present?: readonly string[]
   intoCopy?: boolean
 }>()
-const emit = defineEmits<{ 'update:open': [boolean]; restored: []; stale: []; load: [snapshot: Record<string, unknown>] }>()
+const emit = defineEmits<{
+  'update:open': [boolean]
+  restored: []
+  stale: []
+  load: [snapshot: Record<string, unknown>]
+}>()
 
 const { t } = useT()
 
@@ -66,15 +71,23 @@ const droppedNames = computed(() => fieldNames(report.value?.dropped, props.fiel
 const missingNames = computed(() => fieldNames(report.value?.missing, props.fieldLabels))
 const showGap = computed(() => hasRestoreGap(report.value))
 
-const consequences = computed(() => restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline, props.locale))
+const consequences = computed(() =>
+  restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline, props.locale),
+)
 
 const confirmOpen = ref(false)
-const restoreBlocked = computed(() => (props.expectedUpdatedAt === null ? versionHiddenText(t) : confirmOpen.value ? null : history.restoreBlocked.value))
-const offlineChange = computed(() => consequences.value.some((consequence) => consequence.kind === 'status' && consequence.change === 'offline'))
+const restoreBlocked = computed(() =>
+  props.expectedUpdatedAt === null ? versionHiddenText(t) : confirmOpen.value ? null : history.restoreBlocked.value,
+)
+const offlineChange = computed(() =>
+  consequences.value.some((consequence) => consequence.kind === 'status' && consequence.change === 'offline'),
+)
 
 watch(confirmOpen, history.clearRestoreFailure)
 
-const refused = computed(() => history.restoreRefused.value || (history.restoreWarning.value && !!history.restoreError.value))
+const refused = computed(
+  () => history.restoreRefused.value || (history.restoreWarning.value && !!history.restoreError.value),
+)
 
 const confirmVariant = computed(() => {
   if (props.dirty) return 'danger-primary'
@@ -86,32 +99,49 @@ function focusCancel(e: Event) {
   e.preventDefault()
   document.getElementById(cancelId)?.focus()
 }
-watch(() => refused.value && !history.busy.value, async (settled) => {
-  if (!settled) return
-  await nextTick()
-  document.getElementById(cancelId)?.focus()
-})
+watch(
+  () => refused.value && !history.busy.value,
+  async (settled) => {
+    if (!settled) return
+    await nextTick()
+    document.getElementById(cancelId)?.focus()
+  },
+)
 
 const { formatDateTime } = useAdminFormat()
-const compareOptions = computed(() => history.items.value
-  .filter((item) => item.id !== history.selectedId.value && !item.skipped)
-  .map((item) => ({ value: item.id, label: item.label ? `${formatDateTime(item.createdAt)} · ${item.label}` : formatDateTime(item.createdAt) })))
+const compareOptions = computed(() =>
+  history.items.value
+    .filter((item) => item.id !== history.selectedId.value && !item.skipped)
+    .map((item) => ({
+      value: item.id,
+      label: item.label ? `${formatDateTime(item.createdAt)} · ${item.label}` : formatDateTime(item.createdAt),
+    })),
+)
 const compareSummary = computed(() => history.items.value.find((item) => item.id === history.compareId.value) ?? null)
 const against = computed(() => (history.compareId.value === null ? 'editor' : 'version'))
-const comparedValues = computed(() => (against.value === 'editor' ? props.values : history.compareDetail.value?.snapshot ?? {}))
+const comparedValues = computed(() =>
+  against.value === 'editor' ? props.values : (history.compareDetail.value?.snapshot ?? {}),
+)
 const comparedEmptyValues = computed(() => (against.value === 'editor' ? props.restoreBaseline.emptyValues : undefined))
 const fieldDefs = computed(() => def.value?.fields ?? {})
 const selectedDate = computed(() => (history.selected.value ? formatDateTime(history.selected.value.createdAt) : ''))
-const comparedDate = computed(() => (compareSummary.value ? formatDateTime(compareSummary.value.createdAt) : t('revisions.differencesEditor')))
+const comparedDate = computed(() =>
+  compareSummary.value ? formatDateTime(compareSummary.value.createdAt) : t('revisions.differencesEditor'),
+)
 
 const differencesOpen = ref(false)
 const previewOpen = ref(false)
-watch(() => history.selectedId.value, () => {
-  differencesOpen.value = false
-  previewOpen.value = false
-})
+watch(
+  () => history.selectedId.value,
+  () => {
+    differencesOpen.value = false
+    previewOpen.value = false
+  },
+)
 
-const selectedRow = computed(() => history.layout.value.rows.find((row) => row.revision.id === history.selectedId.value) ?? null)
+const selectedRow = computed(
+  () => history.layout.value.rows.find((row) => row.revision.id === history.selectedId.value) ?? null,
+)
 
 watch(
   () => [props.open, props.locale] as const,
@@ -123,7 +153,11 @@ watch(
 
 const details = ref<{ focusTitle: () => void } | null>(null)
 const versionsRetry = useLoadRetry(history.reload, () => history.error.value !== null, details)
-const compareRetry = useLoadRetry(() => history.compareWith(history.compareId.value), () => history.compareError.value !== null, details)
+const compareRetry = useLoadRetry(
+  () => history.compareWith(history.compareId.value),
+  () => history.compareError.value !== null,
+  details,
+)
 const recovered = computed(() => versionsRetry.recovered.value || compareRetry.recovered.value)
 
 async function onRestore(): Promise<void> {
@@ -156,19 +190,61 @@ async function onLabel(label: string | null): Promise<void> {
     :locked="history.busy.value"
     @update:open="emit('update:open', $event)"
   >
-    <template #help>{{ statusHistory && tab === 'status' ? t('revisions.statusIntro') : t(intoCopy ? 'workingCopy.historyIntro' : 'revisions.intro') }}</template>
-    <KestrelUiTabList v-if="statusHistory" class="page-history__tabs" :tabs="tabs" :model-value="tab" id-prefix="history" :label="t('revisions.title')" @update:model-value="selectTab" />
-    <div v-if="statusHistory" id="history-panel-status" role="tabpanel" aria-labelledby="history-tab-status" class="page-history__status" :hidden="tab !== 'status'">
+    <template #help>{{
+      statusHistory && tab === 'status'
+        ? t('revisions.statusIntro')
+        : t(intoCopy ? 'workingCopy.historyIntro' : 'revisions.intro')
+    }}</template>
+    <KestrelUiTabList
+      v-if="statusHistory"
+      class="page-history__tabs"
+      :tabs="tabs"
+      :model-value="tab"
+      id-prefix="history"
+      :label="t('revisions.title')"
+      @update:model-value="selectTab"
+    />
+    <div
+      v-if="statusHistory"
+      id="history-panel-status"
+      role="tabpanel"
+      aria-labelledby="history-tab-status"
+      class="page-history__status"
+      :hidden="tab !== 'status'"
+    >
       <KestrelWorkflowHistory :collection="statusHistory" :id="id" :locale="locale" :open="open && tab === 'status'" />
     </div>
-    <div v-show="tab === 'versions'" id="history-panel-versions" class="page-history" :role="statusHistory ? 'tabpanel' : undefined" :aria-labelledby="statusHistory ? 'history-tab-versions' : undefined">
+    <div
+      v-show="tab === 'versions'"
+      id="history-panel-versions"
+      class="page-history"
+      :role="statusHistory ? 'tabpanel' : undefined"
+      :aria-labelledby="statusHistory ? 'history-tab-versions' : undefined"
+    >
       <div class="page-history__tree">
-        <p v-if="history.loading.value && !history.loadFailed.value" class="page-history__muted">{{ t('revisions.loading') }}</p>
+        <p v-if="history.loading.value && !history.loadFailed.value" class="page-history__muted">
+          {{ t('revisions.loading') }}
+        </p>
         <KestrelUiAlert v-else-if="history.error.value" variant="error">
           <KestrelUiMessageLines :text="history.error.value" />
-          <template v-if="history.loadFailed.value" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="history.loading.value" @click="versionsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+          <template v-if="history.loadFailed.value" #actions
+            ><KestrelUiButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon="rotate-cw"
+              :loading="history.loading.value"
+              @click="versionsRetry.reload"
+              >{{ t('common.retry') }}</KestrelUiButton
+            ></template
+          >
         </KestrelUiAlert>
-        <KestrelUiEmptyState v-else-if="history.items.value.length === 0" icon="history" :title="t('revisions.empty')" :description="t('revisions.emptyHint')" />
+        <KestrelUiEmptyState
+          v-else-if="history.items.value.length === 0"
+          icon="history"
+          :title="t('revisions.empty')"
+          :description="t('revisions.emptyHint')"
+        />
         <KestrelPageHistoryTree
           v-else
           :layout="history.layout.value"
@@ -272,29 +348,54 @@ async function onLabel(label: string | null): Promise<void> {
     <KestrelUiDialog
       :open="confirmOpen"
       nested
-      :title="refused ? t('revisions.restoreRefusedTitle') : t(intoCopy ? 'workingCopy.loadRevisionTitle' : 'revisions.confirmTitle')"
+      :title="
+        refused
+          ? t('revisions.restoreRefusedTitle')
+          : t(intoCopy ? 'workingCopy.loadRevisionTitle' : 'revisions.confirmTitle')
+      "
       :locked="history.busy.value"
       @update:open="confirmOpen = $event"
       @open-auto-focus="focusCancel"
     >
-      <KestrelUiAlert v-if="refused" :variant="history.restoreError.value && isUnworded(history.restoreError.value) ? 'error' : 'warning'"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
+      <KestrelUiAlert
+        v-if="refused"
+        :variant="history.restoreError.value && isUnworded(history.restoreError.value) ? 'error' : 'warning'"
+        ><KestrelUiMessageLines :text="history.restoreError.value"
+      /></KestrelUiAlert>
       <div v-else class="ui-dialog__stack">
         <KestrelPresenceNote :names="present ?? []" :collection="collection" />
         <p>{{ t(intoCopy ? 'workingCopy.loadRevisionExplainer' : 'revisions.confirmBody') }}</p>
         <p v-if="def?.partial">{{ t('revisions.partialRestore') }}</p>
         <KestrelPageHistoryConsequences v-if="!intoCopy" :consequences="consequences" :field-labels="fieldLabels" />
         <KestrelUiAlert v-if="showGap" variant="warning">
-          <p v-if="droppedNames.length" class="page-history__gap">{{ t('revisions.droppedFields', { fields: droppedNames.join(', ') }) }}</p>
-          <p v-if="missingNames.length" class="page-history__gap">{{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}</p>
+          <p v-if="droppedNames.length" class="page-history__gap">
+            {{ t('revisions.droppedFields', { fields: droppedNames.join(', ') }) }}
+          </p>
+          <p v-if="missingNames.length" class="page-history__gap">
+            {{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}
+          </p>
         </KestrelUiAlert>
-        <KestrelUiAlert v-if="dirty" variant="warning">{{ t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning') }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="history.restoreError.value" variant="error"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="dirty" variant="warning">{{
+          t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning')
+        }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="history.restoreError.value" variant="error"
+          ><KestrelUiMessageLines :text="history.restoreError.value"
+        /></KestrelUiAlert>
       </div>
       <template #footer>
-        <KestrelUiButton v-if="refused" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>
+        <KestrelUiButton v-if="refused" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{
+          t('common.close')
+        }}</KestrelUiButton>
         <template v-else>
-          <KestrelUiDialogCancel :id="cancelId" :label="dirty ? t('ask.changes.keep') : undefined" :disabled="history.busy.value" @cancel="confirmOpen = false" />
-          <KestrelUiButton :variant="confirmVariant" :loading="history.busy.value" @click="onRestore">{{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}</KestrelUiButton>
+          <KestrelUiDialogCancel
+            :id="cancelId"
+            :label="dirty ? t('ask.changes.keep') : undefined"
+            :disabled="history.busy.value"
+            @cancel="confirmOpen = false"
+          />
+          <KestrelUiButton :variant="confirmVariant" :loading="history.busy.value" @click="onRestore">{{
+            t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction')
+          }}</KestrelUiButton>
         </template>
       </template>
     </KestrelUiDialog>
@@ -350,7 +451,9 @@ async function onLabel(label: string | null): Promise<void> {
     flex: 0 0 auto;
     min-height: auto;
   }
-  .page-history__details { overflow-y: visible; }
+  .page-history__details {
+    overflow-y: visible;
+  }
   .page-history__tree {
     border-inline-end: 0;
     padding-inline-end: 0;

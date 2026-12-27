@@ -11,11 +11,21 @@ import { pauseOf, pauseText, watchedText } from './server-pause'
 
 const admin = vi.hoisted(() => ({ value: false }))
 
-vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import('./reason-text')>()), seesServerDetail: () => admin.value }))
+vi.mock('./reason-text', async (original) => ({
+  ...(await original<typeof import('./reason-text')>()),
+  seesServerDetail: () => admin.value,
+}))
 
 const catalogs = { de, en }
 const building = { reason: 'reference-index-building', done: 48, total: 100, retryAfterSeconds: 5 }
-const answer = { status: 503, code: 'TRANSIENT', retryable: true, step: 'references.guard:media', message: 'references/default: the reference index cannot be read', details: building }
+const answer = {
+  status: 503,
+  code: 'TRANSIENT',
+  retryable: true,
+  step: 'references.guard:media',
+  message: 'references/default: the reference index cannot be read',
+  details: building,
+}
 
 describe.each(['de', 'en'] as const)('a 503 with a reason (%s)', (lang) => {
   const t = catalogTranslate(lang)
@@ -47,24 +57,38 @@ describe.each(['de', 'en'] as const)('a 503 with a reason (%s)', (lang) => {
 
   it('shows the cause of the server for a reason it has no words for, never an unexpected error', () => {
     admin.value = true
-    const said = answeredMessage(t, { ...answer, details: { reason: 'something-new' }, message: 'a new cause', retryable: false }, 'Lead.')
+    const said = answeredMessage(
+      t,
+      { ...answer, details: { reason: 'something-new' }, message: 'a new cause', retryable: false },
+      'Lead.',
+    )
     admin.value = false
     expect(messageOf(said)).toBe(`Lead. ${words['pause.unknown']}`)
     expect(technicalOf(said).map((part) => part.text)).toEqual(['a new cause'])
     expect(JSON.stringify(said)).not.toContain(words['reason.serverError'])
-    expect(JSON.stringify(answeredMessage(t, { ...answer, details: { reason: 'something-new' } }, ''))).not.toContain('references/default')
+    expect(JSON.stringify(answeredMessage(t, { ...answer, details: { reason: 'something-new' } }, ''))).not.toContain(
+      'references/default',
+    )
   })
 
   it('reads as the pause through the error display too', () => {
     const error = new ApiError(503, answer.message, 'TRANSIENT', true, undefined, answer.step, building)
-    expect(messageOf(apiErrorDisplay(t, error, 'Lead.'))).toContain(words['pause.indexBuilding.percent'].replace('{percent}', '48'))
+    expect(messageOf(apiErrorDisplay(t, error, 'Lead.'))).toContain(
+      words['pause.indexBuilding.percent'].replace('{percent}', '48'),
+    )
   })
 })
 
 describe.each(['de', 'en'] as const)('a 503 for a pending migration (%s)', (lang) => {
   const t = catalogTranslate(lang)
   const words = catalogs[lang]
-  const pending = { status: 503, code: 'TRANSIENT', retryable: false, message: 'x', details: { reason: 'reference-index-migration-pending', migrations: ['0001-a', '0002-b'] } }
+  const pending = {
+    status: 503,
+    code: 'TRANSIENT',
+    retryable: false,
+    message: 'x',
+    details: { reason: 'reference-index-migration-pending', migrations: ['0001-a', '0002-b'] },
+  }
 
   it('tells an editor to inform an administrator, without the ids', () => {
     const said = answeredMessage(t, pending, '')
@@ -99,7 +123,9 @@ describe.each(['de', 'en'] as const)('a 503 while the page addresses are rebuilt
   })
 
   it('leaves the percentage out while another process writes', () => {
-    expect(messageOf(retryableMessage(t, { reason: 'site-paths-building' }, ''))).toBe(words['reason.site.site-paths-building'])
+    expect(messageOf(retryableMessage(t, { reason: 'site-paths-building' }, ''))).toBe(
+      words['reason.site.site-paths-building'],
+    )
   })
 
   it('says it failed and is repeated by itself', () => {
@@ -111,7 +137,14 @@ describe.each(['de', 'en'] as const)('a 503 while the page addresses are rebuilt
 
 describe('pauseOf', () => {
   it('reads the progress and how long to wait', () => {
-    expect(pauseOf(answer)).toEqual({ reason: 'reference-index-building', done: 48, total: 100, failed: false, retryAfterSeconds: 5, retryable: true })
+    expect(pauseOf(answer)).toEqual({
+      reason: 'reference-index-building',
+      done: 48,
+      total: 100,
+      failed: false,
+      retryAfterSeconds: 5,
+      retryable: true,
+    })
   })
 
   it.each([
@@ -182,13 +215,16 @@ describe.each(['de', 'en'] as const)('a publish or a rebuild that waits for the 
     expect(fixOf(said(reason))).toBe(words[fix])
   })
 
-  it.each(['paths-building', 'paths-failed', 'paths-stopping'])('words %s with the verb of the button that renders everything', (reason) => {
-    admin.value = true
-    const verb = lang === 'de' ? /gerendert|rendern/ : /render/i
-    expect(messageOf(said(reason))).toMatch(verb)
-    expect(fixOf(said(reason))).toMatch(verb)
-    admin.value = false
-  })
+  it.each(['paths-building', 'paths-failed', 'paths-stopping'])(
+    'words %s with the verb of the button that renders everything',
+    (reason) => {
+      admin.value = true
+      const verb = lang === 'de' ? /gerendert|rendern/ : /render/i
+      expect(messageOf(said(reason))).toMatch(verb)
+      expect(fixOf(said(reason))).toMatch(verb)
+      admin.value = false
+    },
+  )
 
   it('sends an administrator to the log where the addresses failed', () => {
     admin.value = true

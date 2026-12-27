@@ -33,7 +33,10 @@ function buttonOf(form: SaveButtonForm): Pick<SaveButtonWord, 'state' | 'off'> {
 }
 
 /** What the save button is called where it does more than save the entry: it creates a deleted one again, or stores into the working copy. */
-export function saveButtonWords(t: (key: 'editor.conflictRecreate' | 'workingCopy.saveName') => string, form: { gone: boolean, canRecreate: boolean, intoCopy: boolean }): { label?: string, name?: string } {
+export function saveButtonWords(
+  t: (key: 'editor.conflictRecreate' | 'workingCopy.saveName') => string,
+  form: { gone: boolean; canRecreate: boolean; intoCopy: boolean },
+): { label?: string; name?: string } {
   if (form.gone && form.canRecreate) return { label: t('editor.conflictRecreate') }
   return form.intoCopy ? { name: t('workingCopy.saveName') } : {}
 }

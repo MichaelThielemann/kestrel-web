@@ -56,7 +56,9 @@ describe('InsightsGraph', () => {
 
     expect(wrapper.find('.insights-graph__body').exists()).toBe(false)
     expect(wrapper.find('.insights-graph__alt').exists()).toBe(true)
-    expect(wrapper.find('.insights-graph-toolbar [aria-label="' + en['insights.graph.show.label'] + '"]').exists()).toBe(true)
+    expect(
+      wrapper.find('.insights-graph-toolbar [aria-label="' + en['insights.graph.show.label'] + '"]').exists(),
+    ).toBe(true)
     expect(wrapper.find('.insights-graph-toolbar__zoom').exists()).toBe(false)
     expect(wrapper.text()).toContain(en['insights.graph.phoneHint'])
     wrapper.unmount()
@@ -73,7 +75,9 @@ describe('InsightsGraph', () => {
     expect(headings[0]).toContain('Level 1')
     expect(headings[1]).toContain('Level 2')
     expect(wrapper.get('.insights-graph-text').text()).toContain('authn/multi')
-    expect(wrapper.get('.insights-graph-text').text()).toContain(`${en['insights.graph.incoming']}: ${en['insights.graph.noEdges']}`)
+    expect(wrapper.get('.insights-graph-text').text()).toContain(
+      `${en['insights.graph.incoming']}: ${en['insights.graph.noEdges']}`,
+    )
 
     await pill(wrapper, en['insights.graph.viewGraph']).trigger('click')
     expect(wrapper.find('.insights-graph__body').exists()).toBe(true)
@@ -100,7 +104,12 @@ describe('InsightsGraph', () => {
     const lines = group.findAll('.ui-btngroup__item').map((item) => item.get('svg.insights-graph-toolbar__line'))
     expect(lines.map((line) => line.attributes('data-kind'))).toEqual(['contracts', 'events', 'pipelines', 'triggers'])
     expect(lines.every((line) => line.attributes('aria-hidden') === 'true')).toBe(true)
-    expect(lines.map((line) => line.get('path').attributes('stroke-dasharray'))).toEqual([undefined, CONNECTION_DASHES.event, CONNECTION_DASHES.pipeline, CONNECTION_DASHES.trigger])
+    expect(lines.map((line) => line.get('path').attributes('stroke-dasharray'))).toEqual([
+      undefined,
+      CONNECTION_DASHES.event,
+      CONNECTION_DASHES.pipeline,
+      CONNECTION_DASHES.trigger,
+    ])
     expect(wrapper.find('.insights-graph__legend').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -124,7 +133,9 @@ describe('InsightsGraph', () => {
   it('names the info button and keeps its text behind it', async () => {
     const wrapper = await mountGraph()
 
-    expect(wrapper.get('.insights-graph-toolbar .ui-field-help').attributes('aria-label')).toBe(`Help for ${en['insights.tabs.graph']}`)
+    expect(wrapper.get('.insights-graph-toolbar .ui-field-help').attributes('aria-label')).toBe(
+      `Help for ${en['insights.tabs.graph']}`,
+    )
     expect(wrapper.text()).not.toContain(en['insights.graph.help'])
     wrapper.unmount()
   })
@@ -140,11 +151,20 @@ describe('InsightsGraph', () => {
     await flushPromises()
     expect(panel.get('.ui-panel__head h2').text()).toBe('authn/multi')
     expect(panel.get('.ui-panel__head .ui-badge').text()).not.toBe('')
-    expect(panel.findAll('.ui-panel__body h3').map((heading) => heading.text())).toEqual([en['insights.graph.panel.uses'], en['insights.graph.panel.usedBy'], en['insights.graph.panel.sends'], en['insights.graph.panel.receives'], en['insights.graph.panel.contracts']])
+    expect(panel.findAll('.ui-panel__body h3').map((heading) => heading.text())).toEqual([
+      en['insights.graph.panel.uses'],
+      en['insights.graph.panel.usedBy'],
+      en['insights.graph.panel.sends'],
+      en['insights.graph.panel.receives'],
+      en['insights.graph.panel.contracts'],
+    ])
     const uses = panel.findAll('.insights-graph-panel__link').map((l) => l.text())
     expect(uses).toContain('persistence/sqlite')
 
-    await panel.findAll('.insights-graph-panel__link').find((l) => l.text() === 'persistence/sqlite')!.trigger('click')
+    await panel
+      .findAll('.insights-graph-panel__link')
+      .find((l) => l.text() === 'persistence/sqlite')!
+      .trigger('click')
     await flushPromises()
     expect(panel.get('.ui-panel__head h2').text()).toBe('persistence/sqlite')
     wrapper.unmount()
@@ -205,7 +225,10 @@ describe('InsightsGraph', () => {
 
   it('shows an empty state instead of a canvas when there is no module', async () => {
     stubMatchMedia(false)
-    const wrapper = await mountSuspended(InsightsGraph, { props: { manifest: { ...manifest, modules: [], pipelines: [] } }, attachTo: document.body })
+    const wrapper = await mountSuspended(InsightsGraph, {
+      props: { manifest: { ...manifest, modules: [], pipelines: [] } },
+      attachTo: document.body,
+    })
 
     expect(wrapper.text()).toContain(en['insights.graph.empty'])
     expect(wrapper.find('.insights-graph__canvas').exists()).toBe(false)

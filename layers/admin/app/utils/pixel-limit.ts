@@ -2,7 +2,10 @@ import { formatDimensions } from './dimensions'
 import type { FailureParts } from './display-text'
 import type { Translate } from '#kestrel-admin/actions/types'
 
-export interface ImageDimensions { width: number, height: number }
+export interface ImageDimensions {
+  width: number
+  height: number
+}
 
 const MEGAPIXEL = 1_000_000
 const EDGE_STEP = 100
@@ -12,7 +15,8 @@ const SMALL_LIMIT_MP = 10
 const u16be = (d: Uint8Array, i: number) => ((d[i] ?? 0) << 8) | (d[i + 1] ?? 0)
 const u16le = (d: Uint8Array, i: number) => (d[i] ?? 0) | ((d[i + 1] ?? 0) << 8)
 const u24le = (d: Uint8Array, i: number) => (d[i] ?? 0) | ((d[i + 1] ?? 0) << 8) | ((d[i + 2] ?? 0) << 16)
-const u32be = (d: Uint8Array, i: number) => (d[i] ?? 0) * 2 ** 24 + ((d[i + 1] ?? 0) << 16) + ((d[i + 2] ?? 0) << 8) + (d[i + 3] ?? 0)
+const u32be = (d: Uint8Array, i: number) =>
+  (d[i] ?? 0) * 2 ** 24 + ((d[i + 1] ?? 0) << 16) + ((d[i + 2] ?? 0) << 8) + (d[i + 3] ?? 0)
 const ascii = (d: Uint8Array, i: number, n: number) => String.fromCharCode(...d.subarray(i, i + n))
 
 function webpSize(d: Uint8Array): ImageDimensions | null {
@@ -35,7 +39,8 @@ function jpegSize(d: Uint8Array): ImageDimensions | null {
       i += marker === 0xff ? 1 : 2
       continue
     }
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return { height: u16be(d, i + 5), width: u16be(d, i + 7) }
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
+      return { height: u16be(d, i + 5), width: u16be(d, i + 7) }
     if (marker === 0xd9 || marker === 0xda) return null
     i += 2 + u16be(d, i + 2)
   }
@@ -58,7 +63,13 @@ export function imageDimensions(file: File): Promise<ImageDimensions | null> {
   let size = known.get(file)
   if (size === undefined) {
     size = file.type.startsWith('image/')
-      ? file.slice(0, HEADER_BYTES).arrayBuffer().then((bytes) => imageSizeOf(new Uint8Array(bytes)), () => null)
+      ? file
+          .slice(0, HEADER_BYTES)
+          .arrayBuffer()
+          .then(
+            (bytes) => imageSizeOf(new Uint8Array(bytes)),
+            () => null,
+          )
       : Promise.resolve(null)
     known.set(file, size)
   }
@@ -96,14 +107,23 @@ export interface PixelRefusal {
 }
 
 /** What an editor reads when an image has more pixels than `maxPixels`, in the number format of `lang`. */
-export function pixelRefusal(t: Translate, lang: string | undefined, { width, height }: ImageDimensions, maxPixels: number): PixelRefusal {
+export function pixelRefusal(
+  t: Translate,
+  lang: string | undefined,
+  { width, height }: ImageDimensions,
+  maxPixels: number,
+): PixelRefusal {
   const scale = Math.sqrt(maxPixels / (width * height))
   const edge = Math.max(EDGE_STEP, Math.floor((Math.max(width, height) * scale) / EDGE_STEP) * EDGE_STEP)
   const pixels = megapixels(width * height, lang, Math.ceil)
   const limit = megapixels(maxPixels, lang, Math.floor)
   return {
     message: {
-      message: t('media.upload.tooManyPixels', { size: formatDimensions(count(width, lang), count(height, lang)), pixels, limit }),
+      message: t('media.upload.tooManyPixels', {
+        size: formatDimensions(count(width, lang), count(height, lang)),
+        pixels,
+        limit,
+      }),
       fix: t('media.upload.tooManyPixels.fix', { edge: count(edge, lang) }),
     },
     short: t('media.upload.tooManyPixelsShort', { pixels, limit }),

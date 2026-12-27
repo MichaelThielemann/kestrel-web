@@ -11,7 +11,11 @@ import { PRESENCE_IDLE_MS, PRESENCE_TOUCH_MS } from './presenceActivity'
 import { useAccountEpoch } from './useAccountReset'
 import { usePresenceMarks, type PresenceTarget } from './usePresenceMarks'
 
-interface Call { path: string, background: boolean, ids: string | undefined }
+interface Call {
+  path: string
+  background: boolean
+  ids: string | undefined
+}
 
 function setHidden(hidden: boolean): void {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
@@ -23,13 +27,17 @@ function answerAll(call: Call): Promise<unknown> {
   return Promise.resolve({ present: Object.fromEntries(ids.map((id) => [id, [`Ada ${id}`]])) })
 }
 
-function harness(options: { allowed?: string[], answer?: (call: Call) => Promise<unknown> } = {}) {
+function harness(options: { allowed?: string[]; answer?: (call: Call) => Promise<unknown> } = {}) {
   const calls: Call[] = []
   const signingOut = ref(false)
   const answer = options.answer ?? answerAll
   const api = <T>(route: ApiRoute, request: ApiRequestOptions = {}): Promise<T> => {
     const ids: unknown = request.query?.ids
-    const call = { path: route.path, background: request.background === true, ids: typeof ids === 'string' ? ids : undefined }
+    const call = {
+      path: route.path,
+      background: request.background === true,
+      ids: typeof ids === 'string' ? ids : undefined,
+    }
     calls.push(call)
     return answer(call).then((value) => boundaryCast<T>(value, 'json'))
   }
@@ -45,7 +53,11 @@ async function mountProbe(setup: ReturnType<typeof harness>, targets: () => Pres
   let marks: ReturnType<typeof usePresenceMarks> | undefined
   const Probe = defineComponent({
     setup() {
-      marks = usePresenceMarks(targets, { api: setup.api, capabilities: setup.capabilities, signingOut: () => setup.signingOut.value })
+      marks = usePresenceMarks(targets, {
+        api: setup.api,
+        capabilities: setup.capabilities,
+        signingOut: () => setup.signingOut.value,
+      })
       return () => h('section')
     },
   })
@@ -93,7 +105,10 @@ describe('usePresenceMarks', () => {
 
   it('asks no collection the account may not peek at', async () => {
     const setup = harness({ allowed: ['news'] })
-    const { marks, wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ['p1'] }, { collection: 'news', ids: ['n1'] }])
+    const { marks, wrapper } = await mountProbe(setup, () => [
+      { collection: 'pages', ids: ['p1'] },
+      { collection: 'news', ids: ['n1'] },
+    ])
     expect(setup.calls.map((call) => call.path)).toEqual(['/admin/news/presence'])
     expect(marks.enabled('pages')).toBe(false)
     expect(marks.countOpen('pages', ['p1'])).toBeUndefined()
@@ -104,14 +119,20 @@ describe('usePresenceMarks', () => {
     const setup = harness()
     const ids = Array.from({ length: 2 * PRESENCE_PEEK_BATCH + 1 }, (_, i) => `p${String(i)}`)
     const { marks, wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids }])
-    expect(setup.calls.map((call) => call.ids?.split(',').length)).toEqual([PRESENCE_PEEK_BATCH, PRESENCE_PEEK_BATCH, 1])
+    expect(setup.calls.map((call) => call.ids?.split(',').length)).toEqual([
+      PRESENCE_PEEK_BATCH,
+      PRESENCE_PEEK_BATCH,
+      1,
+    ])
     expect(marks.of('pages', ids.at(-1))).toEqual([`Ada ${ids.at(-1) ?? ''}`])
     wrapper.unmount()
   })
 
   it('leaves out an id the step cannot be asked for', async () => {
     const setup = harness()
-    const { wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ['a,b', 'x'.repeat(201), 'new', 'p1', 'p1'] }])
+    const { wrapper } = await mountProbe(setup, () => [
+      { collection: 'pages', ids: ['a,b', 'x'.repeat(201), 'new', 'p1', 'p1'] },
+    ])
     expect(setup.calls.map((call) => call.ids)).toEqual(['p1'])
     wrapper.unmount()
   })
@@ -157,7 +178,14 @@ describe('usePresenceMarks', () => {
 
   it('drops an answer for rows that are no longer shown', async () => {
     const held: ((value: unknown) => void)[] = []
-    const setup = harness({ answer: (call) => (call.ids === 'p1' ? new Promise((resolve) => { held.push(resolve) }) : answerAll(call)) })
+    const setup = harness({
+      answer: (call) =>
+        call.ids === 'p1'
+          ? new Promise((resolve) => {
+              held.push(resolve)
+            })
+          : answerAll(call),
+    })
     const ids = ref(['p1'])
     const { marks, wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ids.value }])
     ids.value = ['p2']
@@ -171,8 +199,14 @@ describe('usePresenceMarks', () => {
 
   it('removes the marks of a collection whose request fails and keeps asking', async () => {
     let fail = false
-    const setup = harness({ answer: (call) => (fail && call.path === '/admin/pages/presence' ? Promise.reject(new ApiError(503, '', 'x')) : answerAll(call)) })
-    const { marks, wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ['p1'] }, { collection: 'news', ids: ['n1'] }])
+    const setup = harness({
+      answer: (call) =>
+        fail && call.path === '/admin/pages/presence' ? Promise.reject(new ApiError(503, '', 'x')) : answerAll(call),
+    })
+    const { marks, wrapper } = await mountProbe(setup, () => [
+      { collection: 'pages', ids: ['p1'] },
+      { collection: 'news', ids: ['n1'] },
+    ])
     fail = true
     await tick(PRESENCE_TOUCH_MS)
     expect(marks.of('pages', 'p1')).toEqual([])
@@ -283,8 +317,14 @@ describe('usePresenceMarks', () => {
   })
 
   it('goes on with the other collections after one of them is refused', async () => {
-    const setup = harness({ answer: (call) => (call.path === '/admin/pages/presence' ? Promise.reject(new ApiError(403, '', 'x')) : answerAll(call)) })
-    const { marks, wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ['p1'] }, { collection: 'news', ids: ['n1'] }])
+    const setup = harness({
+      answer: (call) =>
+        call.path === '/admin/pages/presence' ? Promise.reject(new ApiError(403, '', 'x')) : answerAll(call),
+    })
+    const { marks, wrapper } = await mountProbe(setup, () => [
+      { collection: 'pages', ids: ['p1'] },
+      { collection: 'news', ids: ['n1'] },
+    ])
     await tick(PRESENCE_TOUCH_MS)
     expect(setup.calls.map((call) => call.path.split('/').at(-2))).toEqual(['pages', 'news', 'news'])
     expect(marks.of('news', 'n1')).toEqual(['Ada n1'])

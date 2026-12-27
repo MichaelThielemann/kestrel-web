@@ -30,9 +30,26 @@ mockNuxtImport('useSchema', () => () => ({
 
 function media(id: string, filename: string): MediaItem {
   return {
-    id, filename, folder: '', contentType: 'image/jpeg', size: 2048, path: `/media/${id}/${filename}`, available: true,
-    createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 800, height: 600, alt: null, title: null,
-    description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: 800, height: 600, ratios: [] },
+    id,
+    filename,
+    folder: '',
+    contentType: 'image/jpeg',
+    size: 2048,
+    path: `/media/${id}/${filename}`,
+    available: true,
+    createdAt: 1,
+    updatedAt: 1,
+    provenance: { origin: 'human' },
+    textOrigin: { alt: null, description: null, title: null },
+    width: 800,
+    height: 600,
+    alt: null,
+    title: null,
+    description: null,
+    variants: [],
+    variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
+    focus: null,
+    framing: { focus: null, crops: {}, width: 800, height: 600, ratios: [] },
   }
 }
 
@@ -40,19 +57,39 @@ async function setup(initial: MediaItem[], api?: (route: unknown, options?: { bo
   const files = ref(initial)
   const selected = ref<LibraryItem[]>([{ type: 'file', file: initial[0]! }])
   let detail!: ReturnType<typeof useMediaDetail>
-  const wrapper = await mountSuspended(defineComponent({
-    setup() {
-      const ops = useMediaOps()
-      const base = useActionDeps()
-      const deps = api === undefined ? base : boundaryCast<ActionDeps>({ ...base, api, capabilities: { ...base.capabilities, route: () => ({ method: 'PATCH', path: '/media/a' }) } }, 'host')
-      const refresh = () => Promise.resolve()
-      detail = useMediaDetail({
-        enabled: true, selection: { selectedItems: computed(() => selected.value) }, files, deps, ops: ops.port,
-        refresh, texts: useMediaTextSave({ deps, ops: ops.port, refresh }), opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed',
-      })
-      return () => h('div')
-    },
-  }))
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        const ops = useMediaOps()
+        const base = useActionDeps()
+        const deps =
+          api === undefined
+            ? base
+            : boundaryCast<ActionDeps>(
+                {
+                  ...base,
+                  api,
+                  capabilities: { ...base.capabilities, route: () => ({ method: 'PATCH', path: '/media/a' }) },
+                },
+                'host',
+              )
+        const refresh = () => Promise.resolve()
+        detail = useMediaDetail({
+          enabled: true,
+          selection: { selectedItems: computed(() => selected.value) },
+          files,
+          deps,
+          ops: ops.port,
+          refresh,
+          texts: useMediaTextSave({ deps, ops: ops.port, refresh }),
+          opError: ops.error,
+          opErrorTone: ops.errorTone,
+          saveFailed: () => 'failed',
+        })
+        return () => h('div')
+      },
+    }),
+  )
   return { detail, files, selected, wrapper }
 }
 
@@ -114,16 +151,24 @@ describe('the draft of the media detail', () => {
     const stored = { kind: 'ai' as const, tool: 'Tool', model: 'm-1' }
     const { detail } = await setup(
       [{ ...media('a', 'a.jpg'), alt: 'Harbour', textOrigin: { alt: stored, title: null, description: null } }],
-      (_route, options) => { calls.push({ body: options?.body }); return Promise.resolve(media('a', 'a.jpg')) },
+      (_route, options) => {
+        calls.push({ body: options?.body })
+        return Promise.resolve(media('a', 'a.jpg'))
+      },
     )
     detail.draft.value = { filename: 'a.jpg', alt: 'Harbour at night' }
     await detail.save()
-    expect(calls).toEqual([{ body: { locale: 'de', alt: 'Harbour at night', textOrigin: { alt: { ...stored, kind: 'mixed' } } } }])
+    expect(calls).toEqual([
+      { body: { locale: 'de', alt: 'Harbour at night', textOrigin: { alt: { ...stored, kind: 'mixed' } } } },
+    ])
   })
 
   it('sends no origin for an item without textOrigin and none when the server cannot take one', async () => {
     const calls: Array<{ body?: unknown }> = []
-    const api = (_route: unknown, options?: { body?: unknown }) => { calls.push({ body: options?.body }); return Promise.resolve(media('a', 'a.jpg')) }
+    const api = (_route: unknown, options?: { body?: unknown }) => {
+      calls.push({ body: options?.body })
+      return Promise.resolve(media('a', 'a.jpg'))
+    }
     const old = media('a', 'a.jpg')
     Reflect.deleteProperty(old, 'textOrigin')
     const { detail } = await setup([{ ...old, alt: 'Harbour' }], api)
@@ -133,7 +178,16 @@ describe('the draft of the media detail', () => {
 
     calls.length = 0
     schema.mediaTextOrigin = false
-    const marked = await setup([{ ...media('a', 'a.jpg'), alt: 'Harbour', textOrigin: { alt: { kind: 'ai', tool: 'Tool', model: 'm-1' }, title: null, description: null } }], api)
+    const marked = await setup(
+      [
+        {
+          ...media('a', 'a.jpg'),
+          alt: 'Harbour',
+          textOrigin: { alt: { kind: 'ai', tool: 'Tool', model: 'm-1' }, title: null, description: null },
+        },
+      ],
+      api,
+    )
     marked.detail.draft.value = { filename: 'a.jpg', alt: 'Harbour at night' }
     await marked.detail.save()
     schema.mediaTextOrigin = true

@@ -9,12 +9,28 @@ mockNuxtImport('useSchema', () => () => ({
     const text = { type: 'text', required: false, unique: false, localized: false }
     return {
       locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-      collections: [{
-        name: 'events', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false,
-        status: false, layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
-        fields: { title: text, note: text },
-        capabilities: { readAny: { method: 'GET', path: '/admin/events/:id' }, update: { method: 'PATCH', path: '/events/:id' } },
-      }],
+      collections: [
+        {
+          name: 'events',
+          mode: 'multi',
+          translatable: false,
+          routed: false,
+          published: false,
+          hasSlug: false,
+          seo: false,
+          status: false,
+          layoutField: false,
+          blocks: { enabled: false },
+          editor: 'fields',
+          nav: true,
+          placement: 'rail',
+          fields: { title: text, note: text },
+          capabilities: {
+            readAny: { method: 'GET', path: '/admin/events/:id' },
+            update: { method: 'PATCH', path: '/events/:id' },
+          },
+        },
+      ],
       features: [],
       capabilities: {},
     }
@@ -31,29 +47,40 @@ function backend() {
   let current: Record<string, unknown> = { id: 'e1', title: 'Fair', note: 'News', createdAt: 0, updatedAt: 1 }
   let losing: 'no' | 'applied' | 'unapplied' = 'no'
   unregisterAll.push(registerEndpoint('/api/admin/events/e1', { method: 'GET', handler: () => current }))
-  unregisterAll.push(registerEndpoint('/api/events/e1', {
-    method: 'PATCH',
-    handler: async (event) => {
-      const body = await readBody<Record<string, unknown>>(event)
-      const lost = losing
-      losing = 'no'
-      if (lost === 'unapplied') {
+  unregisterAll.push(
+    registerEndpoint('/api/events/e1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        const body = await readBody<Record<string, unknown>>(event)
+        const lost = losing
+        losing = 'no'
+        if (lost === 'unapplied') {
+          setResponseStatus(event, 502)
+          return 'Bad gateway'
+        }
+        if (Number(getQuery(event).expectedUpdatedAt) !== current.updatedAt) {
+          setResponseStatus(event, 409)
+          return {
+            error: 'stale',
+            code: 'CONFLICT',
+            retryable: false,
+            details: { reason: 'stale', updatedAt: current.updatedAt },
+          }
+        }
+        current = { ...current, ...body, updatedAt: Number(current.updatedAt) + 1 }
+        if (lost === 'no') return current
         setResponseStatus(event, 502)
         return 'Bad gateway'
-      }
-      if (Number(getQuery(event).expectedUpdatedAt) !== current.updatedAt) {
-        setResponseStatus(event, 409)
-        return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: current.updatedAt } }
-      }
-      current = { ...current, ...body, updatedAt: Number(current.updatedAt) + 1 }
-      if (lost === 'no') return current
-      setResponseStatus(event, 502)
-      return 'Bad gateway'
-    },
-  }))
+      },
+    }),
+  )
   return {
-    loseNext: (how: 'applied' | 'unapplied' = 'applied') => { losing = how },
-    colleague: (fields: Record<string, unknown>) => { current = { ...current, ...fields, updatedAt: Number(current.updatedAt) + 10 } },
+    loseNext: (how: 'applied' | 'unapplied' = 'applied') => {
+      losing = how
+    },
+    colleague: (fields: Record<string, unknown>) => {
+      current = { ...current, ...fields, updatedAt: Number(current.updatedAt) + 10 }
+    },
     stored: () => current,
   }
 }

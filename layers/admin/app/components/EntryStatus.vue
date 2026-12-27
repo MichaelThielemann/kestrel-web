@@ -8,7 +8,9 @@ const { t } = useT()
 <template>
   <span class="entry-status">
     <slot />
-    <KestrelUiBadge v-if="copy" dot :variant="live ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
+    <KestrelUiBadge v-if="copy" dot :variant="live ? 'info' : 'warning'" data-test="working-copy-badge">{{
+      t('workingCopy.badge')
+    }}</KestrelUiBadge>
   </span>
 </template>
 

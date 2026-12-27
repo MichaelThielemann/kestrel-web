@@ -22,12 +22,18 @@ const TEXT_FIELDS: ReadonlySet<string> = new Set(['alt', 'title', 'description']
 
 function refusesTextSearch(e: unknown): boolean {
   const err = toApiError(e)
-  return err.status === 400 && err.code === 'VALIDATION' && err.details?.reason === 'unreadable-field' && TEXT_FIELDS.has(String(err.details.field))
+  return (
+    err.status === 400 &&
+    err.code === 'VALIDATION' &&
+    err.details?.reason === 'unreadable-field' &&
+    TEXT_FIELDS.has(String(err.details.field))
+  )
 }
 
 export type SortField = 'filename' | 'size' | 'createdAt'
 
-const lastFolderKey = (): string => (heldAccount.value === null ? LAST_FOLDER_KEY : `${LAST_FOLDER_KEY}:${heldAccount.value}`)
+const lastFolderKey = (): string =>
+  heldAccount.value === null ? LAST_FOLDER_KEY : `${LAST_FOLDER_KEY}:${heldAccount.value}`
 
 export function getLastMediaFolder(): string {
   if (!import.meta.client) return ''
@@ -42,7 +48,7 @@ function rememberMediaFolder(path: string): void {
   if (!import.meta.client) return
   try {
     localStorage.setItem(lastFolderKey(), path)
-  // eslint-disable-next-line no-empty
+    // eslint-disable-next-line no-empty
   } catch {}
 }
 
@@ -59,7 +65,9 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
 
   const { primary: displayLocale } = useContentLocales()
 
-  const folder = ref<string>(urlSync && typeof route.query.folder === 'string' ? route.query.folder : (opts.initialFolder ?? ''))
+  const folder = ref<string>(
+    urlSync && typeof route.query.folder === 'string' ? route.query.folder : (opts.initialFolder ?? ''),
+  )
   rememberMediaFolder(folder.value)
   const files = ref<MediaItem[]>([])
   const total = ref(0)
@@ -72,7 +80,12 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const search = ref('')
   const { mediaOrder } = useSeenFields()
   const chosenSort = ref<string | null>(null)
-  const sort = computed<string>({ get: () => chosenSort.value ?? mediaOrder(), set: (value) => { chosenSort.value = value } })
+  const sort = computed<string>({
+    get: () => chosenSort.value ?? mediaOrder(),
+    set: (value) => {
+      chosenSort.value = value
+    },
+  })
   const view = ref<'grid' | 'table'>('grid')
   const page = ref(1)
   const maxLimit = computed(() => capabilities.maxLimit('listMedia'))
@@ -113,7 +126,10 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   }
 
   async function fetchFolders() {
-    if (!capabilities.has('listMediaFolders')) { folderList.value = []; return }
+    if (!capabilities.has('listMediaFolders')) {
+      folderList.value = []
+      return
+    }
     folderList.value = await api<MediaFolder[]>(capabilities.route('listMediaFolders'))
   }
 
@@ -125,7 +141,9 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     }
   }
 
-  watch(searchActive, () => { files.value = [] })
+  watch(searchActive, () => {
+    files.value = []
+  })
 
   function fetchFiles(): Promise<void> {
     latestFiles = loadFiles(++token)
@@ -148,12 +166,21 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     try {
       const q = search.value.trim()
 
-      const listPage = (withTexts: boolean) => api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
-        query: { ...hitsQuery(withTexts), limit: perPage.value, offset: (page.value - 1) * perPage.value, sort: sort.value },
-      })
+      const listPage = (withTexts: boolean) =>
+        api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
+          query: {
+            ...hitsQuery(withTexts),
+            limit: perPage.value,
+            offset: (page.value - 1) * perPage.value,
+            sort: sort.value,
+          },
+        })
       let namesOnly = false
       const page1 = await listPage(q !== '').catch((e: unknown) => {
-        if (q !== '' && refusesTextSearch(e)) { namesOnly = true; return listPage(false) }
+        if (q !== '' && refusesTextSearch(e)) {
+          namesOnly = true
+          return listPage(false)
+        }
         throw e
       })
       if (my !== token) return await latestFiles
@@ -211,7 +238,11 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     void fetchFiles()
   }
 
-  function setSearch(s: string) { search.value = s; page.value = 1; void fetchFiles() }
+  function setSearch(s: string) {
+    search.value = s
+    page.value = 1
+    void fetchFiles()
+  }
 
   function setTypeFilter(v: MediaTypeFilter) {
     if (accept === 'image') return
@@ -238,32 +269,73 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     void fetchFiles()
   }
 
-  function setPage(p: number) { page.value = p; void fetchFiles() }
-  function setPerPage(n: number) { chosenPerPage.value = n; page.value = 1; void fetchFiles() }
+  function setPage(p: number) {
+    page.value = p
+    void fetchFiles()
+  }
+  function setPerPage(n: number) {
+    chosenPerPage.value = n
+    page.value = 1
+    void fetchFiles()
+  }
 
   if (urlSync) {
-    watch(() => route.query.folder, (q) => {
-      if (route.query.trash !== undefined) return
-      const next = typeof q === 'string' ? q : ''
-      if (next === folder.value) return
-      search.value = ''
-      folder.value = next
-      rememberMediaFolder(next)
-      page.value = 1
-      checkFolder()
-      void fetchFiles()
-    })
+    watch(
+      () => route.query.folder,
+      (q) => {
+        if (route.query.trash !== undefined) return
+        const next = typeof q === 'string' ? q : ''
+        if (next === folder.value) return
+        search.value = ''
+        folder.value = next
+        rememberMediaFolder(next)
+        page.value = 1
+        checkFolder()
+        void fetchFiles()
+      },
+    )
   }
 
   onMounted(() => fetchLibrary())
 
   return {
-    folder, folders, files, search, sort, view, loading, loaded, error, searchActive, searchListed, searchNamesOnly,
+    folder,
+    folders,
+    files,
+    search,
+    sort,
+    view,
+    loading,
+    loaded,
+    error,
+    searchActive,
+    searchListed,
+    searchNamesOnly,
     loadFailed,
-    page, perPage, maxLimit, total, totalPages, typeFilter, accept, acceptPatterns,
-    items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
+    page,
+    perPage,
+    maxLimit,
+    total,
+    totalPages,
+    typeFilter,
+    accept,
+    acceptPatterns,
+    items,
+    parentPath,
+    allFolderPaths,
+    counts,
+    rootTotal,
+    foldersAvailable,
     /** What the listed files are read with, without a page and an order. */
     hitsQuery: () => hitsQuery(!searchNamesOnly.value),
-    fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,
+    fetchLibrary,
+    navigate,
+    setSearch,
+    setView,
+    setSort,
+    chooseSort,
+    setPage,
+    setPerPage,
+    setTypeFilter,
   }
 }

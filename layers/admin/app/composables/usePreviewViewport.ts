@@ -33,14 +33,28 @@ export function usePreviewViewport(desktopWidth: number) {
 
   const fit = computed({
     get: () => state.value.fit ?? (state.value.w === desktopWidth && state.value.h === 'auto'),
-    set: (on: boolean) => { state.value = { ...state.value, fit: on } },
+    set: (on: boolean) => {
+      state.value = { ...state.value, fit: on }
+    },
   })
   const free = computed({
     get: () => state.value.free === true,
-    set: (on: boolean) => { state.value = { ...state.value, free: on } },
+    set: (on: boolean) => {
+      state.value = { ...state.value, free: on }
+    },
   })
-  const width = computed({ get: () => state.value.w, set: (v: Dim) => { state.value = { ...state.value, w: v, fit: false } } })
-  const height = computed({ get: () => state.value.h, set: (v: Dim) => { state.value = { ...state.value, h: v, fit: false } } })
+  const width = computed({
+    get: () => state.value.w,
+    set: (v: Dim) => {
+      state.value = { ...state.value, w: v, fit: false }
+    },
+  })
+  const height = computed({
+    get: () => state.value.h,
+    set: (v: Dim) => {
+      state.value = { ...state.value, h: v, fit: false }
+    },
+  })
 
   return { width, height, fit, free }
 }

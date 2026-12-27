@@ -31,13 +31,14 @@ export type DisplayText = string | FailureParts
 export const messageOf = (text: DisplayText): string => (typeof text === 'string' ? text : text.message)
 
 /** The technical segments of `text`; none for a plain string. */
-export const technicalOf = (text: DisplayText): readonly TechnicalPart[] => (typeof text === 'string' ? [] : text.technical ?? [])
+export const technicalOf = (text: DisplayText): readonly TechnicalPart[] =>
+  typeof text === 'string' ? [] : (text.technical ?? [])
 
 /** `text` as parts, to add to it. */
 export const partsOf = (text: DisplayText): FailureParts => (typeof text === 'string' ? { message: text } : text)
 
 /** The things `text` names line by line; none for a plain string. */
-export const linesOf = (text: DisplayText): readonly string[] => (typeof text === 'string' ? [] : text.lines ?? [])
+export const linesOf = (text: DisplayText): readonly string[] => (typeof text === 'string' ? [] : (text.lines ?? []))
 
 /** What to do about `text`; undefined for a plain string. */
 export const fixOf = (text: DisplayText): string | undefined => (typeof text === 'string' ? undefined : text.fix)
@@ -47,23 +48,37 @@ export const isSilent = (text: DisplayText): boolean => typeof text !== 'string'
 
 /** The places `texts` lead to, to spread into the parts of a text built from them; empty without one. */
 export const placesOf = (...texts: readonly DisplayText[]): { places?: readonly PlaceLink[] } => {
-  const places = texts.flatMap((text) => (typeof text === 'string' ? [] : text.places ?? []))
+  const places = texts.flatMap((text) => (typeof text === 'string' ? [] : (text.places ?? [])))
   return places.length ? { places } : {}
 }
 
 /** `text` naming its places without leading to them, for a dialog that covers the form. */
-export const withoutLinks = (text: DisplayText): DisplayText => (typeof text === 'string' || text.places === undefined ? text : { ...text, places: text.places.map(({ label }) => ({ label })) })
+export const withoutLinks = (text: DisplayText): DisplayText =>
+  typeof text === 'string' || text.places === undefined
+    ? text
+    : { ...text, places: text.places.map(({ label }) => ({ label })) }
 
 /** Where the links of a notice lead, as JSON Pointers in their order. */
-export const pointersOf = (text: DisplayText): string[] => (placesOf(text).places ?? []).flatMap(({ pointer }) => pointer ?? [])
+export const pointersOf = (text: DisplayText): string[] =>
+  (placesOf(text).places ?? []).flatMap(({ pointer }) => pointer ?? [])
 
 /** Whether the admin has no words at all for why `text` failed, which makes a refusal a failure. */
 export const isUnworded = (text: DisplayText): boolean => typeof text !== 'string' && text.unworded === 'all'
 
-const unwordedOf = (text: DisplayText): FailureParts['unworded'] => (typeof text === 'string' ? undefined : text.unworded)
+const unwordedOf = (text: DisplayText): FailureParts['unworded'] =>
+  typeof text === 'string' ? undefined : text.unworded
 
 /** `parts` as a plain string when it says nothing beside its sentence, so that a plain failure stays plain. */
-export const compactText = (parts: FailureParts): DisplayText => (parts.lines?.length || parts.blocks?.length || parts.technical?.length || parts.fix || parts.silent || parts.places?.length || parts.unworded ? parts : parts.message)
+export const compactText = (parts: FailureParts): DisplayText =>
+  parts.lines?.length ||
+  parts.blocks?.length ||
+  parts.technical?.length ||
+  parts.fix ||
+  parts.silent ||
+  parts.places?.length ||
+  parts.unworded
+    ? parts
+    : parts.message
 
 /** `text` with its sentence changed by `change` and its technical line kept; one that then says something else is no longer silent. */
 export function withMessage(text: DisplayText, change: (message: string) => string): DisplayText {
@@ -78,7 +93,14 @@ export function withFix(text: DisplayText, fix: string | undefined): DisplayText
   if (fix === undefined) return text
   const unworded = unwordedOf(text)
   const lines = linesOf(text)
-  return compactText({ message: messageOf(text), ...(lines.length ? { lines } : {}), technical: technicalOf(text), fix, ...placesOf(text), ...(unworded ? { unworded } : {}) })
+  return compactText({
+    message: messageOf(text),
+    ...(lines.length ? { lines } : {}),
+    technical: technicalOf(text),
+    fix,
+    ...placesOf(text),
+    ...(unworded ? { unworded } : {}),
+  })
 }
 
 /** Several texts as one: their sentences in order, followed by all their technical segments. */
@@ -90,7 +112,15 @@ export function joinTexts(texts: readonly DisplayText[]): DisplayText {
   const fixes = [...new Set(texts.flatMap((text) => fixOf(text) ?? []))]
   const unworded = texts.some(isUnworded) ? 'all' : texts.map(unwordedOf).find(Boolean)
   const lines = [...new Set(texts.flatMap(linesOf))]
-  return compactText({ message: texts.map(messageOf).filter(Boolean).join(' '), ...(lines.length ? { lines } : {}), technical, ...(fixes.length ? { fix: fixes.join(' ') } : {}), ...(texts.length > 0 && texts.every(isSilent) ? { silent: true } : {}), ...placesOf(...texts), ...(unworded ? { unworded } : {}) })
+  return compactText({
+    message: texts.map(messageOf).filter(Boolean).join(' '),
+    ...(lines.length ? { lines } : {}),
+    technical,
+    ...(fixes.length ? { fix: fixes.join(' ') } : {}),
+    ...(texts.length > 0 && texts.every(isSilent) ? { silent: true } : {}),
+    ...placesOf(...texts),
+    ...(unworded ? { unworded } : {}),
+  })
 }
 
 /** Like `joinTexts`, but where there are several texts and any names a fix, each stays a block of its own cause and fix. */
@@ -110,24 +140,33 @@ export const beginsWith = (line: string, label: string): boolean => line === lab
 
 function saidLines(text: DisplayText): string {
   const names = new Set(placesOf(text).places?.map(({ label }) => label))
-  return linesOf(text).reduce((said, line, at, lines) => (at === 0 ? line : `${said}${names.has(line) && names.has(lines[at - 1] ?? '') ? ',' : ''} ${line}`), '')
+  return linesOf(text).reduce(
+    (said, line, at, lines) =>
+      at === 0 ? line : `${said}${names.has(line) && names.has(lines[at - 1] ?? '') ? ',' : ''} ${line}`,
+    '',
+  )
 }
 
 /** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the fix and the technical segments. */
 export function plainText(text: DisplayText): string {
   const technical = technicalOf(text)
   const blocks = typeof text === 'string' ? undefined : text.blocks
-  const said = blocks ? blocks.map(plainText).join(' ') : [messageOf(text), saidLines(text), fixOf(text)].filter(Boolean).join(' ')
+  const said = blocks
+    ? blocks.map(plainText).join(' ')
+    : [messageOf(text), saidLines(text), fixOf(text)].filter(Boolean).join(' ')
   return technical.length ? `${said} ${technical.map((part) => part.text).join(' · ')}` : said
 }
 
 /** `plainText` without the text of the server, which stays folded until someone opens it. */
 export function spokenText(text: DisplayText): string {
-  return plainText(typeof text === 'string' ? text : { ...text, technical: technicalOf(text).filter((part) => !part.server) })
+  return plainText(
+    typeof text === 'string' ? text : { ...text, technical: technicalOf(text).filter((part) => !part.server) },
+  )
 }
 
 /** The error id `text` names, in its technical line or, for a plain string, `id` when the string contains it. */
 export function shownErrorId(text: DisplayText, id: string | undefined): string | undefined {
-  if (typeof text !== 'string') return technicalOf(text).find((part) => part.errorId)?.errorId ?? (id && text.message.includes(id) ? id : undefined)
+  if (typeof text !== 'string')
+    return technicalOf(text).find((part) => part.errorId)?.errorId ?? (id && text.message.includes(id) ? id : undefined)
   return id && text.includes(id) ? id : undefined
 }

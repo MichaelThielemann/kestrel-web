@@ -24,7 +24,9 @@ export function useTrashRestoreJob(collection: Ref<string>): {
   const definition = () => findCollection(schema.value, collection.value)
 
   function jobFor(items: readonly CollectionTrashItem[]): BulkStart {
-    const entries = items.map(({ id, kind, documentId }) => (kind === 'translation' ? { id, translationOf: documentId } : { id }))
+    const entries = items.map(({ id, kind, documentId }) =>
+      kind === 'translation' ? { id, translationOf: documentId } : { id },
+    )
     return { route: definition()?.bulk?.restore, entries, selection: { kind: 'entries', entries } }
   }
 
@@ -32,15 +34,25 @@ export function useTrashRestoreJob(collection: Ref<string>): {
     const { workflow, routed } = definition() ?? {}
     if (workflow === undefined) return routed === true ? [...items] : []
     const wasLive = (item: CollectionTrashItem) => trashStatus(item, workflow) === workflow.live
-    const following = items.filter((item) => item.kind === 'translation' && !wasLive(item)).map((item) => item.documentId)
+    const following = items
+      .filter((item) => item.kind === 'translation' && !wasLive(item))
+      .map((item) => item.documentId)
     const live = await publicStates(deps, collection.value, following, workflow)
     return items.filter((item) => wasLive(item) || (item.kind === 'translation' && live.has(item.documentId)))
   }
 
-  function start(items: readonly CollectionTrashItem[], nameOf: (id: string) => string, confirmed: boolean): Promise<boolean> {
+  function start(
+    items: readonly CollectionTrashItem[],
+    nameOf: (id: string) => string,
+    confirmed: boolean,
+  ): Promise<boolean> {
     const names = new Map(items.map((item) => [item.id, trashRowName(item, nameOf(item.id))]))
     const documents = Object.fromEntries(items.map((item) => [item.id, item.documentId]))
-    return bulk.start({ ...jobFor(items), ...(confirmed ? { query: { confirmed: 'true' } } : {}), origin: { ...bulkOriginOf([...names.keys()], (id) => names.get(id)), documents } })
+    return bulk.start({
+      ...jobFor(items),
+      ...(confirmed ? { query: { confirmed: 'true' } } : {}),
+      origin: { ...bulkOriginOf([...names.keys()], (id) => names.get(id)), documents },
+    })
   }
 
   return { asJob: (items) => bulk.asJob(jobFor(items)), publicOnes, start, failure: bulk.failure }

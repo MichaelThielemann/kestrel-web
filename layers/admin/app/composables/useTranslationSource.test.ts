@@ -5,16 +5,29 @@ import type { Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { useTranslationSource } from './useTranslationSource'
 
-const fields = ref(boundaryCast<Record<string, SerializedField>>({
-  title: { type: 'text', required: true, unique: false, localized: true },
-  slug: { type: 'slug', required: true, unique: true, localized: true },
-  status: { type: 'enum', required: false, unique: false, localized: false },
-}, 'json'))
+const fields = ref(
+  boundaryCast<Record<string, SerializedField>>(
+    {
+      title: { type: 'text', required: true, unique: false, localized: true },
+      slug: { type: 'slug', required: true, unique: true, localized: true },
+      status: { type: 'enum', required: false, unique: false, localized: false },
+    },
+    'json',
+  ),
+)
 
 function setup(doc: Record<string, unknown> | null) {
   const setField = vi.fn()
-  const source = shallowRef<Document | null>(doc === null ? null : boundaryCast<Document>({ id: 'p1', createdAt: 0, updatedAt: 0, ...doc }, 'json'))
-  const result = useTranslationSource({ source, primaryLocale: ref('de'), fields, startPage: () => ({ field: 'slug', slug: 'home' }), setField })
+  const source = shallowRef<Document | null>(
+    doc === null ? null : boundaryCast<Document>({ id: 'p1', createdAt: 0, updatedAt: 0, ...doc }, 'json'),
+  )
+  const result = useTranslationSource({
+    source,
+    primaryLocale: ref('de'),
+    fields,
+    startPage: () => ({ field: 'slug', slug: 'home' }),
+    setField,
+  })
   return { ...result, setField }
 }
 

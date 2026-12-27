@@ -23,15 +23,27 @@ async function htmlOf(part: unknown): Promise<string> {
 
 function ssrRender(ctx: GuardProps & { $slots: { default: ServerSlot } }, push: Push, parent: unknown): void {
   const parts: unknown[] = []
-  ctx.$slots.default({}, (part) => { parts.push(part) }, parent, '')
+  ctx.$slots.default(
+    {},
+    (part) => {
+      parts.push(part)
+    },
+    parent,
+    '',
+  )
   if (!isPending(parts)) {
     push(ctx.failed() ? LEFT_OUT : parts)
     return
   }
-  push(htmlOf(parts).then((html) => (ctx.failed() ? LEFT_OUT : html), (error: unknown) => {
-    ctx.report(error)
-    return LEFT_OUT
-  }))
+  push(
+    htmlOf(parts).then(
+      (html) => (ctx.failed() ? LEFT_OUT : html),
+      (error: unknown) => {
+        ctx.report(error)
+        return LEFT_OUT
+      },
+    ),
+  )
 }
 
 /** Whether `node`, where a component is about to hydrate, is the mark of a block the server left out. */
@@ -45,6 +57,11 @@ export function isLeftOut(node: unknown): boolean {
  * whether an error was captured below, `report` takes one that escaped the capture.
  */
 export default Object.assign(
-  defineComponent((_props: GuardProps, { slots }) => () => slots.default?.({})[0], { name: 'BlockGuard', props: ['failed', 'report'] }),
+  defineComponent(
+    (_props: GuardProps, { slots }) =>
+      () =>
+        slots.default?.({})[0],
+    { name: 'BlockGuard', props: ['failed', 'report'] },
+  ),
   { ssrRender },
 )

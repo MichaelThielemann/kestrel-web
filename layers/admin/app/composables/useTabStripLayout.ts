@@ -3,7 +3,10 @@ import { hiddenFromRow } from '../utils/row-fit'
 import type { TabListItem } from '../utils/tab-list'
 
 /** The mark a scroll arrow shows for the marked tabs out of view on its side. */
-export interface CueMark { tone: 'warning' | 'danger', text: string }
+export interface CueMark {
+  tone: 'warning' | 'danger'
+  text: string
+}
 
 interface TabStrip {
   frame: Ref<HTMLElement | null>
@@ -19,7 +22,7 @@ function markWidth(item: HTMLElement): number {
   return mark.offsetWidth + (Number.parseFloat(getComputedStyle(item).columnGap) || 0)
 }
 
-function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, right: number }[]): string[] {
+function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string; right: number }[]): string[] {
   const trigger = row.querySelector<HTMLElement>('.ui-tabs__more')
   const face = trigger?.querySelector<HTMLElement>('.ui-tabs__more-face')
   const reserve = trigger?.querySelector<HTMLElement>('.ui-tabs__more-reserve')
@@ -27,7 +30,12 @@ function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, r
   const margin = Number.parseFloat(getComputedStyle(trigger).marginInlineStart) || 0
   const chrome = margin + trigger.offsetWidth - face.offsetWidth
   const icon = Number.parseFloat(getComputedStyle(reserve).paddingInlineEnd) || 0
-  const nameWidths = new Map(Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [item.dataset.tab ?? '', (item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0) + markWidth(item)]))
+  const nameWidths = new Map(
+    Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [
+      item.dataset.tab ?? '',
+      (item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0) + markWidth(item),
+    ]),
+  )
   let content = Math.max(reserve.offsetWidth, reserve.scrollWidth)
   let next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
   for (;;) {
@@ -48,10 +56,10 @@ export function useTabStripLayout({ frame, list, tabs, menu, row }: TabStrip) {
   const moreOffset = ref(0)
   const fadeStart = ref(false)
   const fadeEnd = ref(false)
-  const cueMarks = ref<{ start?: CueMark, end?: CueMark }>({})
+  const cueMarks = ref<{ start?: CueMark; end?: CueMark }>({})
 
-  function marksOutOfView(el: HTMLElement): { start?: CueMark, end?: CueMark } {
-    const found: { start?: CueMark, end?: CueMark } = {}
+  function marksOutOfView(el: HTMLElement): { start?: CueMark; end?: CueMark } {
+    const found: { start?: CueMark; end?: CueMark } = {}
     const items = el.querySelectorAll<HTMLElement>('.ui-tabs__mark')
     if (items.length === 0) return found
     const style = getComputedStyle(el)
@@ -98,15 +106,22 @@ export function useTabStripLayout({ frame, list, tabs, menu, row }: TabStrip) {
       const box = item.getBoundingClientRect()
       return rtl ? listBox.right - box.left : box.right - listBox.left
     }
-    const boxes = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => ({ id: item.dataset.tab ?? '', right: extent(item) }))
+    const boxes = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => ({
+      id: item.dataset.tab ?? '',
+      right: extent(item),
+    }))
     const next = hiddenForMenu(around, el, boxes)
     if (next.join('\n') !== hidden.value.join('\n')) hidden.value = next
     const shown = boxes.filter((box) => !next.includes(box.id))
     moreOffset.value = shown.length > 0 ? shown[shown.length - 1]!.right : 0
   }
 
-  onMounted(() => { list.value?.addEventListener('scroll', updateFade, { passive: true }) })
-  onUnmounted(() => { list.value?.removeEventListener('scroll', updateFade) })
+  onMounted(() => {
+    list.value?.addEventListener('scroll', updateFade, { passive: true })
+  })
+  onUnmounted(() => {
+    list.value?.removeEventListener('scroll', updateFade)
+  })
 
   return { hidden, moreOffset, fadeStart, fadeEnd, cueMarks, updateFade, fit }
 }

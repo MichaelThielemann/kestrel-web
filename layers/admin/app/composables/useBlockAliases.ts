@@ -31,6 +31,7 @@ export function useBlockAliases(opts: UseBlockAliasesOptions): BlockAliasBinding
   const maps = computed(() => boundaryCast<LocaleAliasMaps | undefined>(values[BLOCK_ALIASES_FIELD], 'json'))
   return {
     aliases: computed(() => maps.value?.[locale.value]),
-    setAliases: (map, coalesceAs = 'content:aliases') => setField(BLOCK_ALIASES_FIELD, withLocaleAliasMap(maps.value, locale.value, map), coalesceAs),
+    setAliases: (map, coalesceAs = 'content:aliases') =>
+      setField(BLOCK_ALIASES_FIELD, withLocaleAliasMap(maps.value, locale.value, map), coalesceAs),
   }
 }

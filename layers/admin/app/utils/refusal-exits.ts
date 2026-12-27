@@ -4,7 +4,9 @@ export function refusalExits() {
   return {
     onRefusedSave(leave: () => Promise<void>): () => void {
       exits.add(leave)
-      return () => { exits.delete(leave) }
+      return () => {
+        exits.delete(leave)
+      }
     },
     leaveForRefusal: () => Promise.all([...exits].map((leave) => leave())),
   }

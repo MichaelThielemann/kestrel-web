@@ -33,7 +33,7 @@ defineExpose({ open: () => el.value?.click() })
     :disabled="disabled"
     class="ui-file-input"
     @change="onChange"
-  >
+  />
 </template>
 
 <style lang="scss">

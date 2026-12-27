@@ -10,10 +10,14 @@ import { PATHS_PER_REQUEST } from './usePathPreview'
 
 const DEBOUNCE_MS = 600
 
-interface RuleDraft { from?: unknown, to?: unknown, status?: unknown }
+interface RuleDraft {
+  from?: unknown
+  to?: unknown
+  status?: unknown
+}
 
 /** The rules of the redirects form as far as they are typed. */
-export function draftRules(value: unknown): { from?: string, to?: string, status?: string | number }[] {
+export function draftRules(value: unknown): { from?: string; to?: string; status?: string | number }[] {
   if (!Array.isArray(value)) return []
   return value.map((entry) => {
     const rule = boundaryCast<RuleDraft>(entry ?? {}, 'json')
@@ -39,18 +43,31 @@ export interface RedirectRules {
  * Which rules of the redirects editor redirect a live page, per row: asks `redirects.match` about the live page paths
  * with the rules as the form holds them, debounced per change. Nothing without the match pipeline or the page tree.
  */
-export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>, { field, rules, primary }: RedirectRules) {
+export function useRedirectRuleHints(
+  deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>,
+  { field, rules, primary }: RedirectRules,
+) {
   const notes = ref<Record<string, Record<number, RowNote>>>({})
   const available = deps.capabilities.has('matchRedirects') && deps.capabilities.hasVerb('pages', 'tree')
   let pages: LivePage[] | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let request = 0
 
-  const noted = (list: string, found: Record<number, RowNote>) => { notes.value = { [list]: found } }
+  const noted = (list: string, found: Record<number, RowNote>) => {
+    notes.value = { [list]: found }
+  }
 
-  async function match(list: string, paths: string[], drafts: ReturnType<typeof draftRules>): Promise<RedirectsMatchAnswer | null> {
+  async function match(
+    list: string,
+    paths: string[],
+    drafts: ReturnType<typeof draftRules>,
+  ): Promise<RedirectsMatchAnswer | null> {
     try {
-      return await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths, [list]: drafts }, quiet: true, changesNothing: true })
+      return await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), {
+        body: { paths, [list]: drafts },
+        quiet: true,
+        changesNothing: true,
+      })
     } catch {
       return null
     }
@@ -70,11 +87,17 @@ export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilitie
       if (current === request) noted(list, uncheckedNotes(deps.t, drafts, {}))
       return
     }
-    const blocks = inBlocks(pages.map((p) => p.path), PATHS_PER_REQUEST)
+    const blocks = inBlocks(
+      pages.map((p) => p.path),
+      PATHS_PER_REQUEST,
+    )
     const answers = await Promise.all((blocks.length ? blocks : [[]]).map((paths) => match(list, paths, drafts)))
     if (current !== request) return
     const answered = answers.filter((answer) => answer !== null)
-    const found = ruleNotes(deps.t, pages, { matches: answered.flatMap((a) => a.matches), skippedRules: answered[0]?.skippedRules ?? [] })
+    const found = ruleNotes(deps.t, pages, {
+      matches: answered.flatMap((a) => a.matches),
+      skippedRules: answered[0]?.skippedRules ?? [],
+    })
     noted(list, answered.length === answers.length ? found : uncheckedNotes(deps.t, drafts, found))
   }
 
@@ -84,16 +107,24 @@ export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilitie
     const list = field()
     const said = list === undefined ? undefined : notes.value[list]
     if (list === undefined || said === undefined) return
-    const kept = Object.entries(said).filter(([row]) => JSON.stringify(after[Number(row)]) === JSON.stringify(before[Number(row)]))
+    const kept = Object.entries(said).filter(
+      ([row]) => JSON.stringify(after[Number(row)]) === JSON.stringify(before[Number(row)]),
+    )
     noted(list, Object.fromEntries(kept))
   }
 
-  const stop = watch(() => JSON.stringify(draftRules(rules())), (now, was) => {
-    forgetChanged(now, was)
-    clearTimeout(timer)
-    if (!available) return
-    timer = setTimeout(() => { void load() }, DEBOUNCE_MS)
-  }, { immediate: true })
+  const stop = watch(
+    () => JSON.stringify(draftRules(rules())),
+    (now, was) => {
+      forgetChanged(now, was)
+      clearTimeout(timer)
+      if (!available) return
+      timer = setTimeout(() => {
+        void load()
+      }, DEBOUNCE_MS)
+    },
+    { immediate: true },
+  )
 
   onUnmounted(() => {
     stop()

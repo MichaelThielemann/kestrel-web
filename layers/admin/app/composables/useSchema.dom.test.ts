@@ -21,16 +21,22 @@ const contentTypes: Record<string, ContentType> = {
   },
 }
 
-const collectionsUi = defineCollectionsUi({
-  pages: {
-    label: { singular: { en: 'Page', de: 'Seite' }, plural: { en: 'Pages', de: 'Seiten' } },
-    workflow: { field: 'status', live: 'live', draft: 'entwurf' },
+const collectionsUi = defineCollectionsUi(
+  {
+    pages: {
+      label: { singular: { en: 'Page', de: 'Seite' }, plural: { en: 'Pages', de: 'Seiten' } },
+      workflow: { field: 'status', live: 'live', draft: 'entwurf' },
+    },
   },
-}, contentTypes)
+  contentTypes,
+)
 
 const answer: AdminSchema = {
   locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: true },
-  collections: serializeCollections(contentTypes, collectionsUi, {}).map((collection) => ({ ...collection, capabilities: {} })),
+  collections: serializeCollections(contentTypes, collectionsUi, {}).map((collection) => ({
+    ...collection,
+    capabilities: {},
+  })),
   features: ['delivery', 'references'],
   capabilities: {},
 }
@@ -42,13 +48,15 @@ const unregister: (() => void)[] = []
 beforeEach(() => {
   requests = 0
   useSchema().clear()
-  unregister.push(registerEndpoint('/api/admin/schema', {
-    method: 'GET',
-    handler: () => {
-      requests += 1
-      return answer
-    },
-  }))
+  unregister.push(
+    registerEndpoint('/api/admin/schema', {
+      method: 'GET',
+      handler: () => {
+        requests += 1
+        return answer
+      },
+    }),
+  )
 })
 
 afterEach(() => {
@@ -139,8 +147,17 @@ describe('schema clients', () => {
 describe('a refresh the session does not survive', () => {
   it('takes back that the account may manage the system', async () => {
     holdSystemManager(true)
-    const state = { value: boundaryCast<SchemaState>({ schema: { capabilities: {} }, error: null, generation: 0 }, 'json') }
-    const refused: ApiClient = () => Promise.reject(Object.assign(new Error('no session'), { status: 401, name: 'ApiError', data: { error: 'no session', code: 'UNAUTHORIZED', retryable: false } }))
+    const state = {
+      value: boundaryCast<SchemaState>({ schema: { capabilities: {} }, error: null, generation: 0 }, 'json'),
+    }
+    const refused: ApiClient = () =>
+      Promise.reject(
+        Object.assign(new Error('no session'), {
+          status: 401,
+          name: 'ApiError',
+          data: { error: 'no session', code: 'UNAUTHORIZED', retryable: false },
+        }),
+      )
 
     expect(await refreshSchemaInto(state, refused, {})).toBe('unauthenticated')
 

@@ -12,17 +12,26 @@ export interface ImageFailureKeys {
   editorFix?: string
 }
 
-const keys = (code: ImageFailureCode): ImageFailureKeys => ({ cause: `images.failure.${code}`, fix: `images.fix.${code}` })
+const keys = (code: ImageFailureCode): ImageFailureKeys => ({
+  cause: `images.failure.${code}`,
+  fix: `images.fix.${code}`,
+})
 
-const causeOnly = (code: ImageFailureCode): ImageFailureKeys => ({ cause: `images.failure.${code}`, editorCause: `images.failureEditor.${code}` })
+const causeOnly = (code: ImageFailureCode): ImageFailureKeys => ({
+  cause: `images.failure.${code}`,
+  editorCause: `images.failureEditor.${code}`,
+})
 
-const fileKeys = (code: ImageFailureCode): ImageFailureKeys => ({ ...keys(code), editorFix: `images.fixEditor.${code}` })
+const fileKeys = (code: ImageFailureCode): ImageFailureKeys => ({
+  ...keys(code),
+  editorFix: `images.fixEditor.${code}`,
+})
 
 const GENERIC: ImageFailureKeys = { cause: 'images.failureGeneric' }
 
 /** The catalog keys of the message of every failure code kestrel reports; `unknown` reads as the generic message. The type makes the list follow the codes of the API. */
 export const IMAGE_FAILURE_KEYS: Readonly<Record<ImageFailureCode, ImageFailureKeys>> = {
-  'undecodable': fileKeys('undecodable'),
+  undecodable: fileKeys('undecodable'),
   'render-timeout': fileKeys('render-timeout'),
   'content-mismatch': fileKeys('content-mismatch'),
   'render-crashed': causeOnly('render-crashed'),
@@ -31,7 +40,7 @@ export const IMAGE_FAILURE_KEYS: Readonly<Record<ImageFailureCode, ImageFailureK
   'empty-render': causeOnly('empty-render'),
   'storage-write-failed': keys('storage-write-failed'),
   'attempts-exhausted': causeOnly('attempts-exhausted'),
-  'unknown': GENERIC,
+  unknown: GENERIC,
 }
 
 function isFailureCode(code: string): code is ImageFailureCode {
@@ -50,10 +59,14 @@ export interface ImageFailureParts {
 }
 
 /** The message for a failed variant's code and its fix: for who may change the system the one of the code, where one is likely to help, else what replacing the file solves or that an administrator should be told. */
-export function imageFailureParts(t: (key: string) => string, code: string | null | undefined, canFix: boolean): ImageFailureParts {
+export function imageFailureParts(
+  t: (key: string) => string,
+  code: string | null | undefined,
+  canFix: boolean,
+): ImageFailureParts {
   const { cause, editorCause, fix, editorFix } = imageFailureKeys(code)
-  const editorKey = cause === GENERIC.cause ? 'images.fixUpload' : editorFix ?? 'images.fixAsk'
+  const editorKey = cause === GENERIC.cause ? 'images.fixUpload' : (editorFix ?? 'images.fixAsk')
   const key = canFix ? fix : editorKey
   const said = canFix && cause === GENERIC.cause ? 'reason.seeServerMessage' : cause
-  return { message: t(canFix ? said : editorCause ?? cause), fix: key === undefined ? undefined : t(key) }
+  return { message: t(canFix ? said : (editorCause ?? cause)), fix: key === undefined ? undefined : t(key) }
 }

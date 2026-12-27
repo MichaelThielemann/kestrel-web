@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { onMounted, onUpdated, ref } from 'vue'
 
-const props = withDefaults(defineProps<{
-  sticky?: boolean
-  plain?: boolean
-  stack?: boolean
-  folds?: 'sm' | 'md' | 'container'
-  top?: boolean
-}>(), { sticky: true, plain: false, stack: false, folds: undefined, top: false })
+const props = withDefaults(
+  defineProps<{
+    sticky?: boolean
+    plain?: boolean
+    stack?: boolean
+    folds?: 'sm' | 'md' | 'container'
+    top?: boolean
+  }>(),
+  { sticky: true, plain: false, stack: false, folds: undefined, top: false },
+)
 
 const table = ref<HTMLTableElement | null>(null)
 
 function labelCells() {
   const el = table.value
   if (!props.stack || !el) return
-  const heads = Array.from(el.tHead?.rows[0]?.cells ?? [], (cell) => (cell.classList.contains('ui-table__col--actions') ? '' : cell.textContent?.trim() ?? ''))
+  const heads = Array.from(el.tHead?.rows[0]?.cells ?? [], (cell) =>
+    cell.classList.contains('ui-table__col--actions') ? '' : (cell.textContent?.trim() ?? ''),
+  )
   for (const body of Array.from(el.tBodies)) {
     for (const row of Array.from(body.rows)) {
       let column = 0
@@ -33,9 +38,22 @@ onUpdated(labelCells)
 </script>
 
 <template>
-  <table ref="table" class="ui-table" :class="[{ 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack, 'ui-table--top': top }, folds && `ui-table--folds-${folds}`]">
-    <thead><tr><slot name="head" /></tr></thead>
-    <tbody><slot name="body" /></tbody>
+  <table
+    ref="table"
+    class="ui-table"
+    :class="[
+      { 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack, 'ui-table--top': top },
+      folds && `ui-table--folds-${folds}`,
+    ]"
+  >
+    <thead>
+      <tr>
+        <slot name="head" />
+      </tr>
+    </thead>
+    <tbody>
+      <slot name="body" />
+    </tbody>
   </table>
 </template>
 

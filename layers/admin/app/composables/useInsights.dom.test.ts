@@ -59,10 +59,21 @@ describe('insights answers after an identity change', () => {
   it('does not keep a manifest that answers after the signed-in user reset', async () => {
     let asked = false
     let answer: () => void = () => {}
-    const held = new Promise<void>((resolve) => { answer = resolve })
+    const held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     await useSchema().load()
-    unregisterAll.push(registerEndpoint('/api/insights', { method: 'GET', handler: async () => { asked = true; await held; return manifest } }))
+    unregisterAll.push(
+      registerEndpoint('/api/insights', {
+        method: 'GET',
+        handler: async () => {
+          asked = true
+          await held
+          return manifest
+        },
+      }),
+    )
 
     const loading = useInsights().loadManifest()
     await vi.waitFor(() => expect(asked).toBe(true))
@@ -85,17 +96,22 @@ describe('insights stats as a background request', () => {
 
   it('marks loadStats as background only when asked to', async () => {
     const marks: (string | undefined)[] = []
-    const withStats: AdminSchema = { ...schema, capabilities: { ...schema.capabilities, insightsStats: { method: 'GET', path: '/insights/stats' } } }
+    const withStats: AdminSchema = {
+      ...schema,
+      capabilities: { ...schema.capabilities, insightsStats: { method: 'GET', path: '/insights/stats' } },
+    }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withStats }))
     await useSchema().load()
-    unregisterAll.push(registerEndpoint('/api/insights/stats', {
-      method: 'GET',
-      handler: (event) => {
-        const mark = event.node.req.headers['x-kestrel-background']
-        marks.push(Array.isArray(mark) ? mark[0] : mark)
-        return { process: {}, pipelines: [] }
-      },
-    }))
+    unregisterAll.push(
+      registerEndpoint('/api/insights/stats', {
+        method: 'GET',
+        handler: (event) => {
+          const mark = event.node.req.headers['x-kestrel-background']
+          marks.push(Array.isArray(mark) ? mark[0] : mark)
+          return { process: {}, pipelines: [] }
+        },
+      }),
+    )
 
     await useInsights().loadStats()
     await useInsights().loadStats({ background: true })
@@ -113,7 +129,12 @@ describe('the server load', () => {
   })
 
   async function serve(capabilities: AdminSchema['capabilities'], handler: () => unknown): Promise<void> {
-    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, ...capabilities } }) }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => ({ ...schema, capabilities: { ...schema.capabilities, ...capabilities } }),
+      }),
+    )
     await useSchema().load()
     unregisterAll.push(registerEndpoint('/api/insights/load', { method: 'GET', handler }))
   }
