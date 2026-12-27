@@ -52,6 +52,6 @@ test("content that is not allowed in texts is named, stays stored while other fi
   await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   await expect(notice).toHaveCount(0);
-  await expect(page.locator('[data-test="editor-corrected"]')).toContainText("Ausrichtung, 1\u00a0Skript entfernt.");
+  await expect(page.locator('[data-test="editor-corrected"]')).toContainText("Ausrichtung, 1\u00a0Skript gelöscht.");
   expect(await bodyOf(adminApi, id)).toEqual([textsOf("t1", "<p>Abfahrt</p>", "<p>Fahrplan</p>"), textsOf("t2", "<p>Ankunft neu</p>", "<p>Kai</p>")]);
 });

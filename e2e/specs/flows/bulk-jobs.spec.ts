@@ -137,7 +137,7 @@ test("a running job shows on every page until it is cancelled, the rest can be r
   const result = page.getByRole("dialog", { name: "Veröffentlichen abgebrochen" });
   await expect(result.getByText("Gelöschter Eintrag")).toBeVisible();
   expect(await violations(page)).toEqual([]);
-  const remove = result.getByRole("button", { name: "Auftrag entfernen" });
+  const remove = result.getByRole("button", { name: "Auftrag löschen" });
   await page.keyboard.press("Shift");
   await remove.focus();
   const [ring, edge] = await Promise.all([
@@ -146,7 +146,7 @@ test("a running job shows on every page until it is cancelled, the rest can be r
   ]);
   expect(ring).toBeGreaterThanOrEqual(edge);
   await remove.click();
-  await page.getByRole("dialog", { name: "Auftrag „Veröffentlichen“ entfernen?" }).getByRole("button", { name: "Auftrag entfernen" }).click();
+  await page.getByRole("dialog", { name: "Auftrag „Veröffentlichen“ löschen?" }).getByRole("button", { name: "Auftrag löschen" }).click();
   await expect(result).toHaveCount(0);
   await expect(notice).toHaveCount(0);
   await expect(page.locator("#admin-main")).toBeFocused();

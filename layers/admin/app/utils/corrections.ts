@@ -75,7 +75,7 @@ function codeText(t: Translate, markup: RemovedMarkup | undefined): string {
 
 function contentText(t: Translate, markup: RemovedMarkup | undefined, given: string | undefined): string {
   const loss = given === undefined ? null : cleaningLoss(given)
-  if (loss !== null) return t('corrections.content', { items: removedItems(t, loss) })
+  if (loss !== null) return t('corrections.contentLost', { items: removedItems(t, loss) })
   if (markup === undefined || markup.removed.length === 0) return t('corrections.contentUnnamed')
   const items = reportedItems(t, markup.removed)
   const rest = markup.total - markup.removed.reduce((sum, { count }) => sum + count, 0)

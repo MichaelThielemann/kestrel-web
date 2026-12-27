@@ -105,7 +105,7 @@ describe('RedirectsAuto', () => {
 
     const cells = wrapper.findAll('tbody td').map((cell) => cell.text())
     expect(cells.slice(0, 2)).toEqual(['/ueber-uns/team', '/team'])
-    expect(wrapper.get('tbody button').attributes('aria-label')).toBe('Remove the redirect from /ueber-uns/team')
+    expect(wrapper.get('tbody button').attributes('aria-label')).toBe('Delete the redirect from /ueber-uns/team')
     wrapper.unmount()
   })
 
@@ -224,10 +224,10 @@ describe('RedirectsAuto', () => {
   })
 
   it.each([
-    [{ waiting: 'still-answered' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team answers “not found” as soon as the new address is rendered. A removed'],
-    [{ waiting: 'not-delivered' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team keeps answering “not found”. A removed'],
-    [{ waiting: 'reason-of-a-later-server' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. A removed'],
-    [{ leftOut: 'rule-on-from', rule: '/ueber-uns/*' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. A removed'],
+    [{ waiting: 'still-answered' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team answers “not found” as soon as the new address is rendered. A deleted'],
+    [{ waiting: 'not-delivered' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. /ueber-uns/team keeps answering “not found”. A deleted'],
+    [{ waiting: 'reason-of-a-later-server' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. A deleted'],
+    [{ leftOut: 'rule-on-from', rule: '/ueber-uns/*' }, 'The redirect from /ueber-uns/team to /team will then not be published later either. A deleted'],
     [{ leadsTo: '/group' }, '/ueber-uns/team stops redirecting'],
   ] as const)('asks before it removes a redirect with %o what that changes', async (state, question) => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -261,7 +261,7 @@ describe('RedirectsAuto', () => {
     await wrapper.get('tbody button').trigger('click')
     expect(removed).toEqual([])
     await vi.waitFor(() => expect(document.body.textContent).toContain('/ueber-uns/team stops redirecting'))
-    const confirm = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Remove redirect')
+    const confirm = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Delete redirect')
     confirm?.click()
     await vi.waitFor(() => expect(wrapper.find('.redirects-auto__empty').exists()).toBe(true))
 

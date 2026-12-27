@@ -182,7 +182,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     editorOf('bio').commands.insertContentAt(1, 'x')
     const published = exposed.setStatus('published')
     const question = await asked()
-    expect(question).toContain('Removed when you publish:')
+    expect(question).toContain('Deleted when you publish:')
     expect(question).toContain('Delete and publish')
     answerQuestion(false)
     await published
@@ -373,7 +373,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       editorOf('text').commands.insertContentAt(1, 'x')
       await vi.waitFor(() => expect(exposed.dirty).toBe(true))
       const saved = exposed.save()
-      expect(await asked()).toContain('Content of 2 texts is removed when you save:')
+      expect(await asked()).toContain('Content of 2 texts is deleted when you save:')
       answerQuestion(false)
       expect(await saved).toBe(false)
     })
@@ -427,7 +427,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       expect(await asked()).toContain(lost)
       answerQuestion(true)
       expect(await saved).toBe(true)
-      await vi.waitFor(() => expect(wrapper.find('[data-test="editor-corrected"]').text()).toContain('Card (position 1) › Text: Removed: alignment, 1\u00a0script.'))
+      await vi.waitFor(() => expect(wrapper.find('[data-test="editor-corrected"]').text()).toContain('Card (position 1) › Text: Deleted: alignment, 1\u00a0script.'))
     })
 
     it('keeps naming the text above the form once that text itself was changed, until it is stored without it', async () => {

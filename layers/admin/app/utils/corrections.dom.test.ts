@@ -7,8 +7,8 @@ const cleaned = { changes: ['disallowed-markup' as const], markup: { removed: [{
 describe('correctionText of a text that was sent', () => {
   it('uses the words that were said before the save', () => {
     const given = '<p style="text-align: center">Quay</p><script>open()</script>'
-    expect(correctionText(catalogTranslate('de'), 'de', cleaned, { given })).toBe('Ausrichtung, 1\u00a0Skript entfernt.')
-    expect(correctionText(catalogTranslate('en'), 'en', cleaned, { given })).toBe('Removed: alignment, 1\u00a0script.')
+    expect(correctionText(catalogTranslate('de'), 'de', cleaned, { given })).toBe('Ausrichtung, 1\u00a0Skript gelöscht.')
+    expect(correctionText(catalogTranslate('en'), 'en', cleaned, { given })).toBe('Deleted: alignment, 1\u00a0script.')
   })
 
   it('takes the words from the report where the text shows nothing to remove', () => {

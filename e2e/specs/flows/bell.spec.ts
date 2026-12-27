@@ -73,7 +73,7 @@ async function reader(api: Api): Promise<{ id: string; api: Api }> {
   return { id, api: await new Api(URL).login(READER.username, READER.password) };
 }
 
-test("a change an administrator makes to an account reaches that account's bell, and the person reads and removes it", async ({ page }) => {
+test("a change an administrator makes to an account reaches that account's bell, and the person reads and deletes it", async ({ page }) => {
   const api = await admin();
   const { id, api: own } = await reader(api);
   await api.call("PATCH", `/users/${id}`, { roles: ["editor"] });
@@ -113,7 +113,7 @@ test("a change an administrator makes to an account reaches that account's bell,
   await expect(panel.getByRole("button", { name: "Alle als gelesen markieren" })).toBeDisabled();
 
   await panel.getByRole("button", { name: "Aktionen für diese Benachrichtigung" }).click();
-  await page.getByRole("menuitem", { name: "Entfernen" }).click();
+  await page.getByRole("menuitem", { name: "Löschen" }).click();
   await expect(panel.getByText("Keine Benachrichtigungen")).toBeVisible();
 
   await page.keyboard.press("Escape");
@@ -144,7 +144,7 @@ test("the keyboard reaches the messages while the list is still loading, and a s
 
   await expect(message).toBeVisible();
   await expect(title).toBeFocused();
-  for (const next of [panel.getByRole("button", { name: "Alle als gelesen markieren" }), panel.getByRole("button", { name: "Alle entfernen" }), message]) {
+  for (const next of [panel.getByRole("button", { name: "Alle als gelesen markieren" }), panel.getByRole("button", { name: "Alle löschen" }), message]) {
     await page.keyboard.press("Tab");
     await expect(next).toBeFocused();
   }
@@ -157,11 +157,11 @@ test("the keyboard reaches the messages while the list is still loading, and a s
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(message).toBeFocused();
-  await expect(panel.getByRole("button", { name: "Alle entfernen" })).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Alle löschen" })).toBeDisabled();
   await answered;
-  await expect(panel.getByRole("button", { name: "Alle entfernen" })).toBeEnabled();
+  await expect(panel.getByRole("button", { name: "Alle löschen" })).toBeEnabled();
   await expect(message).toBeFocused();
-  await expect(page.getByRole("dialog", { name: "Alle Benachrichtigungen entfernen?" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Alle Benachrichtigungen löschen?" })).toHaveCount(0);
 });
 
 test("a password an administrator sets reaches the account, and a change a person makes to their own account makes no message", async () => {

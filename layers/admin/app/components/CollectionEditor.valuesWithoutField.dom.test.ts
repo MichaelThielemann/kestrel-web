@@ -449,7 +449,7 @@ describe('CollectionEditor and stored values without a field', () => {
     expect(agreed).toEqual(['1', '3'])
     expect(questions).toHaveLength(2)
     expect(questions[1]).toBe(`What is stored is not what the question before named. There is no field for 3 values any more. 2 of them are not named here. The previous version cannot be restored afterwards.\nCard (position 1): Subtitle “Late”.`)
-    expect(warnings.at(-1)).toEqual(['Removed when you save:', '1 hidden block is visible to visitors afterwards.'])
+    expect(warnings.at(-1)).toEqual(['Deleted when you save:', '1 hidden block is visible to visitors afterwards.'])
     expect(error()).toBe('')
   })
 
@@ -483,7 +483,7 @@ describe('CollectionEditor and stored values without a field', () => {
     deletes = { total: 9, unhidden: 0, places: [{ path: '/body/0/props/subtitle', kind: 'member', name: 'subtitle' }] }
     const answers = [true, false]
     expect(await save(() => answers.shift() ?? false)).toBe(false)
-    expect(warnings).toEqual([['Removed when you save:'], ['Removed when you save:']])
+    expect(warnings).toEqual([['Deleted when you save:'], ['Deleted when you save:']])
     expect(questions[1]).toContain('There is no field for 9 values any more. 7 of them are not named here.')
     expect(questions[1]).toContain('Card (position 1): Subtitle “Late”.\nCard (position 2): Subtitle “Early”.')
   })
