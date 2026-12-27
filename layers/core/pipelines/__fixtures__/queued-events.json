@@ -1596,7 +1596,7 @@
           "references.index:blog",
           "links.extract:blog",
           "events.emit:blog.restored",
-          "site.indexPath:blog"
+          "site.indexPath:blog?origin=revision"
         ]
       },
       "site.announcePaths",
@@ -1772,7 +1772,7 @@
           "references.index:pages",
           "links.extract:pages",
           "events.emit:page.restored",
-          "site.indexPath:pages"
+          "site.indexPath:pages?origin=revision"
         ]
       },
       "site.announcePaths",

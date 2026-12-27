@@ -16,13 +16,13 @@ export interface MissingPlace extends ReferencePlace {
   key: string
   /** What is missing. */
   kind: 'file' | 'entry'
-  /** Whether the server refuses the next write because of it: it does where the id is not the one the written entry holds already. */
+  /** Whether the server refuses the next write because of it: it does where the id is not the one the written entry holds already, and never for a working copy. */
   blocking: boolean
   /** The ids at the place that lead to nothing. */
   references: readonly DocumentReference[]
 }
 
-type MissingForm = Pick<EditorFormContext, 'fields' | 'values' | 'blocksField' | 'writtenKeys' | 'placeSchema' | 'replaced'>
+type MissingForm = Pick<EditorFormContext, 'fields' | 'values' | 'blocksField' | 'writtenKeys' | 'placeSchema' | 'keepsMissing'>
 
 /**
  * The places of the document in `form` whose file or entry does not exist, in the order of the form: in its fields, in
@@ -70,7 +70,7 @@ export function useMissingReferences(form: MissingForm): ComputedRef<MissingPlac
       ...referencePlace(reference, document, lang.value, t),
       key: reference.pointer,
       kind: reference.target === MEDIA_TARGET ? 'file' : 'entry',
-      blocking: refusedWhenMissing(reference) && written.includes(reference.carrier) && form.replaced?.()[reference.carrier] !== reference.id,
+      blocking: refusedWhenMissing(reference) && written.includes(reference.carrier) && form.keepsMissing?.(reference.carrier, reference.id) !== true,
       references: [reference, ...others],
     }))
   })

@@ -119,6 +119,17 @@ describe("deleting what other entries use", () => {
     expect((await node())?.missingAbove).toBeFalsy();
   });
 
+  it("restores an older version under a page that is gone, without an address and marked", async () => {
+    const [first, second] = [await page({ slug: "north" }), await page({ slug: "south" })];
+    const id = await page({ slug: "quay", parent: first });
+    expect((await save(id, { parent: second })).status).toBe(200);
+    await done("deletePage", { params: { id: first }, query: await versionOf(first) });
+    const versions = boundaryCast<{ items: { id: string }[] }>(await done("pageRevisions", { params: { id } }), "host").items;
+    const restored = await run("restorePageRevision", { params: { id, revisionId: versions.at(-1)!.id }, query: await versionOf(id) });
+    expect(restored, restored.error).toMatchObject({ status: 200, result: { parent: first } });
+    expect(await done("readAnyPage", { params: { id } })).toMatchObject({ _missingAbove: { type: "pages", id: first } });
+  });
+
   it("refuses a duplicate that carries a relation to something deleted and names the field, and takes it without that field", async () => {
     const cover = await photo(9);
     const source = await page({ shareImage: cover });

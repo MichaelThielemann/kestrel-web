@@ -1271,7 +1271,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     limitPlaces,
     placeSchema,
     writtenKeys,
-    replaced,
+    keepsMissing: (name: string, id: string) => workingCopy.writesCopy(sentDirtyKeys.value) || replaced()[name] === id,
     addressUntouched,
     leaveField,
     limitBlocked,

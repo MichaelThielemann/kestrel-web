@@ -57,7 +57,7 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { 
 interface Opened { fields?: Record<string, SerializedField>, order?: string[], unshown?: string[], written?: string[], blocksField?: string, replaced?: Record<string, unknown>, namedInRefusal?: string[] }
 
 async function opened(values: Record<string, unknown>, { fields = { panels }, order, unshown = [], written = [], blocksField = '', replaced = {}, namedInRefusal = [] }: Opened = {}) {
-  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => blocksField), writtenKeys: computed(() => written), replaced: () => replaced, placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
+  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => blocksField), writtenKeys: computed(() => written), keepsMissing: (name: string, id: string) => replaced[name] === id, placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
   const wrapper = await mountSuspended(EditorMissingNotice, { props: { namedInRefusal, unshown, limits: [] }, global: { provide: { [editorFormContextKey]: context } } })
   await flushPromises()
   return wrapper

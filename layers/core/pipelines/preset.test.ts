@@ -1177,7 +1177,7 @@ describe("definePreset revisions feature", () => {
       ...stepsOf("updatePage").slice(4, -3).map((step) => {
         if (typeof step !== "string") return step;
         if (step.startsWith("content.complete:")) return `${step}&origin=revision`;
-        return /^validate\.(check|sanitize):/.test(step) ? `${step}?origin=revision` : step;
+        return /^(validate\.(check|sanitize)|site\.indexPath):/.test(step) ? `${step}?origin=revision` : step;
       }),
       "revisions.reportRestore",
       "events.emit:page.restored",

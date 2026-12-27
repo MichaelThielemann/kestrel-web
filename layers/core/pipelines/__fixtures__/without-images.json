@@ -1498,7 +1498,7 @@
           "revisions.record:blog",
           "references.index:blog",
           "links.extract:blog",
-          "site.indexPath:blog"
+          "site.indexPath:blog?origin=revision"
         ]
       },
       "site.announcePaths",
@@ -1673,7 +1673,7 @@
           "revisions.record:pages",
           "references.index:pages",
           "links.extract:pages",
-          "site.indexPath:pages"
+          "site.indexPath:pages?origin=revision"
         ]
       },
       "site.announcePaths",
