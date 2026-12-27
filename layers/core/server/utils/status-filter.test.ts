@@ -69,8 +69,8 @@ describe("statusFilterProblems", () => {
     expect(statusFilterProblems(pages, renamed, shapes(pages))).toEqual([
       { collection: "pages", pipeline: "listPages", expected: "content.list:pages?status=finished", actual: "content.list:pages?status=published" },
       { collection: "pages", pipeline: "readPage", expected: "content.get:pages?status=finished", actual: "content.get:pages?status=published" },
-      { collection: "pages", pipeline: "resolvePage", expected: "site.resolve:pages?home=home&status=finished&fallback=true", actual: "site.resolve:pages?home=home&status=published&fallback=true" },
-      { collection: "pages", pipeline: "resolvePage", expected: "site.resolveLinks:pages?home=home&status=finished&fallback=true", actual: "site.resolveLinks:pages?home=home&status=published&fallback=true" },
+      { collection: "pages", pipeline: "resolvePage", expected: "site.resolve:pages?home=home&status=finished", actual: "site.resolve:pages?home=home&status=published" },
+      { collection: "pages", pipeline: "resolvePage", expected: "site.resolveLinks:pages?home=home&status=finished", actual: "site.resolveLinks:pages?home=home&status=published" },
     ]);
   });
 
@@ -90,10 +90,10 @@ describe("statusFilterProblems", () => {
       pages: { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } },
     };
     const overridden = shapes(pages).map((pipeline) =>
-      pipeline.name === "resolvePage" ? { name: pipeline.name, steps: ["authn.identifyUser", "authz.require:pages.read", "site.resolve:pages?home=home&fallback=true"] } : pipeline,
+      pipeline.name === "resolvePage" ? { name: pipeline.name, steps: ["authn.identifyUser", "authz.require:pages.read", "site.resolve:pages?home=home"] } : pipeline,
     );
     expect(statusFilterProblems(pages, {}, overridden)).toEqual([
-      { collection: "pages", pipeline: "resolvePage", expected: "site.resolve:pages?home=home&fallback=true&status=published", actual: "site.resolve:pages?home=home&fallback=true" },
+      { collection: "pages", pipeline: "resolvePage", expected: "site.resolve:pages?home=home&status=published", actual: "site.resolve:pages?home=home" },
     ]);
   });
 

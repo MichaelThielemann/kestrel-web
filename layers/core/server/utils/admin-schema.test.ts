@@ -187,14 +187,14 @@ describe("buildAdminSchema", () => {
     });
   });
 
-  it("says of each collection whether its public read falls back to the default language", () => {
+  it("says of a single collection that its public read falls back to the default language, and of no page or entry of a mounted collection", () => {
     const flagged = (singlesWithFallback: string[]) => {
       const preset = definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes, singlesWithFallback });
       const pipelines = preset.pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipelineSteps(pipeline.steps).map((spec) => ({ spec })) }));
       return buildAdminSchema({ ...sources, pipelines }).collections.filter((collection) => collection.publicFallback).map(({ name }) => name).sort();
     };
-    expect(flagged([])).toEqual(["blog", "pages"]);
-    expect(flagged(["settings"])).toEqual(["blog", "pages", "settings"]);
+    expect(flagged([])).toEqual([]);
+    expect(flagged(["settings"])).toEqual(["settings"]);
   });
 
   const flags = (built: typeof schema) => Object.fromEntries(built.collections.flatMap(({ name, publicFallback }) => (publicFallback === undefined ? [] : [[name, publicFallback]])));

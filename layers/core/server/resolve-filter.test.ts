@@ -35,9 +35,9 @@ describe("an override of a public resolve pipeline", () => {
           "authn.identifyUser",
           "authz.require:pages.read",
           "redirects.lookup",
-          "site.route:pages?home=home&status=published&fallback=true",
+          "site.route:pages?home=home&status=published",
           resolveStep,
-          "site.resolveLinks:pages?home=home&status=published&fallback=true",
+          "site.resolveLinks:pages?home=home&status=published",
           "authz.fields:pages?shape=item",
         ],
       },
@@ -61,10 +61,10 @@ describe("an override of a public resolve pipeline", () => {
   }
 
   it("boots when its site.resolve step keeps the workflow's live status", async () => {
-    await expect(bootWith("site.resolve:pages?home=home&status=published&fallback=true")).resolves.toBeUndefined();
+    await expect(bootWith("site.resolve:pages?home=home&status=published")).resolves.toBeUndefined();
   }, 60_000);
 
   it("refuses to boot when its site.resolve step drops the workflow's live status, naming the pipeline", async () => {
-    await expect(bootWith("site.resolve:pages?home=home&fallback=true")).rejects.toThrow(/resolvePage.*status=published/s);
+    await expect(bootWith("site.resolve:pages?home=home")).rejects.toThrow(/resolvePage.*status=published/s);
   }, 60_000);
 });

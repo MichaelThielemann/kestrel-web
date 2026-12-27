@@ -84,7 +84,7 @@ describe("the preset's public reads of block collections", () => {
     const { preset, problems } = check();
     expect(problems).toEqual([]);
     expect(stepsOf(preset, "listPages")).toEqual(["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=list"]);
-    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
+    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published", "authz.fields:blog?shape=item"]);
     expect(stepsOf(preset, "getHome")).toEqual(["authn.identifyUser", "authz.require:home.read", "content.get:home?status=published", "site.omitHiddenBlocks:home?field=body", "content.dropUndeclared:home", "authz.fields:home?shape=item"]);
     expect(stepsOf(preset, "getFooter")).toEqual(["authn.identifyUser", "authz.require:footer.read", "content.get:footer", "site.omitHiddenBlocks:footer?field=body", "content.dropUndeclared:footer", "authz.fields:footer?shape=item"]);
   });

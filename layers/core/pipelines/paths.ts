@@ -86,16 +86,20 @@ export function mountedCollections(collections: Record<string, CollectionModel>)
   return routedCollections(collections).filter((name) => name !== "pages");
 }
 
-/** The rules a routed collection's public resolve runs with: its workflow's live status and the default-locale fallback. */
+/** The rules a routed collection's public resolve runs with: its workflow's live status, or none without a workflow. */
 export function resolveRules(name: string, model: CollectionModel, ui?: WorkflowUi): string {
   const workflow = resolveWorkflow(name, model, ui);
-  return workflow === undefined ? "fallback=true" : `${encodeURIComponent(workflow.field)}=${encodeURIComponent(workflow.live)}&fallback=true`;
+  return workflow === undefined ? "" : `${encodeURIComponent(workflow.field)}=${encodeURIComponent(workflow.live)}`;
 }
 
 /** The rules a public read's `site.resolveLinks` runs with: `rules`, plus `prefixPrimary=true` when site-default prefixes the default locale, so links take the form of `_paths` and the exported paths. */
 export function linkRules(rules: string, prefixPrimary: boolean | undefined): string {
-  return prefixPrimary === true ? `${rules}&prefixPrimary=true` : rules;
+  return prefixPrimary === true ? joined(rules, "prefixPrimary=true") : rules;
 }
+
+const joined = (...rules: string[]): string => rules.filter((rule) => rule !== "").join("&");
+
+const withRules = <S extends string>(step: S, rules: string): S | `${S}?${string}` => (rules === "" ? step : `${step}?${rules}`);
 
 /** The preview and public resolve pipelines of every mounted collection. */
 export function mountedPipelines(collections: Record<string, CollectionModel>, ui?: Record<string, WorkflowUi>, prefixPrimary?: boolean): Record<string, PresetEntry<PresetStep>[]> {
@@ -106,7 +110,7 @@ export function mountedPipelines(collections: Record<string, CollectionModel>, u
     const names = routedPipelineNames(name);
     const rules = resolveRules(name, model, ui?.[name]);
     pipelines[names.preview] = ["authn.requireUser", `authz.require:${name}.write`, `site.previewPath:${name}`];
-    pipelines[names.resolve] = ["authn.identifyUser", `authz.require:${name}.read`, `site.resolve:${name}?${rules}`, `site.resolveLinks:${name}?${linkRules(rules, prefixPrimary)}`];
+    pipelines[names.resolve] = ["authn.identifyUser", `authz.require:${name}.read`, withRules(`site.resolve:${name}`, rules), withRules(`site.resolveLinks:${name}`, linkRules(rules, prefixPrimary))];
   }
   return pipelines;
 }
@@ -120,8 +124,8 @@ export function mountedTriggers(name: string): TriggerConfig[] {
   ];
 }
 
-/** The rules `resolvePage`'s site steps run with: the home slug, the pages workflow's live status and the default-locale fallback. */
+/** The rules `resolvePage`'s site steps run with: the home slug and the pages workflow's live status. */
 export function pageRules(homeSlug: string, collections: Record<string, CollectionModel>, ui?: Record<string, WorkflowUi>): string {
   const pages = collections.pages;
-  return `home=${homeSlug}&${pages === undefined ? "fallback=true" : resolveRules("pages", pages, ui?.pages)}`;
+  return joined(`home=${homeSlug}`, pages === undefined ? "" : resolveRules("pages", pages, ui?.pages));
 }

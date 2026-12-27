@@ -5,7 +5,7 @@ import { fitAddress } from './kestrel/address'
 
 /**
  * The localized values of `source` to write into another translation. A text the default language leaves empty is copied
- * as an empty text; the `null` of any other language stands for the default language's text and stays `null`.
+ * as an empty text; the `null` of any other language is a text never entered there and stays `null`.
  */
 export function translationSourceValues(
   fields: Record<string, SerializedField>,

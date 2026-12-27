@@ -269,13 +269,19 @@ in a project's own layouts; the end-to-end suite of kestrel-web covers the layer
 ### Untranslated pages
 
 A page is found in a locale only through its own slug there, so a page with no translation, or a
-translation without a slug of its own, answers 404 in that locale whatever `untranslatedPages` says. The
-public site resolves pages with `fallback=true`, which fills the other empty fields of a translation that
-has its own slug from the published default locale — but that fallback content is never rendered to a
-visitor. `[...slug].vue` checks each resolved page's `_locales` map, and if any localized field is
-inherited from `defaultLocale` rather than owned by the requested locale, it applies `untranslatedPages`:
+translation without a slug of its own, answers 404 in that locale whatever `untranslatedPages` says. A page
+that has a slug in the locale but lacks another required localized text there does not exist in it
+(`_translations[locale]` is not `true`), and `[...slug].vue` applies `untranslatedPages`:
 `"redirect"` sends a 302 to the primary-locale page, `"notFound"` throws a 404. Only pages with
 `_translations[locale] === true` are ever offered by the language switcher.
+
+Apart from being the translation of the other, a page in one language has nothing in common with the page in
+another: a field without a value in a translation is empty on its page, in the static export, in the search files,
+the sitemap and `llms.txt`, and nothing of the default language stands in for it. That includes the SEO details, so
+`noindex` holds for the language it is set in. The same goes for the entries of a mounted collection. A field that is
+not localized has one value for all languages. The preset has no option that changes this and refuses a step or a
+module that would (`preset/page-fallback`, §4, "Errors and warnings"). A page without a meta description shows the site
+description of its own language.
 
 ### Model-level options in full
 
@@ -292,7 +298,7 @@ other and the files that import it fail to typecheck, naming the missing export.
 | `locales` | `readonly string[]` | none | `contentModel`; `[...slug].vue`, `default.vue`, `useSite.ts`; the schema route | the locales a document can be translated into, the language switcher's candidates, and `locales.all` in the admin schema |
 | `defaultLocale` | `string` | none | as above, plus `error.vue` and `_preview/[key].vue` | the primary locale: the one that is not URL-prefixed, the redirect target for an untranslated page, and `locales.primary` in the admin schema |
 | `prefixPrimary` | `boolean` | none | `[...slug].vue`, `default.vue`, `error.vue`, `useSite.ts`; the schema route | `false`: the primary locale gets no URL prefix (`/about`; `en` is `/en/about`). `true`: every locale is prefixed. Either way, `GET /api/admin/schema` reports this back so the admin's slug preview and canonical-URL field match the site |
-| `untranslatedPages` | `"notFound" \| "redirect"` | `"notFound"` | `[...slug].vue` only | what happens when a page resolves but the requested locale owns none of its localized fields: `"redirect"` 302s to the primary-locale path, `"notFound"` throws 404. See **Untranslated pages** above |
+| `untranslatedPages` | `"notFound" \| "redirect"` | `"notFound"` | `[...slug].vue` only | what happens when a page has a slug in the requested locale but lacks a required localized text there: `"redirect"` 302s to the primary-locale path, `"notFound"` throws 404. See **Untranslated pages** above |
 | `previewBanner` | `boolean` | `true` | `_preview/[key].vue` only | `true` shows the "unsaved changes, not published" banner on `/_preview/<key>`. It is suppressed inside the editor's own iframe either way (`?embed=1` with a parent window); `false` hides it everywhere. The note of the preview tab that says how many hidden blocks it leaves out does not depend on it: it shows whenever the page has hidden blocks |
 | `homeSlug` | `string` | none | `[...slug].vue` (via `primaryPathOf`) | the slug whose page is the site root: `primaryPathOf` turns that record's slug into `/` instead of `/home` when it builds a locale or redirect path. Backend counterpart: `presetModuleConfig({ homeSlug })` (§3), the slug `site-default` serves at the root; `definePreset()` takes it from that entry (§4) and interpolates it into `resolvePage`'s `site.resolve:pages?home=…`. The admin takes its own value from `site-default`: `GET /api/admin/schema` names, on each collection whose route has a `home`, that slug and its field (`startPage`, see **Empty address** below). |
 | `contentTypes` | `Record<string, ContentModelType>` | none | `kestrel.config.ts` (`definePreset`), `shared/collections-ui.ts`, `[...slug].vue` | the collections: their pipelines, routes, permissions and admin UI (§2 above) |
@@ -2840,6 +2846,10 @@ stay checked alongside your addition.
 - An `overrides` entry that drops a write companion of the composed pipeline (`revisions.record`,
   `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) → throws
   `preset/override-drops-write-companion`, naming the pipeline and the step.
+- A pipeline of the composed preset, an override and a patch included, that runs `site.resolve`, `site.resolveLinks` or
+  `site.route` for `pages` or a mounted collection with `fallback=true`, or a `delivery-static` with `fallback: true` →
+  throws `preset/page-fallback`, naming the pipeline and the step: a page holds only the values of its own language
+  ("Untranslated pages", §2). `fallback` of a data file (§8.5) and `singlesWithFallback` are not concerned.
 - A list with `kestrel-persistence-sqlite` in which no entry was built by `presetModuleConfig()` →
   `preset/hand-written-modules`, a warning (§3, "What the builder expands to"). A list without that module is not
   judged.
@@ -3935,13 +3945,15 @@ stays as it was entered, and so does an empty list. Code of yours that reads a t
 
 In two cases the field of a collection keeps `""`, because `null` says something else there:
 
-- In a language other than the default one, an emptied localized text stays `""` and the page shows nothing, while `null`
-  shows the text of the default language. A program that wants the default language's text back sends `null`. A single
-  entry such as the settings is read without that fallback, so both show nothing there, unless `definePreset()`'s
-  `singlesWithFallback` names it (§7, "Options"): then `null` shows the default language's text and `""` still nothing.
+- In a language other than the default one, an emptied localized text stays `""` in every collection, while a text never
+  entered is `null`. A page, an entry of a mounted collection and a single entry such as the settings show nothing for
+  both. The two differ only where a site asks for the default language's content: in a data file with `fallback: true`
+  (§8.5), in a single entry that `definePreset()`'s `singlesWithFallback` names (§4, "Options"), and in a read of your own
+  with `fallback=true`. There `null` shows the default language's text and `""` nothing, and a program that wants the
+  default language's text back sends `null`.
   Where a public read and the data files of a collection differ, the line the admin shows under an empty field
   describes the output that takes the default language's content: the read if it has a fallback, otherwise the data
-  files, for the fields they list.
+  files, for the fields they list. On a page there is none, unless a read of your own asks for the default language.
 - In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
   a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
 
@@ -5871,6 +5883,18 @@ The layer's rules for this step are `preset/delivery-dependencies`, `preset/robo
 `deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission`, `preset/own-body-schema` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem`, `preset/override-drift`, `preset/data-public-beyond-grants` and `preset/relation-settings-unused` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
+
+**A page shows only the values of its own language.** In 3.x an empty field of a published translation took the value of
+the default language: on the page, in the static export, in the search files, the sitemap and `llms.txt`. In 4.0 it stays
+empty ("Untranslated pages", §2). This includes the SEO details: a translation without SEO details of its own, whose
+default language is hidden from search engines, was hidden with it and is open to them after the update. Before the
+update, run `pnpm exec kestrel upgrade data` on a copy of the database. It names these translations
+(`data/inherited-noindex`) and those with other fields that only the default language fills (`data/inherited-values`).
+Switch on "Hide from search engines" in each translation that is to stay hidden, fill the fields that are to be on
+the page, and save both before the update. An override or a patch with `fallback=true` in `site.resolve`,
+`site.resolveLinks` or `site.route` of a page or a mounted collection, and `fallback: true` of a `delivery-static` entry,
+stop the start with `preset/page-fallback`; take the option out. A new build renders every page again, so the static
+files follow with the first start.
 
 Two admin strings of 3.x are gone: `seo.descriptionPlaceholder` and `richtext.linkUrl`. A text of your own for one
 of them in your `shared/admin-i18n.ts` overrides is not shown any more and `nuxt typecheck` rejects the key; delete it. The

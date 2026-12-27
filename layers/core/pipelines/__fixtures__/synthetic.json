@@ -273,7 +273,7 @@
       "authz.require:settings.read",
       "content.get:settings",
       "content.dropUndeclared:settings",
-      "site.resolveLinks:settings?home=home&status=published&fallback=true",
+      "site.resolveLinks:settings?home=home&status=published",
       "authz.fields:settings?shape=item"
     ],
     "getUser": [
@@ -536,10 +536,10 @@
       "authn.identifyUser",
       "authz.require:pages.read",
       "redirects.lookup",
-      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.resolve:pages?home=home&status=published",
       "site.omitHiddenBlocks:pages?field=body",
       "content.dropUndeclared:pages",
-      "site.resolveLinks:pages?home=home&status=published&fallback=true",
+      "site.resolveLinks:pages?home=home&status=published",
       "authz.fields:pages?shape=item"
     ],
     "resumePaths": [

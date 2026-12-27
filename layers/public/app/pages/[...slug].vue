@@ -4,7 +4,7 @@ import type { LayoutKey } from '#app'
 import { defaultLocale, homeSlug, locales, prefixPrimary } from '~~/shared/model'
 import * as siteModel from '~~/shared/model'
 import { untranslatedPagesOf } from '../utils/site-model-defaults'
-import { isFallbackDocument, primaryPathOf } from '../utils/untranslated'
+import { isUntranslated, primaryPathOf } from '../utils/untranslated'
 import { resolvePageLayout } from '../utils/page-layout'
 import { isPageResponse, isRedirectResponse, isRouteHint, redirectCacheControl, redirectNavigation } from '../utils/site-redirect'
 import { sitePath } from '../utils/site-path'
@@ -76,7 +76,7 @@ if (!redirectHit && !page.value && !navigatedAway) {
   })
 }
 
-if (page.value && isFallbackDocument(page.value, locale.value)) {
+if (page.value && isUntranslated(page.value, locale.value)) {
   if (untranslatedPagesOf(siteModel) === 'redirect') {
     await navigateTo(primaryPathOf(page.value, defaultLocale, prefixPrimary, homeSlug), { redirectCode: 302 })
   } else {

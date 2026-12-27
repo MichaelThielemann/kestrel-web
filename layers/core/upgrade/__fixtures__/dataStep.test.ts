@@ -133,6 +133,31 @@ describe("dataModel(), verified against a real data report", () => {
     expect(readFileSync(file).equals(before)).toBe(true);
   }, 60_000);
 
+  it("data --db names each published translation that only the default language hides from search engines or fills", async () => {
+    const dir = materializeFixture("site-3.0");
+    inserted(dir, "shared/model.ts", "  pages: {", `  blog: { kind: "multi", mount: true, fields: { slug: { type: "slug", required: true, localized: true }, title: { type: "text", required: true, localized: true }, seo: { type: "json", localized: true }, status: { type: "enum", options: ["draft", "published"], required: true, localized: true } } },\n`);
+    const dbFile = join(dir, "kestrel-translations.db");
+    const db = createPersistenceSqlite({ file: dbFile }, { logger: silentLogger });
+    const both = (field: string, type: FieldType) => ({ [`${field}__en`]: type, [`${field}__de`]: type });
+    const texts = { ...both("slug", "string"), ...both("title", "string"), ...both("status", "string"), ...both("seo", "json") };
+    const live = (id: string) => ({ id, slug__en: id, slug__de: id, title__en: id, title__de: id, status__en: "published", status__de: "published" });
+    try {
+      await db.ensureCollection("pages", { ...texts, ...both("body", "json") });
+      await db.ensureCollection("blog", texts);
+      await db.createOne("pages", { ...live("hidden"), seo__en: { noindex: true } });
+      await db.createOne("pages", { ...live("own"), seo__en: { noindex: true }, seo__de: { noindex: true } });
+      await db.createOne("pages", { ...live("gap"), body__en: [{ id: "b1", type: "prose", props: {} }] });
+      await db.createOne("pages", { ...live("draft"), seo__en: { noindex: true }, status__de: "draft" });
+      await db.createOne("blog", { ...live("entry"), seo__en: { noindex: true } });
+    } finally {
+      db.close();
+    }
+    const report = await runData(dir, dbFile, join(dir, "report.json"));
+    const found = (rule: string) => report.findings.filter((finding) => finding.rule === rule).flatMap(({ message }) => [...message.matchAll(/(\w+) \(de\)/g)].map(([, id]) => id)).sort();
+    expect(found("data/inherited-noindex")).toEqual(["entry", "hidden"]);
+    expect(found("data/inherited-values")).toEqual(["gap"]);
+  }, 60_000);
+
   it("data --db names a field whose column holds the other kind of type than content-default stores it as", async () => {
     const dir = await prepare();
     const dbFile = await seedDb(dir, { titleSeparator: "number", title__en: "string" });

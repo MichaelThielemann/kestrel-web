@@ -262,7 +262,7 @@ describe("mounted collections", () => {
   });
 
   it("gives it a public resolve route, a path preview, delivery and referrers of its own", () => {
-    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
+    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published", "authz.fields:blog?shape=item"]);
     expect(stepsOf(preset, "previewBlogPath")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.write", "authz.keepFields:blog", "site.previewPath:blog"]);
     expect(stepsOf(preset, "publishBlog")).toEqual(["delivery.publish:blog", "delivery.requestIndexes"]);
     expect(stepsOf(preset, "unpublishBlog")).toEqual(["delivery.unpublish:blog", "delivery.requestIndexes"]);
@@ -283,10 +283,10 @@ describe("mounted collections", () => {
       "authn.identifyUser",
       "authz.require:pages.read",
       "redirects.lookup",
-      "site.route:pages?home=home&status=published&fallback=true",
-      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.route:pages?home=home&status=published",
+      "site.resolve:pages?home=home&status=published",
       "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages",
-      "site.resolveLinks:pages?home=home&status=published&fallback=true",
+      "site.resolveLinks:pages?home=home&status=published",
       "authz.fields:pages?shape=item",
     ]);
   });
@@ -369,7 +369,7 @@ describe("the pages workflow in resolvePage", () => {
     const state: CollectionModel = { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, state: { type: "enum", options: ["hidden", "listed"] } } };
     const ui = { pages: { workflow: { field: "state", live: "listed", draft: "hidden" } } };
     const preset = definePreset({ modules: direct, features: ["redirects"], collections: { pages: state }, collectionsUi: ui });
-    expect(stepsOf(preset, "resolvePage")).toContain("site.resolve:pages?home=home&state=listed&fallback=true");
+    expect(stepsOf(preset, "resolvePage")).toContain("site.resolve:pages?home=home&state=listed");
     expect(stepsOf(preset, "resolvePage")?.[2]).toBe("redirects.lookup");
   });
 });
@@ -420,18 +420,18 @@ describe("internal links with every locale prefixed", () => {
       "authn.identifyUser",
       "authz.require:pages.read",
       "redirects.lookup",
-      "site.route:pages?home=home&status=published&fallback=true",
-      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.route:pages?home=home&status=published",
+      "site.resolve:pages?home=home&status=published",
       "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages",
-      "site.resolveLinks:pages?home=home&status=published&fallback=true&prefixPrimary=true",
+      "site.resolveLinks:pages?home=home&status=published&prefixPrimary=true",
       "authz.fields:pages?shape=item",
     ]);
-    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published&fallback=true&prefixPrimary=true", "authz.fields:blog?shape=item"]);
-    expect(stepsOf(preset, "getSettings")).toContain("site.resolveLinks:settings?home=home&status=published&fallback=true&prefixPrimary=true");
+    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published&prefixPrimary=true", "authz.fields:blog?shape=item"]);
+    expect(stepsOf(preset, "getSettings")).toContain("site.resolveLinks:settings?home=home&status=published&prefixPrimary=true");
   });
 
   it("keeps the unprefixed rules when site-default leaves the default locale unprefixed", () => {
     const preset = definePreset({ modules: withAuthz, features, collections });
-    expect(stepsOf(preset, "getSettings")).toContain("site.resolveLinks:settings?home=home&status=published&fallback=true");
+    expect(stepsOf(preset, "getSettings")).toContain("site.resolveLinks:settings?home=home&status=published");
   });
 });

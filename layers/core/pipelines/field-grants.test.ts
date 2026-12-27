@@ -123,10 +123,10 @@ describe("the preset's field cut", () => {
       "authn.identifyUser",
       "authz.require:pages.read",
       "redirects.lookup",
-      "site.route:pages?home=home&status=published&fallback=true",
-      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.route:pages?home=home&status=published",
+      "site.resolve:pages?home=home&status=published",
       "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages",
-      "site.resolveLinks:pages?home=home&status=published&fallback=true",
+      "site.resolveLinks:pages?home=home&status=published",
       "authz.fields:pages?shape=item",
     ]);
   });

@@ -601,7 +601,7 @@
       "authz.require:settings.read",
       "content.get:settings",
       "content.dropUndeclared:settings",
-      "site.resolveLinks:settings?home=home&status=published&fallback=true",
+      "site.resolveLinks:settings?home=home&status=published",
       "authz.fields:settings?shape=item"
     ],
     "getUser": [
@@ -1508,21 +1508,21 @@
     "resolveBlog": [
       "authn.identifyUser",
       "authz.require:blog.read",
-      "site.resolve:blog?status=published&fallback=true",
+      "site.resolve:blog?status=published",
       "site.omitHiddenBlocks:blog?field=body",
       "content.dropUndeclared:blog",
-      "site.resolveLinks:blog?status=published&fallback=true",
+      "site.resolveLinks:blog?status=published",
       "authz.fields:blog?shape=item"
     ],
     "resolvePage": [
       "authn.identifyUser",
       "authz.require:pages.read",
       "redirects.lookup",
-      "site.route:pages?home=home&status=published&fallback=true",
-      "site.resolve:pages?home=home&status=published&fallback=true",
+      "site.route:pages?home=home&status=published",
+      "site.resolve:pages?home=home&status=published",
       "site.omitHiddenBlocks:pages?field=body",
       "content.dropUndeclared:pages",
-      "site.resolveLinks:pages?home=home&status=published&fallback=true",
+      "site.resolveLinks:pages?home=home&status=published",
       "authz.fields:pages?shape=item"
     ],
     "restoreBlogFromTrash": [

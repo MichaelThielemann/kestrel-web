@@ -369,7 +369,7 @@ describe("definePreset option handling", () => {
   it("defaults exportDir and homeSlug", () => {
     const preset = definePreset({ modules: baseModules, features: [] });
     const resolvePage = preset.pipelines.find((pipeline) => pipeline.name === "resolvePage");
-    expect(resolvePage?.steps).toContain("site.resolve:pages?home=home&status=published&fallback=true");
+    expect(resolvePage?.steps).toContain("site.resolve:pages?home=home&status=published");
     const exportMedia = preset.pipelines.find((pipeline) => pipeline.name === "exportMedia");
     expect(pipelineSteps(exportMedia?.steps ?? []).some((step) => step.startsWith("media.export:"))).toBe(true);
   });
@@ -377,7 +377,7 @@ describe("definePreset option handling", () => {
   it("applies a custom exportDir and homeSlug", () => {
     const preset = definePreset({ modules: baseModules, features: [], exportDir: "/tmp/export", homeSlug: "start" });
     const resolvePage = preset.pipelines.find((pipeline) => pipeline.name === "resolvePage");
-    expect(resolvePage?.steps).toContain("site.resolve:pages?home=start&status=published&fallback=true");
+    expect(resolvePage?.steps).toContain("site.resolve:pages?home=start&status=published");
     const exportMedia = preset.pipelines.find((pipeline) => pipeline.name === "exportMedia");
     expect(exportMedia?.steps).toContain("media.export:/tmp/export");
   });
@@ -385,7 +385,7 @@ describe("definePreset option handling", () => {
   it("takes homeSlug from site-default's pages route when the option is left out", () => {
     const modules = [...baseModules, { use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages: { home: "start" } } } }];
     const resolvePage = definePreset({ modules, features: [] }).pipelines.find((pipeline) => pipeline.name === "resolvePage");
-    expect(resolvePage?.steps).toContain("site.resolve:pages?home=start&status=published&fallback=true");
+    expect(resolvePage?.steps).toContain("site.resolve:pages?home=start&status=published");
     expect(() => definePreset({ modules, features: [], homeSlug: "start" })).not.toThrow();
     expect(() => definePreset({ modules, features: [], homeSlug: "home" })).toThrow('preset: homeSlug "home" differs from site-default\'s home "start"');
   });

@@ -4,6 +4,17 @@
 
 ### Breaking
 
+- **A page shows only the values of its own language.** A field without a value in a published translation stays empty on
+  its page, in the static export, the search files, the sitemap and `llms.txt`, where 3.x showed the value of the default
+  language; the entries of mounted collections alike. **A translation without SEO details of its own, whose default
+  language is hidden from search engines, was hidden with it and is open to them after the update:** switch on "Hide from
+  search engines" in the translation before. No option brings the old behaviour back for pages: `fallback=true` in
+  `site.resolve`, `site.resolveLinks` or `site.route` of a page or a mounted collection, in an override or a patch too,
+  and `fallback: true` of a `delivery-static` entry stop the start with `preset/page-fallback`. Fix: remove it. Links, the
+  language switcher and `untranslatedPages` work as before, and so do `fallback` of a data file and `singlesWithFallback`.
+  See "3.x → 4.0" in `docs/consuming-kestrel-web.md`.
+  Upgrade rule: `kestrel upgrade data` names the translations (`data/inherited-noindex`, `data/inherited-values`), and
+  `preset/problem` the steps.
 - The admin matches `regexp` conditions with the engine the server checks with, which reads a `u` pattern as the
   language standard defines it, not as the browser's engine does. A form with such a condition shows its fields only once
   that engine is loaded. Upgrade rule: none.
@@ -1089,8 +1100,8 @@
   - A schema you write by hand declares `"type": ["string", "null"]` where an emptied text is to become `null`; without it
     the text stays `""`.
 
-  In a language other than the default one an emptied localized text stays `""`, and the page shows nothing there, as
-  before. See "Emptied texts" in `docs/consuming-kestrel-web.md`. Upgrade rule: `data/empty-texts` counts the stored
+  In a language other than the default one an emptied localized text stays `""`, on pages too, which show nothing for
+  `""` and for `null`. See "Emptied texts" in `docs/consuming-kestrel-web.md`. Upgrade rule: `data/empty-texts` counts the stored
   texts, the rest by hand.
 - Link addresses in a link field, in block props and rows, and in the default navigation are stored without control
   characters and without white space at their edges, and an anchor without its leading `#`; the answer of the write

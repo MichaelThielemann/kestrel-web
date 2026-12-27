@@ -18,10 +18,10 @@ const BOOT_TIMEOUT_MS = 120_000;
 const SUITE_TIMEOUT_MS = 1_200_000;
 
 const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-user", "SENTINEL-DE-DRAFT", "sentinel-tool", "sentinel-model", "SENTINEL-PHONE", "SENTINEL-DRAFT-PERSON"];
-const PUBLISHED_PATHS = ["/", "/en", "/ueber-uns", "/en/about", "/kontakt", "/projekte", "/en/press", "/team"];
+const PUBLISHED_PATHS = ["/", "/en", "/ueber-uns", "/en/about", "/kontakt", "/projekte", "/en/press", "/team", "/leistungen", "/en/services"];
 const UNPUBLISHED_TRANSLATIONS: Record<string, string> = { "/projekte": "en", "/en/press": "de" };
 
-const PAGE_FIELDS = new Set(["id", "_locale", "_locales", "_links", "_paths", "_translations", "slug", "title", "body", "seo", "status", "shareImage", "accent", "layout"]);
+const PAGE_FIELDS = new Set(["id", "_locale", "_links", "_paths", "_translations", "slug", "title", "body", "seo", "status", "shareImage", "accent", "layout"]);
 const LOCALE_LINK_FIELDS = ["current", "locale", "path"];
 const SETTINGS_FIELDS = ["description", "navigation", "title", "titlePosition", "titleSeparator"];
 const MEDIA_FIELDS = ["alt", "contentType", "description", "filename", "focus", "framing", "height", "id", "path", "provenance", "size", "textOrigin", "title", "variants", "width"];
@@ -135,7 +135,7 @@ const faulty = (id: string, fault: string, slots?: Record<string, Json[]>): Json
 const image = (id: string, media: unknown, alt: string) => ({ id, type: "image", props: { image: String(media), alt } });
 const internal = (label: string, id: unknown) => ({ label, link: { type: "internal", collection: "pages", id: String(id) } });
 
-interface Seeded { admin: Api; photo: string; contact: string; person: string; navigation: Json[] }
+interface Seeded { admin: Api; photo: string; contact: string; person: string; services: string; navigation: Json[] }
 
 async function seed(base: string, mode: Mode): Promise<Seeded> {
   const api = await new Api(base).login("admin", "change-me");
@@ -164,6 +164,9 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   const press = await create({ locale: "de", slug: "presse", title: "Presse", status: "draft", seo: { title: "SENTINEL-DE-DRAFT", description: "SENTINEL-DE-DRAFT" }, body: [prose("r1", "<p>Pressetext</p>")] });
   await translate(press.id, { locale: "en", slug: "press", title: "Press", status: "published", seo: {}, body: [prose("r1", "<p>Press kit</p>")] });
 
+  const services = await create({ locale: "de", slug: "leistungen", title: "Leistungen", status: "published", seo: { title: "Unsere Leistungen", description: "Was wir anbieten", noindex: true }, body: [prose("s1", "<p>Wir planen Brücken.</p>")] });
+  await translate(services.id, { locale: "en", slug: "services", title: "Services", status: "published" });
+
   const department = await api.call("POST", "/departments", { locale: "de", name: "Planung", floor: 2 });
   const person = await api.call("POST", "/team", { locale: "de", name: "Ada Beispiel", role: "Leitung", bio: "<p>Plant Brücken.</p>", phone: "SENTINEL-PHONE", photo: String(photo.id), department: String(department.id), status: "published" });
   await api.call("POST", "/team", { locale: "de", name: "SENTINEL-DRAFT-PERSON", phone: "SENTINEL-PHONE", status: "draft" });
@@ -179,7 +182,7 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   const queued = await publisher.call("POST", "/admin/publish-all/pages");
   expect(queued.marked).toBeGreaterThanOrEqual(PUBLISHED_PATHS.length);
   await settled(api, mode);
-  return { admin: api, photo: String(photo.id), contact: String(contact.id), person: String(person.id), navigation };
+  return { admin: api, photo: String(photo.id), contact: String(contact.id), person: String(person.id), services: String(services.id), navigation };
 }
 
 const REVIVERS: Record<string, (value: unknown) => unknown> = Object.fromEntries(
@@ -396,6 +399,19 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       }
       if (unknown.length > 0) console.info(`payload keys outside the layer's public shapes: ${[...new Set(unknown)].join(", ")}`);
       expect(existsSync(page("/entwurf"))).toBe(false);
+    });
+
+    it("exports a translation with the values of its own language only", async () => {
+      expect(await admin().call("GET", `/admin/pages/${seeded?.services ?? ""}?locale=en`)).toMatchObject({ body: null, seo: null });
+      const german = readFileSync(page("/leistungen"), "utf8");
+      expect(german).toContain("Wir planen Brücken.");
+      expect(german).toContain('<meta name="robots" content="noindex, nofollow">');
+
+      const english = readFileSync(page("/en/services"), "utf8");
+      expect(english).toContain("<title>Services");
+      expect(english).not.toMatch(/Leistungen|Brücken|anbieten|<meta name="robots"/);
+      expect(record(record(payloadOf(english).data, "data")["site:/en/services"], "page")).toMatchObject({ title: "Services", body: null, seo: null });
+      expect(english).toMatch(/<a\b[^>]*href="\/leistungen"/);
     });
 
     it("renders every published page on the Node origin the same for a visitor, a signed-in editor and an editor who logged out", async () => {

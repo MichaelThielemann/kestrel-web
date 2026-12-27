@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isFallbackDocument, primaryPathOf } from './untranslated'
+import { isUntranslated, primaryPathOf } from './untranslated'
 import type { PageDocument } from '#kestrel-core/app/types/api'
 
 function doc(over: Partial<PageDocument> = {}): PageDocument {
@@ -14,32 +14,24 @@ function doc(over: Partial<PageDocument> = {}): PageDocument {
     status: 'published',
     shareImage: null,
     layout: null,
-    _locales: { title: 'en', body: 'en', seo: 'en', slug: 'en' },
     _translations: { en: true },
     ...over,
   }
 }
 
-describe('isFallbackDocument', () => {
-  it('is not a fallback when every localized field is owned by the requested locale', () => {
-    expect(isFallbackDocument(doc(), 'en')).toBe(false)
+describe('isUntranslated', () => {
+  it('is false for a page that exists in the language, whatever fields it has there', () => {
+    expect(isUntranslated(doc(), 'en')).toBe(false)
+    expect(isUntranslated(doc({ title: null, body: null, seo: null, _translations: { de: true, en: true } }), 'en')).toBe(false)
   })
 
-  it('scans _locales when the backend sends no _translations', () => {
-    const d = doc({ _translations: undefined, _locales: { title: 'en', body: 'de', seo: 'en', slug: 'en' } })
-    expect(isFallbackDocument(d, 'en')).toBe(true)
+  it('is true for a page that does not exist in the language', () => {
+    expect(isUntranslated(doc({ _translations: { de: true, en: false } }), 'en')).toBe(true)
+    expect(isUntranslated(doc({ _translations: { de: true } }), 'en')).toBe(true)
   })
 
-  it('treats a missing _locales map as not a fallback', () => {
-    const d = doc({ _locales: undefined })
-    expect(isFallbackDocument(d, 'en')).toBe(false)
-  })
-
-  it('lets _translations decide when the backend provides it', () => {
-    const complete = doc({ _translations: { de: true, en: true }, _locales: { title: 'en', seo: 'de' } })
-    expect(isFallbackDocument(complete, 'en')).toBe(false)
-    const missing = doc({ _translations: { de: true, en: false }, _locales: { title: 'en' } })
-    expect(isFallbackDocument(missing, 'en')).toBe(true)
+  it('is false on a site without languages, whose pages name none', () => {
+    expect(isUntranslated(doc({ _translations: undefined }), 'en')).toBe(false)
   })
 })
 

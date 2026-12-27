@@ -39,6 +39,7 @@ import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { dataConfigured } from "./collection-data";
 import { checkCollectionData } from "./collection-data-check";
 import { checkExportPaths } from "./export-paths-check";
+import { checkPageFallback } from "./page-fallback";
 import { prefixOverlaps, unprotectedPrefixes } from "./private-prefixes";
 import type { CollectionData } from "../collection-data/index";
 import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
@@ -1679,6 +1680,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const problem of [...hiddenBlocks.problems, ...undeclaredContent.problems]) sink.report(problem);
   for (const warning of [...hiddenBlocks.warnings, ...undeclaredContent.warnings]) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
+  checkPageFallback(flatPipelines, routedCollections(collections), options.modules, sink);
 
   checkCollectionData({
     modules: options.modules,

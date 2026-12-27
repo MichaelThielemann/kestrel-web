@@ -123,7 +123,7 @@ export function basePipelines(
       "authn.identifyUser",
       "authz.require:settings.read",
       "content.get:settings",
-      `site.resolveLinks:settings?${linkRules(`home=${homeSlug}&status=published&fallback=true`, prefixPrimary)}`,
+      `site.resolveLinks:settings?${linkRules(`home=${homeSlug}&status=published`, prefixPrimary)}`,
     ],
     [SETTINGS_PIPELINES.getAny]: singleEditorRead("settings"),
     [SETTINGS_PIPELINES.set]: mounts

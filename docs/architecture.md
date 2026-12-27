@@ -3137,7 +3137,7 @@ interface Renderer {
 }
 ```
 `path` is the page's eventual public path (e.g. `/en/kontakt`); `document` is the resolved document
-(with locale fallback applied). `packages/renderer-nuxt` implements this using `layers/public`'s own
+in the page's own locale. `packages/renderer-nuxt` implements this using `layers/public`'s own
 Nitro rendering (`localFetch`); the contract test is
 `@michaelthielemann/kestrel-contracts/renderer2.contract.test`.
 
@@ -3663,11 +3663,13 @@ refresh button republishes the snapshot and forces a reload by reassigning the i
 document once the user has navigated inside the iframe.
 
 ### Untranslated pages
-`GET /site<path>` finds a page only through the requested locale's own slug and resolves with
-`fallback=true`, so a translation with its own slug but missing other edits still resolves — the response carries `_locales` (per field: which locale actually owns the value) and
-`_translations` (which locales have all required localized fields). `fallback=true` is used only to
-find the document and compute its primary-locale path (`layers/public/app/utils/untranslated.ts`,
-`isFallbackDocument` / `primaryPathOf`); the fallback content itself is never rendered. `[...slug].vue`
+`GET /site<path>` finds a page only through the requested locale's own slug and answers the values of that locale
+alone: no pipeline of the preset resolves a page or an entry of a mounted collection with `fallback=true`,
+`delivery-static` renders without a fallback, and `checkPageFallback` (`layers/core/pipelines/page-fallback.ts`)
+refuses either in the composed preset, so the live answer, the static export and the preview of a translation hold the
+same values. The response carries `_translations` (which locales have all required localized fields). A translation
+with a slug of its own that lacks another required field resolves, but does not exist in the locale
+(`isUntranslated` in `layers/public/app/utils/untranslated.ts`), and `[...slug].vue`
 applies `shared/model.ts`'s `untranslatedPages` policy — `"redirect"` (302 to the primary-locale page)
 or `"notFound"` (404) — so a consumer never serves a page whose content for that locale wasn't released.
 
