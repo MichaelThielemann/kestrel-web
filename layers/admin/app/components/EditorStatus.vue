@@ -111,7 +111,7 @@ function onClosed(event: Event): void {
   <span class="editor-status-group">
     <span class="editor-status-sr" role="status" aria-live="polite">{{ detail }}</span>
 
-    <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead">
+    <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead ui-help-pair">
       <KestrelUiTooltip v-if="pill" side="bottom" :disabled="!pillBrief">
         <KestrelUiBadge class="editor-status-pill" even-mark :wordless="pillBrief" :variant="publishedShows ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
         <template #content>{{ pill.word }}</template>
@@ -120,7 +120,7 @@ function onClosed(event: Event): void {
       <KestrelUiPopover v-if="!neverSaved || lamp" v-model:open="open" side="bottom" align="start" :tooltip="tip" @close-auto-focus="onClosed">
         <template #trigger>
           <KestrelUiButton ref="button" variant="bare" class="editor-status" :data-state="state" :aria-busy="saving || undefined" :aria-label="t('editorStatus.details')">
-            <KestrelUiIcon name="info" :size="14" />
+            <KestrelUiIcon name="info" :size="16" />
           </KestrelUiButton>
         </template>
         <div class="editor-status-details">
@@ -197,15 +197,16 @@ function onClosed(event: Event): void {
 }
 
 .editor-status-lead {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--k-space-8);
   white-space: nowrap;
+
+  > * + .editor-status-open {
+    margin-inline-start: var(--k-space-8);
+  }
 }
 
 @media (max-width: 40rem) {
-  .editor-status-lead {
-    gap: var(--k-space-4);
+  .editor-status-lead > * + .editor-status-open {
+    margin-inline-start: var(--k-space-4);
   }
 }
 

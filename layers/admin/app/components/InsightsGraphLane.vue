@@ -11,7 +11,7 @@ const text = computed(() => levelText(t, props.level))
 
 <template>
   <div class="insights-graph-lane">
-    <div class="insights-graph-lane__head nodrag nopan">
+    <div class="insights-graph-lane__head ui-help-pair nodrag nopan">
       <h3 class="insights-graph-lane__title">{{ text.title }}</h3>
       <KestrelUiFieldHelp :name="text.title" side="bottom">{{ text.sentence }}</KestrelUiFieldHelp>
     </div>
@@ -30,8 +30,6 @@ const text = computed(() => levelText(t, props.level))
 
     &__head {
       display: flex;
-      align-items: center;
-      gap: var(--k-space-2);
       padding: var(--k-space-6) var(--k-space-6) 0 var(--k-space-10);
     }
 

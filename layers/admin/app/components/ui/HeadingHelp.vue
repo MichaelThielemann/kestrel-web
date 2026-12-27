@@ -3,7 +3,7 @@ defineProps<{ name: string }>()
 </script>
 
 <template>
-  <div class="ui-heading-help">
+  <div class="ui-heading-help ui-help-pair">
     <slot />
     <KestrelUiFieldHelp v-if="$slots.help" :name="name"><slot name="help" /></KestrelUiFieldHelp>
   </div>
@@ -14,8 +14,5 @@ defineProps<{ name: string }>()
 
 #{$root} .ui-heading-help {
   display: flex;
-  align-items: center;
-  gap: var(--k-space-4);
-  min-inline-size: 0;
 }
 </style>

@@ -37,11 +37,10 @@ const panelId = `${useId()}-info`
   &__head {
     display: flex;
     align-items: flex-start;
-    gap: var(--k-space-6);
   }
 
   &__title {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     padding-block: var(--k-space-2);
   }

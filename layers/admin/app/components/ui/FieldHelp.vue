@@ -24,6 +24,12 @@ const { t } = useT()
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
+  .ui-help-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    min-inline-size: 0;
+  }
   .ui-field-help {
     flex: 0 0 auto;
     display: inline-flex;

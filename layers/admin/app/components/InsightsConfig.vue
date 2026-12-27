@@ -46,7 +46,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       :count="t(countKey, { shown: visible.length, total: rows.length })"
     >
       <template #lead>
-        <div class="insights-config-tab__segment">
+        <div class="insights-config-tab__segment ui-help-pair">
           <KestrelUiButtonGroup :model-value="filter" :options="filterOptions" :aria-label="t('insights.config.statusFilter')" @update:model-value="setFilter" />
           <KestrelUiFieldHelp :name="t('insights.config.statusFilter')">{{ t('insights.config.statusFilterHelp') }}</KestrelUiFieldHelp>
         </div>
@@ -93,7 +93,10 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     flex: 1 1 auto;
     overflow: hidden;
 
-    &__segment,
+    &__segment {
+      display: flex;
+    }
+
     &__module-filter {
       display: flex;
       align-items: center;

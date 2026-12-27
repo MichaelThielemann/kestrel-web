@@ -91,7 +91,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
         <KestrelUiDotList>
           <span>{{ t(module.steps.length === 1 ? 'insights.graph.steps_one' : 'insights.graph.steps_other', { count: module.steps.length }) }}</span>
           <span>{{ t(node?.counts.config === 1 ? 'insights.graph.config_one' : 'insights.graph.config_other', { count: node?.counts.config ?? 0 }) }}</span>
-          <span class="insights-graph-panel__errors">
+          <span class="insights-graph-panel__errors ui-help-pair">
             {{ t(node?.counts.errors === 1 ? 'insights.graph.errors_one' : 'insights.graph.errors_other', { count: node?.counts.errors ?? 0 }) }}
             <KestrelUiFieldHelp :name="t('insights.graph.errorsName')" side="top">{{ t('insights.graph.errorsHint') }}</KestrelUiFieldHelp>
           </span>
@@ -252,12 +252,6 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
     &__counts {
       margin: 0;
       color: var(--k-text-secondary);
-    }
-
-    &__errors {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--k-space-2);
     }
 
     &__actions {

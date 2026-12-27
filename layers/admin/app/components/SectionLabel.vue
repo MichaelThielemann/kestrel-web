@@ -3,7 +3,7 @@ defineProps<{ label: string; hint?: string }>()
 </script>
 
 <template>
-  <p class="section-label">
+  <p class="section-label ui-help-pair">
     <span class="section-label__text">{{ label }}</span>
     <KestrelUiFieldHelp v-if="hint" :name="label">{{ hint }}</KestrelUiFieldHelp>
   </p>
@@ -15,8 +15,6 @@ defineProps<{ label: string; hint?: string }>()
 #{$root} {
   .section-label {
     display: flex;
-    align-items: center;
-    gap: var(--k-space-4);
     margin: 0;
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);

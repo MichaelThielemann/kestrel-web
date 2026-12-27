@@ -349,7 +349,6 @@ function onKeydown(event: KeyboardEvent): void {
       display: flex;
       flex-shrink: 0;
       align-items: center;
-      gap: var(--k-space-2);
       margin: calc(-1 * var(--k-space-4)) calc(-1 * var(--k-space-4)) 0;
       padding-inline: var(--k-space-12) var(--k-space-6);
       background: var(--k-bg-surface);

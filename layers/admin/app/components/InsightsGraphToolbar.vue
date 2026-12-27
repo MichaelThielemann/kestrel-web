@@ -41,7 +41,7 @@ function setView(value: unknown) {
       <KestrelUiTextInput v-model="search" type="search" icon="search" slim :placeholder="t('insights.graph.searchPlaceholder')" :aria-label="t('insights.graph.searchLabel')" @keydown.enter.prevent="emit('submit')" />
       <p class="insights-graph-toolbar__found" role="status">{{ found }}</p>
     </div>
-    <div class="insights-graph-toolbar__segment">
+    <div class="insights-graph-toolbar__segment ui-help-pair">
       <ToggleGroupRoot type="multiple" class="ui-btngroup" :model-value="connections" :aria-label="t('insights.graph.show.label')" @update:model-value="setConnections">
         <ToggleGroupItem v-for="o in connectionOptions" :key="o.value" :value="o.value" class="ui-btngroup__item">
           <svg class="insights-graph-toolbar__line" :data-kind="o.value" width="24" height="8" viewBox="0 0 24 8" aria-hidden="true">
@@ -89,9 +89,6 @@ function setView(value: unknown) {
 
     &__segment {
       display: flex;
-      align-items: center;
-      gap: var(--k-space-6);
-      min-inline-size: 0;
     }
 
     &__found {

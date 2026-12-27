@@ -98,7 +98,6 @@ const slotProps = computed(() => ({
       overflow-wrap: break-word;
 
       .ui-field-help {
-        margin-inline-start: var(--k-space-2);
         vertical-align: top;
       }
     }

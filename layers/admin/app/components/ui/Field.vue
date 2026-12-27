@@ -103,7 +103,6 @@ const slotProps = computed(() => ({
       line-height: var(--k-leading-sm);
 
       .ui-field-help {
-        margin-inline-start: var(--k-space-2);
         vertical-align: top;
       }
     }

@@ -2582,6 +2582,8 @@
 - A dialog of the size `lg` or `xl` is as wide as its content needs, at least 32rem and at most the width of its size,
   and its sentences wrap at a readable line. `KestrelUiDialog` has the property `fill`, which keeps the full width of
   the size.
+- An info button stands next to the label, badge or heading it explains. The style class `ui-help-pair` sets the two
+  side by side.
 
 - A language of an entry is there once it was saved, also with every text empty. The editor, the language bar and "delete
   translation" read this from the translation state: a language with an emptied title is no longer offered to be added or
