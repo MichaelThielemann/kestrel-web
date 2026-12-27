@@ -152,7 +152,7 @@
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue-flow/core": "^1.48.2",
     "@vue/test-utils": "^2.5.0",
-    "eslint": "^9.39.1",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-regexp": "^3.3.3",
     "jsdom": "^30.0.1",

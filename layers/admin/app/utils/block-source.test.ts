@@ -110,7 +110,7 @@ describe('insertMissingBlocks', () => {
     const { blocks, inserted } = insertMissingBlocks(source, [])
     expect(inserted).toBe(4)
     expect(ids(blocks)).toEqual(['a', 'g', 'b'])
-    expect(ids((blocks[1]?.slots?.items ?? []) as Array<{ id?: string }>)).toEqual(['c'])
+    expect(ids(blocks[1]?.slots?.items ?? [])).toEqual(['c'])
     expect(JSON.stringify(source)).toBe(before)
   })
 
@@ -118,7 +118,7 @@ describe('insertMissingBlocks', () => {
     const own = [{ id: 'g2', type: 'group', props: {}, slots: { items: [{ id: 'c', type: 'text', props: {} }] } }]
     const { blocks } = insertMissingBlocks(source, own)
     const inserted = blocks.find((block) => block.id === 'g')
-    expect(ids((inserted?.slots?.items ?? []) as Array<{ id?: string }>)).toEqual([])
+    expect(ids(inserted?.slots?.items ?? [])).toEqual([])
   })
 
   it('inserts nothing when the translation has every block', () => {
