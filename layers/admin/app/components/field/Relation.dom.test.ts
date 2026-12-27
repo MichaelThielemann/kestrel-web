@@ -31,10 +31,10 @@ const schema: AdminSchema = {
 }
 
 const tree: PageTreeNode[] = [
-  { id: 'about', parent: null, label: 'About us', paths: {}, live: {} },
-  { id: 'team', parent: 'about', label: 'Team', paths: {}, live: {} },
-  { id: 'jobs', parent: 'team', label: 'Jobs', paths: {}, live: {} },
-  { id: 'contact', parent: null, label: 'Contact', paths: {}, live: {} },
+  { id: 'about', parent: null, missingAbove: null, label: 'About us', paths: {}, live: {} },
+  { id: 'team', parent: 'about', missingAbove: null, label: 'Team', paths: {}, live: {} },
+  { id: 'jobs', parent: 'team', missingAbove: null, label: 'Jobs', paths: {}, live: {} },
+  { id: 'contact', parent: null, missingAbove: null, label: 'Contact', paths: {}, live: {} },
 ]
 
 function editing(id: string): EditorFormContext {

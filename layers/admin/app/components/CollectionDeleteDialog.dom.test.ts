@@ -461,7 +461,7 @@ describe('CollectionDeleteDialog', () => {
     await render({ report: reportOf({ count: 3, broken: [...references, ...references] }) })
 
     const warn = document.body.querySelector('.delete-reasons')
-    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe('7 entries link to what you delete. Their links to it will break.')
+    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe(`7 entries use what you delete. ${en['list.deleteUsedEffect']}`)
     expect(warn?.querySelectorAll('a')).toHaveLength(0)
     warn?.querySelector('details')?.setAttribute('open', '')
     await expect.poll(() => warn?.querySelectorAll('a').length).toBe(7)
@@ -704,7 +704,7 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitle'])
   })
 
-  it.each([['broken', 'list.deleteBrokenLinks_one'], ['unknown', 'list.deleteRefsUndecided_one']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
+  it.each([['broken', 'list.deleteUsedUnnamed_one'], ['unknown', 'list.deleteRefsUndecided_one']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ [kind]: [link('p1')] }) },
       attachTo: document.body,
@@ -712,6 +712,33 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     expect(document.body.textContent).toContain(en[key].replace('{n}', '1'))
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
+  })
+
+  it('names the entries that use the one, those nobody may read, and what happens to them', async () => {
+    const text = await render({ name: 'Hafen', report: reportOf({ broken: [link('p1')], brokenHidden: 2, consent: new Map([['a', { breakReferences: 3 }]]) }) })
+
+    expect(text).toContain(en['list.deleteUsed_other'].replace('{n}', '3').replace('{name}', 'Hafen'))
+    expect(text).toContain(en['list.deleteUsedEffect'])
+    expect(text).not.toContain(en['list.deleteUsedRestore'])
+    expect(text).toContain(en['list.deleteUsedHidden_other'].replace('{n}', '2'))
+    expect(buttonsShown()).toContain(en['common.delete'])
+  })
+
+  it('says that restoring repairs the places where there is a trash', async () => {
+    site.trash = true
+    onTestFinished(() => { site.trash = false })
+
+    expect(await render({ collection: 'pages', report: reportOf({ broken: [link('p1')] }) })).toContain(en['list.deleteUsedRestore'])
+  })
+
+  it('names the pages that lose their address, the home page and the redirects that lead nowhere', async () => {
+    const text = await render({ report: reportOf({ losing: { total: 4, children: [{ type: 'pages', id: 'c1', fields: [] }], mounts: [{ collection: 'blog', type: 'settings' }] }, home: true, redirects: ['/alt'] }) })
+
+    expect(text).toContain(en['list.deleteLosing_other'].replace('{n}', '4'))
+    expect(text).toContain(en['list.deleteLosing.fix'])
+    expect(text).toContain(en['list.deleteHome'])
+    expect(text).toContain('/alt')
+    expect(buttonsShown()).toContain(en['common.delete'])
   })
 
   it('replaces the generic refusal sentence when only mounts refused, and appends to it when other referrers refused too', async () => {

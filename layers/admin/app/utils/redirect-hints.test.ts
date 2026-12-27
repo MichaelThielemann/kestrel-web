@@ -6,10 +6,10 @@ import { causeAndFix } from './validation-text'
 const t = (key: string, params?: Record<string, unknown>) => `${key}:${JSON.stringify(params ?? {})}`
 
 const tree: PageTreeNode[] = [
-  { id: 'a', label: 'About', parent: null, paths: { en: '/about', fr: '/fr/about' }, live: { en: true, fr: true } },
-  { id: 'b', label: 'Draft', parent: null, paths: { en: '/draft' }, live: { en: false } },
-  { id: 'c', label: 'Hidden', parent: null, paths: { en: null }, live: { en: true } },
-  { id: 'd', label: 'Team', parent: 'a', paths: { en: '/about/team' }, live: { en: true } },
+  { id: 'a', label: 'About', parent: null, missingAbove: null, paths: { en: '/about', fr: '/fr/about' }, live: { en: true, fr: true } },
+  { id: 'b', label: 'Draft', parent: null, missingAbove: null, paths: { en: '/draft' }, live: { en: false } },
+  { id: 'c', label: 'Hidden', parent: null, missingAbove: null, paths: { en: null }, live: { en: true } },
+  { id: 'd', label: 'Team', parent: 'a', missingAbove: null, paths: { en: '/about/team' }, live: { en: true } },
 ]
 
 function answer(matches: RedirectsMatchAnswer['matches']): RedirectsMatchAnswer {

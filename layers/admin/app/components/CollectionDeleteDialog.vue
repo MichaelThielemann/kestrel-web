@@ -12,6 +12,7 @@ import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
 import { namesReason } from '../utils/translation-refusals'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { pauseText } from '../utils/server-pause'
+import { useTrashUntil } from '#kestrel-admin/composables/useTrashUntil'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
@@ -56,6 +57,7 @@ const { t, lang } = useT()
 const { locales: siteLocales } = useContentLocales()
 const capabilities = useCapabilities()
 const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
+const until = useTrashUntil('entries')
 const verb = computed((): BulkVerb => ({ kind: trash.value ? 'trash' : 'delete' }))
 const run = computed(() => runSummary(t, verb.value, props.done, props.failures))
 const outcome = computed(() => (props.failures.length ? `${run.value.text}.` : ''))
@@ -195,6 +197,7 @@ onUnmounted(() => {
         <p v-if="translationRefused && canDeleteAll && !closeOnly">{{ trash ? t('list.trashWholeNote') : t('list.deleteWholeIrreversible') }}</p>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
+      <p v-if="trash && until && report && !closeOnly">{{ until }}</p>
       <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
       <KestrelCollectionCopyLoss v-if="questionFacts && !trash && !closeOnly" :count="questionFacts.copies ?? 0" :unknown="questionFacts.copiesUnknown" :single="!several" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
@@ -202,7 +205,7 @@ onUnmounted(() => {
       <KestrelPauseAlert :id="paused ? pauseId : undefined" :pause="paused" :text="signedOut ? null : caution" class="collection-delete__caution" @again="emit('retryPause')" />
       <KestrelCollectionSelectionFacts v-if="questionFacts && !closeOnly" :facts="questionFacts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <KestrelCollectionLeftOut :entries="leftOut" :action="t('common.delete')" />
-      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" :name="name" :trash="trash" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">

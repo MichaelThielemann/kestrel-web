@@ -5,6 +5,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { failureDisplay, isAnsweredRefusal, outcomeWords } from '../utils/api-failure'
 import { isMany, jobRequestFailure, runsAsJob } from '../utils/bulk-jobs'
 import { routeFrom } from '../utils/capabilities'
+import type { DeleteConsent } from '../utils/delete-consent'
 import type { DisplayText } from '../utils/display-text'
 import { randomId } from '../utils/random-id'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -13,11 +14,11 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { sayCorrections, startFields } from '../actions/steps/corrected'
 
-/** An action on the entries of a selection, each with the `updatedAt` it was listed with. */
+/** An action on the entries of a selection, each with the `updatedAt` it was listed with and what deleting it agrees to break. */
 export interface BulkStart {
   /** The route the schema names for the action; without one it runs entry by entry. */
   route: Capability | undefined
-  entries: readonly { id: string, updatedAt?: number | null }[]
+  entries: readonly ({ id: string, updatedAt?: number | null } & DeleteConsent)[]
   /** What the job is sent in place of `entries` with their versions, for an action that takes them another way. */
   selection?: Readonly<Record<string, unknown>>
   body?: Readonly<Record<string, unknown>>
@@ -80,7 +81,7 @@ export function useBulkStart(): {
 
   async function start({ route, entries, selection: other, body, query, origin }: BulkStart): Promise<boolean> {
     if (route === undefined || starting.value) return false
-    const selection = other ?? { kind: 'entries', entries: entries.map(({ id, updatedAt }) => ({ id, updatedAt })) }
+    const selection = other ?? { kind: 'entries', entries: entries }
     const request = JSON.stringify([route.path, selection, body, query])
     const key = unanswered?.request === request ? unanswered.key : randomId()
     unanswered = { key, request }

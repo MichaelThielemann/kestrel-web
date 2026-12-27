@@ -22,7 +22,7 @@ function schema(collections: AdminSchema['collections']): AdminSchema {
   return { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections, features: [], capabilities: {} }
 }
 
-const tree: PageTreeNode[] = [{ id: 'p1', parent: null, label: 'Kontakt', paths: { de: '/kontakt' }, live: { de: true } }]
+const tree: PageTreeNode[] = [{ id: 'p1', parent: null, missingAbove: null, label: 'Kontakt', paths: { de: '/kontakt' }, live: { de: true } }]
 
 const listProps = {
   columns: [{ key: 'title' as const, labelKey: 'list.col.title', sortable: true }],

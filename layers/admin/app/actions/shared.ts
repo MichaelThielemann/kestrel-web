@@ -4,12 +4,15 @@ import { defineUiStep } from './define'
 import type { CopyProbe } from '../utils/copy-probe'
 import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
-import type { PageTreeNode } from '#kestrel-admin/types/api'
+import type { ListPage, PageTreeNode } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
+import { inBlocks } from '../utils/in-blocks'
 import { readField } from '../utils/entry-field'
 import { readListEntries } from '../utils/list-reader'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
+import { asksConsent } from '../utils/delete-consent'
 import { referrersOf } from '../utils/references'
 import { itemLead, namedLead, type ItemNames } from './steps/notify'
 import type { EachItemResult, Translate, WithDeps } from './types'
@@ -130,6 +133,39 @@ function countCopies(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
   })
 }
 
+const trailing = /(?<=.)\/$/
+
+function rulesTo(document: Record<string, unknown>, addresses: ReadonlySet<string>): string[] {
+  const rules: unknown[] = Array.isArray(document.rules) ? document.rules : []
+  return rules.flatMap((rule) => {
+    const { from, to } = boundaryCast<{ from?: unknown, to?: unknown }>(rule ?? {}, 'json')
+    return typeof from === 'string' && typeof to === 'string' && addresses.has((to.split(/[?#]/)[0] ?? '').replace(trailing, '')) ? [from] : []
+  })
+}
+
+function nameAddresses(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
+  return defineUiStep<PreviewDeleteInput, BatchDeleteReport>('delete.addresses', async (ctx) => {
+    const { deps: { api, capabilities }, collection, locales, shown } = ctx.input
+    const report = ctx.result
+    if (report === undefined || report.sessionExpired === true || report.pause !== undefined || locales === undefined || !capabilities.hasVerb(collection, 'previewPath') || !capabilities.hasVerb(collection, 'listAll')) return
+    const staying = new Set(report.blocked.map((entry) => entry.id))
+    const addresses = new Set<string>()
+    let home = false
+    for (const ids of inBlocks(ctx.input.ids.filter((id) => !staying.has(id)))) {
+      const read = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(collection, 'listAll'), { query: { 'id[in]': ids.join(','), limit: Math.min(ids.length, capabilities.verbMaxLimit(collection, 'listAll') ?? ids.length), ...(shown === undefined ? {} : { locale: shown }) } }).catch(() => null)
+      for (const { _paths } of read?.items ?? []) {
+        for (const [locale, path] of Object.entries(typeof _paths === 'object' && _paths !== null ? _paths : {})) {
+          if (typeof path !== 'string') continue
+          home ||= path === '/' || path === `/${locale}`
+          addresses.add(path.replace(trailing, ''))
+        }
+      }
+    }
+    const rules = addresses.size > 0 && capabilities.hasVerb('redirects', 'get') ? await api<Record<string, unknown>>(capabilities.verbRoute('redirects', 'get')).then((document) => rulesTo(document, addresses), () => []) : []
+    ctx.result = { ...report, ...(home ? { home } : {}), ...(rules.length > 0 ? { redirects: rules } : {}) }
+  })
+}
+
 export function previewDeleteAction(name: string): ActionDefinition<PreviewDeleteInput, BatchDeleteReport> {
   return defineAction<PreviewDeleteInput, BatchDeleteReport>({
     name,
@@ -142,7 +178,7 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
         translationLocale: (ctx) => ctx.input.translationLocale,
         onError: 'stop',
         onDone: (ctx, report) => {
-          const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable, report.refusals)
+          const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable, report.refusals, report.counts)
           const known = report.translation === undefined ? built : { ...built, translation: report.translation }
           const paused = report.pause === undefined ? known : { ...known, pause: report.pause }
           ctx.result = report.sessionExpired === true ? { ...paused, sessionExpired: true } : paused
@@ -150,6 +186,7 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
       }),
       countOffline(),
       countCopies(),
+      nameAddresses(),
     ],
   })
 }
@@ -163,5 +200,5 @@ export function deleteOutcome(t: Translate, names: ItemNames | undefined, id: st
   return { message: itemLead(t, namedLead('outcome.entryDelete', 'outcome.unnamedEntryDelete', names), id), fix: t(`${key}.fix`) }
 }
 
-/** Whether the server refused to delete the record because other records refer to it; the refused view reports that. */
-export const isReferenced = (item: EachItemResult<unknown>): boolean => item.code === 'CONFLICT' && referrersOf(item.details).length > 0
+/** Whether the server refused to delete the record because of what other records lose with it; the dialog reports that. */
+export const isReferenced = (item: EachItemResult<unknown>): boolean => item.code === 'CONFLICT' && (referrersOf(item.details).length > 0 || asksConsent(item.details))

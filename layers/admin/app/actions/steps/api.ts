@@ -10,6 +10,7 @@ import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
 import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, Translate, WithDeps } from '../types'
 import { isOutcomeUnknown } from '../../utils/api-failure'
+import type { DeleteCounts } from '../../utils/delete-consent'
 import { NEVER_STORED, versionHidden, withExpectedUpdatedAt } from '../../utils/save-conflict'
 import { sentKeys } from '../../utils/edit-form'
 import { withConsent, type Consent, type DeletedParts } from '../../utils/undeclared-consent'
@@ -219,12 +220,13 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
     const locale = opts.ids(ctx).length === 1 && one !== undefined ? opts.translationLocale?.(ctx) : undefined
     const many = locale === undefined ? opts.many?.(ctx) : undefined
     if (one === undefined && many === undefined) {
-      opts.onDone(ctx, { byId: new Map(), refusals: new Map(), checked: false, verifiable: false })
+      opts.onDone(ctx, { byId: new Map(), refusals: new Map(), counts: new Map(), checked: false, verifiable: false })
       return
     }
 
     const byId = new Map<string, ReferenceTo[]>()
     const refusals = new Map<string, DeleteRefusal[]>()
+    const counts = new Map<string, DeleteCounts>()
     let checked = true
     let translation: TranslationRefusal[] | undefined
     let pause: ServerPause | null = null
@@ -236,6 +238,7 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
           byId.set(id, answer.referrers[id] ?? [])
           const refused = answer.refusals?.[id]
           if (refused !== undefined) refusals.set(id, refused)
+          counts.set(id, { total: answer.total?.[id], hidden: answer.hidden?.[id], losing: answer.losingAddress?.[id] })
         }
         return
       }
@@ -247,6 +250,7 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
         if (locale !== undefined && answer.translation?.locale === locale) translation = answer.translation.refusals
         byId.set(id, answer.referrers)
         if (answer.refusals !== undefined) refusals.set(id, answer.refusals)
+        counts.set(id, { total: answer.total, hidden: answer.hidden, losing: answer.losingAddress })
       }
     }
 
@@ -259,13 +263,13 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
         pause ??= pauseOf(toApiFailure(e))
         const code = apiErrorCode(e)
         if (code === 'FORBIDDEN' || code === 'UNAUTHENTICATED') {
-          opts.onDone(ctx, { byId: new Map(), refusals: new Map(), checked: false, verifiable: true, ...(code === 'UNAUTHENTICATED' ? { sessionExpired: true } : {}) })
+          opts.onDone(ctx, { byId: new Map(), refusals: new Map(), counts: new Map(), checked: false, verifiable: true, ...(code === 'UNAUTHENTICATED' ? { sessionExpired: true } : {}) })
           return
         }
         if (opts.onError === 'stop') break
       }
     }
 
-    opts.onDone(ctx, { byId, refusals, checked, verifiable: true, ...(translation === undefined ? {} : { translation }), ...(pause === null ? {} : { pause }) })
+    opts.onDone(ctx, { byId, refusals, counts, checked, verifiable: true, ...(translation === undefined ? {} : { translation }), ...(pause === null ? {} : { pause }) })
   })
 }

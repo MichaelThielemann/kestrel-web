@@ -90,7 +90,7 @@ describe('useListBatchActions', () => {
 
     await actions?.askDelete(['n1'])
 
-    expect(calls.at(-1)?.route.path).toBe('/admin/pages/n1')
+    expect(calls.map((call) => call.route.path)).toContain('/admin/pages/n1')
     expect(actions?.deleteReport.value?.offline).toBe(1)
   })
 
@@ -244,7 +244,7 @@ describe('useListBatchActions', () => {
     expect(actions!.busy.value).toBe(true)
     await Promise.all([first, actions!.askDelete(['a'])])
 
-    expect(calls).toHaveLength(2)
+    expect(calls.filter((call) => call.route.path === '/admin/pages/a')).toHaveLength(1)
     expect(actions!.busy.value).toBe(false)
   })
 

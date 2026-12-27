@@ -6,6 +6,7 @@ import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { deleteRecord, deleteTranslation, previewDeleteRecord } from '#kestrel-admin/actions/editor'
 import { isOnline } from '../utils/delivery-retry'
+import { consentRefused } from '../utils/delete-consent'
 import { copyProbe } from '../utils/copy-probe'
 import { liveProbe } from '../utils/live-probe'
 import type { SelectionFacts } from '../utils/selection-facts'
@@ -92,6 +93,8 @@ export function useRecordDelete(input: RecordDeleteInput) {
   async function confirmDelete() {
     const release = await confirmBeforeWrite(ask)
     if (!release) return
+    const agreed = deleteReport.value?.consent?.get(input.id)
+    let refused: DisplayText | null = null
     const r = await runAction(deleteRecord, {
       deps,
       collection: input.collection,
@@ -102,7 +105,11 @@ export function useRecordDelete(input: RecordDeleteInput) {
       names: () => input.recordName() || undefined,
       expectedUpdatedAt: input.editor()?.pageUpdatedAt,
       onStale: () => input.editor()?.checkFreshness(),
-      onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
+      consentOf: () => agreed,
+      onReferenced: (conflictId, refs, details) => {
+        refused = consentRefused(deps.t, deps.lang?.() ?? 'en', details, agreed)
+        if (refused === null) deleteConflicts.value = [{ id: conflictId, refs }]
+      },
       ops,
       navigate: input.navigate,
       bypassGuard: input.bypassGuard,
@@ -110,7 +117,20 @@ export function useRecordDelete(input: RecordDeleteInput) {
     })
     release()
     toastUnexpected(deps, r)
+    if (refused !== null) return checkAgain(refused)
     if (r.ok) deleteOpen.value = false
+  }
+
+  async function checkAgain(refused: DisplayText) {
+    deleting.value = true
+    try {
+      const r = await preview(deps)
+      toastUnexpected(deps, r)
+      deleteReport.value = r.ok ? (r.result ?? null) : null
+      ops.setError(refused)
+    } finally {
+      deleting.value = false
+    }
   }
 
   async function confirmDeleteTranslation() {

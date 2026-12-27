@@ -1,6 +1,7 @@
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
 import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart, isUnexpectedServerError, type FailureTrace } from './api-failure'
+import { consentCause } from './delete-consent'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import type { IconName } from './icons'
 import { hasReasonText, reasonText, seesServerDetail } from './reason-text'
@@ -125,6 +126,8 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (isJobReason(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
   if (item.written === true) return { message: t('list.entryWritten'), fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix') }
   if (item.code === 'NOT_FOUND') return { message: t('list.entryGone'), fix: t('list.entryGone.fix') }
+  const asked = consentCause(t, item.details)
+  if (asked) return asked
   const refs = referrersOf(item.details)
   if (refs.length > 0) return referencedText(t, refs)
   if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix'), ...proxyLine(t, item) }

@@ -1,5 +1,6 @@
-import type { EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { DeleteConsent } from '../utils/delete-consent'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
 import { stackTexts } from '../utils/display-text'
@@ -63,8 +64,10 @@ export interface DeleteRecordInput extends WithDeps {
   expectedUpdatedAt: number | null | undefined
   /** Called when the delete was refused because the record was stored elsewhere since the editor read it. */
   onStale?: RefreshPort
-  /** Called with the id of a record the server refused to delete, and the records that refer to it, in place of an error. */
-  onReferenced?: (id: string, refs: ReferenceTo[]) => void
+  /** What the delete of a record agrees to break. */
+  consentOf?: ((id: string) => DeleteConsent | undefined) | undefined
+  /** Called with the id of a record the server refused to delete, the records that refer to it and what the server said about it, in place of an error. */
+  onReferenced?: (id: string, refs: ReferenceTo[], details: ApiErrorDetails | undefined) => void
   ops: BusyPort
   navigate: NavigatePort
   bypassGuard: () => void
@@ -263,18 +266,15 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
       items: (ctx) => ctx.input.ids,
       refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx, id) => {
-        const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
+        const query = withExpectedUpdatedAt({ ...ctx.input.consentOf?.(id) }, ctx.input.expectedUpdatedAt) ?? {}
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
         const outcome = deleteOutcome(ctx.input.deps.t, ctx.input.names, id)
-        return query === undefined ? { route, outcome } : { route, outcome, query }
+        return Object.keys(query).length === 0 ? { route, outcome } : { route, outcome, query }
       },
       policy: 'continue',
       onItemError: (ctx, item) => {
         if (isStaleConflict(item)) void ctx.input.onStale?.()
-        if (item.code === 'CONFLICT') {
-          const refs = referrersOf(item.details)
-          if (refs.length > 0) ctx.input.onReferenced?.(item.id, refs)
-        }
+        if (isReferenced(item)) ctx.input.onReferenced?.(item.id, referrersOf(item.details), item.details)
       },
       onDone: (ctx, report) => {
         ctx.result = report

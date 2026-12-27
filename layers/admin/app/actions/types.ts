@@ -11,6 +11,7 @@ import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ToastAction } from '../composables/useToast'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
 import type { BlockRow } from '../utils/block-tree'
+import type { DeleteCounts } from '../utils/delete-consent'
 import type { DisplayText } from '../utils/display-text'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
@@ -297,6 +298,8 @@ export interface PrecheckReport {
   byId: Map<string, ReferenceTo[]>
   /** What the server would refuse to delete, per id; an id is missing when the answer does not say. */
   refusals: Map<string, DeleteRefusal[]>
+  /** The numbers the answer names per id. */
+  counts: Map<string, DeleteCounts>
   checked: boolean
   verifiable: boolean
   /** The check stopped because the session expired. */

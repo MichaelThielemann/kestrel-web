@@ -12,6 +12,8 @@ import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import { publicBefore } from '../utils/bulk-undo'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import type { SelectionFacts } from '../utils/selection-facts'
+import { consentRefused } from '../utils/delete-consent'
+import type { DisplayText } from '../utils/display-text'
 import { copyProbe } from '../utils/copy-probe'
 import { liveProbe } from '../utils/live-probe'
 import { readVersions, type RecordVersions } from '../utils/record-versions'
@@ -104,8 +106,11 @@ export function useListDelete(opts: ListDeleteOptions) {
   }
 
   async function recheckDelete(background?: boolean) {
+    if (deleteOpen.value && deleteReport.value?.pause && !opts.ops.busy()) await checkAgain(background)
+  }
+
+  async function checkAgain(background?: boolean) {
     const ids = deleteIds.value
-    if (!deleteOpen.value || !deleteReport.value?.pause || opts.ops.busy()) return
     const def = opts.collection.value
     const r = await runAction(previewBulkDelete, {
       deps: { ...deps, api: askingAs(deps.api, background) }, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
@@ -127,7 +132,7 @@ export function useListDelete(opts: ListDeleteOptions) {
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
     const live = publicBefore(opts.collection.value, deleteReport.value, ids.length)
-    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: { ...bulkOriginOf(ids, nameOf, listedIn), ...(live === undefined ? {} : { live }) } }
+    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id), ...deleteReport.value?.consent?.get(id) })), origin: { ...bulkOriginOf(ids, nameOf, listedIn), ...(live === undefined ? {} : { live }) } }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false
@@ -141,11 +146,22 @@ export function useListDelete(opts: ListDeleteOptions) {
     const ids = remaining()
     if (ids.length === 0 || await startJob(ids)) return
     const several = deleteIds.value.length > 1
+    const consentOf = (id: string) => deleteReport.value?.consent?.get(id)
+    let refused: DisplayText | null = null
     const r = await runAction(bulkDelete, {
-      deps, collection: opts.name.value, ids, confirmed: true, names: nameOf, updatedAtOf: (id) => versions.value.get(id), inline: several, ops: opts.ops, refresh: opts.refresh,
-      onConflict: (id, refs) => { if (!several) deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
+      deps, collection: opts.name.value, ids, confirmed: true, names: nameOf, updatedAtOf: (id) => versions.value.get(id), consentOf, inline: several, ops: opts.ops, refresh: opts.refresh,
+      onConflict: (id, refs, details) => {
+        if (several) return
+        refused = consentRefused(deps.t, deps.lang?.() ?? 'en', details, consentOf(id))
+        if (refused === null) deleteConflicts.value = [...deleteConflicts.value, { id, refs }]
+      },
     })
     toastUnexpected(deps, r)
+    if (refused !== null) {
+      await checkAgain()
+      opts.ops.setError?.(refused)
+      return
+    }
     if (!several) {
       if (r.ok && !deleteConflicts.value.length) deleteOpen.value = false
       return

@@ -181,6 +181,7 @@ const REASONS = {
     mountTaken: { cause: 'reason.site.mountTaken', fix: 'reason.site.mountTaken.fix' },
     child: { cause: 'reason.site.child', fix: 'reason.site.child.fix' },
     mount: { cause: 'reason.site.mount', fix: 'reason.site.mount.fix' },
+    addressesLost: { cause: 'reason.site.addressesLost', fix: 'reason.site.addressesLost.fix' },
     unknown: { cause: 'reason.site.unknown' },
     'site-paths-building': { cause: 'reason.site.site-paths-building' },
     'rebuild-outdated': { cause: 'reason.site.rebuild-outdated', fix: 'reason.site.rebuild-outdated.fix' },
@@ -200,6 +201,7 @@ const REASONS = {
   },
   bulk: {
     'undeclared-consent': { cause: 'reason.bulk.undeclared-consent', fix: 'reason.bulk.undeclared-consent.fix' },
+    'reference-consent': { cause: 'reason.bulk.reference-consent', fix: 'reason.bulk.reference-consent.fix' },
     'omit-consent': { cause: 'reason.bulk.omit-consent', fix: 'reason.bulk.omit-consent.fix' },
     'selection-kind': { cause: 'reason.bulk.selection-kind', fix: 'reason.bulk.selection-kind.fix' },
     'selection-mixed': { cause: 'reason.bulk.selection-mixed', fix: 'reason.bulk.selection-mixed.fix' },

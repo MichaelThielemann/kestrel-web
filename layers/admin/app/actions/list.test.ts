@@ -537,7 +537,8 @@ describe('bulkDelete', () => {
     const result = await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh, onConflict })
 
     expect(result).toEqual({ ok: false, error: 'pages/x is referenced by pages/y (body)' })
-    expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'y', fields: ['body'] }])
+    const referrers = [{ type: 'pages', id: 'y', fields: ['body'] }]
+    expect(onConflict).toHaveBeenCalledWith('x', referrers, { referrers })
     expect(toast.error).not.toHaveBeenCalled()
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.deleteFailed:{"id":"x"}', 'error.referenced_one:{"n":1}'), 409), 'warning')
     expect(toast.success).not.toHaveBeenCalled()
@@ -553,7 +554,8 @@ describe('bulkDelete', () => {
 
     await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x'], confirmed: true, ops, refresh: vi.fn(), onConflict })
 
-    expect(onConflict).toHaveBeenCalledWith('x', [{ type: 'pages', id: 'z', fields: ['body'] }])
+    const referrers = [{ type: 'pages', id: 'z', fields: ['body'] }]
+    expect(onConflict).toHaveBeenCalledWith('x', referrers, { referrers })
   })
 
   it('reports the referrers of every refused record by its id', async () => {
@@ -562,7 +564,7 @@ describe('bulkDelete', () => {
 
     await runAction(bulkDelete, { deps, collection: 'pages', ids: ['x', 'y'], confirmed: true, ops: fakeOps(), refresh: vi.fn(), onConflict })
 
-    expect(onConflict.mock.calls).toEqual([
+    expect(onConflict.mock.calls.map(([id, refs]: unknown[]) => [id, refs])).toEqual([
       ['x', [{ type: 'pages', id: 'a', fields: ['body'] }]],
       ['y', [{ type: 'pages', id: 'b', fields: ['body'] }]],
     ])

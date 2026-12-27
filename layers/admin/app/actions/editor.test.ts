@@ -941,7 +941,8 @@ describe('deleteRecord', () => {
 
     await runAction(deleteRecord, { ...input, onReferenced })
 
-    expect(onReferenced).toHaveBeenCalledWith('p1', [{ type: 'pages', id: 'p2', fields: ['body'] }])
+    const referrers = [{ type: 'pages', id: 'p2', fields: ['body'] }]
+    expect(onReferenced).toHaveBeenCalledWith('p1', referrers, { referrers })
     expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })

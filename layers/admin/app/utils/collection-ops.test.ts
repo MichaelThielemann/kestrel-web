@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { DeleteRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import { buildDeleteReport } from './collection-ops'
+import type { DeleteCounts } from './delete-consent'
 
 const ref = (id: string, fields = ['body'], type = 'pages'): ReferenceTo => ({ type, id, fields })
 const link = (id: string, type = 'pages'): DeleteRefusal => ({ reason: 'reference', step: 'references.guard:pages', type, id })
@@ -132,5 +133,48 @@ describe('buildDeleteReport with refusals', () => {
 
   it('reports unverified references when the referrers route fails', () => {
     expect(buildDeleteReport(['a'], new Map(), false, 'pages', true)).toMatchObject({ checked: false, verifiable: true, blocked: [] })
+  })
+})
+
+describe('buildDeleteReport with refusals that take consent', () => {
+  const asks = (refusal: DeleteRefusal, consent = 'breakReferences'): DeleteRefusal => ({ ...refusal, consent })
+  const built = (ids: string[], referrers: Record<string, ReferenceTo[]>, refusals: Record<string, DeleteRefusal[]>, counts: Record<string, DeleteCounts>) =>
+    buildDeleteReport(ids, new Map(Object.entries(referrers)), true, 'pages', true, new Map(Object.entries(refusals)), new Map(Object.entries(counts)))
+
+  it('lets the entry go and agrees to all that refer to it, those nobody may read included', () => {
+    const report = built(['a'], { a: [ref('b')] }, { a: [asks(link('b'))] }, { a: { total: 3, hidden: 2 } })
+
+    expect(report).toMatchObject({ blocked: [], broken: [ref('b')], brokenHidden: 2, order: ['a'] })
+    expect(report.consent?.get('a')).toEqual({ breakReferences: 3 })
+  })
+
+  it('names what loses its address and how many that are', () => {
+    const report = built(['a'], {}, { a: [asks(child('b'), 'breakAddresses')] }, { a: { losing: 4 } })
+
+    expect(report.blocked).toEqual([])
+    expect(report.losing).toEqual({ total: 4, children: [ref('b', [])], mounts: [] })
+    expect(report.consent?.get('a')).toEqual({ breakAddresses: 4 })
+  })
+
+  it('agrees to a mount without entries with the number none', () => {
+    const report = built(['a'], {}, { a: [asks(mount, 'breakAddresses')] }, { a: { losing: 0 } })
+
+    expect(report.losing).toMatchObject({ total: 0, mounts: [{ collection: 'blog', type: 'settings' }] })
+    expect(report.consent?.get('a')).toEqual({ breakAddresses: 0 })
+  })
+
+  it('still blocks on a reason nothing agrees to', () => {
+    const report = built(['a'], { a: [ref('b')] }, { a: [asks(link('b')), child('c')] }, { a: { total: 1 } })
+
+    expect(report.blocked.map(({ id }) => id)).toEqual(['a'])
+    expect(report.consent).toBeUndefined()
+  })
+
+  it('deletes two entries that refer to each other and names neither as broken', () => {
+    const report = built(['a', 'b'], { a: [ref('b')], b: [ref('a')] }, { a: [asks(link('b'))], b: [asks(link('a'))] }, { a: { total: 1 }, b: { total: 1 } })
+
+    expect(report).toMatchObject({ blocked: [], broken: [] })
+    expect([...report.order].sort()).toEqual(['a', 'b'])
+    expect(report.consent?.get(report.order[0] ?? '')).toEqual({ breakReferences: 1 })
   })
 })

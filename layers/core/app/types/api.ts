@@ -113,6 +113,10 @@ export interface ApiErrorDetails {
   children?: Array<{ type: string, id: string }>
   /** The collections assigned to a page, which block its removal. */
   mounted?: string[]
+  /** The query parameter with which the refused delete can agree to break something, beside `reason: "referenced"` and `"addressesLost"`; `total` counts the entries. */
+  consent?: string
+  /** How many of the referring entries the account may not read. */
+  hidden?: number
   retryAfterSeconds?: number
   /** How far the server is with what it has to finish first, beside `reason: "reference-index-building"`. */
   done?: number
@@ -143,7 +147,7 @@ export interface ApiErrorDetails {
   keys?: string[]
   /** The ids a purge that deleted nothing did not delete, and those it skipped. */
   failed?: { id: string, message: string, reason?: string }[]
-  skipped?: { id: string, reason: string }[]
+  skipped?: { id: string, reason: string, total?: number }[]
   /** The stored files a stopped reconcile delete did not try. */
   untried?: number
   /** The member of a transfer file a refusal names, and the line in it. */
@@ -379,6 +383,8 @@ export interface DeleteRefusal {
   id?: string
   /** The mounted collection, for a mount. */
   collection?: string
+  /** The query parameter with which a delete agrees to what the reason breaks (`breakReferences`, `breakAddresses`); absent for a reason nothing overrides. */
+  consent?: string
 }
 
 /** One thing that keeps the server from removing a translation; `reason` is the `details.reason` the removal answers with. */
@@ -406,12 +412,21 @@ export interface ReferrersAnswer {
   refusals?: DeleteRefusal[]
   /** Only when `?locale=` was sent; absent means unknown, not allowed. */
   translation?: TranslationAnswer
+  /** How many entries refer to it, those the account may not read included. */
+  total?: number
+  /** How many of them the account may not read; `referrers` leaves them out. */
+  hidden?: number
+  /** How many entries lose their address with it. */
+  losingAddress?: number
 }
 
 /** The answer of a referrers route for several ids, both keyed by id. */
 export interface ReferrersManyAnswer {
   referrers: Record<string, ReferenceTo[] | undefined>
   refusals?: Record<string, DeleteRefusal[] | undefined>
+  total?: Record<string, number | undefined>
+  hidden?: Record<string, number | undefined>
+  losingAddress?: Record<string, number | undefined>
 }
 
 export type BrokenReference = ResponseOf<'brokenReferences', 200>[number]

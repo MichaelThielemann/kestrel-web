@@ -9,11 +9,12 @@ import { collectionTypeLabel } from '../utils/referrer-label'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import { shareReferrerReads } from '#kestrel-admin/composables/useReferrerLabels'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import KestrelCollectionDeleteReason from './CollectionDeleteReason.vue'
 
-const props = defineProps<{ report: BatchDeleteReport; chosen?: number; collection?: string; nameOf?: (id: string) => string | undefined; translationOnly?: boolean }>()
+const props = defineProps<{ report: BatchDeleteReport; chosen?: number; collection?: string; nameOf?: (id: string) => string | undefined; translationOnly?: boolean; name?: string; trash?: boolean }>()
 
 const MOST_IN_FULL = 5
 const STEP = 20
@@ -35,17 +36,20 @@ const rows = computed(() => several.value && props.collection !== undefined && b
 const scrolls = computed(() => blocked.value > MOST_IN_FULL)
 const drawn = ref(STEP)
 
+type Mounts = BlockedEntry['mounts']
+const mountNames = (mounts: Mounts): string => [...new Set(mounts.map((m) => m.collection))]
+  .map((name) => collectionTypeLabel(collections.value.find((c) => c.name === name), name, lang.value))
+  .join(', ')
+const mountRefs = (mounts: Mounts): ReferenceTo[] => [...new Set(mounts.map((m) => m.type))].map((type) => ({ type, id: type, fields: [MOUNTS_FIELD] }))
+
 function sectionsOf(entry: BlockedEntry) {
-  const names = [...new Set(entry.mounts.map((m) => m.collection))]
-    .map((name) => collectionTypeLabel(collections.value.find((c) => c.name === name), name, lang.value))
-    .join(', ')
+  const names = mountNames(entry.mounts)
   const counted = (key: string, refs: readonly ReferenceTo[]) => {
     const n = uniquePages(refs).length
     return t(`${key}_${pluralRule(lang.value, n)}`, { n: formatCount(n, lang.value) })
   }
-  const settings = [...new Set(entry.mounts.map((m) => m.type))].map((type) => ({ type, id: type, fields: [MOUNTS_FIELD] }))
   return [
-    ...(entry.mounts.length ? [{ key: 'mount', text: { message: t('list.deleteReasonMount', { names }), fix: t('list.deleteReasonMount.fix') }, refs: settings }] : []),
+    ...(entry.mounts.length ? [{ key: 'mount', text: { message: t('list.deleteReasonMount', { names }), fix: t('list.deleteReasonMount.fix') }, refs: mountRefs(entry.mounts) }] : []),
     ...(entry.links.length ? [{ key: 'link', text: { message: counted('list.deleteReasonLink', entry.links), fix: t('list.deleteReasonLink.fix') }, refs: entry.links }] : []),
     ...(entry.children.length ? [{ key: 'child', text: { message: counted('list.deleteReasonChild', entry.children), fix: t('list.deleteReasonChild.fix') }, refs: entry.children }] : []),
     ...(entry.other ? [{ key: 'other', text: { message: t('list.deleteReasonOther'), fix: t('list.deleteReasonOther.fix') }, refs: entry.others }] : []),
@@ -67,11 +71,40 @@ onMounted(async () => {
   drawMore()
 })
 
-const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknown', 'list.deleteRefsUndecided']] as const).flatMap(([key, text]) => {
-  const refs = props.report[key]
+const plural = (key: string, n: number, params: Record<string, string> = {}): string => t(`${key}_${pluralRule(lang.value, n)}`, { n: formatCount(n, lang.value), ...params })
+const sentences = (...parts: (string | false)[]): string => parts.filter((part) => part !== false).join(' ')
+
+function usedSection() {
+  const { broken: refs, brokenHidden: unread = 0 } = props.report
+  const n = uniquePages(refs).length + unread
+  if (n === 0) return []
+  const lead = props.name === undefined || several.value ? plural('list.deleteUsedUnnamed', n) : plural('list.deleteUsed', n, { name: props.name })
+  return [{ key: 'broken', text: sentences(lead, t('list.deleteUsedEffect'), props.trash === true && t('list.deleteUsedRestore')), refs, ...(unread > 0 ? { more: plural('list.deleteUsedHidden', unread) } : {}) }]
+}
+
+function losingSection() {
+  const { losing } = props.report
+  if (losing === undefined) return []
+  const lead = losing.total === undefined || losing.total === 0 ? t('list.deleteLosingBelow') : plural('list.deleteLosing', losing.total)
+  const mounted = losing.mounts.length > 0 && t('list.deleteLosingMounts', { names: mountNames(losing.mounts) })
+  return [{ key: 'losing', text: { message: sentences(lead, mounted, props.trash === true && t('list.deleteLosingRestore')), fix: t('list.deleteLosing.fix') }, refs: [...mountRefs(losing.mounts), ...losing.children] }]
+}
+
+function unknownSection() {
+  const refs = props.report.unknown
   const n = uniquePages(refs).length
-  return n === 0 ? [] : [{ key, text: t(`${text}_${pluralRule(lang.value, n)}`, { n: formatCount(n, lang.value) }), refs }]
-}))
+  return n === 0 ? [] : [{ key: 'unknown', text: plural('list.deleteRefsUndecided', n), refs }]
+}
+
+function addressSections() {
+  const { home, redirects = [] } = props.report
+  return [
+    ...(home === true ? [{ key: 'home', text: t('list.deleteHome'), refs: [] }] : []),
+    ...(redirects.length > 0 ? [{ key: 'redirects', text: plural('list.deleteRedirects', redirects.length, { from: redirects.join(', ') }), refs: [] }] : []),
+  ]
+}
+
+const warnings = computed((): { key: string, text: DisplayText, refs: ReferenceTo[], more?: string }[] => [...addressSections(), ...losingSection(), ...usedSection(), ...unknownSection()])
 </script>
 
 <template>
@@ -93,7 +126,7 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
       </KestrelUiRowList>
     </div>
     <p v-if="hidden > 0" class="delete-reasons__more" aria-hidden="true">{{ t('list.publishMore', { n: formatCount(hidden, lang) }) }}</p>
-    <KestrelCollectionDeleteReason v-for="(section, i) in warnings" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" :folded="several" :spoken="!blocked && i === 0" />
+    <KestrelCollectionDeleteReason v-for="(section, i) in warnings" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" :more="section.more" :folded="several" :spoken="!blocked && i === 0" />
   </KestrelUiAlert>
 </template>
 

@@ -39,7 +39,7 @@ describe('useRecordDelete of an entry published in another language', () => {
     expect(form.deleting.value).toBe(true)
     await Promise.all([first, form.onDelete()])
 
-    expect(calls).toHaveLength(2)
+    expect(calls.filter((call) => call.route.path === '/admin/blog/b1')).toHaveLength(2)
     expect(form.deleting.value).toBe(false)
   })
 
@@ -67,8 +67,53 @@ describe('useRecordDelete of an entry published in another language', () => {
 
     await form.onDelete()
 
-    expect(calls.map((call) => call.query)).toEqual([{ locale: 'en' }])
+    expect(calls.filter((call) => call.route.path === '/admin/blog/b1').map((call) => call.query)).toEqual([{ locale: 'en' }])
     expect(form.deleteReport.value).toMatchObject({ offline: 1, shownLive: true })
+  })
+})
+
+describe('useRecordDelete of an entry others refer to', () => {
+  const found = (total: number) => ({ referrers: [{ type: 'pages', id: 'p1', fields: ['body'] }], refusals: [{ reason: 'reference', step: 'references.guard:blog', type: 'pages', id: 'p1', consent: 'breakReferences' }], total, hidden: total - 1 })
+  const useDelete = () => useRecordDelete({
+    collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => ({ method: 'GET', path: '/admin/blog/:id/referrers' }), editor: () => null, recordName: () => 'Beitrag',
+    locale: () => 'de', primary: () => 'de', others: () => [], navigate: () => Promise.resolve(), bypassGuard: () => {},
+  })
+  const answering = (referrers: unknown[], deletes: unknown[]) => {
+    const { deps } = fakeDeps()
+    const sent: unknown[] = []
+    current.deps = { ...deps, api: (route: { method: string, path: string }, options?: { query?: unknown }) => {
+      if (route.method === 'DELETE') sent.push(options?.query)
+      const next = route.method === 'DELETE' ? deletes.shift() : route.path.endsWith('/referrers') ? referrers.shift() : { items: [], total: 0 }
+      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next)
+    } }
+    return sent
+  }
+
+  it('agrees to the number the check found', async () => {
+    const sent = answering([found(2)], [{}])
+    const form = useDelete()
+    await form.onDelete()
+    await form.confirmDelete()
+
+    expect(sent).toEqual([{ breakReferences: 2 }])
+    expect(form.deleteOpen.value).toBe(false)
+  })
+
+  it('checks again and says so when more refer to it by now, and then agrees to the new number', async () => {
+    const more = new ApiError(409, 'more', 'CONFLICT', false, undefined, undefined, { reason: 'referenced', consent: 'breakReferences', total: 3, hidden: 2, referrers: [{ type: 'pages', id: 'p1', fields: ['body'] }] })
+    const sent = answering([found(2), found(3)], [more, {}])
+    const form = useDelete()
+    await form.onDelete()
+    await form.confirmDelete()
+
+    expect(form.deleteOpen.value).toBe(true)
+    expect(form.deleteError.value).toEqual({ message: 'list.deleteChanged_other:{"n":"3","m":"2"}', fix: 'list.deleteChanged.fix' })
+    expect(form.deleteErrorTone.value).toBeNull()
+    expect(form.deleteConflicts.value).toEqual([])
+
+    await form.confirmDelete()
+    expect(sent).toEqual([{ breakReferences: 2 }, { breakReferences: 3 }])
+    expect(form.deleteOpen.value).toBe(false)
   })
 })
 

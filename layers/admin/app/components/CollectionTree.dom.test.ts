@@ -15,9 +15,9 @@ const schema: AdminSchema = {
 }
 
 const tree: PageTreeNode[] = [
-  { id: 'about', parent: null, label: 'Über uns', paths: { de: '/ueber-uns', en: '/en/about-us' }, live: { de: true, en: true } },
-  { id: 'team', parent: 'about', label: 'Team', paths: { de: '/ueber-uns/team', en: null }, live: { de: false, en: false } },
-  { id: 'contact', parent: null, label: 'Kontakt', paths: { de: '/kontakt', en: null }, live: { de: true, en: false } },
+  { id: 'about', parent: null, missingAbove: null, label: 'Über uns', paths: { de: '/ueber-uns', en: '/en/about-us' }, live: { de: true, en: true } },
+  { id: 'team', parent: 'about', missingAbove: null, label: 'Team', paths: { de: '/ueber-uns/team', en: null }, live: { de: false, en: false } },
+  { id: 'contact', parent: null, missingAbove: null, label: 'Kontakt', paths: { de: '/kontakt', en: null }, live: { de: true, en: false } },
 ]
 
 function withTree(): AdminSchema {
@@ -131,7 +131,7 @@ describe('CollectionTree', () => {
   })
 
   it('tells an emptied title from a missing translation, also where the translated page has no path', async () => {
-    const team: PageTreeNode[] = [{ id: 'team', parent: null, label: 'Team', paths: { de: '/team', en: null }, live: { de: true, en: false } }]
+    const team: PageTreeNode[] = [{ id: 'team', parent: null, missingAbove: null, label: 'Team', paths: { de: '/team', en: null }, live: { de: true, en: false } }]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => team }))
     unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'team', title: '', _translations: { de: true, en: true } }], total: 1 }) }))
@@ -147,7 +147,7 @@ describe('CollectionTree', () => {
   it('says in words that a page without a title in any language has no translation', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, label: id, paths: { de: '/leer', en: null }, live: { de: true, en: false } }, tree[0]] }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, missingAbove: null, label: id, paths: { de: '/leer', en: null }, live: { de: true, en: false } }, tree[0]] }))
     unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id, title: null, _translations: { de: true, en: false } }, { id: 'about', title: 'About us', _translations: { de: true, en: true } }], total: 2 }) }))
     await useSchema().load()
     const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
@@ -163,7 +163,7 @@ describe('CollectionTree', () => {
   it('names no language beside a page that has no title in any', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
-    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, label: id, paths: { de: '/leer', en: '/en/empty' }, live: { de: true, en: false } }, tree[0]] }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, missingAbove: null, label: id, paths: { de: '/leer', en: '/en/empty' }, live: { de: true, en: false } }, tree[0]] }))
     unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id, title: '' }, { id: 'about', title: 'About us' }], total: 2 }) }))
     await useSchema().load()
     const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
@@ -370,7 +370,7 @@ describe('CollectionTree', () => {
   it('says under an untitled page without a translation that there is none, also in the primary locale', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     const untitled: PageTreeNode[] = [
-      { id, parent: null, label: id, paths: { de: null, en: '/en/empty' }, live: { de: false, en: true } },
+      { id, parent: null, missingAbove: null, label: id, paths: { de: null, en: '/en/empty' }, live: { de: false, en: true } },
       tree[0]!,
     ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
@@ -385,8 +385,8 @@ describe('CollectionTree', () => {
 
   it('names a page without a title with the common untitled word and never with its id', async () => {
     const untitled: PageTreeNode[] = [
-      { id: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', parent: null, label: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', paths: { de: '/leer', en: null }, live: { de: true, en: false } },
-      { id: 'about', parent: null, label: 'Über uns', paths: { de: '/ueber-uns', en: null }, live: { de: true, en: false } },
+      { id: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', parent: null, missingAbove: null, label: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', paths: { de: '/leer', en: null }, live: { de: true, en: false } },
+      { id: 'about', parent: null, missingAbove: null, label: 'Über uns', paths: { de: '/ueber-uns', en: null }, live: { de: true, en: false } },
     ]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
     unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => untitled }))

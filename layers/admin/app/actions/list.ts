@@ -1,6 +1,7 @@
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import type { ReferenceTo } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, ReferenceTo } from '#kestrel-admin/types/api'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
+import type { DeleteConsent } from '../utils/delete-consent'
 import { routeFrom } from '../utils/capabilities'
 import { referrersOf } from '../utils/references'
 import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './shared'
@@ -68,8 +69,10 @@ export interface BulkDeleteInput extends WithDeps {
   inline?: boolean
   ops: BusyPort
   refresh: RefreshPort
-  /** Called with the id of a record the server refused to delete, and the records that refer to it, instead of an error toast. */
-  onConflict?: (id: string, refs: ReferenceTo[]) => void
+  /** What the delete of a record agrees to break. */
+  consentOf?: ((id: string) => DeleteConsent | undefined) | undefined
+  /** Called with the id of a record the server refused to delete, the records that refer to it and what the server said about it, instead of an error toast. */
+  onConflict?: (id: string, refs: ReferenceTo[], details: ApiErrorDetails | undefined) => void
 }
 
 const NAMES_SHOWN = 3
@@ -201,10 +204,10 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
       items: (ctx) => ctx.input.ids,
       refuse: (ctx, id) => (ctx.input.updatedAtOf?.(id) === null ? versionUnknown : null),
       call: (ctx, id) => {
-        const query = withExpectedUpdatedAt(undefined, ctx.input.updatedAtOf?.(id) ?? null)
+        const query = withExpectedUpdatedAt({ ...ctx.input.consentOf?.(id) }, ctx.input.updatedAtOf?.(id) ?? null) ?? {}
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
         const outcome = deleteOutcome(ctx.input.deps.t, ctx.input.names, id)
-        return query === undefined ? { route, outcome } : { route, outcome, query }
+        return Object.keys(query).length === 0 ? { route, outcome } : { route, outcome, query }
       },
       policy: 'continue',
       defer: (ctx, item, pending) => {
@@ -213,10 +216,7 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
         return referrers.length > 0 && referrers.every((r) => r.type === ctx.input.collection && ctx.input.ids.includes(r.id)) && referrers.some((r) => pending.includes(r.id))
       },
       onItemError: (ctx, item) => {
-        if (item.code === 'CONFLICT') {
-          const refs = referrersOf(item.details)
-          if (refs.length > 0) ctx.input.onConflict?.(item.id, refs)
-        }
+        if (isReferenced(item)) ctx.input.onConflict?.(item.id, referrersOf(item.details), item.details)
       },
       onDone: (ctx, report) => {
         ctx.result = report

@@ -1,5 +1,6 @@
 import type { ServerPause } from './server-pause'
 import type { DeleteRefusal, ReferenceTo, TranslationRefusal } from '#kestrel-admin/types/api'
+import { consentTo, takesConsent, type DeleteConsent, type DeleteCounts } from './delete-consent'
 import { PARENT_FIELD } from '../composables/usePathPreview'
 import { isMountField } from './referrer-label'
 
@@ -16,11 +17,27 @@ export interface BlockedEntry {
   others: ReferenceTo[]
 }
 
+/** What loses its address with the entries that can go: the pages directly below them, the collections mounted there and how many entries that are, known for one entry only. */
+export interface LostAddresses {
+  total?: number
+  children: ReferenceTo[]
+  mounts: BlockedEntry['mounts']
+}
+
 export interface BatchDeleteReport {
   count: number
   blocked: BlockedEntry[]
   /** The documents that would lose their target: they link to an entry whose delete is not refused. */
   broken: ReferenceTo[]
+  /** How many more of them the account may not read. */
+  brokenHidden?: number
+  /** What deleting each entry has to agree to, by its id; an entry that breaks nothing is absent. */
+  consent?: ReadonlyMap<string, DeleteConsent>
+  losing?: LostAddresses
+  /** Whether the home page is among the entries that can go. */
+  home?: boolean
+  /** The addresses redirect rules send visitors to that lead nowhere afterwards. */
+  redirects?: string[]
   /** The documents linking to an entry whose answer does not say whether the delete is refused. */
   unknown: ReferenceTo[]
   /** Some id has no refusal answer, so how many can go is not known. */
@@ -56,7 +73,8 @@ export interface BatchDeleteReport {
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])
 
 /**
- * Builds the report of a delete from the referrers and refusals of each id. An id missing from `refusalsById` is
+ * Builds the report of a delete from the referrers, refusals and counts of each id. A refusal that takes consent blocks
+ * nothing: what it breaks is reported and agreed to. An id missing from `refusalsById` is
  * unknown: it is never blocked, and its referrers among the selection are deleted before it.
  */
 export function buildDeleteReport(
@@ -66,6 +84,7 @@ export function buildDeleteReport(
   collection?: string,
   verifiable = true,
   refusalsById: Map<string, DeleteRefusal[]> = new Map(),
+  countsById: ReadonlyMap<string, DeleteCounts> = new Map(),
 ): BatchDeleteReport {
   const selected = new Set(ids)
   const isSelf = (type: string, id: string | undefined, of: string) => collection !== undefined && type === collection && id === of
@@ -79,14 +98,20 @@ export function buildDeleteReport(
     if (refusals === undefined) return referrersOf(id).every((r) => !(r.type === collection && selected.has(r.id)) || going.has(r.id))
     return refusals.every((r) => satisfiable(r) && goesFirst(r.type, r.id))
   }
+  const agreeable = (id: string): boolean => refusalsById.get(id)?.every((r) => takesConsent(r) || (satisfiable(r) && goesFirst(r.type, r.id))) === true
   for (let size = -1; size < going.size;) {
     size = going.size
     for (const id of ids) if (!going.has(id) && freed(id)) going.add(id)
+    const agreed = size === going.size ? ids.find((id) => !going.has(id) && agreeable(id)) : undefined
+    if (agreed !== undefined) going.add(agreed)
   }
 
   const blocked: BlockedEntry[] = []
   const broken: ReferenceTo[] = []
   const unknown: ReferenceTo[] = []
+  const consent = new Map<string, DeleteConsent>()
+  const losing: LostAddresses = { children: [], mounts: [] }
+  let brokenHidden = 0
   for (const id of ids) {
     const refusals = refusalsById.get(id)
     const referrers = referrersOf(id)
@@ -102,6 +127,14 @@ export function buildDeleteReport(
     })
     if (going.has(id)) {
       broken.push(...linkable.filter((r) => !goesFirst(r.type, r.id)))
+      brokenHidden += countsById.get(id)?.hidden ?? 0
+      const agreed = consentTo(refusals, countsById.get(id))
+      if (Object.keys(agreed).length > 0) consent.set(id, agreed)
+      for (const r of refusals) {
+        if (r.reason === 'mount') losing.mounts.push({ collection: r.collection ?? '', type: r.type })
+        else if (r.reason === 'child' && r.id !== undefined && !goesFirst(r.type, r.id)) losing.children.push({ type: r.type, id: r.id, fields: [] })
+      }
+      if (ids.length === 1 && agreed.breakAddresses !== undefined) losing.total = agreed.breakAddresses
       continue
     }
     const entry: BlockedEntry = { id, links: [], children: [], mounts: [], other: false, others: [] }
@@ -123,5 +156,5 @@ export function buildDeleteReport(
     blocked.push(entry)
   }
   const unverified = verifiable && !checked ? ids.filter((id) => !referencesById.has(id)).length : 0
-  return { count: ids.length, blocked, broken, unknown, undecided: ids.some((id) => !refusalsById.has(id)), checked, ...(unverified > 0 ? { unverified } : {}), verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
+  return { count: ids.length, blocked, broken, unknown, ...(brokenHidden > 0 ? { brokenHidden } : {}), ...(consent.size > 0 ? { consent } : {}), ...(losing.children.length + losing.mounts.length > 0 ? { losing } : {}), undecided: ids.some((id) => !refusalsById.has(id)), checked, ...(unverified > 0 ? { unverified } : {}), verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
 }
