@@ -10,7 +10,7 @@ import { checkPreset, definePreset, presetBulkConfig, presetSchemas, resolveWork
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
+import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, anonymousOf, dataFallbackOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { fieldSchemasOf } from "./bundled-schemas";
 import { contentModel, contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../../playground/shared/model";
@@ -185,6 +185,47 @@ describe("buildAdminSchema", () => {
       const readAnyPage = ["authn.requireUser", "authz.require:pages.manage", "content.get:pages", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages"] as const;
       expect(hideable(composed({ readAnyPage: [...readAnyPage] }))).toMatchObject({ pages: false, blog: true });
     });
+  });
+
+  it("says of each collection whether its public read falls back to the default language", () => {
+    const flagged = (singlesWithFallback: string[]) => {
+      const preset = definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes, singlesWithFallback });
+      const pipelines = preset.pipelines.map((pipeline) => ({ name: pipeline.name, steps: pipelineSteps(pipeline.steps).map((spec) => ({ spec })) }));
+      return buildAdminSchema({ ...sources, pipelines }).collections.filter((collection) => collection.publicFallback).map(({ name }) => name).sort();
+    };
+    expect(flagged([])).toEqual(["blog", "pages"]);
+    expect(flagged(["settings"])).toEqual(["blog", "pages", "settings"]);
+  });
+
+  const flags = (built: typeof schema) => Object.fromEntries(built.collections.flatMap(({ name, publicFallback }) => (publicFallback === undefined ? [] : [[name, publicFallback]])));
+
+  it("names the fields that data files fill from the default language, and no other", () => {
+    const modules = [{ use: "@michaelthielemann/kestrel-delivery-static", config: { data: { collections: { team: { fields: ["name", "role", "department.name", "period.from", "period.to", "hours[].day", { whole: "openingHours" }], fallback: true }, departments: { fields: ["name"] } } } } }];
+    const filled = ["name", "role", "department", "period", "hours", "openingHours"];
+    expect(dataFallbackOf(modules)).toEqual({ team: filled });
+    expect(dataFallbackOf([])).toEqual({});
+    expect(flags(buildAdminSchema({ ...sources, dataFallback: dataFallbackOf(modules) }))).toEqual({ team: filled });
+  });
+
+  it("counts a public list that falls back for every field, ahead of data files that fill some, and no read behind a login", () => {
+    const booted = (name: string, steps: string[]) => ({ name, steps: steps.map((spec) => ({ spec })) });
+    const built = buildAdminSchema({ ...sources, dataFallback: { team: ["name"] }, pipelines: [
+      booted("listTeam", ["authn.identifyUser", "content.list:team?fallback=true"]),
+      booted("listDepartments", ["authn.requireUser", "content.list:departments?fallback=true"]),
+    ] });
+    expect(flags(built)).toEqual({ team: true });
+  });
+
+  it("reads what visitors may do from the authz-roles of a module list", () => {
+    expect(anonymousOf([{ use: "@michaelthielemann/kestrel-authz-roles", config: { anonymous: ["team.read"] } }])).toEqual(["team.read"]);
+    expect(anonymousOf([{ use: "@michaelthielemann/kestrel-authz-roles", config: {} }])).toEqual([]);
+    expect(anonymousOf([{ use: "a-module-of-the-site" }])).toBeUndefined();
+  });
+
+  it("counts no read that visitors have no permission for", () => {
+    const pipelines = [{ name: "listTeam", steps: [{ spec: "authn.identifyUser" }, { spec: "authz.require:team.read" }, { spec: "content.list:team?fallback=true" }] }];
+    const built = (anonymous: string[]) => flags(buildAdminSchema({ ...sources, pipelines, anonymous }));
+    expect([built([]), built(["team.*"])]).toEqual([{}, { team: true }]);
   });
 
   it("names the singles the editor loads from a read of its own, which the redirects do not have", () => {

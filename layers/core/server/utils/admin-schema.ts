@@ -1,5 +1,6 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { BULK_MODULE, bulkActionsWith, bulkMediaActions, type BulkAction } from "../../pipelines/bulk";
+import { anonymousHolds } from "../../pipelines/field-grants";
 import { presencePipelineNames } from "../../pipelines/features/presence";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
@@ -15,7 +16,7 @@ import { buildCapabilities, isPipelineVerdict } from "./admin-capabilities";
 import { MEDIA_TRASH_PIPELINES } from "../../pipelines/media-trash";
 import { parsedConfigOf, valueOf } from "../../pipelines/module-config";
 import { storesJson } from "../../body-schema";
-import { hiddenBlockVerdicts } from "../../pipelines/hidden-blocks";
+import { hiddenBlockVerdicts, readsCollection } from "../../pipelines/hidden-blocks";
 import type { HiddenBlockVerdict } from "../../pipelines/hidden-blocks";
 
 export interface DescribedModel {
@@ -64,6 +65,10 @@ export interface AdminSchemaSources {
   workflows?: WorkflowDefinitions | undefined;
   /** The collections that keep working copies, and whether applying one needs a second person. */
   workingCopies?: Record<string, { fourEyes: boolean }> | undefined;
+  /** The fields that data files fill from the default language, by collection name. */
+  dataFallback?: Record<string, string[]> | undefined;
+  /** The permissions of a visitor without a session; without them no read is left out for a permission. */
+  anonymous?: readonly string[] | undefined;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
   pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown>; input?: Record<string, unknown>; reads?: readonly string[] } }[] }[];
 }
@@ -175,12 +180,36 @@ function startRoutes(actions: readonly BulkAction[], of: (pipeline: string) => C
   return routes.length === 0 ? undefined : Object.fromEntries(routes);
 }
 
+const LOGIN_STEP = "authn.require";
+const PERMISSION_STEP = "authz.require:";
+const AUTHZ_ROLES_MODULE = "@michaelthielemann/kestrel-authz-roles";
+
+function visitorMayRun(steps: readonly string[], anonymous: readonly string[] | undefined): boolean {
+  return steps.every((step) => {
+    if (step.startsWith(LOGIN_STEP)) return false;
+    return anonymous === undefined || !step.startsWith(PERMISSION_STEP) || anonymousHolds(anonymous, step.slice(PERMISSION_STEP.length));
+  });
+}
+
+const asksForFallback = (step: string): boolean => step.split("?")[1]?.split("&").includes("fallback=true") === true;
+
+function publicFallbackOf(
+  booted: Record<string, readonly string[]>,
+  anonymous: readonly string[] | undefined,
+  filled: string[] | undefined,
+  collection: string,
+): Pick<AdminCollection, "publicFallback"> {
+  const readsFill = Object.values(booted).some((steps) => visitorMayRun(steps, anonymous) && steps.some((step) => readsCollection(step, collection) && asksForFallback(step)));
+  if (readsFill) return { publicFallback: true };
+  return filled === undefined ? {} : { publicFallback: filled };
+}
+
 function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "bulk"> {
   const bulk = startRoutes(actions.filter((action) => action.collection === collection && action.transition === undefined), of);
   return bulk === undefined ? {} : { bulk };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, fieldSchemas = {}, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, fieldSchemas = {}, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies, dataFallback, anonymous }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -209,6 +238,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
     ...(collection.mode === "single" && verbs[collection.name]?.getAny !== undefined ? { editorRead: true as const } : {}),
+    ...publicFallbackOf(booted, anonymous, dataFallback?.[collection.name], collection.name),
     ...transitionsOf(collection.name, workflows, actions, capabilities.of),
     ...(workingCopies?.[collection.name] === undefined ? {} : { workingCopy: workingCopies[collection.name] }),
     ...bulkOf(collection.name, actions, capabilities.of),
@@ -317,6 +347,30 @@ function deliveryConfig(modules: readonly { use: string; config?: unknown }[]): 
   const entry = modules.find((candidate) => candidate.use === DELIVERY_STATIC_MODULE);
   const config = entry === undefined ? undefined : effectiveModuleConfig(entry);
   return isRecord(config) ? config : undefined;
+}
+
+/** The permissions a module list gives a visitor without a session: `authz-roles`' `anonymous`; `undefined` where another module decides. */
+export function anonymousOf(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
+  const entry = modules.find((candidate) => candidate.use === AUTHZ_ROLES_MODULE);
+  if (entry === undefined) return undefined;
+  const config = effectiveModuleConfig(entry);
+  const granted = isRecord(config) ? config.anonymous : undefined;
+  return Array.isArray(granted) ? granted.filter((permission): permission is string => typeof permission === "string") : [];
+}
+
+/** The fields that `delivery-static`'s data files fill from the default language, by collection name. */
+export function dataFallbackOf(modules: readonly { use: string; config?: unknown }[]): Record<string, string[]> {
+  const data = deliveryConfig(modules)?.data;
+  const collections = isRecord(data) ? data.collections : undefined;
+  if (!isRecord(collections)) return {};
+  return Object.fromEntries(Object.entries(collections).flatMap(([name, own]) => {
+    if (!isRecord(own) || own.fallback !== true || !Array.isArray(own.fields)) return [];
+    const fields = own.fields.flatMap((entry: unknown) => {
+      const path: unknown = isRecord(entry) ? entry.whole : entry;
+      return typeof path === "string" ? [path.split(/[.[]/)[0] ?? path] : [];
+    });
+    return [[name, [...new Set(fields)]]];
+  }));
 }
 
 /** Whether `delivery-static` in a module list writes llms-full.txt: its `llms.full`, which is off by default. */

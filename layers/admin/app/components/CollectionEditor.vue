@@ -172,6 +172,7 @@ provide(editorFormContextKey, {
   saveState: computed(() => ({ ...saveButton.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value, formId })),
   translationSource,
   copyFromSource,
+  emptyTranslation: f.emptyTranslation,
 })
 
 const ask = useConfirmQuestion()

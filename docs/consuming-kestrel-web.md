@@ -3939,6 +3939,9 @@ In two cases the field of a collection keeps `""`, because `null` says something
   shows the text of the default language. A program that wants the default language's text back sends `null`. A single
   entry such as the settings is read without that fallback, so both show nothing there, unless `definePreset()`'s
   `singlesWithFallback` names it (§7, "Options"): then `null` shows the default language's text and `""` still nothing.
+  Where a public read and the data files of a collection differ, the line the admin shows under an empty field
+  describes the output that takes the default language's content: the read if it has a fallback, otherwise the data
+  files, for the fields they list.
 - In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
   a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
 

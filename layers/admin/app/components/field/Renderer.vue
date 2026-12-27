@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, useTemplateRef, type Component } from 'vue'
+import { computed, inject, provide, ref, toRef, useTemplateRef, type Component } from 'vue'
 import { fieldComponentFor } from '../../utils/field-components/builtin'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
@@ -15,10 +15,12 @@ import { joinHints } from '../../utils/field-hint'
 import { namedRules, patternDescriptions } from '../../utils/pattern-descriptions'
 import { readsSiteZone } from '../../utils/kestrel/datetime-value'
 import { siteZoneInHelpKey } from '../../utils/kestrel/zone-field'
+import { fieldDescriptionKey } from '../../utils/field-description'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<FieldComponentProps>()
+const props = defineProps<FieldComponentProps & { describedBy?: string }>()
+provide(fieldDescriptionKey, toRef(props, 'describedBy'))
 const model = defineModel<unknown>()
 const { t, lang } = useT()
 

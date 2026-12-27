@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, inject, provide, useId } from 'vue'
 import UiNoteLine from './NoteLine.vue'
 import UiFieldHelp from './FieldHelp.vue'
 import UiMessageLines from './MessageLines.vue'
 import { useFieldA11y } from '../../utils/useFieldA11y'
+import { fieldDescriptionKey } from '../../utils/field-description'
 import { fieldText } from '../../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -34,7 +35,9 @@ const warningText = computed(() => fieldText(t, props.warning))
 const warnId = useId()
 const noteId = useId()
 const showWarning = computed(() => !!props.warning && !props.error)
-const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId : undefined, props.note ? noteId : undefined].filter(Boolean).join(' ') || undefined)
+const outside = inject(fieldDescriptionKey, undefined)
+provide(fieldDescriptionKey, undefined)
+const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId : undefined, props.note ? noteId : undefined, outside?.value].filter(Boolean).join(' ') || undefined)
 
 const slotProps = computed(() => ({
   'aria-invalid': ariaInvalid.value,

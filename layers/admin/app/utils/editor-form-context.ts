@@ -1,4 +1,5 @@
 import type { SaveButtonState } from './save-button-state'
+import type { EmptyTranslation } from './field-source'
 import type { FailedBlockText } from './render-failure'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types/kestrel'
@@ -72,6 +73,8 @@ export interface EditorFormContext {
   formError: Ref<DisplayText>
 
   setField: (name: string, value: unknown, coalesceAs?: string) => void
+  /** What an empty field of the open translation is saved as. */
+  emptyTranslation?: EmptyTranslation
   /** Runs `write` as an undo step of its own, apart from the typing before and after it. */
   ownStep?: (write: () => void) => void
 

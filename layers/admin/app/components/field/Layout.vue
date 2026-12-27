@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, inject, provide } from 'vue'
+import { computed, inject, provide, useId } from 'vue'
 import FieldRenderer from './Renderer.vue'
 import FieldSourceView from './Source.vue'
+import FieldEmptyNote from './EmptyNote.vue'
+import { dropEmpty, isBlank } from '../../utils/revision-normalize'
 import { sourceText } from '../../utils/translation-source'
-import type { FieldSource } from '../../utils/field-source'
+import { emptyOutcome, type FieldSource, type EmptyShows } from '../../utils/field-source'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import DateZone from './DateZone.vue'
@@ -104,6 +106,15 @@ const sourceFor = (name: string): SourceView | null => {
   if (text !== '') return { text, empty: false, same: canonical(props.values[name]) === canonical(raw) }
   return holdsNothing(raw) ? { text, empty: true, same: false } : null
 }
+const noteIds = useId()
+const noteId = (name: string): string => `${noteIds}-${name}`
+const emptyShows = (name: string): EmptyShows | undefined => {
+  const field = props.fields[name]
+  const source = props.source
+  if (!source?.empty || !field?.localized || field.required || isBlank(dropEmpty(source.values[name])) || !isBlank(dropEmpty(props.values[name]))) return undefined
+  return emptyOutcome(source.empty, name)
+}
+const canUnset = (name: string): boolean => !viewOnly.value && !props.locked?.includes(name)
 const fieldLabel = (name: string): string => resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name)
 const CHOICE_CHROME_CH = 5
 const longestChoice = (field: FieldDef | undefined): number | undefined => {
@@ -160,6 +171,7 @@ const renderNodes = computed<RenderNode[]>(() => {
         <div v-for="fname in row.fields" :key="fname" class="ui-field-cell" :data-field-key="fname">
           <FieldRenderer
             :field="fields[fname]!"
+            :described-by="emptyShows(fname) ? noteId(fname) : undefined"
             :name="fname"
             :locale="locale"
             :disabled="disabled || locked?.includes(fname)"
@@ -171,7 +183,8 @@ const renderNodes = computed<RenderNode[]>(() => {
             :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
           />
-          <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
+          <FieldEmptyNote v-if="emptyShows(fname)" :id="noteId(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :shows="emptyShows(fname)!" :can-unset="canUnset(fname)" :locked="disabled" @unset="source!.empty!.unset(fname)" />
+        <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
         </div>
         <div v-if="row.zone" class="ui-field-cell">
           <DateZone
@@ -194,6 +207,7 @@ const renderNodes = computed<RenderNode[]>(() => {
       <div v-for="fname in node.row.fields" :key="fname" class="ui-field-cell" :data-field-key="fname">
         <FieldRenderer
           :field="fields[fname]!"
+          :described-by="emptyShows(fname) ? noteId(fname) : undefined"
           :name="fname"
           :locale="locale"
           :disabled="disabled || locked?.includes(fname)"
@@ -205,6 +219,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"
         />
+        <FieldEmptyNote v-if="emptyShows(fname)" :id="noteId(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :shows="emptyShows(fname)!" :can-unset="canUnset(fname)" :locked="disabled" @unset="source!.empty!.unset(fname)" />
         <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
       </div>
       <div v-if="node.row.zone" class="ui-field-cell">

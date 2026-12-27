@@ -65,6 +65,17 @@ test.describe("a text of a further language", () => {
 
       expect(await stored(adminApi, id, "en")).toMatchObject({ role: "", bio: null });
       await expect.poll(() => crewText(page), { timeout: EXPORT_DEADLINE_MS }).toMatch(/^(?![^]*Plan(ning|ung))[^]*Plant alles\./);
+
+      await page.goto(`/admin/team/${id}?locale=en`);
+      await expect(role).toHaveAccessibleDescription(/zeigt die Website hier nichts\./);
+      await expect(bio).toHaveAccessibleDescription(/zeigt die Website den Inhalt aus DE\./);
+      await page.getByRole("button", { name: "Auf der Website Inhalt aus DE zeigen: Funktion" }).click();
+      await expect(role).toBeFocused();
+      await expect(role).toHaveAccessibleDescription(/zeigt die Website den Inhalt aus DE\./);
+      expect(await saved(page, "PATCH", new RegExp(`/team/${id}$`))).toEqual({ locale: "en", role: null });
+
+      expect(await stored(adminApi, id, "en")).toMatchObject({ role: null, bio: null });
+      await expect.poll(() => crewText(page), { timeout: EXPORT_DEADLINE_MS }).toMatch(/Planung[^]*Plant alles\./);
     } finally {
       await adminApi.raw("DELETE", `/pages/${pageId}`);
       await adminApi.raw("DELETE", `/team/${id}`);

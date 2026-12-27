@@ -56,6 +56,7 @@ withDefaults(defineProps<{
     color: var(--k-danger-text);
   }
 
+  &--toned.ui-note-line--info { color: var(--k-text-secondary); }
   &--toned.ui-note-line--success { color: var(--k-success-text); }
   &--toned.ui-note-line--warning { color: var(--k-warning-text); }
   &--toned.ui-note-line--error { color: var(--k-danger-text); }

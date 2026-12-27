@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref } from 'vue'
+import { computed, inject, provide, ref } from 'vue'
 import UiFieldHelp from './FieldHelp.vue'
 import UiNoteLine from './NoteLine.vue'
 import UiMessageLines from './MessageLines.vue'
@@ -10,6 +10,7 @@ import { spokenText, type DisplayText } from '../../utils/display-text'
 import { pasteNoteKey } from '../../utils/paste-note'
 import { fieldText } from '../../utils/validation-text'
 import { useFieldA11y } from '../../utils/useFieldA11y'
+import { fieldDescriptionKey } from '../../utils/field-description'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -47,7 +48,9 @@ provide(pasteNoteKey, pasteNote)
 const shownNote = computed(() => props.note ?? pasteNote.value)
 const speaksNote = computed(() => props.note !== undefined || pasteNote.value !== undefined)
 const spokenNote = computed(() => (shownNote.value ? [props.label, spokenText(shownNote.value)].filter(Boolean).join(': ') : ''))
-const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined, shownNote.value ? noteId.value : undefined].filter(Boolean).join(' ') || undefined)
+const outside = inject(fieldDescriptionKey, undefined)
+provide(fieldDescriptionKey, undefined)
+const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined, shownNote.value ? noteId.value : undefined, outside?.value].filter(Boolean).join(' ') || undefined)
 
 const slotProps = computed(() => ({
   'id': fieldId.value,

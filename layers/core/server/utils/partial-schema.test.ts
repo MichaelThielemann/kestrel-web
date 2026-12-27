@@ -41,6 +41,18 @@ describe("partialSchema", () => {
     expect(pages.capabilities.create).toEqual(collectionOf(schema, "pages").capabilities.create);
   });
 
+  it("names no hidden field among those the data files fill from the default language", () => {
+    const team = fieldsOf("team");
+    const listed = { ...schema, collections: schema.collections.map((collection): AdminCollection => (collection.name === "team" ? { ...collection, publicFallback: team } : collection)) };
+    expect(collectionOf(cut({ team: team.slice(0, 1) }, listed), "team").publicFallback).toEqual(team.slice(0, 1));
+  });
+
+  it("marks a collection whose status the account does not see, and no other", () => {
+    expect(without("pages", "status")).toMatchObject({ statusHidden: true });
+    expect(without("pages", "slug")).not.toHaveProperty("statusHidden");
+    expect(collectionOf(schema, "pages")).not.toHaveProperty("statusHidden");
+  });
+
   it("offers no block editor without the body and no address without the slug", () => {
     expect(without("blog", "body")).toMatchObject({ blocks: { enabled: false }, editor: "fields" });
     const pages = without("pages", "slug");

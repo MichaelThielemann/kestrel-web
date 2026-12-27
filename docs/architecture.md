@@ -532,6 +532,17 @@ block id for, next to their source neighbour, leaving the translation's own bloc
 description of a localized `seo` field show their source in `SeoFields.vue`; single collections read their source
 through `getAny` of the primary locale.
 
+An empty localized field of such a translation that takes the default language's content on the website, by a public
+read with fallback or by data files with `fallback: true`, says what the website shows there (`field/EmptyNote.vue`),
+unless the field is required or an address, the default language holds nothing either, or the translation is being
+created. `emptyTranslation` of `useEditForm` names the value the next save leaves stored, by the rule that save uses;
+the line follows from it and from `publicFallback` in the admin schema (`emptyOutcome` in `utils/field-source.ts`):
+`true` for a read with fallback that a visitor may use, otherwise the fields the data files fill. `null` shows the
+default language's content once that language holds the workflow's live value, and until then nothing. Any other empty
+value shows nothing, and a button sends the field back to `null`. Where a field grant hides the status, the schema says
+`statusHidden` and the form shows no line. The line reaches the field's control through `fieldDescriptionKey`, which
+`UiField` and `UiFieldset` add to `aria-describedby`.
+
 `triggers.ts` holds one ordered list, each entry optionally tagged with the feature that gates it;
 `definePreset` filters it by the enabled features, splices the `pages` collection's 7 routes in right
 after `resolvePage`'s (reproducing their original position exactly) when `pages` is in `collections`,

@@ -1111,6 +1111,11 @@
   default language's content where a further language holds `null`. Off by default; editor reads and exports are
   unaffected.
 
+- Admin: where the website fills an empty localized field of a translation from the default language
+  (`singlesWithFallback`, data files with `fallback: true`), the field says what the website shows there, also before
+  the default language is published, and a button takes an emptied field back to the default language's content. No
+  such line appears for an account that does not see the status.
+
 - The default layout marks a site title and navigation labels taken from the default language with that language.
 
 - `rules` on `textField`, `richtextField` and on text and rich text fields of a collection (`fieldOverrides`):

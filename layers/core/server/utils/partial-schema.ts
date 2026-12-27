@@ -67,6 +67,8 @@ function seenCollection(stored: AdminCollection, sees: Seen): AdminCollection {
   };
   return {
     ...omit(seen, "editorOwned", "bulk", ...(statusSeen ? [] : (["workflow", "workflowLabels", "transitions", "workflowStatus", "workflowHistory"] as const)), ...(collection.startPage !== undefined && !sees(collection.startPage.field) ? (["startPage"] as const) : [])),
+    ...(statusSeen ? {} : { statusHidden: true as const }),
+    ...(Array.isArray(collection.publicFallback) ? { publicFallback: collection.publicFallback.filter(sees) } : {}),
     ...(editorOwned.length === 0 ? {} : { editorOwned }),
     ...(bulk === undefined || Object.keys(bulk).length === 0 ? {} : { bulk }),
   };

@@ -53,7 +53,7 @@ const form = inject(editorFormContextKey, null)
 const fieldSource = computed<FieldSource | undefined>(() => {
   const source = form?.translationSource?.value
   const copy = form?.copyFromSource
-  return source && copy ? { locale: source.locale, values: source.doc, copy } : undefined
+  return source && copy ? { locale: source.locale, values: source.doc, copy, ...(form?.emptyTranslation ? { empty: form.emptyTranslation } : {}) } : undefined
 })
 const stringOf = (record: object, key: string) => {
   const value: unknown = Object.entries(record).find(([name]) => name === key)?.[1]

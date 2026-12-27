@@ -9,6 +9,7 @@ import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
 import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
+import type { EmptyTranslation } from '../utils/field-source'
 import { dropEmpty, isBlank } from '../utils/revision-normalize'
 import { assertFormField, blocksOf, buildBody, derivedSlugFields, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
@@ -579,6 +580,28 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (field.required && !isTextField(field)) return emptied.has(name)
     if (field.localized && newInRow.value) return false
     return storedNulls.holds(name) && isBlank(dropEmpty(values[name]))
+  }
+
+  const emptyTranslation: EmptyTranslation = {
+    saved: (name) => {
+      if (newInRow.value || missingTranslation.value || name === statusField.value || slugKeys.value.includes(name)) return undefined
+      return { value: goesAsNull(name, new Set()) ? null : values[name] }
+    },
+    fallsBack: (name) => {
+      const filled = findCollection(schema.value, collection)?.publicFallback
+      return filled === true || (filled?.includes(name) ?? false)
+    },
+    published: () => {
+      if (findCollection(schema.value, collection)?.statusHidden) return undefined
+      const flow = workflow.value
+      if (flow === undefined) return true
+      const served: unknown = fields.value[flow.field]?.localized === true ? source.value?.[flow.field] : baseline.value[flow.field]
+      return served === flow.live
+    },
+    unset: (name) => ownStep(() => {
+      setField(name, values[name], `translation:unset ${name}`)
+      storedNulls.mark(name, true)
+    }),
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
@@ -1164,6 +1187,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   replacingWhile(() => workingCopy.discardOpen.value)
   return {
+    emptyTranslation,
     collection,
     locale,
     mode,
