@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { pauseOf, type ServerPause } from '#kestrel-admin/utils/server-pause'
-import { askingAs } from '#kestrel-admin/utils/asking-as'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import type { Localized } from '#kestrel-admin/types/kestrel'
-import type { ListPage, BrokenReference, BrokenLink, User } from '#kestrel-admin/types/api'
+import type { ListPage, User } from '#kestrel-admin/types/api'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import { usePresenceMarks } from '#kestrel-admin/composables/usePresenceMarks'
+import { useBrokenCount } from '../../composables/useBrokenCount'
 import { noticeIcon } from '../../utils/notice-icon'
 import { pluralRule } from '../../utils/validation-text'
 
@@ -43,9 +40,7 @@ const mediaCount = ref<number | null>(null)
 const mediaCountError = ref<DisplayText | null>(null)
 const usersCount = ref<number | null>(null)
 const usersCountError = ref<DisplayText | null>(null)
-const brokenCount = ref(0)
-const brokenError = ref<DisplayText | null>(null)
-const brokenPause = ref<ServerPause | null>(null)
+const { count: brokenCount, error: brokenError, pause: brokenPause, load: loadBroken } = useBrokenCount()
 
 const presence = usePresenceMarks(() => cards.value.filter((c) => c.mode === 'single').map((c) => ({ collection: c.name })))
 
@@ -86,24 +81,6 @@ async function loadCounts() {
       : Promise.resolve(),
   ])
 }
-
-async function loadBroken(background?: boolean) {
-  const client = askingAs(api, background)
-  try {
-    const [refs, links] = await Promise.all([
-      capabilities.has('brokenReferences') ? client<BrokenReference[]>(capabilities.route('brokenReferences')) : [],
-      capabilities.has('brokenLinks') ? client<BrokenLink[]>(capabilities.route('brokenLinks')) : [],
-    ])
-    brokenCount.value = refs.length + links.filter((l) => l.ok === false).length
-    brokenError.value = null
-    brokenPause.value = null
-  } catch (e) {
-    brokenCount.value = 0
-    brokenError.value = apiErrorDisplay(t, e, t('refs.loadError'))
-    brokenPause.value = pauseOf(toApiError(e))
-  }
-}
-usePauseRetry(() => brokenPause.value, loadBroken)
 
 const loading = ref(true)
 void Promise.all([loadCounts(), loadBroken()]).finally(() => { loading.value = false })

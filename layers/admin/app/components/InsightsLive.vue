@@ -3,12 +3,17 @@ import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { formatMs, formatUptime } from '#kestrel-admin/utils/insights-format'
 import { useInsightsLive } from '#kestrel-admin/composables/useInsightsLive'
 import { liveRowAttrs, useLiveRows } from '#kestrel-admin/composables/useLiveRows'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { liveRowKey, type LiveCounters } from '#kestrel-admin/utils/insights-load'
 
 defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()
 const { stats, statsError, serverLoad, serverLoadError, loadPending, inFlight, lastUpdatedAt, clock, startedAt, serverNow, complete, countersOld, refresh } = useInsightsLive()
+const { has } = useCapabilities()
+const tracksReferences = computed(() => has('brokenReferences') || has('brokenLinks'))
+const content = ref<{ load: (background?: boolean) => Promise<void> } | null>(null)
+const refreshAll = () => Promise.all([refresh(), content.value?.load()])
 const root = ref<HTMLElement | null>(null)
 const { marked, show, back } = useLiveRows(() => root.value)
 
@@ -29,7 +34,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
         <span class="insights-live__updated"><KestrelUiRelativeTime :at="lastUpdatedAt" :now="clock"><template #default="{ relative }">{{ t('insights.lastUpdated', { time: relative }) }}</template></KestrelUiRelativeTime></span>
       </template>
       <template #actions>
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="inFlight" @click="refresh()">{{ t('insights.refresh') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="inFlight" @click="refreshAll()">{{ t('insights.refresh') }}</KestrelUiButton>
       </template>
       <KestrelUiStatStrip v-if="stats" :label="t('insights.liveStatsLabel')">
         <KestrelUiStat :label="t('insights.uptime')" :value="formatUptime(stats.process.uptimeMs, lang)" />
@@ -43,6 +48,8 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
         <KestrelUiStat v-for="key in placeholderKeys" :key="key" :label="t(key)" :value="null" loading />
       </KestrelUiStatStrip>
     </KestrelUiPanel>
+
+    <KestrelInsightsContent v-if="tracksReferences" ref="content" />
 
     <KestrelInsightsLoad v-if="serverLoad || loadPending" :load="serverLoad" :now="serverNow" :uptime-ms="stats?.process.uptimeMs ?? null" :started-at="startedAt" />
 

@@ -52,6 +52,7 @@ function sectionsOf(entry: BlockedEntry) {
     ...(entry.mounts.length ? [{ key: 'mount', text: { message: t('list.deleteReasonMount', { names }), fix: t('list.deleteReasonMount.fix') }, refs: mountRefs(entry.mounts) }] : []),
     ...(entry.links.length ? [{ key: 'link', text: { message: counted('list.deleteReasonLink', entry.links), fix: t('list.deleteReasonLink.fix') }, refs: entry.links }] : []),
     ...(entry.children.length ? [{ key: 'child', text: { message: counted('list.deleteReasonChild', entry.children), fix: t('list.deleteReasonChild.fix') }, refs: entry.children }] : []),
+    ...(entry.cascade ? [{ key: 'cascade', text: { message: t('list.deleteReasonCascade', { cost: formatCount(entry.cascade.cost ?? 0, lang.value), limit: formatCount(entry.cascade.limit ?? 0, lang.value) }), fix: t('list.deleteReasonCascade.fix') }, refs: [] }] : []),
     ...(entry.other ? [{ key: 'other', text: { message: t('list.deleteReasonOther'), fix: t('list.deleteReasonOther.fix') }, refs: entry.others }] : []),
   ]
 }

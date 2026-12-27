@@ -389,6 +389,9 @@ export interface DeleteRefusal {
   collection?: string
   /** The query parameter with which a delete agrees to what the reason breaks (`breakReferences`, `breakAddresses`); absent for a reason nothing overrides. */
   consent?: string
+  /** For `cascadeTooLarge`: how many addresses the delete moves or takes, and how many one step may. */
+  cost?: number
+  maxCascade?: number
 }
 
 /** One thing that keeps the server from removing a translation; `reason` is the `details.reason` the removal answers with. */

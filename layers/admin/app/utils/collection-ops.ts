@@ -14,6 +14,8 @@ export interface BlockedEntry {
   mounts: { collection: string; type: string }[]
   /** Something refuses for a reason this admin does not know. */
   other: boolean
+  /** The delete touches more addresses than one step may. */
+  cascade?: { cost?: number, limit?: number }
   others: ReferenceTo[]
 }
 
@@ -139,7 +141,7 @@ export function buildDeleteReport(
     }
     const entry: BlockedEntry = { id, links: [], children: [], mounts: [], other: false, others: [] }
     for (const r of refusals) {
-      if (satisfiable(r) && goesFirst(r.type, r.id)) continue
+      if (takesConsent(r) || (satisfiable(r) && goesFirst(r.type, r.id))) continue
       const named = r.id === undefined ? [] : [{ type: r.type, id: r.id, fields: [] }]
       if (r.reason === 'mount') entry.mounts.push({ collection: r.collection ?? '', type: r.type })
       else if (r.reason === 'child') entry.children.push(...named)
@@ -148,7 +150,8 @@ export function buildDeleteReport(
         const listed = referrers.some((row) => row.type === r.type && row.id === r.id)
         entry.links.push(...(rows.length || listed ? rows : named))
       }
-      if (!KNOWN_REASONS.has(r.reason)) {
+      if (r.reason === 'cascadeTooLarge') entry.cascade = { cost: r.cost, limit: r.maxCascade }
+      else if (!KNOWN_REASONS.has(r.reason)) {
         entry.other = true
         entry.others.push(...named)
       }

@@ -704,6 +704,13 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitle'])
   })
 
+  it('names the number of addresses, the limit and the way out where a delete passes the limit', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ blocked: [entry('a', { cascade: { cost: 1200, limit: 1000 } })] }) }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    expect(document.body.textContent).toContain('The delete affects 1,200 addresses (entries × languages), one step may affect 1,000.')
+    expect(document.body.textContent).toContain(en['list.deleteReasonCascade.fix'])
+  })
+
   it.each([['broken', 'list.deleteUsedUnnamed_one'], ['unknown', 'list.deleteRefsUndecided_one']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ [kind]: [link('p1')] }) },

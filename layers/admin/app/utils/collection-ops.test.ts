@@ -170,6 +170,12 @@ describe('buildDeleteReport with refusals that take consent', () => {
     expect(report.consent).toBeUndefined()
   })
 
+  it('names the limit of addresses alone where a delete passes it, not what the delete could agree to', () => {
+    const report = built(['a'], {}, { a: [asks(child('b'), 'breakAddresses'), { reason: 'cascadeTooLarge', step: 'site.indexPath:pages', type: 'pages', cost: 1200, maxCascade: 1000 }] }, { a: { losing: 1200 } })
+
+    expect(report.blocked).toEqual([{ id: 'a', links: [], children: [], mounts: [], other: false, others: [], cascade: { cost: 1200, limit: 1000 } }])
+  })
+
   it('deletes two entries that refer to each other and names neither as broken', () => {
     const report = built(['a', 'b'], { a: [ref('b')], b: [ref('a')] }, { a: [asks(link('b'))], b: [asks(link('a'))] }, { a: { total: 1 }, b: { total: 1 } })
 
