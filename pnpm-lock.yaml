@@ -25,100 +25,100 @@ importers:
         version: 6.1.0
       '@michaelthielemann/kestrel-audit-persistence':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-authn-multi':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-authn-single':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-authz-roles':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-backup-blobstore':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-blobstore-filesystem':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-blobstore-s3':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-content-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-contracts':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       '@michaelthielemann/kestrel-delivery-static':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-events-direct':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-events-inmemory':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-events-queue':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-h3':
         specifier: ^6.1.0
         version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(h3@1.15.11)
       '@michaelthielemann/kestrel-images-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)(@types/node@26.6.12)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)(@types/node@26.6.12)
       '@michaelthielemann/kestrel-links-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-media-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-mfa-totp':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-migrations-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-persistence-sqlite':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-ratelimit-memory':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-redirects-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-references-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-renderer-nuxt':
         specifier: workspace:^
         version: link:packages/renderer-nuxt
       '@michaelthielemann/kestrel-replication-sqlite':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-revisions-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-sanitize-svg':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-site-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-transfer-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-upgrade':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-validate-jsonschema':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-workflow-default':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@nuxt/kit':
         specifier: ^4.6.4
         version: 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(oxc-parser@0.162.0)(rolldown@1.6.0)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
@@ -191,7 +191,7 @@ importers:
         version: 3.1.5
       '@michaelthielemann/kestrel-insights':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
+        version: 6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)
       '@michaelthielemann/kestrel-openapi':
         specifier: ^6.1.0
         version: 6.1.0(@michaelthielemann/kestrel@6.1.0)
@@ -200,7 +200,7 @@ importers:
         version: 1.17.0(@nuxt/schema@4.6.4)(@typescript-eslint/utils@8.77.0(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.48)(confbox@0.3.2)(crossws@0.4.17(srvx@1.0.11))(dotenv@17.4.2)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(giget@3.3.1)(jiti@2.7.0)(magic-string@1.5.3)(oxc-parser@0.162.0)(rolldown@1.6.0)(rollup@4.68.3)(srvx@1.0.11)(typescript@6.0.3)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       '@nuxt/test-utils':
         specifier: ^4.3.2
-        version: 4.5.0(98211c3e9701f58a7622c9f2c8c36fe3)
+        version: 4.5.0(36ff90fdafcf7726e633663fea4451d3)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -262,8 +262,8 @@ importers:
         specifier: ^8.3.8
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       vue:
         specifier: ^3.5.35
         version: 3.5.48(typescript@6.0.3)
@@ -290,7 +290,7 @@ importers:
         version: 6.1.0
       '@michaelthielemann/kestrel-contracts':
         specifier: ^6.1.0
-        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+        version: 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       '@types/node':
         specifier: ^26.4.0
         version: 26.6.12
@@ -298,8 +298,8 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
       vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   playground: {}
 
@@ -3081,13 +3081,10 @@ packages:
       vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
       vue: ^3.2.25 || ^3.6.0-rc.15
 
-  '@vitest/expect@4.1.12':
-    resolution: {integrity: sha512-vFlTt+YEu9WBpNjdGayNmlMVzrWPi1+sv853/7t2FU7hpO5gAFBKHzQmkCq5Xjpr+evegF2994LQT3hF3mRlqQ==}
-
-  '@vitest/mocker@4.1.12':
-    resolution: {integrity: sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==}
+  '@vitest/mocker@5.1.2':
+    resolution: {integrity: sha512-UGc97wUIy0Ji2+9GxzHEJiOhiwkaukgE7VYcUNnjpX3sWnwQ8XogmNXX4WyOukxYgKb8Nh2XFa7KId0ZjpmVhQ==}
     peerDependencies:
-      msw: ^2.4.9
+      msw: ^2.4.9 || ^3.0.0
       vite: ^6.0.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       msw:
@@ -3095,20 +3092,8 @@ packages:
       vite:
         optional: true
 
-  '@vitest/pretty-format@4.1.12':
-    resolution: {integrity: sha512-XW9O8+Mxx4VpCtkYdMJLZQQwsVryP9wk7cPKDxtXFfwSak6yRh5+2fep/Y0XF/ElBvJHq8bcYdi6aeuai0opZA==}
-
-  '@vitest/runner@4.1.12':
-    resolution: {integrity: sha512-NKlVKCr5QnCe8jijdMnmkpHHU+WTqiLFR6G0pHji9uRjXK9xJl1k1nTw6F3pOOj2PDcsDt2GKQMI7wIsaT491w==}
-
-  '@vitest/snapshot@4.1.12':
-    resolution: {integrity: sha512-ko1y1Qgb/slzQ9mr+b89Cuqud8WG1TKtsPD8r7ZUBdvVOGt85Af2HwCqHujrhwJq95hs/9RM7fcAPg57o1vlzw==}
-
-  '@vitest/spy@4.1.12':
-    resolution: {integrity: sha512-RGq9x4JNGNTZHEJxvN0oSiJjeSCExm0n2gZKKJZHY9cX5AVA6M7VJILBT3ZJ/tJ/0J9uWT7fETV9/btoi//vSg==}
-
-  '@vitest/utils@4.1.12':
-    resolution: {integrity: sha512-Q3awXrwOfEV+qc3WmO5ONyE0yO7Q1gQ9/oyHxGLZ/pl7N3NO/ZztqQwKLuwMkV+CA1JYSIeO3gkHnRDIo4AVaA==}
+  '@vitest/spy@5.1.2':
+    resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
   '@volar/language-core@2.4.35':
     resolution: {integrity: sha512-mhwxnhBiDawIGKqb6jV2fuE51LdkzqKzfztXKhjpN8KmE1foHa7zi5yRGK/lpFXiXXKgIcUdKC/Jp8ze1g9qZw==}
@@ -5585,9 +5570,6 @@ packages:
     resolution: {integrity: sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==}
     engines: {node: '>= 0.4'}
 
-  siginfo@2.0.0:
-    resolution: {integrity: sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==}
-
   signal-exit@3.0.7:
     resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
 
@@ -5661,9 +5643,6 @@ packages:
   stable-hash-x@0.2.0:
     resolution: {integrity: sha512-o3yWv49B/o4QZk5ZcsALc6t0+eCelPc44zZsLtCQnZPDwFpDYSWcDnrv2TtMmMbQ7uKo3J0HTURCqckw23czNQ==}
     engines: {node: '>=12.0.0'}
-
-  stackback@0.0.2:
-    resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
 
   standard-as-callback@2.1.0:
     resolution: {integrity: sha512-qoRRSyROncaz1z0mvYqIE4lCd9p2R90i6GxW3uZv5ucSu8tU7B5HXUP1gG8pVZsYNVaXjk8ClXHPttLyxAL48A==}
@@ -5780,8 +5759,9 @@ packages:
   tiny-invariant@1.3.3:
     resolution: {integrity: sha512-+FbBPE1o9QAYvviau/qC5SE3caw21q3xkvWKBtja5vgqOWIHHJ3ioaq1VPfn/Szqctz2bU/oYeKd9/z5BL+PVg==}
 
-  tinybench@2.9.0:
-    resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
+  tinybench@6.2.6:
+    resolution: {integrity: sha512-0VTuwLCnhglnPcrN1N4QAE2OIjYP25YJy6/o5YEYG6I9vrJ+z60WX4tLgozOyxo4M5P0XwLO/SnwPfH+mlR/Yg==}
+    engines: {node: '>=20.0.0'}
 
   tinyclip@0.1.15:
     resolution: {integrity: sha512-uo33abH+Ays0xYaDysoBt494Hb3hsEczMpcC0MwFl773pazORx4fmvKhclhR1wonUbB6vvpRsvVMwnhfqeMc+A==}
@@ -5802,10 +5782,6 @@ packages:
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
-
-  tinyrainbow@3.2.1:
-    resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
-    engines: {node: '>=14.0.0'}
 
   tldts-core@7.6.10:
     resolution: {integrity: sha512-vzgx1/xfJPXPeq9CsQn1iWvAAlwRiMuy62EXUNo8Sxgb5T2BHKhSt0uFLmx0OCTIECZS5qwaRz1IdolM4UneRA==}
@@ -6277,23 +6253,23 @@ packages:
   vitest-environment-nuxt@2.0.0:
     resolution: {integrity: sha512-zEGFRiCAaRR3fHnqISHKMNTRvCzkQEI1XyFeqNgR2IBD0oYkfZ1rUHwi7C+h3Cns3KPykfB0av1B3MtLEbChDw==}
 
-  vitest@4.1.12:
-    resolution: {integrity: sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA==}
-    engines: {node: ^20.0.0 || ^22.0.0 || >=24.0.0}
+  vitest@5.1.2:
+    resolution: {integrity: sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==}
+    engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
       '@edge-runtime/vm': '*'
       '@opentelemetry/api': ^1.9.0
-      '@types/node': ^20.0.0 || ^22.0.0 || >=24.0.0
-      '@vitest/browser-playwright': 4.1.12
-      '@vitest/browser-preview': 4.1.12
-      '@vitest/browser-webdriverio': ^4.1.11
-      '@vitest/coverage-istanbul': 4.1.12
-      '@vitest/coverage-v8': 4.1.12
-      '@vitest/ui': 4.1.12
+      '@types/node': ^22.0.0 || >=24.0.0
+      '@vitest/browser-playwright': 5.1.2
+      '@vitest/browser-preview': 5.1.2
+      '@vitest/browser-webdriverio': ^5.0.0-beta.5 || >=5.0.0
+      '@vitest/coverage-istanbul': 5.1.2
+      '@vitest/coverage-v8': 5.1.2
+      '@vitest/ui': 5.1.2
       happy-dom: '*'
       jsdom: '*'
-      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
+      vite: ^6.4.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       '@edge-runtime/vm':
         optional: true
@@ -6462,9 +6438,9 @@ packages:
     engines: {node: ^20.17.0 || >=22.9.0}
     hasBin: true
 
-  why-is-node-running@2.3.0:
-    resolution: {integrity: sha512-hUrmaWBdVDcxvYqnyh09zunKzROWjbZTiNy8dBEjkS7ehEDQibXJ7XvlmtbwuTclUiIyN+CyXQD4Vmko8fNm8w==}
-    engines: {node: '>=8'}
+  why-is-node-running@3.2.1:
+    resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
+    engines: {node: '>=20.11'}
     hasBin: true
 
   with@7.0.2:
@@ -7433,84 +7409,84 @@ snapshots:
       - encoding
       - supports-color
 
-  '@michaelthielemann/kestrel-audit-persistence@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-audit-persistence@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-authn-multi@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-authn-multi@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-authn-single@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-authn-single@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-authz-roles@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-authz-roles@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-backup-blobstore@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-backup-blobstore@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-blobstore-filesystem@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-blobstore-filesystem@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-blobstore-s3@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-blobstore-s3@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@aws-sdk/client-s3': 3.1197.0
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-content-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-content-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))':
+  '@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
     optionalDependencies:
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
-  '@michaelthielemann/kestrel-delivery-static@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-delivery-static@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       turndown: 7.2.5
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-events-direct@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-events-direct@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-events-inmemory@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-events-inmemory@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-events-queue@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-events-queue@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
   '@michaelthielemann/kestrel-h3@6.1.0(@michaelthielemann/kestrel@6.1.0)(h3@1.15.11)':
@@ -7518,126 +7494,126 @@ snapshots:
       '@michaelthielemann/kestrel': 6.1.0
       h3: 1.15.11
 
-  '@michaelthielemann/kestrel-images-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)(@types/node@26.6.12)':
+  '@michaelthielemann/kestrel-images-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)(@types/node@26.6.12)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       sharp: 0.35.6(@types/node@26.6.12)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@types/node'
 
-  '@michaelthielemann/kestrel-insights@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-insights@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-links-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-links-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-media-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-media-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-mfa-totp@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-mfa-totp@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-migrations-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-migrations-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
   '@michaelthielemann/kestrel-openapi@6.1.0(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
 
-  '@michaelthielemann/kestrel-persistence-sqlite@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-persistence-sqlite@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-ratelimit-memory@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-ratelimit-memory@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-redirects-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-redirects-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-references-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-references-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-replication-sqlite@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-replication-sqlite@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-revisions-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-revisions-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-sanitize-svg@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-sanitize-svg@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       postcss: 8.5.35
       sanitize-html: 2.19.0
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-site-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-site-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-transfer-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-transfer-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       fflate: 0.8.3
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-upgrade@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-upgrade@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@babel/parser': 7.29.21
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-validate-jsonschema@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-validate-jsonschema@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       sanitize-html: 2.19.0
       zod: 4.6.7
 
-  '@michaelthielemann/kestrel-workflow-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
+  '@michaelthielemann/kestrel-workflow-default@6.1.0(@michaelthielemann/kestrel-contracts@6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(@michaelthielemann/kestrel@6.1.0)':
     dependencies:
       '@michaelthielemann/kestrel': 6.1.0
-      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
+      '@michaelthielemann/kestrel-contracts': 6.1.0(@michaelthielemann/kestrel@6.1.0)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))
       zod: 4.6.7
 
   '@michaelthielemann/kestrel@6.1.0':
@@ -8145,7 +8121,7 @@ snapshots:
       rc9: 3.1.0
       std-env: 4.3.0
 
-  '@nuxt/test-utils@4.5.0(98211c3e9701f58a7622c9f2c8c36fe3)':
+  '@nuxt/test-utils@4.5.0(36ff90fdafcf7726e633663fea4451d3)':
     dependencies:
       '@clack/prompts': 1.9.0
       '@nuxt/devtools-kit': 3.4.5(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(oxc-parser@0.162.0)(rolldown@1.6.0)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
@@ -8166,7 +8142,7 @@ snapshots:
       tinyexec: 1.6.0
       ufo: 1.6.4
       unplugin: 3.8.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-      vitest-environment-nuxt: 2.0.0(98211c3e9701f58a7622c9f2c8c36fe3)
+      vitest-environment-nuxt: 2.0.0(36ff90fdafcf7726e633663fea4451d3)
       vue: 3.5.48(typescript@6.0.3)
     optionalDependencies:
       '@nuxt/schema': 4.6.4
@@ -8177,7 +8153,7 @@ snapshots:
       nuxt: 4.6.4(@babel/plugin-syntax-jsx@7.29.7(@babel/core@7.29.13))(@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.13))(@oxc-project/types@0.164.0)(@parcel/watcher@2.6.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(acorn@8.19.2)(bare-buffer@3.7.2)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(giget@3.3.1)(ioredis@5.11.1)(lightningcss@1.33.0)(mlly@1.8.2)(optionator@0.9.4)(oxc-parser@0.162.0)(rolldown@1.6.0)(rollup-plugin-visualizer@7.1.3(rolldown@1.6.0)(rollup@4.68.3))(rollup@4.68.3)(sass@1.109.0)(srvx@1.0.11)(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1)
       playwright-core: 1.66.1
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
-      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       vue-router: 5.7.7(@vue/compiler-sfc@3.5.48)(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))
     transitivePeerDependencies:
       - '@farmfe/core'
@@ -9258,7 +9234,7 @@ snapshots:
 
   '@unhead/bundler@3.4.3(@oxc-project/types@0.164.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.162.0)(rolldown@1.6.0)(rollup@4.68.3)(unhead@3.4.3(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
-      magic-string: 1.4.5
+      magic-string: 1.5.3
       oxc-walker: 1.1.1(@oxc-project/types@0.164.0)(oxc-parser@0.162.0)(rolldown@1.6.0)
       unhead: 3.4.3(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.68.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
@@ -9401,46 +9377,16 @@ snapshots:
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       vue: 3.5.48(typescript@6.0.3)
 
-  '@vitest/expect@4.1.12':
+  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
-      '@standard-schema/spec': 1.1.0
-      '@types/chai': 5.2.3
-      '@vitest/spy': 4.1.12
-      '@vitest/utils': 4.1.12
-      chai: 6.3.0
-      tinyrainbow: 3.2.1
-
-  '@vitest/mocker@4.1.12(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
-    dependencies:
-      '@vitest/spy': 4.1.12
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
-      magic-string: 0.30.21
+      magic-string: 1.5.3
     optionalDependencies:
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
 
-  '@vitest/pretty-format@4.1.12':
-    dependencies:
-      tinyrainbow: 3.2.1
-
-  '@vitest/runner@4.1.12':
-    dependencies:
-      '@vitest/utils': 4.1.12
-      pathe: 2.0.3
-
-  '@vitest/snapshot@4.1.12':
-    dependencies:
-      '@vitest/pretty-format': 4.1.12
-      '@vitest/utils': 4.1.12
-      magic-string: 0.30.21
-      pathe: 2.0.3
-
-  '@vitest/spy@4.1.12': {}
-
-  '@vitest/utils@4.1.12':
-    dependencies:
-      '@vitest/pretty-format': 4.1.12
-      convert-source-map: 2.0.0
-      tinyrainbow: 3.2.1
+  '@vitest/spy@5.1.2': {}
 
   '@volar/language-core@2.4.35':
     dependencies:
@@ -12294,8 +12240,6 @@ snapshots:
 
   shell-quote@1.12.0: {}
 
-  siginfo@2.0.0: {}
-
   signal-exit@3.0.7: {}
 
   signal-exit@4.1.0: {}
@@ -12343,8 +12287,6 @@ snapshots:
   srvx@1.0.8: {}
 
   stable-hash-x@0.2.0: {}
-
-  stackback@0.0.2: {}
 
   standard-as-callback@2.1.0: {}
 
@@ -12469,7 +12411,7 @@ snapshots:
 
   tiny-invariant@1.3.3: {}
 
-  tinybench@2.9.0: {}
+  tinybench@6.2.6: {}
 
   tinyclip@0.1.15: {}
 
@@ -12483,8 +12425,6 @@ snapshots:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
-
-  tinyrainbow@3.2.1: {}
 
   tldts-core@7.6.10: {}
 
@@ -12866,7 +12806,7 @@ snapshots:
     dependencies:
       estree-walker: 3.0.3
       exsolve: 1.2.0
-      magic-string: 1.4.5
+      magic-string: 1.5.3
       pathe: 2.0.3
       source-map-js: 1.3.0
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
@@ -12890,9 +12830,9 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest-environment-nuxt@2.0.0(98211c3e9701f58a7622c9f2c8c36fe3):
+  vitest-environment-nuxt@2.0.0(36ff90fdafcf7726e633663fea4451d3):
     dependencies:
-      '@nuxt/test-utils': 4.5.0(98211c3e9701f58a7622c9f2c8c36fe3)
+      '@nuxt/test-utils': 4.5.0(36ff90fdafcf7726e633663fea4451d3)
     transitivePeerDependencies:
       - '@cucumber/cucumber'
       - '@farmfe/core'
@@ -12927,28 +12867,22 @@ snapshots:
       - vue-router
       - webpack
 
-  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@30.1.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
-      '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-      '@vitest/pretty-format': 4.1.12
-      '@vitest/runner': 4.1.12
-      '@vitest/snapshot': 4.1.12
-      '@vitest/spy': 4.1.12
-      '@vitest/utils': 4.1.12
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
-      magic-string: 0.30.21
-      obug: 2.2.1
-      pathe: 2.0.3
+      magic-string: 1.5.3
+      obug: 3.0.0
       picomatch: 4.0.7
       std-env: 4.3.0
-      tinybench: 2.9.0
+      tinybench: 6.2.6
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
-      tinyrainbow: 3.2.1
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
-      why-is-node-running: 2.3.0
+      why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.12
@@ -13104,10 +13038,7 @@ snapshots:
     dependencies:
       isexe: 4.0.0
 
-  why-is-node-running@2.3.0:
-    dependencies:
-      siginfo: 2.0.0
-      stackback: 0.0.2
+  why-is-node-running@3.2.1: {}
 
   with@7.0.2:
     dependencies:
