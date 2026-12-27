@@ -162,6 +162,9 @@ describe("the messages of kestrel's own input check", () => {
       fileURLToPath(new URL(`../../../../node_modules/@michaelthielemann/kestrel/dist/${file}`, import.meta.url)),
       'utf8',
     )
+      .replace(/\(\{\s+/g, '({ ')
+      .replace(/,?\s+\}\)/g, ' })')
+      .replace(/,\n\s+(?=message: )/g, ', ')
   const samples = (template: string) =>
     template
       .slice(1, -1)
