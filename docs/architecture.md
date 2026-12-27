@@ -1336,7 +1336,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
 `CollectionList.vue` keeps the choice across pages, page sizes and orders and clears it with the search, the language, the
 collection and the filter for working copies. The two trash views clear it when they change the page.
 
-`useListSelectAll` offers every entry of the list and reads them with `readEntries` (`utils/list-reader.ts`), the one place that
+`useListSelectAll` offers every entry of the list and reads them with `readListEntries` (`utils/list-reader.ts`), the one place that
 reads a whole list. `useSelectAll` holds what the media library shares with it: reading, aborting, the limit and what is said
 about them; `useSelectionBar` holds what the bars of both say. Entries are read sorted by `id`, so that a save meanwhile moves nothing, and once more from the start where the count changed.
 Its button stands beside the count (`beside` of a `BulkAction`), not among the actions. The bar keeps the room of the two until
@@ -1771,11 +1771,10 @@ cursor, with a spinner in place of its icon. A loading button that is not `disab
 the implicit submission of its form), so no click listener of the caller (`onClick` and its `.once`, `.passive` and
 `.capture` forms) runs and no form is submitted. An action declared `exclusive` is discarded by `runAction` while `input.ops.busy()` is true.
 
-An open `KestrelUiMenu`, `KestrelUiActionMenu` or `KestrelUiSelect` keeps reka's default modal mode: a focus trap, outside pointer events blocked, and the rest of the page `aria-hidden`. The axe rule `aria-hidden-focus` reports
-the focusable content under that `aria-hidden` in the open-menu stories of Storybook. That result is accepted, because the
-trap makes the hidden content unreachable while the menu is open. The rule `color-contrast` for the chosen entries of a
-locked `KestrelUiCombobox` is accepted too, because WCAG exempts the text of an inactive control. `pnpm storybook:axe` runs
-every rule on every story and compares its findings with the list of these in `scripts/accepted-axe-findings.ts`.
+An open `KestrelUiMenu` or `KestrelUiActionMenu` keeps reka's default modal mode: a focus trap, outside pointer events blocked, and the rest of the page `aria-hidden`. An open `KestrelUiSelect` hides the rest of the page too, without a trap: Tab and Shift+Tab close its list before the focus moves on (`onContentKeydown`).
+The axe rule `aria-hidden-focus` reports the focusable content under that `aria-hidden` in the stories that open one of them.
+`pnpm storybook:axe` runs every rule on every story and compares its findings with `scripts/accepted-axe-findings.ts`, which
+names each accepted finding by rule, story and element, with its reason.
 
 ### Admin search
 The rail starts with a Search button (`AdminSearchTrigger.vue`; on a phone the header carries an icon button instead, because the rail is a closed drawer there), and Ctrl+K or Cmd+K opens the same search from any

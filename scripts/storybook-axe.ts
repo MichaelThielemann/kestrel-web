@@ -13,7 +13,7 @@ const REPORT = process.env.STORYBOOK_AXE_REPORT;
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
 
 interface IndexEntry { id: string; title: string; name: string; type: string }
-interface Finding extends AxeFinding { impact: string; nodes: number; targets: string[] }
+interface Finding extends AxeFinding { impact: string }
 
 function isIndex(value: unknown): value is { entries: Record<string, IndexEntry> } {
   return typeof value === "object" && value !== null && "entries" in value && typeof value.entries === "object" && value.entries !== null;
@@ -64,7 +64,7 @@ async function checkTheme(theme: string): Promise<void> {
     if (shown > 0 || errors.length > 0) failures.push({ story: label, theme, error: errors[0] ?? (await page.locator("#error-message").innerText()) });
     const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     for (const violation of result.violations) {
-      findings.push({ story: label, theme, rule: violation.id, impact: violation.impact ?? "unknown", nodes: violation.nodes.length, targets: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")) });
+      findings.push({ story: label, theme, rule: violation.id, impact: violation.impact ?? "unknown", targets: violation.nodes.map((node) => node.target.join(" ")) });
     }
   }
   await context.close();
@@ -79,8 +79,8 @@ try {
 
 for (const failure of failures) console.log(`render error  ${failure.theme.padEnd(10)}  ${failure.story}: ${failure.error}`);
 const { unexpected, gone } = compareAccepted(findings, THEMES);
-for (const finding of unexpected) console.log(`${finding.impact.padEnd(8)}  ${finding.theme.padEnd(10)}  ${finding.rule.padEnd(28)}  ${finding.story}  (${finding.nodes}× ${finding.targets.join(", ")})`);
-for (const { rule, theme, story } of gone) console.log(`gone      ${theme.padEnd(10)}  ${rule.padEnd(28)}  ${story}: remove it from scripts/accepted-axe-findings.ts`);
+for (const finding of unexpected) console.log(`${finding.impact.padEnd(8)}  ${finding.theme.padEnd(10)}  ${finding.rule.padEnd(28)}  ${finding.story}  (${finding.targets.length}× ${finding.targets.slice(0, 3).join(", ")})`);
+for (const { rule, theme, story } of gone) console.log(`gone      ${theme.padEnd(10)}  ${rule.padEnd(28)}  ${story}: no longer at every element listed; update scripts/accepted-axe-findings.ts`);
 console.log(`${stories.length} stories × ${THEMES.length} themes: ${unexpected.length} axe violations, ${findings.length - unexpected.length} accepted, ${gone.length} accepted ones gone, ${failures.length} render errors`);
 if (REPORT !== undefined) writeFileSync(REPORT, JSON.stringify({ findings, failures }, null, 2));
 process.exitCode = unexpected.length > 0 || gone.length > 0 || failures.length > 0 ? 1 : 0;

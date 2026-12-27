@@ -194,9 +194,8 @@ The failing test's trace, screenshot and page snapshot are in `e2e/test-results/
 `layers/admin/app/components/ui`. `pnpm build-storybook` writes the static catalogue to `storybook-static/`, and
 `pnpm storybook:axe` runs axe (WCAG 2.2 AA tags) over every story of that build in the light and the dark theme and
 prints each violation and every story that failed to render; it exits non-zero when there is one. Accepted findings are
-listed by rule and story in `scripts/accepted-axe-findings.ts`; the run counts them, and it fails when a listed one no
-longer occurs. Their reasons are in the open-menu paragraph of [architecture.md](architecture.md) above **Admin CSS
-isolation**.
+listed by rule, story and element in `scripts/accepted-axe-findings.ts`, each with its reason; the run counts them, and it
+fails when a listed one no longer occurs.
 
 - `stories/admin/ui/` holds the stories, one file per component, titled `Admin/UI/<Component>`. Each component gets
   the states it has as separate stories (normal, hover, pressed, focus, loading, disabled, read-only, error, selected
