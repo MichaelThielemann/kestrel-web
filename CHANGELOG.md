@@ -2616,6 +2616,7 @@
 
 ### Changed
 
+- The layer and a project made by `create-kestrel` use TypeScript 6.0 instead of 5.9.
 - The admin calls the settings field for the addresses of collections "Mounted collections" wherever it is named.
 - The head of the record editor and the rows of a list show deleting as a red icon button; the one in the head is
   named "Delete" and has that tooltip. The kit's `Button` has the variant `icon-danger` for it. Where the head is short

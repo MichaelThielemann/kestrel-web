@@ -52,7 +52,7 @@ async function settled(dialog: Locator): Promise<void> {
 async function fixedRequestIds(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const random = crypto.getRandomValues.bind(crypto)
-    crypto.getRandomValues = <T extends ArrayBufferView>(array: T): T => {
+    crypto.getRandomValues = <T extends ArrayBufferView<ArrayBuffer>>(array: T): T => {
       if (array instanceof Uint8Array && array.length === 6) array.set([0x01, 0x23, 0x45, 0x67, 0x89, 0xab])
       else random(array)
       return array
