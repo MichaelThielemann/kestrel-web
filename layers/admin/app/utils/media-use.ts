@@ -1,4 +1,4 @@
-import type { ReferenceTo, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type { ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { ApiClient } from '../actions/types'
 import type { ApiRoute } from './capabilities'
 import { inBlocks } from './in-blocks'
@@ -20,12 +20,12 @@ export function keepsForUsage(item: LibraryItem, filter: MediaUsageFilter, count
   return filter === 'used' ? count > 0 : count === 0
 }
 
-/** The pages that use each file of `ids`, asked in one request per block of 200. Rejects with the error of a request that failed or that `signal` stopped. */
-export async function readUse(api: ApiClient, route: ApiRoute, ids: readonly string[], signal?: AbortSignal): Promise<Map<string, ReferenceTo[]>> {
-  const found = new Map<string, ReferenceTo[]>()
+/** How many entries use each file of `ids`, those the account may not read included, asked in one request per block of 200. Rejects with the error of a request that failed or that `signal` stopped. */
+export async function readUse(api: ApiClient, route: ApiRoute, ids: readonly string[], signal?: AbortSignal): Promise<Map<string, number>> {
+  const found = new Map<string, number>()
   for (const block of inBlocks(ids)) {
-    const { referrers } = await api<ReferrersManyAnswer>(route, { query: { ids: block.join(',') }, ...(signal === undefined ? {} : { signal }) })
-    for (const id of block) found.set(id, uniquePages(referrers[id] ?? []))
+    const { referrers, total } = await api<ReferrersManyAnswer>(route, { query: { ids: block.join(',') }, ...(signal === undefined ? {} : { signal }) })
+    for (const id of block) found.set(id, total?.[id] ?? uniquePages(referrers[id] ?? []).length)
   }
   return found
 }

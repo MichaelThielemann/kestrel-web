@@ -2,7 +2,7 @@ import { computed, ref, type Ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { deleteItems, type DeleteItemsResult } from '../actions/media'
-import { needsWarning, type DeletePrecheck } from '../actions/mediaPrecheck'
+import { needsWarning, withUse, type DeletePrecheck } from '../actions/mediaPrecheck'
 import { inBlocks } from '../utils/in-blocks'
 import { trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
@@ -52,10 +52,10 @@ const folderPathsOf = (items: OpItem[]) => items.flatMap((item) => (item.type ==
 const entryOf = (file: MediaItem, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ id: file.id, name: file.filename, path: originalSrc(file), contentType: file.contentType, refs })
 const isBelow = (file: MediaItem, paths: readonly string[]) => paths.some((p) => file.folder === p || file.folder.startsWith(`${p}/`))
 
-/** Removing media from the library and the picker. With the trash composed on the site, files and folders move there at once with an undo; a dialog comes first only when a file is in use, its use could not be checked, or the library does not show all of the files. Without the trash, a dialog confirms the final delete, which for many files is a job of the server; `startFailure` says why the server did not start it. A run in a dialog can be stopped between requests, so Stop is offered only while another request is left to send. Every item is reported: removed ones leave the listing, failed ones stay and stay selected, and one already gone counts as removed and opens no report by itself. When a move ends in the dialog with something left to report, its undo waits in that dialog and goes to the usual toast or notice once the dialog closes. A final delete cannot be confirmed while the contents of the folders are read and the use is checked, reads those contents again once confirmed and asks anew when they hold more than it counted, sends only the files the server does not say it would refuse, and reports the rest as kept. Only the latest request's reference check counts. */
+/** Removing media from the library and the picker. With the trash composed on the site, files and folders move there at once with an undo; a dialog comes first only when a file is in use, its use could not be checked, or the library does not show all of the files. Without the trash, a dialog confirms the final delete, which for many files is a job of the server; `startFailure` says why the server did not start it. A run in a dialog can be stopped between requests, so Stop is offered only while another request is left to send. Every item is reported: removed ones leave the listing, failed ones stay and stay selected, and one already gone counts as removed and opens no report by itself. When a move ends in the dialog with something left to report, its undo waits in that dialog and goes to the usual toast or notice once the dialog closes. A final delete cannot be confirmed while the contents of the folders are read and the use is checked, reads those contents again once confirmed and asks anew when they hold more than it counted, sends only the files the server does not say it would refuse, each with the number of entries it was said to be used by, and reports the rest as kept. Only the latest request's reference check counts. */
 export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   const { schema } = useSchema()
-  const { t } = useT()
+  const { t, lang } = useT()
   const jobs = useMediaJobs()
   const { tracksUse, precheck: lookup } = useMediaPrecheck(opts.deps)
   const undo = useMediaUndo({ inline: opts.inlineUndo === true, onRestored: (ids) => opts.onRestored?.(ids) })
@@ -75,13 +75,15 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   const refsOf = (id: string) => entries.find((e) => e.id === id)?.refs ?? []
   const isRefused = (id: string) => entries.find((e) => e.id === id)?.refused === true
   function foldersOf(report: DeletePrecheck | null): RemovalFolder[] {
+    const known = new Map(entries.map((entry) => [entry.id, entry]))
     const totals = folderSubtreeTotals(opts.folderCounts.value)
     const paths = report?.folders ?? [...opts.folderCounts.value.keys()]
     return folderPathsOf(targets).map((path) => {
       const inside = below.filter((f) => isBelow(f, [path]))
       const folders = paths.filter((key) => key.startsWith(`${path}/`))
       const refs = uniquePages(inside.flatMap((f) => refsOf(f.id)))
-      const row = { path, files: totals.get(path) ?? 0, holdsFolders: folders.length > 0, refs }
+      const hidden = inside.reduce((sum, f) => sum + (known.get(f.id)?.hidden ?? 0), 0)
+      const row = { path, files: totals.get(path) ?? 0, holdsFolders: folders.length > 0, refs, uses: refs.length + hidden, hidden, blocked: inside.some((f) => isRefused(f.id)) }
       return report?.read ? { ...row, files: inside.length, contents: [...inside.map((f) => f.id), ...folders] } : row
     })
   }
@@ -96,7 +98,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   function withReferences(report: DeletePrecheck): RemovalEntry[] {
     const seen = new Set(listed.map((f) => f.id))
     below = report.folderFiles.filter((f) => !seen.has(f.id))
-    const used = (f: MediaItem): RemovalEntry => ({ ...entryOf(f, report.references.get(f.id) ?? []), ...(report.refused.has(f.id) ? { refused: true } : {}) })
+    const used = (f: MediaItem): RemovalEntry => ({ ...entryOf(f, report.references.get(f.id) ?? []), ...withUse(report, f.id) })
     return [...listed.map(used), ...below.map((f) => ({ ...used(f), inFolder: true }))]
   }
 
@@ -156,7 +158,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const folderRows = foldersOf(report)
     const deletable = splitByRefusal(listed, isRefused).free.length
     return {
-      entries, folderRows, deletable, deletableFolders: folderRows.filter((f) => !f.refs.length).length,
+      entries, folderRows, deletable, deletableFolders: folderRows.filter((f) => !f.blocked).length,
       undecided: listed.some((f) => report.undecided.has(f.id)), inTab: jobs.staysInTab('delete', deletable), ...checkOf(report),
     }
   }
@@ -229,11 +231,12 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const reported: { result?: DeleteItemsResult } = {}
     const { free: unused, refused: inUse } = splitByRefusal(listed, isRefused)
     const folderRows = state.value?.folderRows ?? []
-    const usedFolders = folderRows.filter((f) => f.refs.length)
-    const fullFolders = folderRows.filter((f) => !f.refs.length && staysFull(f, recursive))
+    const usedFolders = folderRows.filter((f) => f.blocked)
+    const fullFolders = folderRows.filter((f) => !f.blocked && staysFull(f, recursive))
     const folderPaths = folderPathsOf(targets).filter((path) => ![...usedFolders, ...fullFolders].some((f) => f.path === path))
     if (!unused.length && !folderPaths.length) return
-    const started = jobs.purge(unused)
+    const agreed = new Map([...entries.map(({ id, uses = 0 }): [string, number] => [id, uses]), ...folderRows.map(({ path, uses = 0 }): [string, number] => [path, uses])].filter(([, uses]) => uses > 0))
+    const started = jobs.purge(unused.map((file) => ({ ...file, breakReferences: agreed.get(file.id) })))
     if (started !== null) {
       opts.ops.setBusy(true)
       if (!await started.finally(() => opts.ops.setBusy(false))) return
@@ -246,7 +249,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const files = started === null ? unused : []
     const signal = startRun(files.length + folderPaths.length)
     const r = await runAction(deleteItems, {
-      deps, files, folderPaths, recursive, confirmed: true, ops: opts.ops, refresh: opts.refresh,
+      deps, files, folderPaths, recursive, agreed, confirmed: true, ops: opts.ops, refresh: opts.refresh,
       signal, onProgress, report: (result) => { reported.result = result },
     }).finally(() => { controller = null })
     toastUnexpected(deps, r)
@@ -255,7 +258,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const removedFolders = result.folders.results.filter((item) => item.ok).map((item) => item.id)
     const gone = [...result.files.results.filter((item) => item.ok).map((item) => item.id), ...below.filter((f) => isBelow(f, removedFolders)).map((f) => f.id)]
     removed(gone)
-    const problems = deleteProblems(t, result, nameOf)
+    const problems = deleteProblems(t, result, nameOf, { lang: lang.value, agreed })
     const referenced = t('media.trash.reason.referenced')
     const kept = [
       ...inUse.map((f) => ({ id: f.id, name: f.filename, reason: referenced, refs: uniquePages(refsOf(f.id)) })),

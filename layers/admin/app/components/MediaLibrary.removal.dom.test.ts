@@ -567,6 +567,34 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(deleted.toSorted()).toEqual(['f1', 'f3'])
   })
 
+  it('deletes a used file and a folder with one, each with the number of entries the dialog counted', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg', 'docs'), media('f3', 'c.jpg', 'docs')]
+    folders = ['docs']
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    const consent = [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1', consent: 'breakReferences' }]
+    const by = (id: string) => ({ type: 'pages', fields: ['hero'], id })
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({
+      referrers: { f1: [by('p1')], f2: [by('p1')], f3: [by('p1'), by('p2')] }, refusals: { f1: consent, f2: consent, f3: consent }, total: { f1: 4, f2: 1, f3: 3 }, hidden: { f1: 3, f2: 0, f3: 1 },
+    }) }))
+    const sent: Record<string, unknown> = {}
+    for (const path of ['media/f1', 'media/folders/docs']) {
+      unregisterAll.push(registerEndpoint(`/api/${path}`, { method: 'DELETE', handler: (event) => { sent[path] = getQuery(event); return { path } } }))
+    }
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    await select(wrapper, 'a.jpg')
+    await select(wrapper, 'docs')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.leavesSitePlural']))
+    await vi.waitFor(() => expect(dialog()?.querySelector<HTMLElement>('.media-remove__recursive [role="checkbox"], .media-remove__recursive input')).toBeTruthy())
+    dialog()?.querySelector<HTMLElement>('.media-remove__recursive [role="checkbox"], .media-remove__recursive input')?.click()
+    dialog()?.querySelector<HTMLElement>('[data-test="remove-confirm"]')?.click()
+
+    await vi.waitFor(() => expect(sent).toEqual({ 'media/f1': { breakReferences: '4' }, 'media/folders/docs': { recursive: 'true', breakReferences: '3' } }))
+  })
+
   it('reports a refusal after a passed check as kept with its pages, without status code or error id', async () => {
     onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
@@ -627,13 +655,13 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
   })
 
-  it('titles a folder that holds a file in use as not deleted, offers only closing, and names the pages', async () => {
+  it('titles a folder with a file the server would refuse as not deleted, offers only closing, and names the pages', async () => {
     onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     files = [media('f1', 'a.jpg', 'docs'), media('f2', 'b.jpg', 'docs')]
     folders = ['docs']
     schema.features = ['references']
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
-    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => guarded({ f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] }) }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="folder-docs"]').exists()).toBe(true))
 

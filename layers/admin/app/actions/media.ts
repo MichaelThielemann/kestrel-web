@@ -11,6 +11,7 @@ import { deleteFailure, isNotEmpty } from '../utils/bulk-files'
 import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
 import { saidName } from '../utils/upload-names'
 import { bySort } from '../utils/count-message'
+import { asksConsent } from '../utils/delete-consent'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
 import { pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
@@ -54,6 +55,8 @@ export interface DeleteItemsInput extends WithDeps {
   files: readonly MediaItem[]
   folderPaths: readonly string[]
   recursive: boolean
+  /** How many entries may lose each file, by the id of the file or the path of the folder; one that more use is refused. */
+  agreed?: ReadonlyMap<string, number>
   confirmed: boolean
   ops: BusyPort
   refresh: RefreshPort
@@ -219,6 +222,12 @@ const foldersDeletedGuard = defineUiStep<DeleteItemsInput, DeleteItemsResult>('g
   if (report && report.failed) ctx.fail(report.lastMessage ?? 'guard.foldersDeleted')
 })
 
+function agreedQuery({ agreed }: DeleteItemsInput, key: string, more: Record<string, unknown> = {}): { query?: Record<string, unknown> } {
+  const n = agreed?.get(key)
+  const query = { ...more, ...(n === undefined ? {} : { breakReferences: n }) }
+  return Object.keys(query).length === 0 ? {} : { query }
+}
+
 /** Deletes files and folders for good, one request each: every item is tried, the library reloads once at the end, and the per-item report goes to `report` before a failure fails the action. */
 export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
   name: 'deleteItems',
@@ -227,12 +236,12 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
     opsBusy<DeleteItemsInput, DeleteItemsResult>(true),
     apiEach<DeleteItemsInput, DeleteItemsResult, unknown>('media.each:files', {
       items: (ctx) => ctx.input.files.map((f) => f.id),
-      call: (ctx, id) => ({ route: ctx.input.deps.capabilities.route('deleteMedia', { id }), outcome: outcomeWords(ctx.input.deps.t, 'fileDelete', { name: ctx.input.files.find((f) => f.id === id)?.filename ?? id }) }),
+      call: (ctx, id) => ({ route: ctx.input.deps.capabilities.route('deleteMedia', { id }), outcome: outcomeWords(ctx.input.deps.t, 'fileDelete', { name: ctx.input.files.find((f) => f.id === id)?.filename ?? id }), ...agreedQuery(ctx.input, id) }),
       policy: 'continue',
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
-        if (item.code === 'CONFLICT' && referrersOf(item.details).length > 0) return
+        if (item.code === 'CONFLICT' && (asksConsent(item.details) || referrersOf(item.details).length > 0)) return
         ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'file', ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id))
       },
       onDone: (ctx, report) => {
@@ -241,11 +250,11 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
     }),
     apiEach<DeleteItemsInput, DeleteItemsResult, unknown>('media.each:folders', {
       items: (ctx) => ctx.input.folderPaths,
-      call: (ctx, path) => ({ route: ctx.input.deps.capabilities.route('deleteMediaFolder', { path }), outcome: outcomeWords(ctx.input.deps.t, 'folderDelete', { name: path }), query: ctx.input.recursive ? { recursive: true } : undefined }),
+      call: (ctx, path) => ({ route: ctx.input.deps.capabilities.route('deleteMediaFolder', { path }), outcome: outcomeWords(ctx.input.deps.t, 'folderDelete', { name: path }), ...agreedQuery(ctx.input, path, ctx.input.recursive ? { recursive: true } : {}) }),
       policy: 'continue',
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
-      onItemError: (ctx, item) => { if (!isNotEmpty(item)) ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'folder', item.id)) },
+      onItemError: (ctx, item) => { if (!isNotEmpty(item) && !asksConsent(item.details)) ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'folder', item.id)) },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
         ctx.result = result

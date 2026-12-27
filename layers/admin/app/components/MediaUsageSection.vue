@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import { formatCount } from '../utils/count-format'
 import { countMessage } from '../utils/count-message'
 import { uniquePages } from '../utils/media-removal'
 import type { ApiClient } from '../actions/types'
 import { apiErrorDisplay } from '../utils/api-failure'
+import { pluralRule } from '../utils/validation-text'
 import { askingAs } from '../utils/asking-as'
 import type { DisplayText } from '../utils/display-text'
 import { pauseOf, pauseShort, type ServerPause } from '../utils/server-pause'
@@ -15,33 +17,39 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ fileId: string | null; open: boolean; saidAbove?: boolean }>()
-const { t } = useT()
+const { t, lang } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 
 const single = computed(() => capabilities.has('mediaReferrers'))
 const available = computed(() => single.value || capabilities.has('mediaReferrersMany'))
-const refs = ref<ReferenceTo[] | null>(null)
+const use = ref<{ refs: ReferenceTo[], total: number, hidden: number } | null>(null)
+const refs = computed(() => use.value?.refs ?? null)
 const failure = ref<DisplayText | null>(null)
 const pause = ref<ServerPause | null>(null)
 let request = 0
 
-async function lookUp(id: string, client: ApiClient): Promise<ReferenceTo[]> {
-  if (single.value) return (await client<ReferrersAnswer>(capabilities.route('mediaReferrers', { id }))).referrers
+const useOf = (refs: ReferenceTo[], total = uniquePages(refs).length, hidden = 0) => ({ refs, total, hidden })
+
+async function lookUp(id: string, client: ApiClient): Promise<NonNullable<typeof use.value>> {
+  if (single.value) {
+    const { referrers, total, hidden } = await client<ReferrersAnswer>(capabilities.route('mediaReferrers', { id }))
+    return useOf(referrers, total, hidden)
+  }
   const found = await client<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: id } })
-  return found.referrers[id] ?? []
+  return useOf(found.referrers[id] ?? [], found.total?.[id], found.hidden?.[id])
 }
 
 async function load(id: string, quiet = false, background?: boolean): Promise<void> {
   const mine = ++request
   if (!quiet) {
-    refs.value = null
+    use.value = null
     failure.value = null
   }
   try {
     const found = await lookUp(id, askingAs(api, background))
     if (mine !== request) return
-    refs.value = found
+    use.value = found
     failure.value = null
     pause.value = null
   } catch (e) {
@@ -59,7 +67,7 @@ watch(() => [props.open, props.fileId] as const, ([open, id]) => {
   else request++
 }, { immediate: true })
 
-const pages = computed(() => (refs.value ? uniquePages(refs.value).length : 0))
+const pages = computed(() => use.value?.total ?? 0)
 function retry(): void {
   if (props.fileId) void load(props.fileId)
 }
@@ -78,6 +86,7 @@ const heading = computed(() => {
     </KestrelPauseAlert>
     <KestrelUiLoadingText v-if="!failure && !refs && !(saidAbove && pause)">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
     <KestrelReferrerList v-else-if="refs?.length && !failure" :refs="refs" variant="rows" />
+    <p v-if="use?.hidden && !failure" class="media-usage__above">{{ t(`list.deleteUsedHidden_${pluralRule(lang, use.hidden)}`, { n: formatCount(use.hidden, lang) }) }}</p>
   </section>
 </template>
 

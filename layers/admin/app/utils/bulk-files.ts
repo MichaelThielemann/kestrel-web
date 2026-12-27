@@ -3,6 +3,7 @@ import type { EachItemResult, Translate } from '../actions/types'
 import { failureDisplay, outcomeWords, withDetail } from './api-failure'
 import type { BulkVerb } from './bulk-outcome'
 import { isUnanswered, resultReason, withErrorId } from './bulk-result'
+import { consentCause } from './delete-consent'
 import { compactText, partsOf, withMessage, type DisplayText, type FailureParts } from './display-text'
 import { seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
@@ -25,7 +26,7 @@ function ownCause(t: Translate, item: EachItemResult<unknown>, purges: boolean):
   if (item.written === true) return { message: t('bulkJob.files.written'), fix: t(seesServerDetail() ? 'bulkJob.files.written.adminFix' : 'bulkJob.files.written.fix') }
   if (item.code === 'NOT_FOUND') return purges ? { message: t('bulkJob.files.purgedBefore') } : { message: t('bulkJob.files.gone'), fix: t('bulkJob.files.gone.fix') }
   if (!purges && item.details?.reason === 'stale') return { message: t('bulkJob.files.stale'), fix: t('bulkJob.files.stale.fix') }
-  return referrersOf(item.details).length > 0 ? { message: t('bulkJob.files.used'), fix: t('bulkJob.files.used.fix') } : undefined
+  return consentCause(t, item.details) ?? (referrersOf(item.details).length > 0 ? { message: t('bulkJob.files.used'), fix: t('bulkJob.files.used.fix') } : undefined)
 }
 
 /** Why a file of a job failed and what to do about it, as `resultReason` says it for an entry. */

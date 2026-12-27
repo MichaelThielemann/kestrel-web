@@ -576,33 +576,56 @@ describe('MediaTrash final delete with files in use', () => {
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler }))
   }
-  const used = (...ids: string[]) => ({ referrers: Object.fromEntries(ids.map((id) => [id, [{ type: 'pages', fields: ['hero'], id: 'p1' }]])) })
+  const used = (...ids: string[]) => ({
+    referrers: Object.fromEntries(ids.map((id) => [id, [{ type: 'pages', fields: ['hero'], id: 'p1' }]])),
+    refusals: Object.fromEntries(ids.map((id) => [id, [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1', consent: 'breakReferences' }]])),
+    total: Object.fromEntries(ids.map((id) => [id, 3])), hidden: Object.fromEntries(ids.map((id) => [id, 2])),
+  })
 
-  it('asks for the unused files alone, sends only those and says how many stay', async () => {
+  it('sends every file, with the number of entries it was said to be used by', async () => {
     items = ['a', 'b', 'c', 'd', 'e'].map((name, n) => trashedItem(`f${n + 1}`, `${name}.png`))
     use(() => used('f2'))
     const wrapper = await mountTrash()
     await wrapper.find('thead input[type="checkbox"]').setValue(true)
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe('Delete 4 unused files permanently?'))
-    expect(dialog()?.textContent).toContain('1 of 5 files is still in use and stays in the trash.')
-    dialogButton('Delete 4 unused files permanently')?.click()
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe('Delete 5 files permanently?'))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.usedPurgePlural']))
+    dialogButton('Delete 5 files permanently')?.click()
 
-    await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash/purge', body: { ids: ['f1', 'f3', 'f4', 'f5'] } }]))
-    await vi.waitFor(() => expect(dialog()).toBeNull())
+    await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash/purge', body: { ids: ['f1', 'f2', 'f3', 'f4', 'f5'], breakReferences: { f2: 3 } } }]))
+    await vi.waitFor(() => expect(dialogButton('Delete 1 file anyway')).toBeDefined())
   })
 
-  it('offers only closing for a file in use, and names its page', async () => {
+  it('names the page that uses a file, how many more the account may not read, and what is lost', async () => {
     onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     use(() => used('f1'))
     const wrapper = await mountTrash()
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blockedNamed'].replace('{name}', 'a.png')))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.usedPurge']))
     expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
-    expect(dialog()?.querySelector('[data-test="remove-confirm"]')).toBeNull()
+    expect(dialog()?.textContent).toContain(text('list.deleteUsedHidden_other', { n: 2 }))
+    expect(dialog()?.querySelector('[data-test="remove-confirm"]')).not.toBeNull()
+  })
+
+  it('names how many files stay when the trash is emptied, and offers exactly those for deleting', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
+    use(() => used('f2'))
+    unregisterAll.push(registerEndpoint('/api/media/trash/empty', { method: 'POST', handler: () => ({ ids: ['f1'], skipped: [{ id: 'f2', reason: 'referenced', total: 3 }] }) }))
+    const wrapper = await mountTrash()
+    await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton(en['media.remove.confirm.empty'])).toBeDefined())
+    dialogButton(en['media.remove.confirm.empty'])?.click()
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.keptInUse']))
+    dialogButton('Delete 1 file anyway')?.click()
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.usedPurge']))
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toContain('b.png')
+    dialogButton(en['trash.purge'])?.click()
+
+    await vi.waitFor(() => expect(posted.at(-1)).toEqual({ path: '/media/trash/purge', body: { ids: ['f2'], breakReferences: { f2: 3 } } }))
   })
 
   it('does not delete while the use is checked, and drops an answer that comes after the dialog closed', async () => {

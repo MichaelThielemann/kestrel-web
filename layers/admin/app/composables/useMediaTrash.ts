@@ -6,7 +6,7 @@ import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../utils/in-blocks'
 import { lookUpMedia } from '../utils/media-lookup'
-import { needsWarning } from '../actions/mediaPrecheck'
+import { needsWarning, withUse } from '../actions/mediaPrecheck'
 import { WHOLE_TRASH, emptyTrash, purgeItems, restoreItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ApiClient } from '../actions/types'
@@ -101,8 +101,8 @@ export async function referencedIds(api: ApiClient, capabilities: CapabilityReso
   if (!ids.length || !capabilities.has('mediaReferrersMany')) return { used, pause: null }
   try {
     for (const block of inBlocks(ids)) {
-      const found = (await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })).referrers
-      for (const id of block) if (found[id]?.length) used.add(id)
+      const { referrers, total } = await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })
+      for (const id of block) if ((total?.[id] ?? referrers[id]?.length ?? 0) > 0) used.add(id)
     }
   } catch (e) {
     used.clear()
@@ -140,6 +140,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
   const selection = useListSelection(computed(() => items.value))
   let pending: string[] = []
+  let agreed: ReadonlyMap<string, number> = new Map()
   let controller: AbortController | null = null
   let token = 0
   let asked = 0
@@ -209,11 +210,12 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     if (!ids.length || !canPurge.value || usagePause.value) return
     const my = ++asked
     pending = ids
+    agreed = new Map()
     jobs.failure.value = null
-    names = new Map(items.value.map((item) => [item.id, item.filename]))
+    names = new Map([...names, ...items.value.map((item) => [item.id, item.filename] as const)])
     const entries = ids.map((id): RemovalEntry => {
       const item = items.value.find((i) => i.id === id)
-      return { id, name: item?.filename ?? id, path: null, contentType: item?.contentType, refs: [] }
+      return { id, name: nameOf(id), path: null, contentType: item?.contentType, refs: [] }
     })
     dialog.value = removalState('purge', { files: ids.length, entries, checking: tracksUse() })
     if (!tracksUse()) return
@@ -229,12 +231,13 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   async function checkPurge(ids: string[], entries: readonly RemovalEntry[], my: number, background?: boolean) {
     const report = await precheck({ fileIds: ids }, background)
     if (my !== asked || dialog.value?.mode !== 'purge') return
-    const checked = entries.map((entry) => ({ ...entry, refs: report.references.get(entry.id) ?? [] }))
-    const unused = checked.filter((entry) => !entry.refs.length).map((entry) => entry.id)
-    pending = unused
+    const checked = entries.map((entry) => ({ ...entry, refs: report.references.get(entry.id) ?? [], ...withUse(report, entry.id) }))
+    const taken = checked.filter((entry) => !entry.refused)
+    pending = taken.map((entry) => entry.id)
+    agreed = new Map(taken.flatMap(({ id, uses }) => (uses === undefined ? [] : [[id, uses] as const])))
     const known = report.checked || report.unchecked > 0
     dialog.value = {
-      ...dialog.value, entries: checked.map((entry) => ({ ...entry, refused: entry.refs.length > 0 })), checking: false, ...(known ? { deletable: unused.length, deletableFolders: 0 } : {}),
+      ...dialog.value, entries: checked, checking: false, ...(known ? { deletable: taken.length, deletableFolders: 0 } : {}),
       unverified: needsWarning(report) && !report.checked, unchecked: report.unchecked, checkFailure: report.failure, pause: report.pause,
     }
   }
@@ -262,7 +265,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     if (!current || current.finished || current.checking || current.pause || busy.value) return
     busy.value = true
     const purging = current.mode !== 'empty'
-    const started = purging ? jobs.purge(pending.map((id) => ({ id, filename: nameOf(id) }))) : null
+    const started = purging ? jobs.purge(pending.map((id) => ({ id, filename: nameOf(id), breakReferences: agreed.get(id) }))) : null
     if (started !== null) {
       await leave(started)
       return
@@ -273,7 +276,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     const report = (rep: BulkReport) => { reported.report = rep }
     const r = current.mode === 'empty'
       ? await runAction(emptyTrash, { deps, refresh: load, report })
-      : await runAction(purgeItems, { deps, ids: pending, refresh: load, signal: controller?.signal, onProgress, report })
+      : await runAction(purgeItems, { deps, ids: pending, agreed, refresh: load, signal: controller?.signal, onProgress, report })
     controller = null
     toastUnexpected(deps, r)
     const outcome = (r.ok ? r.result : undefined) ?? reported.report
@@ -301,7 +304,8 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
 
   function settle(report: BulkReport) {
     if (report.done.length) toasts.success(countMessage(t, 'media.trash.purged', report.done.length))
-    const problems = reportProblems(t, report, nameOf)
+    const found = reportProblems(t, report, nameOf)
+    const problems = canPurge.value ? found : { ...found, skipped: found.skipped.map(({ asks: _asks, ...row }) => row) }
     refusedPause.value = report.failed.map(pauseOf).find((pause) => pause !== null) ?? null
     if (hasProblems(problems)) {
       if (dialog.value) dialog.value = { ...dialog.value, ...problems, through: countIsKnown(report.done.length, report.failed) ? report.done.length : undefined, progress: null, stoppable: false, finished: true }

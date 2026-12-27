@@ -228,11 +228,11 @@ describe('reportProblems', () => {
   it('names a file kept because pages use it, with its pages when they are known', () => {
     const refs = [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p1', fields: ['body'] }]
 
-    const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced' }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, (id) => (id === 'a' ? refs : []))
+    const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced', total: 1 }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, (id) => (id === 'a' ? refs : []))
 
     expect(problems.skipped).toEqual([
-      { id: 'a', name: 'a.png', reason: 'media.trash.reason.referenced', inUse: true, refs: [refs[0]] },
-      { id: 'b', name: 'b.png', reason: 'media.trash.reason.referenced', inUse: true },
+      { id: 'a', name: 'a.png', reason: 'error.referenced_one', inUse: true, asks: true, refs: [refs[0]] },
+      { id: 'b', name: 'b.png', reason: 'media.trash.reason.referenced', inUse: true, asks: true },
       { id: 'c', name: 'c.png', reason: 'media.trash.reason.notFound', gone: true },
     ])
   })
@@ -287,6 +287,20 @@ describe('deleteProblems', () => {
   const none = each([])
   const nameOf = (id: string) => `${id}.png`
   const t = (key: string) => key
+  const options = { lang: 'en' }
+
+  it('says that more entries use the file or folder than the delete agreed to, and that it can go once it agrees to them', () => {
+    const conflict = (id: string, total: number) => ({ id, ok: false, code: 'CONFLICT', status: 409, message: 'no', reached: true, details: { reason: 'referenced', consent: 'breakReferences', total, hidden: total } }) as const
+    const result: DeleteItemsResult = { files: each([conflict('f1', 3)]), folders: each([conflict('docs', 1)]) }
+
+    const { failures, skipped } = deleteProblems(catalogTranslate('en'), result, (id) => id, { lang: 'en', agreed: new Map([['f1', 2]]) })
+
+    expect(failures).toEqual([])
+    expect(skipped).toMatchObject([
+      { id: 'f1', inUse: true, asks: true, reason: { message: 'Not deleted, because 3 instead of 2 entries refer to it by now.', fix: en['list.deleteChanged.fix'] } },
+      { id: 'docs', inUse: true, asks: true },
+    ])
+  })
 
   it('reports a refusal because pages use the file as skipped with those pages, without status or error id', () => {
     const result: DeleteItemsResult = {
@@ -294,7 +308,7 @@ describe('deleteProblems', () => {
       folders: none,
     }
 
-    const problems = deleteProblems(t, result, nameOf)
+    const problems = deleteProblems(t, result, nameOf, options)
 
     expect(problems.failures).toEqual([])
     expect(problems.skipped).toEqual([{
@@ -306,7 +320,7 @@ describe('deleteProblems', () => {
   it('sends an account that may manage the system to the server log, as after a delete from the trash', () => {
     account.manages = true
     try {
-      const [problem] = deleteProblems(t, { files: each([{ id: 'f6', ok: false, code: 'INTERNAL', status: 500, message: 'boom', reached: true }]), folders: none }, nameOf).failures
+      const [problem] = deleteProblems(t, { files: each([{ id: 'f6', ok: false, code: 'INTERNAL', status: 500, message: 'boom', reached: true }]), folders: none }, nameOf, options).failures
 
       expect(problem?.reason).toMatchObject({ message: 'reason.serverError reason.details.admin' })
     }
@@ -322,7 +336,7 @@ describe('deleteProblems', () => {
   ])('names for a failure worth retrying %s as the cause', (_name, reason, said) => {
     const item = { id: 'f7', ok: false, code: 'TRANSIENT', status: 503, message: 'x', retryable: true, step: 'media.purge', details: { reason }, reached: true }
 
-    const [problem] = deleteProblems(t, { files: each([item]), folders: none }, nameOf).failures
+    const [problem] = deleteProblems(t, { files: each([item]), folders: none }, nameOf, options).failures
 
     expect(problem?.reason).toMatchObject(said)
   })
@@ -333,7 +347,7 @@ describe('deleteProblems', () => {
       folders: none,
     }
 
-    const problems = deleteProblems(t, result, nameOf)
+    const problems = deleteProblems(t, result, nameOf, options)
 
     expect(problems.skipped).toEqual([])
     expect(problems.failures).toHaveLength(1)
@@ -347,14 +361,14 @@ describe('deleteProblems', () => {
       folders: none,
     }
 
-    const texts = deleteProblems(t, result, nameOf).failures.map((failure) => messageOf(failure.reason))
+    const texts = deleteProblems(t, result, nameOf, options).failures.map((failure) => messageOf(failure.reason))
 
     expect(texts).toEqual(['reason.serverError', 'error.status.403'])
   })
 
   it('keeps a folder that is not empty instead of calling it a failure', () => {
     const conflict = (id: string, reason?: string) => ({ id, ok: false, code: 'CONFLICT', status: 409, message: 'no', reached: true, ...(reason ? { details: { reason } } : {}) }) as const
-    const problems = deleteProblems(t, { files: none, folders: each([conflict('docs', 'not-empty'), conflict('press')]) }, (id) => id)
+    const problems = deleteProblems(t, { files: none, folders: each([conflict('docs', 'not-empty'), conflict('press')]) }, (id) => id, options)
 
     expect(problems.skipped).toEqual([{ id: 'docs', name: 'docs', reason: 'reason.media.not-empty' }])
     expect(problems.failures.map((f) => f.id)).toEqual(['press'])
@@ -366,7 +380,7 @@ describe('deleteProblems', () => {
       folders: none,
     }
 
-    expect(deleteProblems(t, result, nameOf).failures.map((f) => f.id)).toEqual(['f3'])
+    expect(deleteProblems(t, result, nameOf, options).failures.map((f) => f.id)).toEqual(['f3'])
   })
 })
 
@@ -380,8 +394,9 @@ describe('holdsMore', () => {
     ['another file', row(['a']), row(['a', 'b']), true],
     ['another file in place of one', row(['a']), row(['b']), true],
     ['a new folder', row([], { files: 0 }), row(['docs/new'], { files: 0, holdsFolders: true }), true],
-    ['a file used by now', row(['a']), row(['a'], { refs: [page] }), true],
-    ['a file still used', row(['a'], { refs: [page] }), row(['a'], { refs: [page] }), false],
+    ['a file used by now', row(['a']), row(['a'], { refs: [page], uses: 1 }), true],
+    ['a file used by more entries, which the account may not read', row(['a'], { refs: [page], uses: 1 }), row(['a'], { refs: [page], uses: 2 }), true],
+    ['a file still used', row(['a'], { refs: [page], uses: 1 }), row(['a'], { refs: [page], uses: 1 }), false],
     ['as many files as the folder tree has, without having read them', row(undefined, { files: 2 }), row(['a', 'b']), true],
     ['nothing, without having read it before', row(undefined, { files: 0 }), row([]), true],
   ])('compares what the folders hold with what was counted: %s', (_case, before, now, more) => {
@@ -461,7 +476,7 @@ describe('the reason of a removal request that did not reach the server', () => 
     const none = { results: [], succeeded: 0, failed: 0, lastMessage: null, firstFailure: null }
     const files = { ...none, results: [{ id: 'f2', ok: false as const, code: 'INTERNAL', status: 500, message: 'boom', retryable: false, requestId: 'a1b2c3d4e5f6', reached: true }], failed: 1 }
 
-    const { failures } = deleteProblems(t, { files, folders: none }, (id) => id)
+    const { failures } = deleteProblems(t, { files, folders: none }, (id) => id, { lang: 'en' })
 
     expect(failures[0]?.reason).toMatchObject({ message: en['reason.serverError'], fix: en['reason.details.editor'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })

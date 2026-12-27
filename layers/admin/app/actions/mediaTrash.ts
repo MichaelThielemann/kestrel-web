@@ -9,8 +9,8 @@ import { dataReload } from './steps/route'
 import type { UiStepName } from './step-names'
 import type { RefreshPort, WithDeps } from './types'
 
-/** An id the server left alone, with its reason: `not_found`, `not_trashed`, `referenced`. */
-export interface BulkSkip { id: string; reason: string }
+/** An id the server left alone, with its reason: `not_found`, `not_trashed`, `referenced`; the last with the number of entries that use it. */
+export interface BulkSkip { id: string; reason: string; total?: number }
 
 /** An id, or a folder path, whose request failed: the message of the answer and where the request can be found again, for `failureText`. */
 export interface BulkFailure extends FailureTrace {
@@ -185,12 +185,22 @@ export const restoreItems = defineAction<TrashIdsInput, BulkReport>({
   ],
 })
 
-/** Deletes trashed items for good, in blocks of 200 ids; an item still in use stays in the trash as skipped `referenced`. */
-export const purgeItems = defineAction<TrashIdsInput, BulkReport>({
+export interface PurgeItemsInput extends TrashIdsInput {
+  /** How many entries may lose each file; one used by more stays in the trash. */
+  agreed?: ReadonlyMap<string, number>
+}
+
+function purgeBody(ids: readonly string[], agreed: PurgeItemsInput['agreed']): Record<string, unknown> {
+  const numbers = Object.fromEntries(ids.flatMap((id) => (agreed?.has(id) === true ? [[id, agreed.get(id)]] : [])))
+  return Object.keys(numbers).length === 0 ? { ids } : { ids, breakReferences: numbers }
+}
+
+/** Deletes trashed items for good, in blocks of 200 ids; an item that more entries use than `agreed` says stays in the trash as skipped `referenced`. */
+export const purgeItems = defineAction<PurgeItemsInput, BulkReport>({
   name: 'purgeItems',
   steps: [
-    bulkStep<TrashIdsInput>('media.purge', (ctx) => inBlocks(ctx.input.ids).map((ids) => ({ route: ctx.input.deps.capabilities.route('purgeMedia'), body: { ids }, ids }))),
-    reload<TrashIdsInput>(),
+    bulkStep<PurgeItemsInput>('media.purge', (ctx) => inBlocks(ctx.input.ids).map((ids) => ({ route: ctx.input.deps.capabilities.route('purgeMedia'), body: purgeBody(ids, ctx.input.agreed), ids }))),
+    reload<PurgeItemsInput>(),
   ],
 })
 

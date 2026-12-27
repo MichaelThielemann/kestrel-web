@@ -8,6 +8,8 @@ export interface JobFile {
   id: string
   filename: string
   updatedAt?: number | null
+  /** How many entries may lose the file when it is deleted. */
+  breakReferences?: number | undefined
 }
 
 /**
@@ -42,7 +44,7 @@ export function useMediaJobs(): {
 
   function purge(files: readonly JobFile[]): Promise<boolean> | null {
     const ids = files.map(({ id }) => id)
-    const job = { route: schema.value?.mediaBulk?.delete, entries: files, selection: { kind: 'entries', entries: ids.map((id) => ({ id })) }, origin: originFor(files) }
+    const job = { route: schema.value?.mediaBulk?.delete, entries: files, selection: { kind: 'entries', entries: files.map(({ id, breakReferences }) => ({ id, ...(breakReferences === undefined ? {} : { breakReferences }) })) }, origin: originFor(files) }
     return asJob(job) ? startPurge(job, ids) : null
   }
 

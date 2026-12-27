@@ -56,7 +56,7 @@ export function useMediaSelectAll({ lib, usageFilter, files, selection }: {
     if (filter === 'all') return files
     const route: ApiRoute = capabilities.route('mediaReferrersMany')
     const use = await readUse(api, route, files.map(({ id }) => id), signal)
-    return files.filter((file) => keepsForUsage({ type: 'file', file }, filter, use.get(file.id)?.length ?? null))
+    return files.filter((file) => keepsForUsage({ type: 'file', file }, filter, use.get(file.id) ?? null))
   }
 
   const all = useSelectAll<MediaItem>({

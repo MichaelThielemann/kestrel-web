@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
-import type { MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
+import type { MediaItem } from '#kestrel-admin/types/api'
 import type { LibraryItem } from '../utils/library'
 import { keepsForUsage, readUse, type MediaUsageFilter } from '../utils/media-use'
 import { apiErrorDisplay } from '../utils/api-failure'
@@ -25,7 +25,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   const { t } = useT()
   const failure = ref<DisplayText>('')
   const available = computed(() => capabilities.has('mediaReferrersMany'))
-  const refs = ref<ReadonlyMap<string, ReferenceTo[]>>(new Map())
+  const counts = ref<ReadonlyMap<string, number>>(new Map())
   const filter = ref<MediaUsageFilter>('all')
   const state = ref<MediaUsageState>('idle')
   const pause = ref<ServerPause | null>(null)
@@ -34,25 +34,25 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   async function load(ids: readonly string[], quiet = false, background?: boolean): Promise<void> {
     const mine = ++request
     if (!ids.length || !available.value) {
-      refs.value = new Map()
+      counts.value = new Map()
       state.value = 'idle'
       pause.value = null
       return
     }
     if (!quiet) state.value = 'loading'
-    let found: ReadonlyMap<string, ReferenceTo[]>
+    let found: ReadonlyMap<string, number>
     try {
       found = await readUse(askingAs(api, background), capabilities.route('mediaReferrersMany'), ids)
     } catch (e) {
       if (mine !== request) return
       failure.value = apiErrorDisplay(t, e, t('media.usage.listFailed'))
-      refs.value = new Map()
+      counts.value = new Map()
       state.value = 'failed'
       pause.value = pauseOf(toApiError(e))
       return
     }
     if (mine !== request) return
-    refs.value = found
+    counts.value = found
     state.value = 'ready'
     pause.value = null
   }
@@ -71,7 +71,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   onUnmounted(() => { if (import.meta.client) window.removeEventListener('focus', onFocus) })
 
   function countOf(id: string): number | null {
-    return refs.value.get(id)?.length ?? null
+    return counts.value.get(id) ?? null
   }
 
   function keeps(item: LibraryItem): boolean {

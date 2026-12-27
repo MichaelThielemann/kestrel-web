@@ -6,6 +6,7 @@ import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
 import { removalFacts, removalView } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useTrashUntil } from '#kestrel-admin/composables/useTrashUntil'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; startFailure?: StartFailure | null; undo?: HeldUndo | null; unsaved?: boolean }>()
@@ -13,7 +14,8 @@ const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: []; retry: []; 
 
 const { t, lang } = useT()
 const recursive = ref(false)
-const view = computed(() => (props.state ? removalView(t, props.state, recursive.value) : null))
+const until = useTrashUntil('files')
+const view = computed(() => (props.state ? removalView(t, props.state, recursive.value, until.value) : null))
 const facts = computed(() => (props.state && view.value?.blocked === false ? removalFacts(t, lang.value, props.state) : []))
 const progress = computed(() => props.state?.progress ?? null)
 const stoppable = computed(() => props.busy === true && props.state?.stoppable === true)

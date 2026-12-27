@@ -30,7 +30,7 @@ describe('removalView before a final delete', () => {
     const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1 }))
 
     expect(view.blocked).toBe(false)
-    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.usedBreaks'] }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: `${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']}` }])
   })
 
   it('blocks the delete and says so when every selected file is in use', () => {
@@ -205,6 +205,43 @@ describe('removalView after a final delete', () => {
   })
 })
 
+describe('removalView on files that are in use and go all the same', () => {
+  const used = { ...entry('a', [page('p1')]), refused: false, uses: 3, hidden: 2 }
+
+  it('says for the trash what happens there now, that restoring repairs it, and until when that works', () => {
+    const view = removalView(t, removalState('trash', { files: 1, entries: [used] }), false, 'Gone on 1 May.')
+
+    expect(view.hint).toBe(`${en['media.remove.trashHint']} Gone on 1 May.`)
+    expect(view.alerts).toEqual([{ variant: 'warning', text: `${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']} ${en['list.deleteUsedRestore']}` }])
+    expect(view.rows).toMatchObject([{ id: 'a', hidden: 2, status: { text: en['media.remove.inUseStatus'] } }])
+  })
+
+  it('counts a file only entries use that the account may not read as in use', () => {
+    const view = removalView(t, removalState('trash', { files: 1, entries: [{ ...entry('a'), uses: 2, hidden: 2 }] }))
+
+    expect(view.alerts).toHaveLength(1)
+    expect(view.rows).toMatchObject([{ hidden: 2, refs: [], status: { text: en['media.remove.inUseStatus'] } }])
+  })
+
+  it('says for a final delete from the trash that restoring ends with it, and says nothing of files nothing uses', () => {
+    const purge = (entries: RemovalEntry[]) => removalView(t, removalState('purge', { files: entries.length, entries, deletable: entries.length, deletableFolders: 0 })).alerts
+
+    expect(purge([used])).toEqual([{ variant: 'warning', text: en['media.remove.usedPurge'] }])
+    expect(purge([entry('a')])).toEqual([])
+  })
+
+  it('offers exactly the files that stayed because they are in use, after a final delete and after emptying the trash', () => {
+    const skipped = [{ id: 'a', name: 'a.png', reason: 'x', inUse: true, asks: true as const }, { id: 'b', name: 'b.png', reason: 'x', inUse: true, asks: true as const }, { id: 'c', name: 'c.png', reason: 'gone', gone: true }]
+    const finished = (mode: 'purge' | 'empty' | 'trash') => removalView(t, removalState(mode, { files: 9, finished: true, skipped }))
+
+    for (const mode of ['purge', 'empty'] as const) {
+      expect(finished(mode).retry).toEqual({ ids: ['a', 'b'], label: 'Delete 2 files anyway' })
+      expect(finished(mode).alerts).toEqual([{ variant: 'warning', text: '2 files are still in use and were not deleted.' }])
+    }
+    expect(finished('trash').retry).toBeUndefined()
+  })
+})
+
 describe('removalView while the use is checked or left open', () => {
   it('offers no confirmation that counts as checked while the check runs, and says it is checking', () => {
     const view = removalView(t, deleteState([entry('a')], { checking: true, deletable: null }))
@@ -223,7 +260,7 @@ describe('removalView while the use is checked or left open', () => {
   it('says what happens to a file in use whose delete is left open', () => {
     const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1, undecided: true }))
 
-    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecidedUsed'] }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecided'] }, { variant: 'warning', text: `${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']}` }])
   })
 
   it('does not call files unused while files in use are among those sent', () => {
@@ -236,7 +273,7 @@ describe('removalView while the use is checked or left open', () => {
 })
 
 describe('removalView with folders', () => {
-  const folder = (path: string, refs: RemovalEntry['refs'] = []) => ({ path, files: 3, refs, contents: ['1', '2', '3'] })
+  const folder = (path: string, refs: RemovalEntry['refs'] = []) => ({ path, files: 3, refs, blocked: refs.length > 0, contents: ['1', '2', '3'] })
   const inFolder = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ ...entry(id, refs), inFolder: true })
 
   it('says files, folders or, for both, items of what is in use', () => {
@@ -254,7 +291,7 @@ describe('removalView with folders', () => {
 
   it('blocks the delete when the only folder holds files in use, and says so', () => {
     const view = removalView(t, removalState('delete', {
-      folders: 1, entries: [inFolder('a', [page('p1')]), inFolder('b')], folderRows: [folder('archive', [page('p1')])], deletable: 0, deletableFolders: 0,
+      folders: 1, entries: [{ ...inFolder('a', [page('p1')]), refused: true }, inFolder('b')], folderRows: [folder('archive', [page('p1')])], deletable: 0, deletableFolders: 0,
     }))
 
     expect(view.blocked).toBe(true)
@@ -358,7 +395,7 @@ describe('removalView after a folder could not be moved', () => {
 describe('removalView on what the chosen folders hold', () => {
   const folder = (path: string, files: number, init: Partial<RemovalFolder> = {}) => ({ path, files, refs: [], contents: Array.from({ length: files }, (_, i) => `${path}-${i}`), ...init })
   const contents = (mode: 'delete' | 'trash', folderRows: RemovalDialogState['folderRows'], init: Partial<RemovalDialogState> = {}) =>
-    removalView(t, removalState(mode, { files: 1, folders: folderRows.length, entries: [entry('x')], folderRows, deletable: 1, deletableFolders: folderRows.filter((f) => !f.refs.length).length, ...init })).contents
+    removalView(t, removalState(mode, { files: 1, folders: folderRows.length, entries: [entry('x')], folderRows, deletable: 1, deletableFolders: folderRows.filter((f) => !f.blocked).length, ...init })).contents
 
   it('names the folders and their files on the tick box of a final delete, and what stays without it', () => {
     expect(contents('delete', [folder('a', 7), folder('b', 5), folder('c', 0)])).toEqual({
@@ -420,8 +457,8 @@ describe('removalView on what the chosen folders hold', () => {
   })
 
   it('leaves out the folders a final delete does not send, as its title does', () => {
-    expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 5)])?.offer).toBe('Also delete the contents of the folder “b” (5\u00a0files)')
-    expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 0)])).toBeNull()
+    expect(contents('delete', [folder('a', 7, { refs: [page('p1')], blocked: true }), folder('b', 5)])?.offer).toBe('Also delete the contents of the folder “b” (5\u00a0files)')
+    expect(contents('delete', [folder('a', 7, { refs: [page('p1')], blocked: true }), folder('b', 0)])).toBeNull()
   })
 
   it('says that the trash takes the files in the folders along, those in use too', () => {
@@ -438,7 +475,7 @@ describe('removalView on what the chosen folders hold', () => {
 describe('removalView with folders that are not empty, with and without the tick', () => {
   const folder = (path: string, files: number, init: Partial<RemovalFolder> = {}) => ({ path, files, refs: [], contents: Array.from({ length: files }, (_, i) => `${path}-${i}`), ...init })
   const asked = (files: number, folderRows: RemovalDialogState['folderRows'], init: Partial<RemovalDialogState> = {}) => {
-    const state = removalState('delete', { files, folders: folderRows.length, entries: Array.from({ length: files }, (_, i) => entry(`e${i}`)), folderRows, deletable: files, deletableFolders: folderRows.filter((f) => !f.refs.length).length, ...init })
+    const state = removalState('delete', { files, folders: folderRows.length, entries: Array.from({ length: files }, (_, i) => entry(`e${i}`)), folderRows, deletable: files, deletableFolders: folderRows.filter((f) => !f.blocked).length, ...init })
     return (recursive: boolean) => removalView(t, state, recursive)
   }
   const full = [folder('a', 7), folder('b', 0, { holdsFolders: true })]
@@ -458,7 +495,7 @@ describe('removalView with folders that are not empty, with and without the tick
   it('follows the tick while the use is checked, and beside files in use', () => {
     expect(asked(4, full, { checking: true, deletable: null, deletableFolders: null })(false).title).toBe('Delete 4 files permanently?')
     expect(asked(4, full, { checking: true, deletable: null, deletableFolders: null })(true).title).toBe('Delete 4 files and 2 folders permanently?')
-    const used = asked(4, [...full, folder('d', 3, { refs: [page('p1')] })], { deletable: 3 })
+    const used = asked(4, [...full, folder('d', 3, { refs: [page('p1')], blocked: true })], { deletable: 3 })
     expect(used(false).confirmLabel).toBe('Delete 3 files permanently')
     expect(used(true).confirmLabel).toBe('Delete 3 files and 2 folders permanently')
     expect(asked(4, full, { undecided: true })(false).confirmLabel).toBe('Delete up to 4 files permanently')
