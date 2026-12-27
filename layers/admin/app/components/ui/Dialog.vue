@@ -17,6 +17,7 @@ const props = defineProps<{
   titleFile?: string
   description?: string
   size?: 'md' | 'lg' | 'xl' | 'screen'
+  fill?: boolean
   anchor?: 'center' | 'top'
   nested?: boolean
   persistent?: boolean
@@ -132,7 +133,7 @@ function onKeydown(e: KeyboardEvent) {
       <DialogOverlay class="ui-dialog__overlay" :class="{ 'ui-dialog__overlay--nested': nested, 'ui-dialog__overlay--session': session }" />
       <DialogContent
         class="ui-dialog__content"
-        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--nested': nested, 'ui-dialog__content--session': session, 'ui-dialog__content--top': anchor === 'top' }]"
+        :class="[`ui-dialog__content--${size ?? 'md'}`, { 'ui-dialog__content--fill': fill, 'ui-dialog__content--nested': nested, 'ui-dialog__content--session': session, 'ui-dialog__content--top': anchor === 'top' }]"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
         @pointerdown.capture="pin"
         @keydown.capture="pin"
@@ -202,9 +203,24 @@ function onKeydown(e: KeyboardEvent) {
       transform: translate(round(-50%, 1px), round(-50%, 1px));
     }
   }
-  .ui-dialog__content--md { width: min(32rem, calc(100vw - 2rem)); }
-  .ui-dialog__content--lg { width: min(64rem, calc(100vw - 2rem)); }
-  .ui-dialog__content--xl { width: min(80rem, calc(100vw - 2rem)); }
+  .ui-dialog__content--md,
+  .ui-dialog__content--lg,
+  .ui-dialog__content--xl {
+    width: max-content;
+    min-width: min(32rem, calc(100vw - 2rem));
+    max-width: min(var(--ui-dialog-max), calc(100vw - 2rem));
+  }
+  .ui-dialog__content--md { --ui-dialog-max: 32rem; }
+  .ui-dialog__content--lg { --ui-dialog-max: 64rem; }
+  .ui-dialog__content--xl { --ui-dialog-max: 80rem; }
+  .ui-dialog__content--fill { width: min(var(--ui-dialog-max), calc(100vw - 2rem)); }
+  .ui-dialog__content--lg:not(.ui-dialog__content--fill),
+  .ui-dialog__content--xl:not(.ui-dialog__content--fill) {
+    .ui-dialog__title,
+    .ui-dialog__desc,
+    .ui-dialog__body :is(p, dd),
+    .ui-dialog__footer > p { max-inline-size: 48rem; }
+  }
   .ui-dialog__content--screen {
     inset: var(--k-space-16);
     transform: none;
@@ -301,6 +317,7 @@ function onKeydown(e: KeyboardEvent) {
   }
   .ui-dialog__header--help {
     justify-content: flex-start;
+    gap: 0;
 
     .ui-dialog__title { flex-grow: 0; }
     .ui-dialog__close { margin-inline-start: auto; }

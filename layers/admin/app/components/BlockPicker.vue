@@ -108,7 +108,7 @@ watch(
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="lg" :title="t('blocks.pickType')" @update:open="emit('update:open', $event)">
+  <KestrelUiDialog :open="open" size="lg" fill :title="t('blocks.pickType')" @update:open="emit('update:open', $event)">
     <div v-if="pasteCount" class="block-picker__paste">
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="clipboard-paste" :disabled="disabled" :aria-label="t('blocks.pasteFromClipboardLabel', { action: pasteText })" @click="emit('paste')">
         {{ pasteText }}

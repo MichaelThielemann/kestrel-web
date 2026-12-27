@@ -222,7 +222,7 @@ function save() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
+  <KestrelUiDialog :open="open" size="xl" fill :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <div v-if="file" class="media-viewer__frame">
       <KestrelUiAlert v-if="gone" variant="warning" data-test="viewer-gone"><KestrelUiMessageLines :text="error || t('mediaReplace.gone')" /></KestrelUiAlert>
       <div class="media-viewer">

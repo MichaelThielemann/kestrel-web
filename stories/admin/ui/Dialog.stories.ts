@@ -34,6 +34,7 @@ export const Open: Story = {};
 export const WithoutDescription: Story = { args: { description: undefined } };
 export const Large: Story = { args: { size: "lg", title: "Medien auswählen" } };
 export const ExtraLarge: Story = { args: { size: "xl", title: "Bild bearbeiten" } };
+export const Fill: Story = { args: { size: "xl", fill: true, title: "Bild bearbeiten" } };
 export const Persistent: Story = { args: { persistent: true, title: "Änderungen werden gespeichert" } };
 export const Nested: Story = { args: { nested: true, title: "Weiterleitung löschen", description: "Diese Weiterleitung wird dauerhaft entfernt." } };
 export const LongContent: Story = {

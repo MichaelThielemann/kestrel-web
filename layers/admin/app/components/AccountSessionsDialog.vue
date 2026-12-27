@@ -80,29 +80,31 @@ async function run() {
 
 <template>
   <KestrelUiDialog :open="open" size="lg" :title="t('account.sessions.title')" :description="t('account.sessions.intro')" @update:open="(v) => (open = v)">
-    <KestrelUiLoadingText v-if="state === 'loading' || state === 'idle'">{{ t('account.sessions.loading') }}</KestrelUiLoadingText>
-    <KestrelUiAlert v-else-if="state === 'failed'" variant="error" data-test="sessions-load-error">
-      <KestrelUiMessageLines :text="loadFailure" />
-      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="sessions-retry" @click="load">{{ t('common.retry') }}</KestrelUiButton></template>
-    </KestrelUiAlert>
-    <template v-else>
-      <ul ref="listEl" class="sessions__list" :aria-label="t('account.sessions.listLabel')">
-        <li v-for="s in sessions" :key="s.id" class="sessions__item" :data-current="s.current || undefined">
-          <span class="sessions__fact">
-            <span class="sessions__label">{{ t('account.sessions.signedIn') }}</span>
-            <KestrelUiRelativeTime :at="s.createdAt" stacked />
-          </span>
-          <span class="sessions__fact">
-            <span class="sessions__label">{{ t('account.sessions.lastActive') }}</span>
-            <KestrelUiRelativeTime v-if="s.lastSeenAt !== null" :at="s.lastSeenAt" stacked />
-            <span v-else class="sessions__unknown" data-test="session-unknown">{{ t('account.sessions.unknown') }}</span>
-          </span>
-          <span class="sessions__tag"><KestrelUiBadge v-if="s.current" variant="info" data-test="session-current">{{ t('account.sessions.current') }}</KestrelUiBadge></span>
-          <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" :aria-label="s.current ? undefined : t('account.sessions.endLabel', { when: formatDateTime(s.createdAt) })" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
-        </li>
-      </ul>
-      <KestrelUiEmptyText v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</KestrelUiEmptyText>
-    </template>
+    <div class="sessions">
+      <KestrelUiLoadingText v-if="state === 'loading' || state === 'idle'">{{ t('account.sessions.loading') }}</KestrelUiLoadingText>
+      <KestrelUiAlert v-else-if="state === 'failed'" variant="error" data-test="sessions-load-error">
+        <KestrelUiMessageLines :text="loadFailure" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="sessions-retry" @click="load">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
+      <template v-else>
+        <ul ref="listEl" class="sessions__list" :aria-label="t('account.sessions.listLabel')">
+          <li v-for="s in sessions" :key="s.id" class="sessions__item" :data-current="s.current || undefined">
+            <span class="sessions__fact">
+              <span class="sessions__label">{{ t('account.sessions.signedIn') }}</span>
+              <KestrelUiRelativeTime :at="s.createdAt" stacked />
+            </span>
+            <span class="sessions__fact">
+              <span class="sessions__label">{{ t('account.sessions.lastActive') }}</span>
+              <KestrelUiRelativeTime v-if="s.lastSeenAt !== null" :at="s.lastSeenAt" stacked />
+              <span v-else class="sessions__unknown" data-test="session-unknown">{{ t('account.sessions.unknown') }}</span>
+            </span>
+            <span class="sessions__tag"><KestrelUiBadge v-if="s.current" variant="info" data-test="session-current">{{ t('account.sessions.current') }}</KestrelUiBadge></span>
+            <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" :aria-label="s.current ? undefined : t('account.sessions.endLabel', { when: formatDateTime(s.createdAt) })" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
+          </li>
+        </ul>
+        <KestrelUiEmptyText v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</KestrelUiEmptyText>
+      </template>
+    </div>
     <template #footer>
       <KestrelUiDialogCancel :label="t('common.close')" @cancel="open = false" />
       <KestrelUiButton variant="danger-primary" data-test="sessions-end-others" :disabled="state !== 'ready' || !others.length" @click="ask({ kind: 'others' })">{{ t('account.sessions.endOthers') }}</KestrelUiButton>
@@ -112,6 +114,7 @@ async function run() {
 </template>
 
 <style lang="scss" scoped>
+.sessions { inline-size: 44rem; max-inline-size: 100%; }
 .sessions__list {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: max-content max-content 1fr auto; gap: var(--k-space-8);
