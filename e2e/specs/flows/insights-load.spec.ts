@@ -176,7 +176,7 @@ test("an answer the server cannot give is said above the figures, and the rest s
   await page.goto("/admin/insights?tab=live");
   await expect(page.locator(".insights-live > .ui-alert--error")).toContainText("Die Serverlast konnte nicht geladen werden.");
   await expect(page.getByRole("heading", { name: "Serverlast" })).toHaveCount(0);
-  await expect(page.locator(".insights-live .ui-stat")).toHaveCount(6);
+  await expect(page.locator(".insights-live .ui-stat")).toHaveCount(7);
 });
 
 for (const width of [1440, 1100, 390]) {

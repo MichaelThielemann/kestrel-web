@@ -74,28 +74,16 @@ test("a page withdrawn in the editor leaves the export, the sitemap and the link
   }
 });
 
-test("a page that other pages link to is not deleted, and once the link is gone its deletion in the editor takes it out of the export and the sitemap", async ({ page, adminApi, visitor }) => {
+test("a page that another page links to is deleted after a warning that names the link, and leaves the export, the sitemap and the link", async ({ page, adminApi, visitor }) => {
   const pair = await publishedPair(adminApi, "geloescht");
   let removed = false;
   try {
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await headerAction(page, "Löschen");
-    let dialog = page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ });
-    await expect(dialog.getByText("1 Eintrag verweist darauf.")).toBeVisible();
-    await expect(dialog.getByText("Die Verweise dort entfernen.")).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: /löschen\?$/ });
     await expect(dialog.getByText("Verweis geloescht")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Löschen", exact: true })).toHaveCount(0);
-    await dialog.getByRole("contentinfo").getByRole("button", { name: "Schließen" }).click();
-    await expect(dialog).toBeHidden();
-    expect((await adminApi.raw("GET", `/admin/pages/${pair.target}?locale=de`)).status).toBe(200);
     expect(existsSync(pageFile(pair.path))).toBe(true);
     expect((await visitor.get(pair.path)).status()).toBe(200);
-
-    await adminApi.write("PATCH", `/pages/${pair.linking}`, { locale: "de", body: [{ id: "v1", type: "prose", props: { body: "<p>Mehr dazu unter dem Ziel.</p>" } }] });
-    await page.goto(`/admin/pages/${pair.target}?locale=de`);
-    await headerAction(page, "Löschen");
-    dialog = page.getByRole("dialog", { name: /löschen\?$/ });
-    await expect(dialog.getByText("Verweis geloescht")).toBeHidden();
     const deleted = waitForPageWrite(page, "DELETE");
     await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
     await deleted;
@@ -106,6 +94,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     await expect.poll(() => siteFile("llms.txt"), { timeout: DEADLINE_MS }).not.toContain(`${SITE_URL}${pair.path}`);
     expect((await visitor.get(pair.path)).status()).toBe(404);
     expect((await adminApi.raw("GET", `/admin/pages/${pair.target}?locale=de`)).status).toBe(404);
+    await expect.poll(() => exportedPage(pair.linkingPath), { timeout: DEADLINE_MS }).not.toContain(`href="${pair.path}"`);
     expect(exportedPage(pair.linkingPath)).toContain("Mehr dazu unter");
   } finally {
     if (removed) await adminApi.raw("DELETE", `/pages/${pair.linking}`);
