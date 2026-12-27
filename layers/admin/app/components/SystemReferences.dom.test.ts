@@ -260,8 +260,8 @@ describe('SystemReferences', () => {
 
     const wrapper = await mountSuspended(SystemReferences)
     await vi.waitFor(() => expect(wrapper.findAll('.refs__target').map((cell) => cell.text())).toEqual([
-      'File “harbour.jpg”, still in the trash and can be restored',
-      expect.stringMatching(/“Summer party”, still in the trash and can be restored$/),
+      'File “harbour.jpg” is still in the trash and can be restored',
+      expect.stringMatching(/“Summer party” is still in the trash and can be restored$/),
     ]))
     wrapper.unmount()
   })
