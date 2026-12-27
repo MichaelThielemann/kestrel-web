@@ -321,7 +321,7 @@ describe('ui/Richtext note about a paste', () => {
     'says it as well when %s is dropped, and keeps the browser from opening it',
     async (_name, data: Record<string, string>, files) => {
       const { editor, note } = await mountEditor('<p>ab</p>')
-      editor.view.posAtCoords = () => ({ pos: 1, inside: 0 })
+      editor.view.posAtCoords = () => ({ pos: 1, inside: 0, affinity: 0 })
       const event = new Event('drop', { bubbles: true, cancelable: true })
       Object.defineProperty(event, 'dataTransfer', { value: { getData: (type: string) => data[type] ?? '', files } })
       editor.view.dom.dispatchEvent(event)

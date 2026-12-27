@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref, shallowRef, watch, type ComputedRef } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { failureDisplay } from '../utils/api-failure'
@@ -70,7 +70,7 @@ export interface SelectAllOptions<Entry> {
 export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
   scope: ComputedRef<SelectionScope>
   /** What went wrong, for the list to show; `retry` where reading again may help. */
-  notice: Readonly<{ value: { text: DisplayText; tone: 'warning' | 'error'; retry: boolean } | null }>
+  notice: Readonly<ShallowRef<{ text: DisplayText; tone: 'warning' | 'error'; retry: boolean } | null>>
   /** What a screen reader hears after a stop. */
   said: ComputedRef<string | undefined>
   reading: ComputedRef<boolean>
