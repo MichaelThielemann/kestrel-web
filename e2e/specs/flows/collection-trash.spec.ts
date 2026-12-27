@@ -99,7 +99,7 @@ test("a page with a field the site no longer has comes back without it after a q
     await page.getByRole("button", { name: "Alte Felder wiederherstellen", exact: true }).click();
     await question.getByRole("button", { name: "Unvollständig wiederherstellen" }).click();
     await expect(page.getByRole("row", { name: /Alte Felder/ })).toHaveCount(0);
-    await expect(page.getByText(/Kein Feld mehr gibt es für: .*Titelbild\. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern\. Dateien, die nur darin vorkommen, sind nicht mehr vor dem Löschen geschützt\./).first()).toBeVisible();
+    await expect(page.getByText(/Kein Feld mehr gibt es für: .*Titelbild\. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern\. Dateien, die nur darin vorkommen, gelten als ungenutzt/).first()).toBeVisible();
     expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ title: "Alte Felder", status: "draft", body: [{ props: { titelbild: "m1" } }] });
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

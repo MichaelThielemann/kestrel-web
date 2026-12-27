@@ -49,7 +49,7 @@ export interface RemovalView {
   /** The files of a finished final delete the server ran none of what is left of, as a result on entries names them. */
   notRun?: ResultRow[]
   /** What a finished final delete left that another one can take: the files the server did not run, or those that more entries use than it agreed to. */
-  retry?: { ids: string[], label: string }
+  retry?: { ids: string[], label: string, danger?: true }
   /** A final delete would only be refused: every selected file is in use. */
   blocked: boolean
   /** Without their contents, a final delete has nothing left to send: the folders are not empty. */
@@ -254,7 +254,7 @@ function retryOf(t: Translate, state: RemovalDialogState): RemovalView['retry'] 
   const asks = state.finished && state.mode !== 'trash' ? state.skipped.filter((row) => row.asks) : []
   if (asks.length > 0) {
     const folders = asks.filter((row) => state.folderRows.some(({ path }) => path === row.id)).length
-    return { ids: asks.map((row) => row.id), label: t('media.remove.askUsed', { what: itemCountLabel(t, asks.length - folders, folders) }) }
+    return { ids: asks.map((row) => row.id), label: t('media.remove.askUsed', { what: itemCountLabel(t, asks.length - folders, folders) }), danger: true }
   }
   const rows = waiting(state)
   if (rows.length === 0 || rows.some((row) => row.triable === false)) return undefined

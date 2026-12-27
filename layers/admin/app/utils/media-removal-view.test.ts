@@ -235,7 +235,7 @@ describe('removalView on files that are in use and go all the same', () => {
     const finished = (mode: 'purge' | 'empty' | 'trash') => removalView(t, removalState(mode, { files: 9, finished: true, skipped }))
 
     for (const mode of ['purge', 'empty'] as const) {
-      expect(finished(mode).retry).toEqual({ ids: ['a', 'b'], label: 'Delete 2 files anyway' })
+      expect(finished(mode).retry).toEqual({ ids: ['a', 'b'], label: 'Delete 2 files anyway', danger: true })
       expect(finished(mode).alerts).toEqual([{ variant: 'warning', text: '2 files are still in use and were not deleted.' }])
     }
     expect(finished('trash').retry).toBeUndefined()

@@ -1,4 +1,4 @@
-import { idOf, isRecord } from "../../support/api.ts";
+import { idOf } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -28,7 +28,7 @@ test("a media trash with more files than fit keeps the way back, the actions, th
   }
 });
 
-test("a final delete from the trash asks for the unused files alone and leaves the one in use there", async ({ page, adminApi }) => {
+test("a final delete from the trash names what uses a file and deletes it with the others, while emptying the trash leaves it and offers it", async ({ page, adminApi }) => {
   const ids: string[] = [];
   for (const n of [1, 2, 3]) ids.push(idOf(await adminApi.upload(`trash-used-${n}.png`, blankPng(20, 20))));
   await adminApi.call("POST", "/pages", { locale: "de", slug: "papierkorb-bild", title: "Bild im Papierkorb", status: "draft", body: [{ id: "b1", type: "image", props: { image: ids[1], alt: "Ein Bild" } }] });
@@ -37,16 +37,23 @@ test("a final delete from the trash asks for the unused files alone and leaves t
   await page.goto("/admin/media?trash=1");
   for (const n of [1, 2, 3]) await page.getByRole("checkbox", { name: `trash-used-${n}.png auswählen` }).check();
   await page.getByRole("toolbar").getByRole("button", { name: "Endgültig löschen" }).click();
-  const dialog = page.getByRole("dialog", { name: "2 ungenutzte Dateien endgültig löschen?" });
-  await expect(dialog.getByText("1 von 3 Dateien wird noch verwendet und bleibt im Papierkorb.")).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "3 Dateien endgültig löschen?" });
   await expect(dialog.getByRole("link", { name: "Bild im Papierkorb" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "trash-used-2.png" })).toContainText("Wird verwendet");
+
+  await page.getByRole("button", { name: "Papierkorb leeren" }).click();
+  await page.getByRole("dialog", { name: "Papierkorb leeren?" }).locator("[data-test=remove-confirm]").click();
+  const left = page.getByRole("dialog", { name: "Nicht alles gelöscht" });
+  await expect(left).toContainText("Eine Datei wird noch verwendet und wurde nicht gelöscht.");
+  expect(await violations(page)).toEqual([]);
   const purge = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/media/trash/purge");
-  await dialog.getByRole("button", { name: "2 ungenutzte Dateien endgültig löschen", exact: true }).click();
-  const sent: unknown = (await purge).postDataJSON();
-  expect(isRecord(sent) && Array.isArray(sent.ids) ? sent.ids.map(String).sort() : undefined).toEqual([ids[0], ids[2]].sort());
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole("checkbox", { name: /^trash-used-\d\.png auswählen$/ })).toHaveCount(1);
-  await expect(page.getByRole("row").filter({ hasText: "trash-used-2.png" })).toContainText("Verwendet, bleibt");
+  await left.locator("[data-test=remove-again]").click();
+  const again = page.getByRole("dialog", { name: "„trash-used-2.png“ endgültig löschen?" });
+  await expect(again.getByRole("link", { name: "Bild im Papierkorb" })).toBeVisible();
+  await again.locator("[data-test=remove-confirm]").click();
+  expect((await purge).postDataJSON()).toEqual({ ids: [ids[1]], breakReferences: { [ids[1] ?? ""]: 1 } });
+  await expect(page.getByRole("checkbox", { name: /^trash-used-\d\.png auswählen$/ })).toHaveCount(0);
 });

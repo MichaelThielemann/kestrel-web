@@ -27,6 +27,7 @@ const cause = computed(() => (type.value === props.collection ? 'page' : 'mount'
 @use '../assets/scss/scope' as *;
 
 #{$root} .orphan-mark {
-  margin-block-start: var(--k-space-2);
+  margin-inline-start: var(--k-space-6);
+  vertical-align: middle;
 }
 </style>

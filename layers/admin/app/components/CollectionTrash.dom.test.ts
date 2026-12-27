@@ -400,7 +400,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
-      'warning', `${en['trash.restored']}. There is no field any more for: Card (position 1) › Picture. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them, and in the trash they are removed when their time is over.`, en['trash.undeclared.fix'],
+      'warning', `${en['trash.restored']}. There is no field any more for: Card (position 1) › Picture. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them.`, en['trash.undeclared.fix'],
     ]]))
   })
 

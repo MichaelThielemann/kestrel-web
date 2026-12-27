@@ -53,7 +53,7 @@ export const rawHtmlRule: SourceRule = {
         tier: "source",
         where: { file },
         message: `${relativeFile} renders HTML itself (${sinks.map((sink) => `${sink.form} at line ${sink.line}`).join(", ")}); markup an editor enters would run as script on the site and in the admin preview, and the build refuses the file`,
-        suggestion: 'render the HTML through <KestrelRichtext :html="…" />, which sanitizes it; for a rich text field, pass the value resolveRichtextLinks() and stripBrokenPageLinks() return, as the Prose block does',
+        suggestion: 'render the HTML through <KestrelRichtext :html="…" />, which sanitizes it; for a rich text field, pass the value resolveRichtextLinks() returns, as the Prose block does',
         fix: { kind: "manual" },
         docs: docsAnchor("block-authoring-rules"),
       });

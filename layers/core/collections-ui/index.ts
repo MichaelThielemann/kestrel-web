@@ -148,7 +148,7 @@ export function presetCollectionsUi({
         navigation: { en: "Navigation", de: "Navigation" },
         ...("titleSeparator" in settingsFields ? { titleSeparator: { en: "Separator", de: "Trenner" } } : {}),
         ...("titlePosition" in settingsFields ? { titlePosition: { en: "Site title position", de: "Position des Website-Titels" } } : {}),
-        ...(mounted.length > 0 ? { [MOUNTS_FIELD]: { en: "Collection addresses", de: "Adressen der Sammlungen" } } : {}),
+        ...(mounted.length > 0 ? { [MOUNTS_FIELD]: { en: "Mounted collections", de: "Eingebundene Sammlungen" } } : {}),
       },
       fieldOverrides: {
         ...("titlePosition" in settingsFields

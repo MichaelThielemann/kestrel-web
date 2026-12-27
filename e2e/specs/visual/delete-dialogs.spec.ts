@@ -46,14 +46,6 @@ async function settled(dialog: Locator): Promise<void> {
   await expect(dialog.locator(".media-removal-list__row").first()).toBeVisible();
 }
 
-async function refused(page: Page, dialog: Locator): Promise<void> {
-  await expect(page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ })).toBeVisible();
-  await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
-  await expect(dialog.locator(".media-removal-list__row").first()).toBeVisible();
-  await expect(dialog.locator("[data-test=remove-confirm]")).toHaveCount(0);
-  await expect(dialog.locator("[data-test=remove-cancel]")).toHaveText("Schließen");
-}
-
 async function fixedRequestIds(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const random = crypto.getRandomValues.bind(crypto);
@@ -94,7 +86,7 @@ for (const setup of SETUPS) {
 
     test("every selected file in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_USED, FILE_MANY, FILE_LONG]);
-      await refused(page, dialog);
+      await settled(dialog);
       await shot(dialog, "all-in-use");
     });
 
@@ -148,7 +140,7 @@ for (const setup of SETUPS) {
 
     test("one file, in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_USED]);
-      await refused(page, dialog);
+      await settled(dialog);
       await shot(dialog, "single-in-use");
     });
 
@@ -161,7 +153,7 @@ for (const setup of SETUPS) {
 
     test("a folder holding a file in use", async ({ page }) => {
       const dialog = await openDelete(page, ["Archiv"]);
-      await refused(page, dialog);
+      await settled(dialog);
       await shot(dialog, "folder-in-use");
     });
 
@@ -195,7 +187,7 @@ for (const setup of SETUPS) {
 
     test("a move to the trash that left a file in use behind, with the undo", async ({ page, seed }) => {
       await page.route("**/api/media/trash", (route) => (route.request().method() === "POST"
-        ? route.fulfill({ json: { ids: [seed.fileFree], unchanged: [], skipped: [{ id: seed.fileUsedMany, reason: "referenced" }], trashVersions: {} } })
+        ? route.fulfill({ json: { ids: [seed.fileFree], unchanged: [], skipped: [{ id: seed.fileUsedMany, reason: "referenced", total: 4 }], trashVersions: {} } })
         : route.fallback()));
       await page.goto("/admin/media");
       await page.getByRole("checkbox", { name: `${FILE_MANY} auswählen` }).check();
@@ -204,7 +196,7 @@ for (const setup of SETUPS) {
       const dialog = page.getByRole("dialog");
       await settled(dialog);
       await confirm(dialog);
-      await expect(page.getByRole("dialog", { name: "Nicht alles in den Papierkorb verschoben" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nicht alles gelöscht" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Rückgängig" })).toBeVisible();
       await shot(dialog, "trash-result");
     });
@@ -236,8 +228,8 @@ for (const setup of SETUPS) {
     async function referrers(page: Page, seed: Seed): Promise<void> {
       const refs = [seed.home, seed.about, seed.team, seed.news, seed.draft].map((id) => ({ type: "pages", id, fields: ["body"] }));
       refs.push({ type: "blog", id: seed.post, fields: ["body"] });
-      const refusals = refs.map((ref) => ({ reason: "reference", step: "references.guard:pages", type: ref.type, id: ref.id }));
-      await page.route("**/api/admin/references/to/pages?*", (route) => route.fulfill({ json: { referrers: { [seed.projects]: refs }, refusals: { [seed.projects]: refusals } } }));
+      const refusals = refs.map((ref) => ({ reason: "reference", step: "references.guard:pages", type: ref.type, id: ref.id, consent: "breakReferences" }));
+      await page.route("**/api/admin/references/to/pages?*", (route) => route.fulfill({ json: { referrers: { [seed.projects]: refs }, total: { [seed.projects]: refs.length }, hidden: { [seed.projects]: 0 }, refusals: { [seed.projects]: refusals } } }));
     }
 
     test("records that other records refer to", async ({ page, seed }) => {
@@ -256,22 +248,16 @@ for (const setup of SETUPS) {
     });
 
     test("a refusal after the check", async ({ page, seed }) => {
-      const refuse = (id: string, referrers: string[]) => page.route(`**/api/pages/${id}`, (route) => (route.request().method() === "DELETE"
-        ? route.fulfill({ status: 409, json: { error: "pages is referenced", code: "CONFLICT", retryable: false, details: { referrers: referrers.map((ref) => ({ type: "pages", id: ref, fields: ["body"] })) } } })
-        : route.fallback()));
-      await page.route("**/api/admin/references/to/pages?*", (route) => route.fulfill({ json: { referrers: {} } }));
-      await refuse(seed.projects, [seed.home, seed.news, seed.about, seed.team]);
-      await refuse(seed.news, [seed.home]);
+      await page.route("**/api/admin/references/to/pages?*", (route) => route.fulfill({ json: { referrers: {}, total: {}, hidden: {}, refusals: { [seed.projects]: [], [seed.about]: [] } } }));
       await page.goto("/admin/pages");
       await page.getByRole("button", { name: "Liste", exact: true }).click();
       await page.getByRole("checkbox", { name: "Projekte auswählen" }).check();
-      await page.getByRole("checkbox", { name: "Aktuelles auswählen" }).check();
+      await page.getByRole("checkbox", { name: "Über uns auswählen" }).check();
       await page.getByRole("toolbar").getByRole("button", { name: "Löschen", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "2 Einträge löschen", exact: true }).click();
-      await expect(page.getByRole("dialog", { name: "Nichts gelöscht" })).toBeVisible();
-      await expect(dialog.locator(".collection-refused__row")).toHaveCount(2);
-      await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
+      await expect(dialog.getByText("Verwendet in").first()).toBeVisible({ timeout: 30_000 });
+      await expect(dialog.getByRole("link", { name: /^(Projekte|Über uns)$/ })).toHaveCount(2);
       await expect(dialog.locator(".ui-dialog__footer").getByRole("button", { name: "Schließen" })).toBeVisible();
       await expect(dialog).toHaveScreenshot(`collection-refused-${setup.name}.png`);
     });
@@ -301,7 +287,7 @@ for (const setup of SETUPS) {
 
     test("delete for good, and what was kept", async ({ page }) => {
       await trashPage(page);
-      await page.route("**/api/media/trash/purge", (route) => route.fulfill({ json: { ids: ["t1"], unchanged: [], skipped: [{ id: "t2", reason: "referenced" }, { id: "t3", reason: "not_found" }], trashVersions: {} } }));
+      await page.route("**/api/media/trash/purge", (route) => route.fulfill({ json: { ids: ["t1"], unchanged: [], skipped: [{ id: "t2", reason: "referenced", total: 1 }, { id: "t3", reason: "not_found" }], trashVersions: {} } }));
       await page.getByRole("checkbox", { name: "Altes-Foto.png auswählen" }).check();
       await page.getByRole("checkbox", { name: "Banner-Archiv.png auswählen" }).check();
       await page.getByRole("checkbox", { name: "Skizze-2024.png auswählen" }).check();

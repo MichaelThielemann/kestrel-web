@@ -135,7 +135,7 @@ test("every entry is chosen across the pages, two are taken out again, and one j
   expect(ids.filter((id) => now.get(id) !== "published")).toEqual([ids[440], ids[450]]);
 });
 
-test("a delete of every entry says beforehand what stays and why", async ({ page }) => {
+test("a delete of every entry names beforehand what uses the entries and what loses its address, and takes them all", async ({ page }) => {
   test.setTimeout(150_000);
   const extra = async (slug: string, title: string, over: Record<string, unknown>) => idOf(await api.call("POST", "/pages", { locale: "de", slug, title, status: "draft", body: [], ...over }));
   const child = await extra("darunter", "Seite darunter", { parent: ids[100] });
@@ -145,15 +145,13 @@ test("a delete of every entry says beforehand what stays and why", async ({ page
   for (const name of ["Seite darunter", "Seite mit Link"]) await rows(page).filter({ hasText: name }).getByRole("checkbox").uncheck();
 
   await bar(page).getByRole("button", { name: "Löschen", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "478 Einträge löschen?" });
-  await expect(dialog.getByText("2 der 480 ausgewählten Einträge können nicht gelöscht werden und bleiben erhalten.")).toBeVisible();
-  await expect(dialog.getByText(/^Ort \d+$/)).toHaveText(["Ort 100", "Ort 200"]);
+  const dialog = page.getByRole("dialog", { name: "480 Einträge löschen?" });
   await expect(dialog.getByRole("link", { name: /Seite darunter/ })).toBeVisible();
   await expect(dialog.getByRole("link", { name: /Seite mit Link/ })).toBeVisible();
-  await expect(dialog.getByText("476 Einträge sind danach nicht mehr öffentlich erreichbar.")).toBeVisible();
+  await expect(dialog.getByText("478 Einträge sind danach nicht mehr öffentlich erreichbar.")).toBeVisible();
   await expect(dialog.getByText("5 haben eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.")).toBeVisible();
   await expectAccessible(page);
-  await dialog.getByRole("button", { name: "478 Einträge löschen" }).click();
-  await expect(page.locator(".bulk-notice").getByText("478 Einträge aus „Seiten“ in den Papierkorb verschoben.")).toBeVisible({ timeout: 90_000 });
-  expect([...(await states()).keys()].sort()).toEqual([ids[100] ?? "", ids[200] ?? "", child, linking].sort());
+  await dialog.getByRole("button", { name: "480 Einträge löschen" }).click();
+  await expect(page.locator(".bulk-notice").getByText("480 Einträge aus „Seiten“ in den Papierkorb verschoben.")).toBeVisible({ timeout: 90_000 });
+  expect([...(await states()).keys()].sort()).toEqual([child, linking].sort());
 });

@@ -251,8 +251,8 @@ test("a final delete says first that it cannot be undone, and a refused start co
   await allFiles(page, COUNT).click();
   await expect(chosen(page)).toContainText(`${COUNT} ausgewählt`);
   await bar(page).getByRole("button", { name: "Löschen", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: `${COUNT - 3} ungenutzte Dateien endgültig löschen?` });
-  const confirm = dialog.getByRole("button", { name: `${COUNT - 3} ungenutzte Dateien endgültig löschen`, exact: true });
+  const dialog = page.getByRole("dialog", { name: `${COUNT} Dateien endgültig löschen?` });
+  const confirm = dialog.getByRole("button", { name: `${COUNT} Dateien endgültig löschen`, exact: true });
   await expect(confirm).toBeEnabled();
   await expect(dialog.getByText("Das lässt sich nicht rückgängig machen.")).toBeInViewport({ ratio: 1 });
   await expectAccessible(page);

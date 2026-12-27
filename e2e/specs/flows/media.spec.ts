@@ -48,7 +48,7 @@ test("the media picker reopens in the folder the user last browsed", async ({ pa
   await expect(picker.getByRole("treeitem", { name: /^kampagnen/, selected: true })).toBeVisible();
 });
 
-test("an uploaded file in use goes to the trash only after a warning, stays there when deleted for good, and comes back on restore", async ({ page, seed, adminApi }) => {
+test("an uploaded file in use goes to the trash only after a warning, can be deleted for good from there, stays when a request does not agree, and comes back on restore", async ({ page, seed, adminApi }) => {
   await page.goto("/admin/media");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Hochladen" }).click();
@@ -90,11 +90,12 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await expect(page).toHaveURL(/trash=1/);
   await page.getByRole("checkbox", { name: "teaser.png auswählen" }).check();
   await page.getByRole("toolbar").getByRole("button", { name: "Endgültig löschen" }).click();
-  const refused = page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ });
-  await expect(refused.getByText("Diese Datei wird noch verwendet.")).toBeVisible();
-  await expect(refused.getByRole("link", { name: "Aktuelles" })).toBeVisible();
-  await refused.getByRole("button", { name: "Schließen" }).last().click();
-  expect((await adminApi.call("POST", "/media/trash/purge", { ids: [id] })).skipped).toEqual([{ id, reason: "referenced" }]);
+  const asked = page.getByRole("dialog", { name: "„teaser.png“ endgültig löschen?" });
+  await expect(asked.getByRole("link", { name: "Aktuelles" })).toBeVisible();
+  await expect(asked.getByText("Wiederherstellen ist danach nicht mehr möglich.")).toBeVisible();
+  await expect(asked.locator("[data-test=remove-confirm]")).toBeEnabled();
+  await asked.getByRole("button", { name: "Abbrechen" }).click();
+  expect((await adminApi.call("POST", "/media/trash/purge", { ids: [id] })).skipped).toEqual([{ id, reason: "referenced", total: 1 }]);
 
   await page.getByRole("button", { name: "teaser.png wiederherstellen" }).click();
   await expect(page.getByRole("checkbox", { name: "teaser.png auswählen" })).toBeHidden();
@@ -114,7 +115,7 @@ test("a file used only by an image block inside a column warns before the trash 
 
   const refused = await adminApi.raw("DELETE", `/media/${id}`);
   expect(refused.status).toBe(409);
-  expect(refused.text).toContain(`pages/${pageId}`);
+  expect(refused.text).toContain(`"id":"${pageId}"`);
 
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^column\.png/ }).click({ button: "right" });

@@ -388,8 +388,8 @@
           "unique": false,
           "localized": false,
           "label": {
-            "en": "Collection addresses",
-            "de": "Adressen der Sammlungen"
+            "en": "Mounted collections",
+            "de": "Eingebundene Sammlungen"
           },
           "type": "mounts",
           "default": {},

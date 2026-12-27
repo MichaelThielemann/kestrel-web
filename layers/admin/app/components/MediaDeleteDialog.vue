@@ -95,7 +95,7 @@ watch(() => props.state, (next, prev) => {
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing && !view?.retry" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
-      <KestrelUiButton v-if="view?.retry" variant="primary" data-test="remove-again" @click="emit('again', view.retry.ids)">{{ view.retry.label }}</KestrelUiButton>
+      <KestrelUiButton v-if="view?.retry" :variant="view.retry.danger ? 'danger-primary' : 'primary'" data-test="remove-again" @click="emit('again', view.retry.ids)">{{ view.retry.label }}</KestrelUiButton>
       <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || paused !== null || undefined" :aria-describedby="describedBy" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ running ? t('media.remove.confirm.running') : view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
