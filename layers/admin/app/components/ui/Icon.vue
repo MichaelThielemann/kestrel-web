@@ -16,7 +16,7 @@ const hasA11yName = computed(
 </script>
 
 <template>
-  <!-- eslint-disable-next-line vue/no-v-html -- sanitized via resolveIconBody -> sanitizeIconSvg (allowlist-only tags/attrs) -->
+  <!-- eslint-disable vue/no-v-html -- sanitized via resolveIconBody -> sanitizeIconSvg (allowlist-only tags/attrs) -->
   <svg
     v-html="body"
     class="ui-icon"
