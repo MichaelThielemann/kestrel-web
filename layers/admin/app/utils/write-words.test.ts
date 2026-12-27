@@ -111,7 +111,7 @@ const READS_OR_CHANGES_NOTHING = [
   'pages/admin/index.vue: dash.countError',
   'pages/admin/index.vue: dash.countError',
   'pages/admin/index.vue: dash.countError',
-  'pages/admin/index.vue: refs.loadError',
+  'composables/useBrokenCount.ts: refs.loadError',
   'utils/login-errors.ts: login.busy',
   'utils/login-errors.ts: reauth.failed',
 ]
