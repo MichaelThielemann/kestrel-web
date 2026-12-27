@@ -17,6 +17,7 @@ const saving = computed(() => props.editor?.saving ?? false)
 const canSave = computed(() => props.editor?.canSave ?? false)
 const canWrite = computed(() => props.editor?.canWrite ?? false)
 const save = computed(() => saveButtonState({ saving: saving.value, dirty: props.editor?.dirty ?? false, canSave: canSave.value, neverSaved: false, notStored: props.editor?.notStored ?? false, gone: props.editor?.gone ?? false }))
+const statusProps = computed(() => ({ dirty: props.editor?.dirty ?? false, behind: props.editor?.behind ?? false, saving: saving.value, workflow: props.editor?.workflow, status: props.editor?.savedStatus, savedAt: props.editor?.expectedUpdatedAt, absent: save.value.absent }))
 const recreates = computed(() => props.editor?.gone === true && props.editor.canRecreate === true)
 const isPhone = useIsPhone()
 const blocks = computed(() => (props.primaryFirst
@@ -36,18 +37,20 @@ const historyMenu = useSystemBarMenu(toRef(props, 'editor'))
         </template>
       </template>
       <template v-else-if="block === 'status'">
-        <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" :absent="save.absent" />
+        <KestrelEditorStatus v-if="canWrite && part !== 'secondary' && editor?.workflow" class="singleton-actions__ampel" v-bind="statusProps" />
       </template>
       <template v-else-if="block === 'save'">
-        <KestrelUiSaveButton
-          v-if="canWrite && part !== 'secondary'"
-          :state="save.state"
-          :off="save.off"
-          :label="recreates ? t('editor.conflictRecreate') : undefined"
-          :reason="t('editor.noChangesToSave')"
-          :saved-at="editor?.expectedUpdatedAt"
-          :form="editor?.formId"
-        />
+        <span v-if="canWrite && part !== 'secondary'" class="singleton-actions__save ui-help-pair">
+          <KestrelUiSaveButton
+            :state="save.state"
+            :off="save.off"
+            :label="recreates ? t('editor.conflictRecreate') : undefined"
+            :reason="t('editor.noChangesToSave')"
+            :saved-at="editor?.expectedUpdatedAt"
+            :form="editor?.formId"
+          />
+          <KestrelEditorStatus v-if="!editor?.workflow" v-bind="statusProps" />
+        </span>
       </template>
       <template v-else>
         <KestrelUiActionMenu

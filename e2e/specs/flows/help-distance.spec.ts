@@ -27,7 +27,7 @@ async function measure(page: Page): Promise<Measure[]> {
           if (style.visibility === "hidden" || style.color === "rgba(0, 0, 0, 0)" || holder.getBoundingClientRect().width <= 1 || holder.closest(".editor-status-sr, [class*='sr-only'], .ui-field__hint--described, .ui-fieldset__hint--described")) continue;
           const range = document.createRange();
           range.selectNodeContents(node);
-          const badge = holder.closest(".ui-badge, .ui-btngroup");
+          const badge = holder.closest(".ui-badge, .ui-btngroup, .ui-button");
           const rects = badge ? [badge.getBoundingClientRect()] : [...range.getClientRects()];
           const near = rects.filter((rect) => rect.width > 1 && rect.bottom > circle.top && rect.top < circle.bottom && rect.left < circle.left);
           if (near.length === 0) continue;
@@ -35,6 +35,8 @@ async function measure(page: Page): Promise<Measure[]> {
           if (right === null || edge > right) { right = edge; text = (node.textContent ?? "").trim().slice(0, 30); }
         }
       }
+      const orphan = right === null && button.classList.contains("editor-status");
+      if (orphan) right = circle.left - 999;
       if (right === null) continue;
       found.push({ place: `${button.className.split(" ").find((name) => /^(ui-field-help|editor-status|ui-info-toggle__button)$/.test(name)) ?? ""} after "${text}"`, distance: Math.round((circle.left - right) * 10) / 10, target: Math.round(Math.min(box.width, box.height)) });
     }
@@ -61,12 +63,13 @@ test("every info button stands at the text or badge it explains, with a target o
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
-  for (const path of ["/admin/settings", "/admin/pages?trash=1", "/admin/system", "/admin/insights", "/admin/media"]) {
+  for (const path of ["/admin/system?tab=settings", "/admin/pages?trash=1", "/admin/system", "/admin/insights", "/admin/media"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await collect(path);
   }
   console.log(all.map((entry) => `${String(entry.distance).padStart(6)} ${String(entry.target)} ${entry.place}`).join("\n"));
   expect(all.length).toBeGreaterThan(8);
+  expect(all.some((entry) => entry.place.startsWith("/admin/system?tab=settings"))).toBe(true);
   expect(all.filter((entry) => entry.distance > 6 || entry.distance < 0 || entry.target < 24)).toEqual([]);
 });

@@ -44,7 +44,7 @@ describe('SingletonActions', () => {
     const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true }) } })
     const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label') ?? button.text())
     expect(labels.at(-1)).toBe(en['editor.moreActions'])
-    expect(labels.at(-2)).toBe(en['common.save'])
+    expect(labels.slice(-3, -1)).toEqual([en['common.save'], en['editorStatus.details']])
   })
 
   it('keeps the more-actions menu of a phone disabled while there is nothing to undo or redo', async () => {
