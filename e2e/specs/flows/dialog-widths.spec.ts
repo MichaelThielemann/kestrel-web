@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
+import { submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { headerAction } from "../../support/header.ts";
@@ -39,6 +40,19 @@ test("a comparison is as wide as what differs, from the width of a question up t
   } finally {
     await adminApi.raw("DELETE", `/pages/${short}`);
     await adminApi.raw("DELETE", `/pages/${long}`);
+  }
+});
+
+test("the sentences of a dialog wrap to its width and never set it", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "breite-konflikt", title: "Fest", status: "draft" }));
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Fest hier");
+    await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Fest dort" });
+    expect((await submitSave(page)).status()).toBe(409);
+    expect(await widthOf(page, "Inzwischen geändert")).toBe(MD);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
 

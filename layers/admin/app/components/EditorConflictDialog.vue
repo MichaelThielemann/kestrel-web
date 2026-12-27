@@ -160,7 +160,7 @@ function onOpen(open: boolean): void {
 </script>
 
 <template>
-  <KestrelUiDialog :open="true" :title="title" :size="conflict.kind === 'gone' ? 'md' : 'lg'" :nested="nested" persistent @update:open="onOpen">
+  <KestrelUiDialog :open="true" :title="title" :size="conflict.kind === 'gone' || blocks ? 'md' : 'lg'" :nested="nested" persistent @update:open="onOpen">
     <div class="conflict">
       <KestrelUiAlert v-if="workingCopy === 'offline'" variant="warning">{{ t('workingCopy.conflictOffline') }}</KestrelUiAlert>
       <template v-if="conflict.kind === 'gone'">

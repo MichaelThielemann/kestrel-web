@@ -20,7 +20,7 @@ watch(() => props.ops, () => {
 </script>
 
 <template>
-  <p ref="root" class="history-words">
+  <p ref="root" class="history-words" data-sets-width>
     <template v-for="(run, index) in runs" :key="index">
       <template v-if="run.kind === 'added' || run.kind === 'removed'"><template v-for="edges in [splitEdges(run.text)]" :key="edges.core">{{ edges.lead }}<ins v-if="run.kind === 'added' && edges.core" class="history-words__added"><span class="history-words__sr">{{ t('revisions.wordAddedStart') }}</span>{{ edges.core }}<span class="history-words__sr">{{ t('revisions.wordEnd') }}</span></ins><del v-else-if="run.kind === 'removed' && edges.core" class="history-words__removed"><span class="history-words__sr">{{ t('revisions.wordRemovedStart') }}</span>{{ edges.core }}<span class="history-words__sr">{{ t('revisions.wordEnd') }}</span></del>{{ edges.trail }}</template></template>
       <template v-else-if="run.kind === 'folded' && !opened.has(index)">

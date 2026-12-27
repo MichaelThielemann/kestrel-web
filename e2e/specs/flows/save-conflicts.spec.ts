@@ -432,8 +432,10 @@ test("blocks moved differently by both editors can be saved in the editor's own 
   try {
     expect((await submitSave(page)).status()).toBe(409);
     const dialog = page.getByRole("dialog", { name: "Blöcke inzwischen geändert" });
+    expect(Math.round((await dialog.boundingBox())?.width ?? 0)).toBe(512);
     await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
     await expect(dialog).toContainText("Ihre Fassung ersetzt die gespeicherte Fassung von: Blöcke.");
+    expect(Math.round((await dialog.boundingBox())?.width ?? 0)).toBe(512);
     await expect(dialog).toContainText("bleibt unter „Versionen“");
     const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
     await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();

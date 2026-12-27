@@ -2581,8 +2581,8 @@
   assignment goes, such as a link, a file of a field, a favourite or a parent page. A test or a text of your own that
   looks for the old words has to follow.
 - A dialog of the size `lg` or `xl` is as wide as its content needs, at least 32rem and at most the width of its size,
-  and its sentences wrap at a readable line. `KestrelUiDialog` has the property `fill`, which keeps the full width of
-  the size.
+  and its sentences take the width there is instead of setting it. `KestrelUiDialog` has the property `fill`, which
+  keeps the full width of the size.
 - An info button stands next to the label, badge or heading it explains. The style class `ui-help-pair` sets the two
   side by side.
 

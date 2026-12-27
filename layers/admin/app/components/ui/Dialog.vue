@@ -216,10 +216,14 @@ function onKeydown(e: KeyboardEvent) {
   .ui-dialog__content--fill { width: min(var(--ui-dialog-max), calc(100vw - 2rem)); }
   .ui-dialog__content--lg:not(.ui-dialog__content--fill),
   .ui-dialog__content--xl:not(.ui-dialog__content--fill) {
+    .ui-dialog__desc,
+    .ui-dialog__body :is(p:not([data-sets-width]), .ui-alert),
+    .ui-dialog__footer p { contain: inline-size; }
+
     .ui-dialog__title,
     .ui-dialog__desc,
     .ui-dialog__body :is(p, dd),
-    .ui-dialog__footer > p { max-inline-size: 48rem; }
+    .ui-dialog__footer p { max-inline-size: 48rem; }
   }
   .ui-dialog__content--screen {
     inset: var(--k-space-16);
