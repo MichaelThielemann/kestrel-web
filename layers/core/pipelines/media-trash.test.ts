@@ -1,3 +1,4 @@
+import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { describe, expect, it } from "vitest";
 import { checkPreset, definePreset, staticPipelineNames } from "./index";
@@ -124,7 +125,7 @@ describe("media trash pipelines", () => {
     for (const features of [["references", "images"], ["images", "references"]] as const) {
       const preset = definePreset({ modules: modulesFor(features), features: [...features] });
       for (const [name, images] of Object.entries(steps)) {
-        const found = stepsOf(preset, name).filter((step) => step === images || step === "references.recheck:media");
+        const found = pipelineSteps(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => step === images || step === "references.recheck:media");
         expect(found, name).toEqual([images, "references.recheck:media"]);
       }
     }

@@ -103,14 +103,18 @@ describe.each(variants)("a batch built from the server's own referrer answer, $n
     const mount = await create();
     await assign(mount);
     const ids = [parent, free, linked, target, holder, mount, child];
-    const answer = boundaryCast<{ referrers: Record<string, ReferenceTo[]>; refusals: Record<string, DeleteRefusal[]> }>(await saved("GET", `/admin/references/to/pages?ids=${ids.join(",")}`), "json");
-    const report = buildDeleteReport(ids, new Map(Object.entries(answer.referrers)), true, "pages", true, new Map(Object.entries(answer.refusals)));
-    const blocked = report.blocked.map((entry) => entry.id);
+    const answer = boundaryCast<{ referrers: Record<string, ReferenceTo[]>; total: Record<string, number>; hidden: Record<string, number>; losingAddress: Record<string, number>; refusals: Record<string, DeleteRefusal[]> }>(await saved("GET", `/admin/references/to/pages?ids=${ids.join(",")}`), "json");
+    const counts = new Map(ids.map((id) => [id, { total: answer.total[id], hidden: answer.hidden[id], losing: answer.losingAddress[id] }]));
+    const report = buildDeleteReport(ids, new Map(Object.entries(answer.referrers)), true, "pages", true, new Map(Object.entries(answer.refusals)), counts);
 
     expect(report.undecided).toBe(false);
-    expect(new Set(blocked)).toEqual(new Set(variant.guarded ? [linked, mount] : [mount]));
-    for (const id of report.order.filter((entry) => !blocked.includes(entry))) expect((await request("DELETE", `/pages/${id}`)).status, id).toBe(200);
-    for (const id of blocked) expect((await request("DELETE", `/pages/${id}`)).status, id).toBe(409);
+    expect(report.blocked).toEqual([]);
+    expect([...report.consent?.entries() ?? []].sort()).toEqual([...(variant.guarded ? [[linked, { breakReferences: 1 }]] : []), [mount, { ...(variant.guarded ? { breakReferences: 1 } : {}), breakAddresses: 0 }]].sort());
+    for (const id of report.order) {
+      const agreed = report.consent?.get(id);
+      if (agreed !== undefined) expect((await request("DELETE", `/pages/${id}`)).status, id).toBe(409);
+      expect((await request("DELETE", `/pages/${id}?${new URLSearchParams(Object.entries(agreed ?? {}).map(([name, n]) => [name, String(n)])).toString()}`)).status, id).toBe(200);
+    }
     await assign(null);
   });
 });

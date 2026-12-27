@@ -74,6 +74,12 @@ export interface BatchDeleteReport {
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])
 
+function countsWithout(gone: readonly DeleteRefusal[], counts: DeleteCounts | undefined): DeleteCounts | undefined {
+  if (counts === undefined || gone.length === 0) return counts
+  const less = (n: number | undefined, reason: string) => (n === undefined ? undefined : Math.max(0, n - gone.filter((r) => r.reason === reason).length))
+  return { ...counts, total: less(counts.total, 'reference'), losing: less(counts.losing, 'child') }
+}
+
 /**
  * Builds the report of a delete from the referrers, refusals and counts of each id. A refusal that takes consent blocks
  * nothing: what it breaks is reported and agreed to. An id missing from `refusalsById` is
@@ -108,6 +114,9 @@ export function buildDeleteReport(
     if (agreed !== undefined) going.add(agreed)
   }
 
+  const turn = new Map([...going].map((id, i) => [id, i]))
+  const goneBefore = (r: DeleteRefusal, id: string) => satisfiable(r) && (turn.get(r.id ?? '') ?? Infinity) < (turn.get(id) ?? 0)
+
   const blocked: BlockedEntry[] = []
   const broken: ReferenceTo[] = []
   const unknown: ReferenceTo[] = []
@@ -130,7 +139,7 @@ export function buildDeleteReport(
     if (going.has(id)) {
       broken.push(...linkable.filter((r) => !goesFirst(r.type, r.id)))
       brokenHidden += countsById.get(id)?.hidden ?? 0
-      const agreed = consentTo(refusals, countsById.get(id))
+      const agreed = consentTo(refusals.filter((r) => !goneBefore(r, id)), countsWithout(refusals.filter((r) => goneBefore(r, id)), countsById.get(id)))
       if (Object.keys(agreed).length > 0) consent.set(id, agreed)
       for (const r of refusals) {
         if (r.reason === 'mount') losing.mounts.push({ collection: r.collection ?? '', type: r.type })

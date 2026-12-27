@@ -148,6 +148,15 @@ describe('buildDeleteReport with refusals that take consent', () => {
     expect(report.consent?.get('a')).toEqual({ breakReferences: 3 })
   })
 
+  it('agrees to nothing for what goes before the entry in the same run, and counts only what stays', () => {
+    const page = (id: string): DeleteRefusal => ({ reason: 'reference', step: 'references.guard:pages', type: 'pages', id })
+    const own = built(['a', 'b'], {}, { a: [asks(child('b'), 'breakAddresses')], b: [] }, { a: { total: 0, losing: 1 } })
+    expect(own.order).toEqual(['b', 'a'])
+    expect(own.consent).toBeUndefined()
+    const both = built(['a', 'b'], {}, { a: [asks(page('b'), 'breakReferences'), asks(page('c'), 'breakReferences')], b: [] }, { a: { total: 3 } })
+    expect(both.consent?.get('a')).toEqual({ breakReferences: 2 })
+  })
+
   it('names what loses its address and how many that are', () => {
     const report = built(['a'], {}, { a: [asks(child('b'), 'breakAddresses')] }, { a: { losing: 4 } })
 
