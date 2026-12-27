@@ -11,9 +11,18 @@
 - What is in use can be deleted after a question that names where it is used. The referrer routes answer `total` and `hidden` beside
   `referrers`, which holds only the entries the account may read, and a refusal has `consent` where the request can agree to it with
   `?breakReferences=<n>` or `?breakAddresses=<n>`. A client that decides from `referrers` or `refusals` alone whether something is used reads
-  `total` instead. A file in the trash counts as missing in the report of broken references. An override of a pipeline that trashes, restores or
-  purges files needs `references.recheck:media` after that step, and one that restores a version of a page `site.indexPath:pages?origin=revision`.
-  See `docs/consuming-kestrel-web.md` § Deleting what is used. Upgrade rule: none, by hand.
+  `total` instead. A file in the trash counts as missing in the report of broken references. See `docs/consuming-kestrel-web.md` § Deleting what is used. Upgrade rule: none, by hand.
+- Overrides of these pipelines need the steps of the new handling of what is in use (feature `references`):
+  - Each that trashes, restores or deletes files (`trashMedia`, `trashMediaFolder`, `restoreMedia`, `purgeMedia`, `purgeMediaItem`,
+    `emptyMediaTrash`, `purgeExpiredMedia`, `deleteMedia`, `deleteMediaFolder`): `references.recheck:media` behind the `images.*` step.
+    Without it the start stops with `preset/override-drops-write-companion`.
+  - `restorePageRevision` and `restore<Name>Revision`: `references.check:<name>?origin=revision` and, for a collection with addresses,
+    `site.indexPath:<name>?origin=revision`. With the bare `references.check:<name>` the start stops with
+    `preset/override-drops-guard`, which names the argument.
+  - `purgeExpiredMedia`: without `references.dropReferenced:media`. An override that keeps the step starts, and used files stay in the
+    trash past `media.trashRetentionDays`. Nothing reports it.
+
+  Upgrade rule: `preset/problem` reports what the start would stop with; the rest by hand.
 - Data files (`/_data`) hold the text of a link in rich text whose target is not published, instead of
   `<a href="#" data-kestrel-broken="…">`. `<KestrelRichtext>` does the same with every text, so a block no longer calls `stripBrokenPageLinks()`,
   which stays. Upgrade rule: none, by hand.

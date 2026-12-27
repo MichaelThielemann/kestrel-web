@@ -306,8 +306,7 @@
     "preset": [
       "media.selectExpiredTrash",
       "media.purge",
-      "references.recheck:media",
-      "images.removeMany",
+      "images.removeMany", "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -316,8 +315,7 @@
         "steps": [
           "media.selectExpiredTrash",
           "media.purge",
-          "references.recheck:media",
-          "images.removeMany",
+          "images.removeMany", "references.recheck:media",
           "events.emit:media.deleted"
         ]
       }

@@ -337,8 +337,8 @@
       "authz.require:media.delete",
       "references.guard:media",
       "media.remove",
-      "references.recheck:media",
       "images.remove",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -349,8 +349,8 @@
       "media.listFolderItems",
       "references.guardAll:media",
       "media.removeFolder",
-      "references.recheck:media",
       "images.removeMany",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -523,8 +523,8 @@
       "media.selectAllTrash",
       "references.dropReferenced:media",
       "media.purge",
-      "references.recheck:media",
       "images.removeMany",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1148,8 +1148,8 @@
     "purgeExpiredMedia": [
       "media.selectExpiredTrash",
       "media.purge",
-      "references.recheck:media",
       "images.removeMany",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1190,8 +1190,8 @@
       "media.selectTrash",
       "references.dropReferenced:media",
       "media.purge",
-      "references.recheck:media",
       "images.removeMany",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1201,8 +1201,8 @@
       "authz.require:media.delete",
       "references.guard:media",
       "media.removeTrashed",
-      "references.recheck:media",
       "images.remove",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1720,8 +1720,8 @@
       "authz.requireRole",
       "authz.require:media.write",
       "media.restore",
-      "references.recheck:media",
       "images.showMany",
+      "references.recheck:media",
       "events.emit:media.restored",
       "events.relay"
     ],
@@ -2482,8 +2482,8 @@
       "authz.requireRole",
       "authz.require:media.delete",
       "media.trash",
-      "references.recheck:media",
       "images.hideMany",
+      "references.recheck:media",
       "events.emit:media.trashed",
       "events.relay"
     ],
@@ -2492,8 +2492,8 @@
       "authz.requireRole",
       "authz.require:media.delete",
       "media.trashFolder",
-      "references.recheck:media",
       "images.hideMany",
+      "references.recheck:media",
       "events.emit:media.trashed",
       "events.relay"
     ],

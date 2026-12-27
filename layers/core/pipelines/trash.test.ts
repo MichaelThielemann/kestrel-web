@@ -25,6 +25,7 @@ function modulesFor(content: { use: string; config?: unknown } = { use: CONTENT,
 }
 
 const REVISIONS: ModuleList = [{ use: "@michaelthielemann/kestrel-revisions-default" }];
+const REFERENCES: ModuleList = [{ use: "@michaelthielemann/kestrel-references-default" }];
 const collections = { news: { kind: "multi", fields: { title: { type: "text" }, body: { type: "text", localized: true } } } } as const;
 
 const DELIVERY: ModuleList = [
@@ -33,7 +34,7 @@ const DELIVERY: ModuleList = [
 ];
 
 function presetOf(features: readonly Feature[], over: Partial<PresetOptions> = {}): Preset {
-  const extra = [...(features.includes("revisions") ? REVISIONS : []), ...(features.includes("delivery") ? DELIVERY : [])];
+  const extra = [...(features.includes("revisions") ? REVISIONS : []), ...(features.includes("delivery") ? DELIVERY : []), ...(features.includes("references") ? REFERENCES : [])];
   return definePreset({ modules: modulesFor(undefined, extra), features: [...features], ...over });
 }
 
@@ -136,6 +137,12 @@ describe("trash feature", () => {
     const composed = pipelineSteps(presetOf(["trash"]).pipelines.find(({ name }) => name === "restorePageFromTrash")?.steps ?? []);
     const own = composed.map((step): PresetStep => boundaryCast<PresetStep>(step.replace(/^(validate\.sanitize:pages\.body)\?origin=trash$/, "$1"), "host"));
     expect(() => presetOf(["trash"], { overrides: { restorePageFromTrash: own } })).toThrow('runs "validate.sanitize:pages.body" without the argument; write "validate.sanitize:pages.body?origin=trash"');
+  });
+
+  it("names the argument a pipeline of the project leaves out where it brings an older version back", () => {
+    const composed = presetOf(["revisions", "references"]).pipelines.find(({ name }) => name === "restorePageRevision")?.steps ?? [];
+    const own = composed.map((entry) => (typeof entry === "string" || !("atomic" in entry) ? entry : { atomic: entry.atomic.map((step) => step.replace(/^(references\.check:pages)\?origin=revision$/, "$1")) }));
+    expect(() => presetOf(["revisions", "references"], { overrides: { restorePageRevision: boundaryCast<PresetStep[]>(own, "host") } })).toThrow('runs "references.check:pages" without the argument; write "references.check:pages?origin=revision", which takes the value as what the older version holds, not as new input');
   });
 
   it("leaves a check the project adds to a save or a restore as the project wrote it", () => {

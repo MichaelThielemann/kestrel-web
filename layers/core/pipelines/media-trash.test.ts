@@ -102,13 +102,13 @@ describe("media trash pipelines", () => {
         select,
         "references.dropReferenced:media",
         "media.purge",
-        "references.recheck:media",
         "images.removeMany",
+        "references.recheck:media",
         "events.emit:media.deleted",
         "events.relay",
       ]);
     }
-    expect(stepsOf(preset, "purgeExpiredMedia")).toEqual(["media.selectExpiredTrash", "media.purge", "references.recheck:media", "images.removeMany", "events.emit:media.deleted", "events.relay"]);
+    expect(stepsOf(preset, "purgeExpiredMedia")).toEqual(["media.selectExpiredTrash", "media.purge", "images.removeMany", "references.recheck:media", "events.emit:media.deleted", "events.relay"]);
     expect(stepsOf(preset, "trashMedia")).not.toContain("references.guard:media");
     expect(stepsOf(preset, "trashMediaFolder")).not.toContain("references.guardAll:media");
     expect(stepsOf(preset, "deleteMedia")).toContain("references.guard:media");
@@ -116,7 +116,18 @@ describe("media trash pipelines", () => {
 
   it("refuses to delete one referenced item from the trash, as the delete of a file does, and removes the variants of a deleted one", () => {
     const preset = definePreset({ modules: modulesFor(["references", "images"]), features: ["references", "images"] });
-    expect(stepsOf(preset, "purgeMediaItem")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "references.guard:media", "media.removeTrashed", "references.recheck:media", "images.remove", "events.emit:media.deleted", "events.relay"]);
+    expect(stepsOf(preset, "purgeMediaItem")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "references.guard:media", "media.removeTrashed", "images.remove", "references.recheck:media", "events.emit:media.deleted", "events.relay"]);
+  });
+
+  it("hides or deletes the pictures of a file before the references to it are re-checked, so that a failure there leaves none public", () => {
+    const steps = { trashMedia: "images.hideMany", trashMediaFolder: "images.hideMany", restoreMedia: "images.showMany", purgeMedia: "images.removeMany", purgeMediaItem: "images.remove", emptyMediaTrash: "images.removeMany", purgeExpiredMedia: "images.removeMany", deleteMedia: "images.remove", deleteMediaFolder: "images.removeMany" };
+    for (const features of [["references", "images"], ["images", "references"]] as const) {
+      const preset = definePreset({ modules: modulesFor(features), features: [...features] });
+      for (const [name, images] of Object.entries(steps)) {
+        const found = stepsOf(preset, name).filter((step) => step === images || step === "references.recheck:media");
+        expect(found, name).toEqual([images, "references.recheck:media"]);
+      }
+    }
   });
 
   it("reschedules the expiry run, and explains a schedule while the trash is off", () => {

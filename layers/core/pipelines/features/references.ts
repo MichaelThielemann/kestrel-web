@@ -98,15 +98,15 @@ export function withDeleteRefusals(
   return result;
 }
 
-const recheckMedia = (pipeline: string, anchor: PresetStep): FeatureModule["patches"][number] => ({ pipeline, steps: ["references.recheck:media"], at: "after", anchor });
+const recheckMedia = (pipeline: string, anchor: PresetStep = "events.emit:media.deleted"): FeatureModule["patches"][number] => ({ pipeline, steps: ["references.recheck:media"], at: "before", anchor });
 
 function trashPatches(): FeatureModule["patches"] {
   return [
-    recheckMedia(MEDIA_TRASH_PIPELINES.trash, "media.trash"),
-    recheckMedia(MEDIA_TRASH_PIPELINES.trashFolder, "media.trashFolder"),
-    recheckMedia(MEDIA_TRASH_PIPELINES.restore, "media.restore"),
-    recheckMedia(MEDIA_TRASH_PIPELINES.purgeItem, "media.removeTrashed"),
-    ...MEDIA_PURGE_PIPELINES.map((pipeline) => recheckMedia(pipeline, "media.purge")),
+    recheckMedia(MEDIA_TRASH_PIPELINES.trash, "events.emit:media.trashed"),
+    recheckMedia(MEDIA_TRASH_PIPELINES.trashFolder, "events.emit:media.trashed"),
+    recheckMedia(MEDIA_TRASH_PIPELINES.restore, "events.emit:media.restored"),
+    recheckMedia(MEDIA_TRASH_PIPELINES.purgeItem),
+    ...MEDIA_PURGE_PIPELINES.map((pipeline) => recheckMedia(pipeline)),
     ...MEDIA_PURGE_BY_HAND_PIPELINES.map((pipeline): FeatureModule["patches"][number] => ({ pipeline, steps: ["references.dropReferenced:media"], at: "before", anchor: "media.purge" })),
     { pipeline: MEDIA_TRASH_PIPELINES.purgeItem, steps: ["references.guard:media"], at: "before", anchor: "media.removeTrashed" },
   ];
@@ -140,8 +140,8 @@ export default function references(context: PresetContext): FeatureModule {
       { pipeline: "deletePage", steps: ["references.unindex:pages"], at: "before", anchor: ATOMIC_END },
       { pipeline: "deleteMedia", steps: ["references.guard:media"], at: "before", anchor: "media.remove" },
       { pipeline: "deleteMediaFolder", steps: ["references.guardAll:media"], at: "before", anchor: "media.removeFolder" },
-      recheckMedia("deleteMedia", "media.remove"),
-      recheckMedia("deleteMediaFolder", "media.removeFolder"),
+      recheckMedia("deleteMedia"),
+      recheckMedia("deleteMediaFolder"),
       ...(context.mediaTrash === true ? trashPatches() : []),
       ...translationPatches,
       ...mounted.patches,
