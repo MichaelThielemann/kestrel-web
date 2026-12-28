@@ -66,6 +66,9 @@ export interface BootOptions {
   ownModules?: Readonly<Record<string, ModuleDefinition>>;
   /** Whether a language of `pages` is public before its required fields are filled in. */
   translatedFieldsOptional?: boolean;
+  /** The `search` and `data` options of `presetModuleConfig()`, which add their public index files. */
+  search?: boolean;
+  data?: Parameters<typeof presetModuleConfig>[0]["data"];
 }
 
 const SITE_DEFAULT = "@michaelthielemann/kestrel-site-default";
@@ -116,6 +119,8 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     ...(options.workingCopy === true ? { revisions: { workingCopy: true } } : {}),
     roles,
     replication: { siteId: "test-site" },
+    ...(options.search === undefined ? {} : { search: options.search }),
+    ...(options.data === undefined ? {} : { data: options.data }),
     bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
     ...(options.mfa === undefined ? {} : { mfa: options.mfa }),
     ...(options.session === undefined ? {} : { session: options.session }),
@@ -124,7 +129,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   });
   const composedConfig = options.translatedFieldsOptional === true ? withOptionalTranslatedFields(derivedConfig) : derivedConfig;
   const moduleConfig = [...(options.modules === undefined ? composedConfig : options.modules(composedConfig)), ...Object.keys(options.ownModules ?? {}).map((use) => ({ use, config: {} }))];
-  const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.audit === undefined ? {} : { audit: options.audit }), ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
+  const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.audit === undefined ? {} : { audit: options.audit }), ...(options.data === undefined ? {} : { data: options.data }), ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: options.triggers === undefined ? preset.triggers : options.triggers(preset.triggers), http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights, ...options.ownModules });
   const pipelines = options.pipelines === undefined ? preset.pipelines : options.pipelines(preset.pipelines);
