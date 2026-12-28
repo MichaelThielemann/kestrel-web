@@ -11,13 +11,15 @@
   in the `package.json` of the site and run `pnpm install`; it needs `vue` ^3.5.46 and `vue-router` ^5.5.3,
   which `npx nuxt upgrade --dedupe` raises along with it. What changes for a site:
   - An error thrown in a handler of `useAsyncData()` that carries a `status` or `statusCode` without coming from `createError()`,
-    `$fetch` or `useApi()` arrives in `error.value` as 500. Fix: throw `createError({ statusCode: … })`.
+    `$fetch` or `useApi()` arrives in `error.value` as 500, and its message and code are missing from the server log and from the
+    reason a delivery stores. Fix: throw `createError({ statusCode, cause: error })`, which keeps both.
   - Nuxt DevTools are no longer installed with Nuxt. A site that uses them adds `@nuxt/devtools` to its `devDependencies`.
 
   Upgrade rule: `deps/nuxt-floor` reports a lower range; the rest by hand.
 - `ApiError` is an `H3Error`: the `error` of a `useAsyncData()` that reads through `useApi()` is the `ApiError` itself, no longer
   an error with it as `cause`. Its `statusCode` is the one from before, 500 for a request without an answer, whose `status` is 0.
-  Fix: read `error.value` in place of `error.value.cause`. Upgrade rule: none, by hand.
+  In a server build that holds in the browser only: a page rendered on the server has the reduced error with the status alone.
+  Fix: read `error.value` in place of `error.value.cause`, and decide from `statusCode`. Upgrade rule: none, by hand.
 - The nightly runs delete everything whose time in the trash is over, **also files that are in use**. Until 3.x a used file stayed in the
   trash. The time is `media.trashRetentionDays` for files and `trash.retentionDays` for entries, 30 days each by default. Before
   the update, `kestrel upgrade data` lists the used files that would go in the first night; restore those that are still needed.
@@ -2316,7 +2318,7 @@
   a lockfile that has none; a value the project set is kept, a flow-style key stays manual, and a project inside a
   workspace whose root lies above it is only told which entries that root needs. Writing the YAML file needs
   `@michaelthielemann/kestrel-upgrade` 6.1 or later; with an older one the finding stays manual. `deps/nuxt-floor`
-  reports a pnpm project whose `nuxt` range starts below 4.7.1, the lowest release the layer runs on, and
+  reports a project whose `nuxt` range starts below 4.7.1, the lowest release the layer runs on, and
   `deps/workspace-review` reports an audit exception past its review date and an override the lockfile has outgrown.
   See "Entries a new project has in pnpm-workspace.yaml" in the consuming guide.
 - A client-side navigation on the public site is announced and moves the focus. The layer's `app/app.vue` renders

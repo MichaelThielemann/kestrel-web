@@ -6104,7 +6104,7 @@ overrides:
   bun get no finding. An override the lockfile has outgrown (see the last point above) is not asked for.
   The rule writes the file with `@michaelthielemann/kestrel-upgrade` 6.1 or later; an older one reports the
   same finding and leaves it `manual`.
-- `deps/nuxt-floor` (`warning`, `manual`) reports a pnpm project whose `nuxt` range starts below 4.7.1, for
+- `deps/nuxt-floor` (`warning`, `manual`) reports a project whose `nuxt` range starts below 4.7.1, for
   `^x.y.z`, `~x.y.z` and exact ranges; raise it to `^4.7.1` by hand. The finding stays until the range is
   raised, also after `fix` has written the entries.
 - `deps/workspace-review` reports, for a project whose root holds `pnpm-workspace.yaml`, an audit exception

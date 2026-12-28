@@ -173,8 +173,12 @@ describe('deps/nuxt-floor', () => {
     expect(await nuxt(range)).toEqual([])
   })
 
-  it('says nothing outside a pnpm project', async () => {
-    expect(await nuxt('^4.5.2', {})).toEqual([])
+  it('tells a project with another package manager too, without a word on pnpm', async () => {
+    const [finding, ...rest] = await nuxt('^4.6.4', {})
+    expect(rest).toEqual([])
+    expect(finding?.message).toBe('nuxt is at ^4.6.4, below 4.7.1, the lowest release the layer runs on')
+    expect(finding?.suggestion).toBe('set nuxt to "^4.7.1" in package.json, then install again')
+    expect(await nuxt('^4.7.1', {})).toEqual([])
   })
 
   it('reads the floor of the range forms it knows', () => {

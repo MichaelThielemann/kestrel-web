@@ -233,8 +233,8 @@ function nuxtRange(manifest: string): string | undefined {
 }
 
 /**
- * Tells a pnpm project whose `nuxt` range starts below the lowest release the layer runs on to raise it: the template's
- * overrides cover the toolchain of that release, and an older `nuxt` may resolve another. Never edits; a range in
+ * Tells a project whose `nuxt` range starts below the lowest release the layer runs on to raise it. With pnpm it also
+ * says that the template's overrides cover only the toolchain of that release. Never edits; a range in
  * another form than `^x.y.z`, `~x.y.z` or `x.y.z` is not reported.
  */
 export const nuxtFloorRule: SourceRule = {
@@ -242,7 +242,7 @@ export const nuxtFloorRule: SourceRule = {
   since: '4.0.0',
   needs: 'source',
   check(ctx) {
-    if (pnpmProjectKind(ctx) === undefined) return []
+    const usesPnpm = pnpmProjectKind(ctx) !== undefined
     const file = packageJsonPath(ctx)
     const manifest = ctx.readFile(file)
     const range = manifest === undefined ? undefined : nuxtRange(manifest)
@@ -254,8 +254,8 @@ export const nuxtFloorRule: SourceRule = {
       severity: 'warning',
       tier: 'source',
       where: { file, module: 'nuxt' },
-      message: `nuxt is at ${range ?? ''}, below ${WORKSPACE_ENTRIES.nuxtFloor}, the lowest release the layer runs on; the overrides in ${WORKSPACE_FILE} cover only the toolchain nuxt ^${WORKSPACE_ENTRIES.nuxtFloor} resolves`,
-      suggestion: `set nuxt to "^${WORKSPACE_ENTRIES.nuxtFloor}" in package.json, then run pnpm install`,
+      message: `nuxt is at ${range ?? ''}, below ${WORKSPACE_ENTRIES.nuxtFloor}, the lowest release the layer runs on${usesPnpm ? `; the overrides in ${WORKSPACE_FILE} cover only the toolchain nuxt ^${WORKSPACE_ENTRIES.nuxtFloor} resolves` : ''}`,
+      suggestion: `set nuxt to "^${WORKSPACE_ENTRIES.nuxtFloor}" in package.json, then ${usesPnpm ? 'run pnpm install' : 'install again'}`,
       fix: { kind: 'manual' },
       docs: WORKSPACE_DOCS,
     }

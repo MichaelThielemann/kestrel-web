@@ -6,7 +6,7 @@ const NETWORK_ERRORS: ReadonlySet<unknown> = new Set(['FetchError', 'TimeoutErro
 const DEPTH = 5
 
 function statusField(error: object): unknown {
-  return Reflect.get(error, 'status') ?? Reflect.get(error, 'statusCode')
+  return [Reflect.get(error, 'status'), Reflect.get(error, 'statusCode')].find((value) => typeof value === 'number')
 }
 
 function isSource(error: object): boolean {

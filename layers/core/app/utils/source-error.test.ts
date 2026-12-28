@@ -72,3 +72,8 @@ describe('the code told of an error', () => {
     expect(errorCode(error)).toBe(code)
   })
 })
+
+it('reads the status code of an error whose status is a word', () => {
+  expect(isSourceError(Object.assign(new Error('x'), { status: 'error', statusCode: 502 }))).toBe(true)
+  expect(isSourceError(Object.assign(new Error('x'), { status: 'error', statusCode: 404 }))).toBe(false)
+})
