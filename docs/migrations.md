@@ -299,8 +299,8 @@ The mode follows the project:
 
 In `check` mode a production start with a pending migration refuses to run and names the migration and both ways
 out: `kestrel update` applies it to a copy of the database before it promotes it, or one start with
-`KESTREL_MIGRATIONS=apply` applies it in place. A new 4.0 project with a `time` prop sees the migration pending at its
-first production start in the same way; start it once with `KESTREL_MIGRATIONS=apply`, or let `kestrel update` do it.
+`KESTREL_MIGRATIONS=apply` applies it in place. A database that holds no document yet, such as the one of a new project at its first production
+start, has nothing to convert: the migrations are entered as applied and the start goes on.
 
 Where a layer migration is wired, the restore pipeline of its collection runs `migrations.upgrade:<collection>`
 after `revisions.restore:<collection>` also without the `migrations` feature, so an older revision that still

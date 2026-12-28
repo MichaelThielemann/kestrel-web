@@ -69,7 +69,7 @@
     "@michaelthielemann/kestrel-authz-roles": "^7.0.0",
     "@michaelthielemann/kestrel-backup-blobstore": "^7.0.0",
     "@michaelthielemann/kestrel-blobstore-filesystem": "^7.0.0",
-    "@michaelthielemann/kestrel-blobstore-s3": "^6.1.0",
+    "@michaelthielemann/kestrel-blobstore-s3": "^7.0.0",
     "@michaelthielemann/kestrel-bulk-default": "^7.0.0",
     "@michaelthielemann/kestrel-content-default": "^7.0.0",
     "@michaelthielemann/kestrel-contracts": "^7.0.0",

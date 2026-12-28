@@ -1998,9 +1998,9 @@ and whatever `KESTREL_STORAGE_MIGRATIONS` says; the switch only decides what a s
 `check`, since they have run on the copy by then. The **content migrations** of
 `migrations/` and of the layer run through a local start of the release on the copy, so the ledger of the promoted database
 already holds them when the production start comes, also where `KESTREL_MIGRATIONS` is `check` in production
-(`docs/migrations.md`). A production start that finds a layer migration pending, such as the first start of a new
-project whose blocks hold a `time` prop, refuses to run and names the migration and both ways out: `kestrel update`,
-or one start with `KESTREL_MIGRATIONS=apply`.
+(`docs/migrations.md`). A production start that finds a layer migration pending on stored content refuses to run and names
+the migration and both ways out: `kestrel update`, or one start with `KESTREL_MIGRATIONS=apply`. A database without
+a document, as at the first start of a new project, starts.
 
 `update prepare` and `update deploy` need the `update.localBoot` block of the environment, and refuse with exit 2
 without it. It starts the `.output` server the way the build wrote it, on a copy of the database, to apply pending
