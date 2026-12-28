@@ -29,7 +29,7 @@ export interface BaseFieldOptions {
   required?: boolean
   unique?: boolean
   label?: Localized
-  /** Help text shown at the field. It is also copied to `options.hint`, which is deprecated and goes away in the next major release. */
+  /** Help text shown at the field. It is also copied to `options.hint`, which is deprecated and goes away in kestrel-web 5. */
   hint?: Localized
   default?: unknown
   condition?: Condition

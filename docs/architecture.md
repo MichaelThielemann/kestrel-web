@@ -1099,7 +1099,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
 - `app/composables/useAuth.ts` — login/logout/me/change password/`refreshAccess()` (own-role change);
   gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`; `hasPipeline(name)`/`pipelineRoute(name, params?)` for a consumer's own pipelines), not a role
   table.
-- `app/utils/admin-client.ts` (`installAdminClient()`, a deprecated no-op that stays exported until the next major release; the admin layout no longer calls it). The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
+- `app/utils/admin-client.ts` (`installAdminClient()`, a deprecated no-op that stays exported until kestrel-web 5; the admin layout no longer calls it). The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
 - `app/composables/useUnsavedGuard.ts` — refuses a navigation that would drop input, asks in the shared dialog and
   makes the navigation again on a yes; closing the tab gets the browser's warning. Every form that holds more than one
   short value registers a guard, directly or with `useUnsavedInput(isUnsaved, { guard: true })`. An update of the
@@ -1316,7 +1316,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     and skipped items in a toast, and failed ones by file name with the error id of
     their request in an error toast that stays until it is dismissed, "Delete permanently" and "Empty trash" go through `MediaDeleteDialog.vue`,
     which names items that stayed because they are in use by file name, also when they are not on the page
-    shown (looked up with `findTrashed()`), and offers to delete exactly those; a failed "Empty trash" is reported under "Trash". "Delete permanently" first looks up
+    shown (looked up with `searchTrash()`), and offers to delete exactly those; a failed "Empty trash" is reported under "Trash". "Delete permanently" first looks up
     the use of the chosen files (`useMediaPrecheck()`), as the final delete of the library does: the dialog names the entries that use
     them and sends their number. A failed
     delete for good or empty names what failed and the error id like the library's
@@ -1328,7 +1328,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     The entry and the way back carry the library's folder (`?trash=1&folder=…`), and a page emptied by a
     removal falls back to the last page, in the trash as in the library. A reload after a change made
     elsewhere, such as an undo from a toast, puts focus back the same way when it was lost.
-  - Media field. An id the library no longer lists is looked up in the trash (`findTrashed()`, the 1000
+  - Media field. An id the library no longer lists is looked up in the trash (`searchTrash()`, the 1000
     most recently trashed items); a hit shows its name with "In the trash" and a warning that pages show
     nothing in its place until it is restored.
 - Folder create/rename/move/delete, file rename/move, upload, and per-file meta/provenance edits are
@@ -2506,8 +2506,7 @@ lists the validator's own problems instead of a generic failure.
 `utils/revision-diff.ts` compares the selected snapshot with the editor's current values: the changed
 top-level fields (order-independent, treating `null`/`undefined`/`""`/`[]` as the same absence), the
 block count per type and the block tree. Both block trees go through `normalizeBlocks`
-(`utils/revision-normalize.ts`): props the block definition does not know are removed with
-`pruneBlockProps`, as on save, and empty values drop out at every depth, so a block with `props: { title: "" }`
+(`utils/revision-normalize.ts`), where empty values drop out at every depth, so a block with `props: { title: "" }`
 equals one without props. An empty prop whose field has a `default` stays as `null`, because the block renders with
 the default only while the prop is not stored (`comparableProps`). Any difference between the normalized trees (props, order,
 structure) sets `blockContentChanged` and keeps `equal` false. When every block carries a unique `id`,

@@ -638,14 +638,14 @@ under the same keys and paths, so the built server swaps in the bundled schemas 
 `pages.body` among them the index sees no file or page that only a block uses, and deleting one succeeds
 instead of answering 409, also in a bulk or folder delete; `definePreset()` warns about such an entry with
 `preset/references-needs-schemas`, naming the missing keys and the fix. It is a boot warning (below, "What the
-server says at start"), and `kestrel check` reports it (§7); the next major version refuses such an entry. The
+server says at start"), and `kestrel check` reports it (§7); kestrel-web 5 refuses such an entry. The
 check asks for each `<collection>.body` schema and each inline `json` field schema carrying `x-kestrel-ref`;
 it reads no other schema file, so a schema file of your own that marks references belongs in the entry too. A validator config of your own goes in as `referenceSchemas({ …, schemas })`.
 
 With mounted collections, the `settings.mounts` schema of both entries carries `"x-kestrel-ref": "pages"` on each property, as
 `presetSchemas()` and `referenceSchemas()` produce it. That mark indexes the mount pages as references: deleting a page a
 collection is mounted under is refused with the settings named as referrer. A hand-written schema without the mark makes
-`definePreset()` warn with `preset/mounts-unmarked`; the server still starts, and the next major version refuses it.
+`definePreset()` warn with `preset/mounts-unmarked`; the server still starts, and kestrel-web 5 refuses it.
 
 Give each type of a hand-written `delivery-static` entry its `omitHiddenBlocks` from `hiddenBlockFields()` (`#kestrel/pipelines`),
 with the `collections` and `collectionsUi` you give `definePreset()`, as above. Without it the renderer gets the blocks an
@@ -2918,7 +2918,7 @@ stay checked alongside your addition.
 - `audit: { recordTransferFailures: true }` set without the `audit` feature → throws `preset/audit-transfer-failures-unused`.
 - A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
   `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a warning naming the pipeline; it delivers
-  the blocks editors hid, and the editor no longer offers hiding there. The next major version refuses it.
+  the blocks editors hid, and the editor no longer offers hiding there. kestrel-web 5 refuses it.
 - A read the editor loads a block collection from (`listAll<Name>`, `readAny<Name>`, the revision reads,
   `getAny<Name>`) that runs `site.omitHiddenBlocks` → throws, naming the pipeline: saving would delete every hidden block.
 - An `overrides` entry for `getSettings` or `get<Name>` of a single that adds a step of its own while `getAny<Name>` has no

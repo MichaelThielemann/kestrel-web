@@ -20,6 +20,75 @@
   an error with it as `cause`. Its `statusCode` is the one from before, 500 for a request without an answer, whose `status` is 0.
   In a server build that holds in the browser only: a page rendered on the server has the reduced error with the status alone.
   Fix: read `error.value` in place of `error.value.cause`, and decide from `statusCode`. Upgrade rule: none, by hand.
+- Every answer under `/admin` carries a `Content-Security-Policy` (`script-src 'nonce-…' 'strict-dynamic' 'self'`, `object-src`,
+  `base-uri` and `frame-ancestors`), where 3.x sent none. In the admin page inline event handlers, `javascript:` URLs, `eval()`
+  and inline scripts of the project, such as `useHead({ script: [{ innerHTML }] })` in `app.vue`, no longer run, and a policy
+  of your own or of a proxy with a `script-src` blocks the admin, since it does not know the nonce. Scripts in `app.head`,
+  styles, fonts, images and requests to other origins work as before. Fix: move inline scripts into a plugin or a component,
+  replace `eval()` and inline handlers, and take the `script-src` out of your own policy for `/admin`; until that is done, set `NUXT_KESTREL_ADMIN_CSP=report-only`. See
+  `docs/deployment.md` §7. Upgrade rule: none, by hand.
+- A field component of your own writes only by assigning a new value to its model. The editors hand it a read-only view, so a
+  write into the object or array it received is ignored, with a "target is readonly" warning in development; 3.x took it.
+  Fix: `model.value = [...model.value, x]` in place of `model.value.push(x)`, and `model.value = { ...model.value, key: next }`
+  in place of `model.value.key = next`. Upgrade rule: none, by hand.
+- The error page shows a text per status (not found, access denied, site unavailable for 5xx, a general one otherwise) instead
+  of the `statusMessage` and the message of the error, which stay visible in development. A text given to `createError()` no
+  longer reaches visitors, and the status code with its element `.site-error__code` is gone. Fix: provide your own
+  `app/error.vue`, and remove a rule for that class. Upgrade rule: none, by hand.
+- With `NUXT_KESTREL_ACCESS_ADMIN` set, `GET /api/media/folders`, `GET /api/media/trash` and `GET /api/media` without `ids`
+  answer 403 to an address outside the `admin` list, also with a valid session, where the `site` list was enough before.
+  `GET /api/media?ids=…` and `GET /api/media/:id` stay as they were, and so does the list with `anonymousList: "all"` in the
+  `media-default` entry. Fix: add the address of the client to the `admin` list, or read with `ids`. Upgrade rule: none, by hand.
+- A `richtext` field, and a field of a type stored as `richtext` or marked with `format: "html"`, is sanitized when it is
+  saved. Before, it stored the HTML it was sent. The next save of an entry drops markup outside
+  the allowlist of the rich text in blocks. An override of `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` or
+  `setRedirects` for such a field needs `validate.sanitizeHtml:<field>` or `validate.sanitize:<collection>.<field>`, or the start
+  stops with `preset/override-drops-guard`. Fix: add the step the message names. Upgrade rules: `preset/problem` for the
+  override, `data/unclean-html` (Kestrel) for the stored values.
+- Every answer of the server carries `X-Content-Type-Options: nosniff`. A browser then blocks a script or a stylesheet from a
+  server route of your own that has no matching `Content-Type`. Fix: set the `Content-Type` in the route. Upgrade rule: none,
+  by hand.
+- `presetModuleConfig()` sets `dependencies.maxAgeSeconds: 86400` for `kestrel-delivery-static`: every live page is rendered
+  again once a day in the background, which a large site feels as load. Fix, where the server cannot carry it: set
+  `dependencies: { …, maxAgeSeconds: null }` in the `overrides`, which replaces the whole object. Upgrade rule:
+  `preset/delivery-dependencies` reports a `dependencies` object without the key.
+- The `http` log lines of `/media/**`, `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/llms-full.txt` carry the client address
+  `ip` cut to its network (`203.0.113.0/24`, `2001:db8:1:2::/64`). A rule that blocks or counts single addresses by these
+  lines hits the whole network. Fix: take the address from the log of the proxy; the lines of `/api/…` keep it whole. Upgrade
+  rule: none, by hand.
+- A content migration of your own whose id starts with `kestrel-web.` stops the start: the prefix belongs to the migrations of
+  the layer. Fix: rename it. Kestrel knows an applied migration by its id and runs it once more under the new one, so its
+  `up` has to leave documents that are converted already as they are. Upgrade rule: none, by hand.
+- `KestrelUiButton`: `variant="danger"` is outlined, the filled look is `danger-primary`; an icon button without `size` is 26 px
+  instead of 24 px. While it loads, the button carries `aria-disabled="true"` instead of `disabled`. Fix: use `danger-primary`
+  for the button that confirms, and select `[aria-busy="true"]` in place of `:disabled` for a loading button. Upgrade rule:
+  none, by hand.
+- Classes of the admin kit are gone or moved: the title, description and action of `KestrelUiEmptyState` lie in
+  `.ui-empty__body` instead of directly in `.ui-empty`, `.ui-field__aside` is `.ui-field__counter`, and `.ui-popover__arrow`,
+  `.ui-datepicker__arrow`, `.ui-datepicker__sep`, `.ui-combobox__input`, `.ui-combobox__viewport`,
+  `.ui-combobox__chip--over`, `.ui-bulkbar__kbd` and `.ui-rt-toolbar__group` have no successor. Fix: adapt your own rules and
+  tests. Upgrade rule: none, by hand.
+- These auto-imported helpers are gone. In the admin: `useAnnouncer()`, which is `useLiveAnnouncer()` now, `referencedBy()`,
+  `parseReferencedBy()`, `parseBodyErrors()`, `parseSchemaRowErrors()`, `fieldFromErrorMessage()`, `homeSlugOf()`,
+  `DEFAULT_HOME_SLUG`, `pruneBlockProps()`, `findTrashed()`, `hasExtras()`, `apiErrorText()` and the type `PipelineName`. On the
+  public site: `isFallbackDocument()` and `blockMarkerAttrs()`. On the server: `moduleIndexForStep()` and
+  `previewPipelines()`. `#kestrel-admin/composables/useApi` is `#kestrel-core/app/composables/useApi`; the auto-import
+  `useApi()` stays. Fix: rename the call or the import; a helper without a successor has to live in your project. Upgrade rule:
+  none, by hand.
+- The admin marks a refused field, block or row only by the details of the answer, no longer by its English text: a field by
+  `details.fields`, a block or a row by `details.problems` with the `step` `validate.check:<collection>.<field>`. Without them the
+  message stands in the notice above the form. Fix: a validation step of your own sends these details. Upgrade rule: none, by
+  hand.
+- `range` in the options of a datetime field is gone and fails the typecheck; it had no effect. The admin strings
+  `field.datetime.range_start` and `field.datetime.range_end` went with it. Fix: remove it, and use a `dateRange` field for a
+  period. Upgrade rule: none, by hand.
+- `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of `useEditorFormContext()` are gone; both were always
+  `undefined`. Fix: delete the read. Upgrade rule: none, by hand.
+- The admin strings for a request without an answer are other ones: `error.lateAnswer`, `error.noAnswer`,
+  `media.upload.network`, `media.upload.notReceived`, `media.upload.unavailable` and `media.upload.unreached` are gone.
+  `error.unreached`, `error.unavailable`, `error.refusedInFront`, `error.notReceived`, `error.outcomeUnknown` and `outcome.*`
+  hold the texts; `error.unreached` and `error.notReceived` take no `{reference}` any more. Fix: move an override to the
+  new key, and take the placeholder out. Upgrade rule: none, by hand.
 - The nightly runs delete everything whose time in the trash is over, **also files that are in use**. Until 3.x a used file stayed in the
   trash. The time is `media.trashRetentionDays` for files and `trash.retentionDays` for entries, 30 days each by default. Before
   the update, `kestrel upgrade data` lists the used files that would go in the first night; restore those that are still needed.
@@ -320,7 +389,8 @@
 - The admin strings `users.delete` is removed: closing the dialog with an uncopied enrollment
   code asks the question of `ask.enrollmentCode`, as leaving the page does. A text of your own for a removed key is not
   shown any more. Upgrade rule: none, by hand.
-- The admin string `media.trash.expiresNext` is now `trash.expiresNext`; both trashes use it.
+- The admin string `media.trash.expiresNext` is now `trash.expiresNext`; both trashes use it. Fix: move an override to the new key.
+  Upgrade rule: none, by hand.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
@@ -549,12 +619,13 @@
   `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or
   with `<collection>.manage` for each collection, sees them all as before. The pipelines `pageReferrers`,
   `mediaReferrers` and their `Many` variants are not filtered. `definePreset()` warns with `preset/report-verb-unset`
-  about a hand-written links or references entry without `reportVerb`. Upgrading: grant `<collection>.manage` to a
+  about a hand-written links or references entry without `reportVerb`. Fix: grant `<collection>.manage` to a
   role that is to see another collection's rows, or set `reportVerb` to another verb through `overrides`; add
   `reportVerb: "manage"` to a hand-written entry. `GET /admin/schema` carries `reports: { links?: true, references?: true }`
   for each report whose module drops rows for the caller: the server asks `authz@1` whether the caller holds the
   module's `reportVerb` on every collection, singles included; a report whose answer is missing counts as scoped. System → Defekte Verweise then says per report in its
   status chip and empty text that the list covers the caller's areas (new admin strings with the suffix `.scoped`).
+  Upgrade rule: none; `kestrel check` reports the hand-written entry.
 - `migrateOnRestore` of `definePreset()` is on by default. With the `migrations` and `revisions` features, restoring a
   revision runs `migrations.upgrade:<collection>` right after `revisions.restore:<collection>`, so a revision recorded
   before a migration is stored in the migrated shape. A `up` that throws on the old shape now fails a restore that
@@ -680,7 +751,9 @@
   admin and in the block schema the server checks alike (`if`/`then`); before, the server required it even while the
   admin hid it. A required prop whose condition the block schema cannot state fails the build and names the block and
   the prop: a `field` path outside the block, `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid
-  with the `u` flag. A write through the API that makes an entry live or keeps it live is judged the same way.
+  with the `u` flag. A write through the API that makes an entry live or keeps it live is judged the same way. Fix: fill the
+  fields of live entries before the update, and give such a prop a condition the schema can state or make it optional.
+  Upgrade rules: `data/required-gaps` for the entries, `blocks/condition` for the props.
 - A `regexp` field condition is evaluated with the `u` flag in the admin, and the server's block schema matches the
   same strings, so a Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match
   alike in both. A pattern that is not valid with the `u` flag, such as `\-` outside a character class, fails the build for a block
@@ -688,7 +761,9 @@
   field, whether the field is required or not; before, the admin evaluated it without the flag and showed the field.
   A block prop or `fieldOverrides` condition that is not of the condition shape (such as `{ and: "x" }`) fails the
   build or the boot the same way. `kestrel upgrade check` reports each block prop the build would refuse, in the
-  project and in every layer it extends, as `blocks/condition`, also when `nuxt prepare` fails on it.
+  project and in every layer it extends, as `blocks/condition`, also when `nuxt prepare` fails on it. Fix: write the
+  pattern so that it is valid with the `u` flag, `-` in place of `\-` for example. Upgrade rule: `blocks/condition` for block
+  props, by hand for `fieldOverrides`.
 - The server refuses to start without a site time zone (`runtimeConfig.public.kestrelTimeZone`,
   `NUXT_PUBLIC_KESTREL_TIME_ZONE`) while a collection field or a block prop reads dates in it: a `date` storage type,
   a `datetimeField` of any precision, or a `dateRangeField` in mode `datetime` or `date`, also inside a repeater. The
@@ -734,6 +809,7 @@
   `list.col.workflow`, `images.orphaned` to `images.orphanedSummary`, `images.retryFailedDone` to
   `images.retryFailedQueued`) and the three untitled words became `common.untitled`. A project that overrides such a
   key in `shared/admin-i18n.ts` moves the override to the new key; the list is under Upgrading.
+  Upgrade rule: none, by hand.
 - `definePreset()` refuses an override that leaves out a guard step of the pipeline the preset composed, with
   `preset/override-drops-guard` once per step, naming the pipeline and the step; 3.x composed it without a word. Guard
   steps check the caller or the input: `authn.requireUser`, `authn.requireRecentAuth:`, `authz.require:`,
@@ -778,7 +854,7 @@
   `preset/robots-policy`, `deps/workspace-entries`, `deps/nuxt-floor`, `deps/workspace-review` and `site/raw-html`,
   which are the changes after 3.0.1. `preset/problem` now reports every problem of the preset's composition check.
   The data checks (`data/link-target`, `data/block-body`) and the hooks that feed Kestrel's own rules are unchanged.
-  `docs/consuming-kestrel-web.md` §11 carries the 3.x to 4.0 path in place of the 2.x to 3.0 one.
+  `docs/consuming-kestrel-web.md` §11 carries the 3.x to 4.0 path in place of the 2.x to 3.0 one. Upgrade rule: none.
 - `fieldComponents` and `resolveFieldComponent()` of the admin hold only the components registered with
   `registerFieldComponent()`, no built-in one: `resolveFieldComponent("text")` returns `undefined`. Render a field through
   `<KestrelFieldRenderer>`, which takes a registered component first and the built-in one second, or use the component
@@ -923,6 +999,7 @@
 - `create-kestrel` gives the `editor` role `pages.read`, `pages.write` and `pages.manage` instead of `pages.*`, so a
   new project leaves deleting pages and removing their translations to `admin`; the role examples in
   `docs/consuming-kestrel-web.md` do the same. An existing project keeps its roles; see Upgrading.
+  Upgrade rule: none.
 - The `ops` hook of the layer's upgrade plugin answers the facts of Kestrel 7: it no longer returns `readyPath`,
   `exportChecks` and `migrationSwitches`, which no update step reads, and names `KESTREL_MFA_KEY` and
   `KESTREL_DEVICE_KEY` in `storedDataSecretEnvNames`, so `kestrel restore --backup` asks before it restores a backup
@@ -952,7 +1029,7 @@
   the dev server without the check. A production build never checks. `docs/consuming-kestrel-web.md` §4 describes
   the switch.
   Upgrade rule: none, the variable lives in the process environment, which `kestrel upgrade` cannot read.
-- The layer's `package.json` declares `pluginApi: 8` in its `kestrel` field: its upgrade rules read the Kestrel version
+- The layer's `package.json` declares `pluginApi: 9` in its `kestrel` field: its upgrade rules read the Kestrel version
   that `--from` names, and its data model names the stored type of each field. A kestrel-cli with an older plugin API
   refuses the plugin and asks for an update.
   Upgrade rule: none; install the kestrel-cli of Kestrel 7, which `kestrel upgrade` asks for when it finds an older one.
@@ -1119,12 +1196,19 @@
   `insights.graph.config` and `insights.graph.errors`. Gone: `account.label`, `editorStatus.delivery.queued`,
   `field.media.itemAt`, `field.slug.reason.invalid`, `insights.graph.legendContract`, `insights.graph.legendOptional`,
   `insights.graph.legendPipeline`, `insights.graph.legendTrigger`, `media.remove.inUse`, `media.remove.notRemoved`,
-  `media.folderNameInvalid`, `media.remove.title.partial`, `media.rootFolder` and `media.upload.failedDetail`. Other placeholders:
+  `media.folderNameInvalid`, `media.remove.title.partial`, `media.remove.title.trash`, `media.rootFolder`,
+  `media.trash.rootFolder` (now `media.topLevel`), `media.trash.keptInUse`, `media.deleteRecursive`, `media.uploadUnsupported`,
+  `media.upload.failedDetail`, `mediaCrop.smaller` and `mediaCrop.smallerManual` (now `mediaCrop.smaller.cause` and its
+  `.fix…` keys), `refs.referencedBy`, `dash.lede`, `editorStatus.word.unsaved`, `editorStatus.word.unknown`,
+  `insights.default`, `insights.defaultFromSource`, `insights.filterPlaceholder`, `insights.colRequired`, `insights.colType`,
+  `insights.colValue`, `insights.colVariable`, `insights.optional`, `insights.required`, `migrations.durationMs`,
+  `users.roleAdmin` and `users.roleEditor`. Other placeholders:
   `editorStatus.delivery.staleFailed` has no `{error}`; `field.repeater.moved` takes `{row}`, `{n}` and `{total}`,
-  `field.repeater.removed` only `{n}`, and `field.repeater.duplicated`, `field.repeater.move_down`,
-  `field.repeater.duplicate_label` and `field.repeater.remove_label` take `{row}` in place of `{n}`;
+  `field.repeater.removed` only `{n}`, and `field.repeater.duplicated`, `field.repeater.move_up`,
+  `field.repeater.move_down`, `field.repeater.duplicate_label` and `field.repeater.remove_label` take `{row}` in place of `{n}`;
   `users.resetSecondFactorTitle` and `users.issueEnrollmentCodeTitle` take `{name}`; `images.retryFailedConfirm` has
-  no `{variants}`. Upgrade rule: none, by hand.
+  no `{variants}`, `list.deleteSummary` no `{n}` and `media.remove.confirm.trash` no `{what}`. Fix: delete the override of a
+  key that is gone, and adapt the placeholders of the others. Upgrade rule: none, by hand.
 - An emptied text is stored as `null` instead of `""`, in collections as well as in blocks, repeater rows, link texts and
   the texts for search engines (needs kestrel 7, whose first start converts the stored ones). What changes for a site:
   - Code of your own that reads a text takes `null`: `text ?? ""` before `.length`, `.trim()` or a concatenation. A filter
@@ -1153,7 +1237,7 @@
   already. Upgrade rule: none; a JSON field or schema of your own takes the mark by hand.
 - Admin: a link field points out an e-mail address without `@` and a phone number without a digit, and warns where a
   link text or an anchor has no address to be saved with; such a link is not stored, and the text stays in the field
-  until the form is left.
+  until the form is left. Upgrade rule: none.
 
 ### Added
 
@@ -1790,7 +1874,7 @@
   one start with `KESTREL_MIGRATIONS=apply`); a database without a document starts and has them entered as applied.
   The restore pipeline of such a collection runs `migrations.upgrade:<collection>` also without the
   feature, and the `ops` hook of the upgrade plugin reports the ids, so `kestrel update` applies them on the copy. The
-  id prefix `kestrel-web.` is reserved: a migration of your own under it stops the start.
+  id prefix `kestrel-web.` is reserved (see Breaking).
 - Field types `time` and `timeZone`, with the factories `timeField({ step? })` and `timeZoneField()`, usable as a block
   prop and as a collection field (`{ type: "time" }`, `{ type: "timeZone" }`, stored as `text`). `time` holds `HH:mm`
   and is checked by a pattern; `timeZone` holds an IANA name and is checked by the `timezone` format of
@@ -2095,7 +2179,7 @@
   `readonly`. `KestrelUiBadge` has a `chip` variant for a value shown as a chip, and `KestrelUiSlider` a `showValue`
   flag that shows the current value (or `valueText`) next to the track.
 - The admin editor no longer overwrites a record someone else saved while it was open. Every save, restore of a
-  version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=` (Kestrel 6.1). When the
+  version and removal of a translation sends the record's `updatedAt` as `?expectedUpdatedAt=`. When the
   record was stored meanwhile, the editor reads it again and carries its own edits over: changes to different fields
   are saved together without a question, also for a single type whose save replaces the whole language. A field both
   sides changed opens a dialog with both values and a choice per field. Blocks are merged block by block, matched by
@@ -2163,7 +2247,7 @@
   - The admin schema marks a collection whose editors may hide blocks with `blocks.hideable`, derived from the booted
     pipelines: every public read leaves hidden blocks out and no read the editor loads from does.
   - `definePreset()` warns with `preset/hidden-blocks-delivered` about a public read an override leaves without the
-    step (the next major refuses it), with `preset/hidden-blocks-static` about a `delivery-static` type without
+    step (kestrel-web 5 refuses it), with `preset/hidden-blocks-static` about a `delivery-static` type without
     `omitHiddenBlocks`, with `preset/hidden-blocks-schema` about an opted-in own body schema without a `hidden`
     property, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
     `checkPreset()` returns the new `notes`: `preset/hidden-blocks-own-schema` for a collection with its own body
@@ -2223,7 +2307,7 @@
     `system.tabs.transfer`.
   - `create-kestrel` offers `transfer` among the features it does not preselect; choosing it brings `eventsQueue`.
 - `presetModuleConfig()` sets `publicWrites` and `permissionlessPipelines` on `kestrel-authz-roles`, so the preset boots
-  without kestrel 6.1's `public-write` and `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
+  without a refusal of `login` or `missing-permission` warnings: `publicWrites` names `login` and, with `mfa`,
   `setupSecondFactor`; `permissionlessPipelines` names `me`, `logout`, `changePassword` and `confirmPassword`. A
   pipeline the `exclude` of the `pipelines` option removes is left out. `presetAuthzPipelines(features, changes?)` in
   `#kestrel/pipelines` returns both lists, for a hand-written `authz-roles` entry and for an entry in `overrides`
@@ -2491,8 +2575,6 @@
 - The dashboard shows a warning when the replication reports a hint, with a link to System → Replication, and that
   tab shows the hint as a warning above the status. The hint covers syncs that have stopped succeeding, a second
   process writing to the replica and a prepared restore; the probes `/api/ready` and `/api/health` answer as before.
-  The hint is part of the replication status from kestrel 6.1; with an older kestrel the status carries none and
-  nothing shows. The kestrel range stays `^6.0.0`.
 - The replication notice reads each hint of kestrel 7's `notes` by its code: a prepared restore, an empty start, a
   sync that has fallen behind, a second writer, a large database file, a lock heartbeat that failed and a lost lock
   each get their own line in the admin language, one below the other, each with the server's text behind its own
@@ -2547,23 +2629,10 @@
   the array form) now logs one build warning naming the file and the props: the block has no editable fields, and
   values for those props sent through the API are rejected by the body schema. A block with at least one field
   next to display-only props, and a block without props, are not reported.
-- The status-filter check now also covers the pipelines of your own. A `content.list:<collection>` or
-  `content.get:<collection>` step of a collection with a workflow, in a pipeline an HTTP trigger reaches, that carries no
-  `<workflow field>=<live value>` argument and does not run behind `authn.requireUser`, lets a caller without a session
-  read drafts and withdrawn records. The server now logs one warning at start and `kestrel check` reports the warning
-  `status-filter`; the start is not stopped. Put the filter in the step argument (`content.list:news?status=published`),
-  run `authn.requireUser` before the step, or name the pipeline in the new optional `unfilteredPipelines` list of the
-  collection in `shared/collections-ui.ts` when it reads unfiltered on purpose. The collection needs an entry there with
-  `label.singular` and `label.plural`, even when its workflow is derived. The list is typed on `CollectionUi`,
-  checked by `defineCollectionsUi` and not sent to the admin. It silences only this warning, never the existing check of
-  the preset's own read pipelines, which still stops the start. A name in the list that no HTTP trigger reaches is
-  reported in the same warning. kestrel-web 4 will stop the start for such a step too.
-- `definePreset()` and `checkPreset()` warn with `preset/unchecked-field-schema` about an inline schema
-  `<collection>.<field>` of `validate-jsonschema` that a write pipeline of the collection never checks, once per
-  pipeline, naming the field and the pipeline. The usual cause is `fieldTypes` passed to `presetModuleConfig()` but not
-  to `definePreset()`: the server started, and editors saved values the field type's schema rejects. `kestrel check`
-  reports the warning. An excluded pipeline is skipped, and an override that drops the step is left to
-  `preset/override-drops-guard`.
+- The status-filter check also covers the pipelines of your own (see Breaking). `unfilteredPipelines`, an optional list of the
+  collection in `shared/collections-ui.ts`, names a pipeline that reads unfiltered on purpose. The collection needs an entry
+  there with `label.singular` and `label.plural`, even when its workflow is derived. The list is checked by
+  `defineCollectionsUi` and not sent to the admin, and never exempts the preset's own read pipelines.
 - The warning about a configured module whose feature is off carries the code `preset/module-without-feature` and
   is part of `checkPreset().warnings`, so `kestrel check` reports it; `definePreset()` logs the same text as before.
 - `definePreset()` takes `homeSlug` from the `routes.pages.home` of the `site-default` entry in `modules` when the
@@ -2629,6 +2698,9 @@
   four at a time. The content can be given back until the next save. These checks are new for a single
   collection (see "Breaking"), and the form has no other place to correct such a field. Where a required value would go with
   them, and in a list that is too long, nothing is offered; the notice says so and whom to ask.
+- `KestrelUiField` takes `note`: an info line under the field for what the admin did with a valid entry, shown beside an
+  error or a warning, part of the description of the control and read out once with the label. It takes a text or a
+  `DisplayText` with a fix; a field that may give one passes `null` while it has none.
 
 ### Changed
 
@@ -3095,10 +3167,9 @@
 - The admin recognises "a field the backend does not know was sent" from `details.unknownProperties` of a
   `VALIDATION` answer, which `kestrel` lists for `validate.check` and for a step's declared input, and no longer from
   the wording of the problem text. `ApiErrorDetails` gains `unknownProperties`.
-- The server no longer rewrites the text of a path conflict answer. `kestrel-site-default` 6.1 names no document title
+- The server no longer rewrites the text of a path conflict answer. `kestrel-site-default` names no document title
   in its messages, so hiding the title of a document the caller cannot read now only empties `label` in
-  `details.conflicts` and in the path preview's `conflict`, `shadows` and `exposesParentSlug`. A backend older than
-  `kestrel-site-default` 6.1 is no longer supported by this version.
+  `details.conflicts` and in the path preview's `conflict`, `shadows` and `exposesParentSlug`.
 - The deployment guide and the static-delivery section of the consuming guide serve precompressed copies of the
   export: `gzip_static on;` joins the nginx examples for a filesystem blobstore, and the guides explain the
   `precompress` option of `kestrel-delivery-static` that writes the `.gz` copies, with the measured CPU cost per page
@@ -3166,8 +3237,6 @@
 - A running upload shows the bird mark with beating wings in the upload panel, its rows and the upload tiles in place
   of the spinner (still under `prefers-reduced-motion`). An empty media library and an empty collection show the
   illustrated empty page; an empty folder, a search without a hit and a picker keep the plain line.
-- `KestrelUiEmptyState` wraps its title, description and action in a `.ui-empty__body` element and the gap between them
-  moved there; a consumer that styled the direct children of `.ui-empty` should target `.ui-empty__body` instead.
 - The empty page tree names the collection and offers its create action like an empty list; the empty media library
   shows its Upload and New folder buttons on the page itself, both secondary, and the count line goes. The primary
   button stays in the header, in the media library as in the lists.
@@ -3407,12 +3476,9 @@
   controls; before, it showed 80 px tiles.
 - Confirming the media picker again on a `mediaField` with `multiple: true` keeps the order the files already have
   and adds newly picked files at the end; before, the field stored the files in the picker's order.
-- `KestrelUiButton` follows the new button states: `danger` is now outlined, not filled (use `danger-primary` in a
-  confirming dialog), an icon button without `size` is 26 px square instead of 24 px (`md` 30 px, `lg` 38 px), and a
-  busy button keeps its full colours with a spinner instead of fading to 60 % opacity. Hover styles apply only on
-  devices that hover, and the focus ring now sits outside the button, so a field component that puts a
-  `KestrelUiButton` inside an `overflow: hidden` container can clip it. Otherwise a field component built from `KestrelUiButton`
-  needs no change unless it relied on the old sizes or fill.
+- `KestrelUiButton` follows the new button states (see Breaking for `danger` and the sizes): a busy button keeps its full
+  colours with a spinner instead of fading to 60 % opacity, hover styles apply only on devices that hover, and the focus
+  ring sits outside the button, so a container with `overflow: hidden` can clip it.
 - `KestrelUiTabList` draws its default variant as underlined tabs instead of a segmented control; the `tiles` variant
   marks the selected tile with a two-pixel `accent` border. Menu items of `KestrelUiMenu` and `KestrelUiActionMenu`
   are 30 px high with a tinted highlight, `KestrelUiKbd` uses the mono font, and admin links show visited, hover and
@@ -3429,7 +3495,7 @@
   `docs/deployment.md` lists every cookie the layer and Kestrel set, with purpose and attributes.
 - `create-kestrel` writes the admin's password hash to `.env` in the `scrypt2` format
   (`scrypt2$16384$8$5$<salt>$<hash>`), which Kestrel 7 writes by default, instead of the three-part `scrypt$<salt>$<hash>`.
-  Kestrel before 6.1.0 cannot read it; the ranges a new project gets start at 6.1.0.
+  Kestrel before 6.1.0 cannot read it.
 - `presetModuleConfig()` passes `KESTREL_STORAGE_MIGRATIONS` (through `envStorageMigrations()`) to `authn-multi` as
   `storageMigrations`, as it does for `media-default` and `images-default`, so `apply` also runs Kestrel 7's
   `authn-multi:username-key` at start. A hand-written `authn-multi` entry adds `storageMigrations: envStorageMigrations()`
@@ -3447,8 +3513,6 @@
 - `KestrelBlockRenderer` outside the editor preview and the page answer in the server-rendered payload leave out every
   block node with `hidden: true`, in every collection, with the blocks inside it. A project whose own body schema used
   a node key `hidden` for something else no longer shows those blocks on the site; rename that key.
-- kestrel-web requires kestrel 6.1: every `@michaelthielemann/kestrel*` dependency is `^6.1.0`, and so are the
-  ranges a project made with `create-kestrel` gets.
 - The editors show one undo/redo pair, in the header; the rich-text toolbar has no undo or redo buttons. Ctrl+Z,
   Ctrl+Y and Shift+Ctrl+Z (Cmd on macOS) undo inside a text field that has been typed in and inside rich text, and
   undo the whole record while the focus is on a button or on the page, in every record and singleton editor, with or
@@ -3462,11 +3526,6 @@
   `history.keyRedo` are new; `richtext.undo` and `richtext.redo` are removed: delete the override.
   A custom field that changes its content by code and has an undo of its own calls `preventDefault()` on the keys it
   handles; `docs/field-types.md` describes it.
-- A field component writes by assigning a new value to its model, never into the object or array it received. The
-  record and block editors hold fields to this rule with a read-only view of their values, so the undo history and
-  the unsaved-changes warning see every edit. A write into the received value is ignored, with a
-  "target is readonly" warning in development. Migration: replace `model.value.push(x)` and similar in-place writes
-  with an assignment such as `model.value = [...model.value, x]`.
 - Typing in the page editor costs about the same on a page of 200 blocks as on one of 20, and the undo history of a
   large page takes a bounded amount of memory, keeping shared parts of consecutive steps only once.
 - The page editor's preview fills the width of its pane by default instead of showing the desktop size. A pane wider
@@ -3490,42 +3549,35 @@
   now logs a warning that names the field and the list to write instead: the block build for a `mediaField()`,
   `definePreset()` for a collection override.
 
-- Every answer under `/admin` carries a `Content-Security-Policy`, under `nuxt dev` as well:
-  `script-src 'nonce-…' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`. The
-  nonce is new for every answer, and the server plugin `layers/admin/server/plugins/admin-csp.ts` writes it onto every
-  `<script>` and `<link rel="modulepreload">` of the admin page, scripts from the project's `app.head` included, so
-  they keep running. Inline event handlers, `javascript:` URLs and `eval()` no longer run in the admin page, so a
-  field component registered with `registerFieldComponent()`, like every other admin code of a project, must not
-  use them. The policy has no `style-src` and no `default-src`: stylesheets, fonts, images and requests to other
-  origins load as before. A policy the app sets for `/admin` itself (route rule `headers` or a server middleware)
-  is kept, and the layer's is sent as a second one; a browser enforces both, so a policy of the app's or a proxy's
-  with a `script-src` but without the nonce blocks the admin (`docs/deployment.md` §7). The admin page also answers
-  with `Cache-Control: no-store`. The policy limits script injected into the admin page; the editor's preview and
-  the public pages share the admin's origin and still carry no policy.
-  Project-wide inline scripts, such as `useHead({ script: [{ innerHTML }] })` in `app.vue` or a plugin, carry no nonce and
-  are blocked on `/admin`; `/_preview` is not affected. `runtimeConfig.kestrel.adminCsp` (`NUXT_KESTREL_ADMIN_CSP`) sets
-  the mode: `enforce` (the default), `report-only` (the same policy as `Content-Security-Policy-Report-Only`) or `off`
-  (no policy). An unknown value is read as `enforce`, and the server warns at the start when the mode is not `enforce`.
+- The admin's `Content-Security-Policy` (see Breaking) holds under `nuxt dev` as well. The nonce is new for every answer, and
+  the server plugin `layers/admin/server/plugins/admin-csp.ts` writes it onto every `<script>` and
+  `<link rel="modulepreload">` of the admin page, scripts from the project's `app.head` included. The policy has no
+  `style-src` and no `default-src`. A policy the app sets for `/admin` itself (route rule `headers` or a server middleware) is
+  kept, and the layer's is sent as a second one; a browser enforces both. The admin page also answers with
+  `Cache-Control: no-store`. The editor's preview and the public pages share the admin's origin and carry no policy.
+  `runtimeConfig.kestrel.adminCsp` (`NUXT_KESTREL_ADMIN_CSP`) sets the mode: `enforce` (the default), `report-only` (the same
+  policy as `Content-Security-Policy-Report-Only`) or `off` (no policy). An unknown value is read as `enforce`, and the
+  server warns at the start when the mode is not `enforce`.
 - A folder dragged into the media library whose own name leaves no usable character (for example `日本`) is now listed
   under the localized name "Ordner" / "folder" (catalog key `media.folderFallbackName`) instead of always "folder", and
   a name ending in `-` or `.` loses it (`Fotos-alt-` becomes `Fotos-alt`).
 - On a phone (640 px and narrower) the page editor starts with the preview collapsed behind a "Show preview" / "Vorschau anzeigen" button between the block tree and the fields. The button carries `aria-expanded`, and the choice is remembered in this browser under `kestrel.pageEditor.preview`. Wider viewports show the preview as before.
-- The server no longer sends `X-Powered-By: Nuxt`, and every answer it serves, including `/_nuxt/*` and `/api/ready`, carries
-  `X-Content-Type-Options: nosniff`. The server plugin `layers/core/server/plugins/response-headers.ts` sets both. A server route of your own that returns script or CSS
-  without a correct `Content-Type` is now blocked by the browser.
+- The server no longer sends `X-Powered-By: Nuxt`. The plugin `layers/core/server/plugins/response-headers.ts` removes it and
+  sets `X-Content-Type-Options` (see Breaking).
 - `settings.mounts` is indexed as a reference to the mounted pages: `presetSchemas()` marks every mounted collection's
   entry with `x-kestrel-ref: "pages"`. The question before deleting a page a collection is mounted under names the mount. With the `references`
   feature, `definePreset()` warns with `preset/mounts-unmarked` when a hand-written `settings.mounts` schema in the
   validate-jsonschema or references-default entry lacks the mark; the server logs it and still starts, `kestrel check`
-  reports it as a warning and `checkPreset()` returns it in `warnings`. The next major version turns the warning
+  reports it as a warning and `checkPreset()` returns it in `warnings`. kestrel-web 5 turns the warning
   into an error. On a site with mounted collections, the first start after the update rebuilds the reference index
   before the module is ready, which takes longer on a large site.
-- A loading `KestrelUiButton` keeps the focus: it carries `aria-disabled="true"` instead of the native `disabled` attribute, and swallows the click, Enter, Space and the submission of its form. A loading button no longer matches `:disabled`, so a selector or test that relies on it must read `aria-busy` or `aria-disabled`. The focus return after loading is gone, and the busy look dims the content, not the button, so the focus ring stays at full strength. An action defined with `exclusive: true` is discarded by `runAction` while the `ops.busy()` of its input is true.
+- A loading `KestrelUiButton` keeps the focus and swallows the click, Enter, Space and the submission of its form. The focus
+  return after loading is gone, and the busy look dims the content, not the button, so the focus ring stays at full
+  strength. An action defined with `exclusive: true` is discarded by `runAction` while the `ops.busy()` of its input is true.
 
 - The block tree names an unlabelled `default` slot "Content" / "Inhalt" instead of "Default", and the German add button
   inside a block reads "Block hinzufügen: {slot}" instead of "Zu {slot} hinzufügen".
-- `useApi()` and the request error helpers live in the core layer, so the public layer can use them. The undocumented deep
-  path `#kestrel-admin/composables/useApi` moved to `#kestrel-core/app/composables/useApi`; the auto-import is unchanged.
+- `useApi()` and the request error helpers live in the core layer, so the public layer can use them.
 - The layers import the composables and utils they use from a layer explicitly instead of relying on Nuxt's auto-import, so a
   project composable with the same name no longer replaces the one a layer calls, whatever its name. The preview snapshot helpers
   (`previewKey`, `publishPreview`, `buildPreviewDocument`, `parsePreviewMessage` and their siblings) moved from the public
@@ -3604,29 +3656,18 @@
 - `presetModuleConfig()` sets `dependencies.maxAgeSeconds: 86400` on `kestrel-delivery-static`, with and without
   `eventsQueue`: the five-minute recovery job re-renders every live page last published a day ago or longer, so a page
   that shows something the dependency tracking does not see (a cache kept across requests, another server) is at most
-  a day out of date. That is one background pass over all live pages per day. An `overrides` entry for `dependencies`
-  replaces the whole object and turns the net off with `maxAgeSeconds: null`; one that leaves the key out keeps it off.
+  a day out of date.
   `preset/delivery-dependencies` now warns about such a `dependencies` object, adds `maxAgeSeconds: 86400` to a literal
   entry with `fix` and asks for the key in the `overrides` of an entry built by `presetModuleConfig()`; an explicit
   value, `null` included, is not reported.
-- The layer stops kestrel with half of `NITRO_SHUTDOWN_TIMEOUT` as the deadline when the variable is a number above
-  0 and `kestrel.config.ts` sets no `shutdownTimeoutMs`, so the teardown runs inside the window in which Nitro cuts
-  the close hook off. Before, `stop()` always had the 30000 ms of `shutdownTimeoutMs`. Without the variable nothing
-  changes. With the variable set below 60000 the deadline gets shorter than before, above 60000 longer;
-  set `shutdownTimeoutMs` in `kestrel.config.ts` to keep a fixed value. `docs/deployment.md` and the
-  `create-kestrel` README describe the Cloud Foundry setup with `NITRO_SHUTDOWN_TIMEOUT=4000` alone.
-- The `http` lines of `/media/**` and of the index files `/sitemap.xml`, `/robots.txt`, `/llms.txt` and
-  `/llms-full.txt` answered by the Node server carry the client address `ip` cut to its network, `203.0.113.0/24` for
-  IPv4 and `2001:db8:1:2::/64` for IPv6; the lines of `/api/…` keep the whole address. The field stays; only its value
-  on those paths changes, and a request whose address cannot be read has no `ip`.
+- `NITRO_SHUTDOWN_TIMEOUT` alone sets how long a stop takes: the layer stops kestrel with half of it (see Breaking). Set
+  `shutdownTimeoutMs` in `kestrel.config.ts` to keep a fixed value. `docs/deployment.md` and the `create-kestrel` README
+  describe the Cloud Foundry setup with `NITRO_SHUTDOWN_TIMEOUT=4000` alone.
 - Every field other than `body` that holds HTML is sanitized when it is saved, with the allowlist block richtext uses:
   a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>` in
   `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and `setRedirects`, and a field of a custom type whose schema marks a
-  position `format: "html"` gets `validate.sanitize:<collection>.<field>` between two checks. Before, such a field
-  stored the HTML it was sent unchanged. Markup outside the allowlist, such as event handler attributes and
-  `<script>`, is dropped at the next save of a record that holds it; what the admin's editor writes is kept. An
-  override of one of these pipelines keeps its own list, and since the composed pipeline now runs the new sanitize
-  step, the override is refused with `preset/override-drops-guard` until it runs the step too.
+  position `format: "html"` gets `validate.sanitize:<collection>.<field>` between two checks. What the admin's
+  editor writes is kept (see Breaking).
 - The consuming guide's `createPage` override example is the list the preset composes, with its validation and path
   steps, and its own-pipeline example `myJob` runs `authz.requireRole` and an `authz.require:` step, without which
   `authz-roles` refuses to boot it or any signed-in account with a role could run it.
@@ -3648,7 +3689,7 @@
   allowlist, a trigger of your own and a Nitro route alike: with `NUXT_KESTREL_ACCESS_ADMIN` set it gets 403 from an
   address outside the list, and emptying the list opens the sign-in and the admin API instead. The hybrid example of
   the consuming guide forwards a single path (`location = /api/search`) in place of the whole of `/api/`.
-- The boot check of the public read pipelines (`statusFilterProblems`) compares the `content.list` step of a generic collection without its `sortable` argument, so a project override such as `content.list:news?status=live&sortable=title` boots; the argument itself needs kestrel 6.1. The status filter is still compared as before, and on a collection with a field named `sortable` the argument counts as the filter it is there.
+- The boot check of the public read pipelines (`statusFilterProblems`) compares the `content.list` step of a generic collection without its `sortable` argument, so a project override such as `content.list:news?status=live&sortable=title` boots. The status filter is still compared as before, and on a collection with a field named `sortable` the argument counts as the filter it is there.
 - `create-kestrel` writes a third `overrides` entry into a new project's `pnpm-workspace.yaml`, `'@mapbox/node-pre-gyp>tar': ^8.0.2`,
   and `kestrel upgrade fix` adds it to an existing pnpm project: Nuxt's Nitro server reaches `tar` 7 through
   `@vercel/nft` > `@mapbox/node-pre-gyp`, which asks for `^7.4.0`, and every release of `tar` 7 carries published
@@ -3765,50 +3806,18 @@
 ### Deprecated
 
 - `options.hint` of a field made with a factory or `field()` is deprecated in favour of the top-level `hint`, which
-  carries the same value. The copy in `options` is removed in kestrel-web 4.
+  carries the same value. The copy in `options` is removed in kestrel-web 5.
 - `installAdminClient()` and `isProtectedStyle()`, auto-imported from the admin layer's utilities, are deprecated and are
-  removed in kestrel-web 4. The first does nothing now; the admin no longer calls either.
+  removed in kestrel-web 5. The first does nothing now; the admin no longer calls either.
 - The exports of the admin layer's `utils/kestrel/filter-ops` (`FilterOp`, `FilterKind`, `OPS_BY_KIND`, `DEFAULT_OP`,
   `isFilterOp`, `opAllowed`, `FILTER_RE`, `fieldFilterKind` and `META_FILTER_KIND`), auto-imported from the layer's
-  utilities, are deprecated and are removed in kestrel-web 4. The admin does not use them.
-- `useToolbarPanel()`, auto-imported from the admin layer's composables, is deprecated and is removed in kestrel-web 4. The
+  utilities, are deprecated and are removed in kestrel-web 5. The admin does not use them.
+- `useToolbarPanel()`, auto-imported from the admin layer's composables, is deprecated and is removed in kestrel-web 5. The
   admin does not call it.
-
-- `projectStatusFilterFailure()`, which Nitro auto-imports from the layer's `server/utils`, is deprecated and is removed in
-  kestrel-web 4. It keeps returning the failure of the preset's read pipelines; `projectStatusFilter()` also reports the
-  warning about pipelines of your own.
 
 ### Removed
 
-- The text fallback of the save errors. Block and repeater-row errors come only from `details.problems` of the
-  `validate.check:<collection>.<field>` step, and a field is marked only by `details.fields`; an answer without them
-  shows its message in the form notice instead of being matched against the English text. Removed are
-  `parseBodyErrors()`, `parseSchemaRowErrors()` and `fieldFromErrorMessage()`. The type `PathReasonDetail` is now
-  derived from the generated `reasonDetail` of the path preview.
-  Upgrading: a validation step of your own must send `details.fields` for a field and `problems` with its `step` for a
-  block or row; without them the admin shows only the message in the form notice.
-- The admin helpers `referencedBy()` and `parseReferencedBy()`. The media delete flows read the referring records from
-  `details.referrers` like every other delete flow and no longer parse the English text of a refused request.
-- The admin type `PipelineName`, the interface `PipelineResolver` and the function `pipelineResolver()`.
-  `CapabilityResolver` and `useCapabilities()` carry `hasPipeline()` and `pipelineRoute()` themselves.
-- `range` in the options of a datetime field (`DatetimeFieldDefOptions`, `FieldDef`) and the admin strings
-  `field.datetime.range_start` and `field.datetime.range_end`. The option had no effect: a datetime field stores one
-  point in time, and a period is a `dateRange` field, which keeps `KestrelUiDateRangePicker`. A project that sets
-  `range: true` on a datetime field fails typecheck; an override of either string no longer applies.
-- `blocks.allowed` of `SerializedCollection` and `blocksAllowed` of the editor form context (`useEditorFormContext()`).
-  The server never sent `blocks.allowed`, so `blocksAllowed` was always `undefined` and the block picker has always
-  offered every block. Code that reads either member stops compiling: delete the read; the picker's behaviour does
-  not change.
-- The admin component `KestrelDashTile`; the dashboard uses `KestrelUiStatStrip` and `KestrelUiStat`.
-- `blockMarkerAttrs()`, which Nuxt auto-imported from the public layer's `utils`; the editor preview's select button
-  takes its attributes from `blockSelectAttrs()`. A call of your own has no replacement.
-- The text keys `error.lateAnswer`, `error.noAnswer`, `media.upload.network`, `media.upload.notReceived`,
-  `media.upload.unavailable` and `media.upload.unreached`. A request without an answer reads through `error.unreached`,
-  `error.unavailable`, `error.refusedInFront`, `error.notReceived`, `error.outcomeUnknown` and `outcome.*`; an override
-  of a removed key no longer applies, move it to the new one.
-- `KestrelUiField` takes `note`: an info line under the field for what the admin did with a valid entry, shown beside an
-  error or a warning, part of the description of the control and read out once with the label. It takes a text or a
-  `DisplayText` with a fix; a field that may give one passes `null` while it has none.
+- What 3.x offered and this release removes stands under Breaking, each with its fix.
 
 ### Security
 
@@ -4946,16 +4955,8 @@
   module never received a migration, whatever lay in `migrations/`. A project scaffolded earlier changes its
   `kestrel.config.ts` itself: add `import { migrations } from "#kestrel/migrations";` and write
   `migrations: { migrations },`.
-- The start logs a warning when `migrations/` holds files while the `kestrel-migrations-default` entry in
-  `kestrel.config.ts` lists no migration, so none of them runs. The start goes on. The layer reads the file names
-  from the new server-safe alias `#kestrel/migration-files` (`migrationFiles: string[]`, no imports), so the server
+- The check that `migrations/` holds files while no migration is listed (see Breaking) reads the file names from the new server-safe alias `#kestrel/migration-files` (`migrationFiles: string[]`, no imports), so the server
   bundle does not load the migration files.
-- With `NUXT_KESTREL_ACCESS_ADMIN` set, a signed-in read of the media library from outside the admin list is now
-  refused with 403: `GET /api/media/folders`, `GET /api/media/trash` and `GET /api/media` without `ids`. Before, these
-  routes counted as `site` and answered the session's view of the folders, the trash and the whole library, including
-  files not yet published, from any address the `site` list admitted. `GET /api/media?ids=…` and
-  `GET /api/media/:id` stay in `site`, and so does `GET /api/media` without `ids` when the `media-default` entry sets
-  `anonymousList: "all"`. A project without an `admin` list is not affected.
 - With `NUXT_KESTREL_ACCESS_TRUST_PROXY` and no `_TRUSTED_HEADER`, a probe of `/api/health` or `/api/ready` from a
   trusted proxy without `X-Forwarded-For` is judged by its peer address against the `site` list and answered with
   `{ ok }` or `{ ready }` alone, as a probe without the trusted header already is. Before, it had no client address
@@ -5072,12 +5073,8 @@
 - The error page no longer fails for a site whose default language is neither `de` nor `en`: it takes its texts from the
   page's language, then from the default language, then from English, and sets `lang` to the language of the text it
   shows. A default language other than `de` or `en` therefore gets the English texts until the site provides its own
-  `app/error.vue`. The page has a `<title>` that equals its heading. Its heading is a translated text per status (not
-  found, access denied, site unavailable for 5xx, a general text otherwise) instead of the English `statusMessage`, and
-  it no longer prints the status code, so the `.site-error__code` element is gone. The `statusMessage` and the message
-  of the error are shown only in development, so a text a project passes to `createError()` no longer reaches visitors
-  in production, and a blocked request shows the translated access text instead of "Forbidden"; a project that wants
-  its own text provides its own `app/error.vue`. The preview page falls back the same way for its banner and notices.
+  `app/error.vue`. The page has a `<title>` that equals its heading. The preview page falls
+  back the same way for its banner and notices.
 - `create-kestrel` no longer echoes the admin password. The interactive prompts for "Admin password" and "Repeat the
   password" do not show what is typed.
 - `create-kestrel` without `--yes` and without input (closed or empty stdin, a pipe with no answers) stops with
@@ -5299,15 +5296,15 @@
   "pages.manage"`.
 - Check every role that has `<name>.manage` on a single collection without `<name>.write`: it no longer reads the
   unpublished state in the admin. The other way round, `<name>.write` is now enough to read and edit it.
-- Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
-  together with kestrel-web. A hand-written `kestrel-authz-roles` entry logs a `public-write` warning for `login` and
-  `missing-permission` warnings for `changePassword` and `confirmPassword` until its config spreads
+- Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^7.0.0`
+  together with kestrel-web. With a hand-written `kestrel-authz-roles` entry the start stops at `login`, which a caller
+  without an identity reaches, and logs `missing-permission` warnings for `changePassword` and `confirmPassword`, until its config spreads
   `...presetAuthzPipelines(features, { exclude })`, with the `exclude` you give `definePreset()`. A pipeline of your
   own goes after the derived entries. An `overrides` entry for `authz-roles` that sets either key replaces the derived
   list, so build it from `presetAuthzPipelines()` too.
-- Expect two log warnings from kestrel 6.1 after the upgrade: one while a single account holds `users.manage`, which
-  ends once a second account has it, and, with the `audit` feature, one until you set `audit: { retentionDays }` to the
-  retention period your site keeps.
+- Expect two log warnings from Kestrel 7: one while a single account holds `users.manage`, which ends once a second
+  account has it, and, with the `audit` feature, one while entries older than the default period exist and
+  `audit: { retentionDays }` is not set to the period your site keeps.
 - Mounted collections: build the `validate-jsonschema` and `references-default` entries with `presetSchemas()` and
   `referenceSchemas()`, or add `"x-kestrel-ref": "pages"` to each property of a hand-written `settings.mounts` schema, to
   clear `preset/mounts-unmarked`. The first start after the update rebuilds the reference index; allow a longer readiness
@@ -5316,23 +5313,19 @@
   the rebuild has finished; roll the instances over one after another and wait for each to be ready.
 
 - Set `runtimeConfig.public.kestrelTimeZone` in `nuxt.config.ts` to the zone your editors enter dates in, such as
-  `"Europe/Berlin"`, and render date fields with `formatFieldDate`. Without it, the admin keeps reading and writing
-  dates in each editor's browser zone, while a page rendered by the server or exported formats in the process zone or
-  in UTC, so a date entered in Berlin can show the previous day on the site. Setting the zone changes how values
-  already stored are shown and saved back: a date-only value an editor entered in another zone can move by a day,
-  and a time-only value by the difference between the two zones. Check such values after setting the zone; nothing
-  converts them for you. A time-only value is that time on 1970-01-01 in the zone, so its offset is the zone's offset
-  of 1970, which can differ from today's.
+  `"Europe/Berlin"`, and render date fields with `formatFieldDate`. With date fields and without the zone the server does not
+  start (see Breaking). Setting it changes how stored values are shown and saved back: a date-only value an editor entered in
+  another zone can move by a day. Check such values after setting the zone; nothing converts them for you.
 - An image block copied from the playground or the docs passes its alt field to `<KestrelImage>` as `:alt="alt"`.
   Change it to `:alt="alt?.trim() || null"`, so that an empty field renders the image's alt text from the media
   library; stored blocks need no migration. To keep one use of an image decorative, see the `decorative` field in
   `docs/architecture.md` (`KestrelImage`).
 - A project created with an earlier `create-kestrel` has a `Prose.vue` block that renders its sanitized HTML with
-  `v-html`, so the build now warns about it. Replace its `<div class="block-prose" v-html="html" />` with
+  `v-html`, which the build refuses (see Breaking). Replace its `<div class="block-prose" v-html="html" />` with
   `<KestrelRichtext class="block-prose" :html="raw" />` and drop the `useSanitizedHtml()` call; the page renders the
   same. Any other block, layout or collection view the build names should do the same.
 - With the `migrations` feature and `references`, every apply now rebuilds the reference index automatically. The
-  rebuild of `kestrel-references-default` 6.1, which this release requires, keeps the index in place, so the delete
+  rebuild keeps the index in place, so the delete
   guards see every referrer while it runs.
 - A project that already defines its own pipeline named `rebuildIndexesAfterMigrations` must rename or remove it:
   boot refuses a pipeline defined twice (`[pipelines/rebuildIndexesAfterMigrations] defined twice`). A rebuild of its

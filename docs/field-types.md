@@ -208,7 +208,7 @@ server's `completeness@1` by a test.
 becomes `options: { maxLength: 80 }`. `hint` is a localized help text
 (`textField({ hint: { en: "…", de: "…" } })`) that the admin opens from an info button in the label row, and keeps as the
 field's accessible description; it is also copied into
-`options.hint` until the next major release, so a field type of your own that reads `options.hint` keeps working,
+`options.hint` until kestrel-web 5, so a field type of your own that reads `options.hint` keeps working,
 but should read the `hint` prop. `mediaField`/`relationField` additionally set `single` and
 `relation`; `repeaterField` unwraps its nested declarations back into plain `SerializedField`s under
 `options.fields`.
