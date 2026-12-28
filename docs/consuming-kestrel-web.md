@@ -5831,7 +5831,7 @@ altogether, is `"apply"` in every environment — it has no built-in `NODE_ENV` 
 production comes from wiring `mode` explicitly, as the example above does
 (`process.env.NODE_ENV === "production" ? "check" : "apply"`); with that wiring, a production deploy has
 to set `KESTREL_MIGRATIONS=apply` deliberately to apply pending migrations rather than just failing to
-boot with a report of what's pending.
+boot with a report of what's pending. A database that holds no document yet boots either way.
 
 Drop one `.ts` file per migration in `migrations/` at the app root (configurable via
 `kestrel: { migrationsDir: "..." }` in `nuxt.config.ts`, like `blockImagesDir`) — `layers/core` collects

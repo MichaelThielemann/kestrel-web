@@ -198,7 +198,7 @@ file switches the check off.
 ## How it runs
 
 - **Boot** (after persistence, before HTTP): `mode: "apply"` runs every pending migration in file order;
-  `"check"` refuses to boot and lists the pending ids, so a production deploy has to set `apply`
+  `"check"` refuses to boot on a database with documents and lists the pending ids, so a production deploy has to set `apply`
   deliberately; `"off"` does nothing. `mode` must be exactly one of these three.
 - The ledger collection `content_migrations` records `{ id, appliedAt, documents, durationMs }`; an id is
   never applied twice.
