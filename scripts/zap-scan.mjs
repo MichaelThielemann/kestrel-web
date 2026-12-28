@@ -25,7 +25,7 @@ const SERVER_ENV = {
   KESTREL_PLAYGROUND_TRANSFER: '1',
   KESTREL_PLAYGROUND_LAST_WRITE_WINS: '1',
 }
-const PUBLIC_PAGES = '/(?!admin(?:[/?#]|$)|api(?:[/?#]|$)).*'
+const PUBLIC_PAGES = '/(?!admin(?:[/?#]|$)|api/).*'
 const ADMIN_PAGES = '/admin(?:[/?#].*)?'
 const ADMIN_POLICY =
   "script-src 'nonce-[^' ]+' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
