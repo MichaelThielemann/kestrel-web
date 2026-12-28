@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { featureOrder } from '#kestrel/pipelines'
 import {
   PASSWORD,
   bootInstance,
@@ -43,6 +44,7 @@ const collection = (name: string, readable: string): Record<string, Requirement>
   [`DELETE /${name}/:id/presence`]: `${name}.write`,
   [`POST /admin/${name}/bulk/delete`]: `${name}.delete`,
   [`POST /admin/${name}/bulk/restore`]: `${name}.write`,
+  [`GET /admin/${name}/presence`]: `${name}.write`,
 })
 
 const schedules = (route: string, permission: Requirement): [string, Requirement][] => [
@@ -67,6 +69,14 @@ const workflow = (name: string): Record<string, Requirement> => ({
   ),
 })
 
+const workingCopies = (name: string): Record<string, Requirement> => ({
+  [`GET /admin/${name}/working-copies`]: `${name}.manage`,
+  [`GET /admin/${name}/:id/working-copy`]: `${name}.write`,
+  [`PUT /admin/${name}/:id/working-copy`]: `${name}.write`,
+  [`DELETE /admin/${name}/:id/working-copy`]: `${name}.write`,
+  [`POST /admin/${name}/:id/working-copy/apply`]: `${name}.publish`,
+})
+
 const all = (permission: Requirement, routes: string[]): Record<string, Requirement> =>
   Object.fromEntries(routes.map((route) => [route, permission]))
 
@@ -89,6 +99,7 @@ const TABLE: Record<string, Requirement> = {
     'GET /me/sessions',
     'DELETE /me/sessions/:id',
     'POST /me/sessions/end-others',
+    'GET /me/session',
     'GET /admin/inbox',
     'GET /admin/inbox/unread',
     'POST /admin/inbox/read',
@@ -159,6 +170,8 @@ const TABLE: Record<string, Requirement> = {
   'PUT /settings': 'settings.write',
   'POST /settings/presence': 'settings.write',
   'DELETE /settings/presence': 'settings.write',
+  'GET /admin/settings/presence': 'settings.write',
+  'GET /admin/redirects/presence': 'redirects.write',
   'GET /admin/delivery-status/settings': 'settings.manage',
   'GET /redirects': 'redirects.read',
   'PUT /redirects': 'redirects.write',
@@ -176,6 +189,9 @@ const TABLE: Record<string, Requirement> = {
   ...workflow('pages'),
   ...workflow('blog'),
   ...workflow('team'),
+  ...workingCopies('pages'),
+  ...workingCopies('blog'),
+  ...workingCopies('team'),
   'GET /site/*path': 'pages.read',
   'GET /routes/blog/*path': 'blog.read',
   'GET /admin/pages/tree': 'pages.manage',
@@ -281,6 +297,14 @@ describe('every route answers every role as the role configuration says', () => 
   const routesOf = (instance: Instance) =>
     instance.preset.kestrel.triggers.http.map((trigger) => `${trigger.method} /${trigger.segments.join('/')}`)
 
+  it('boots every feature of the preset', () => {
+    const [first] = instances.values()
+    expect(
+      first!.instance.preset.features.toSorted(),
+      'add each missing feature, with the options that add its routes, to bootInstance and its routes to TABLE',
+    ).toEqual(featureOrder.toSorted())
+  })
+
   it('has a row for every route and every configured role', () => {
     const [first] = instances.values()
     const routes = routesOf(first!.instance)
@@ -321,7 +345,10 @@ describe('every route answers every role as the role configuration says', () => 
       for (const { route, want } of [...refused, ...allowed]) {
         const input = await request(instance, seeded, route, { username })
         const answer = await run(instance, route, { ...input, headers })
-        const fits = want === 'allowed' ? answer.status !== 401 && answer.status !== 403 : answer.status === want
+        const fits =
+          want === 'allowed'
+            ? answer.status !== 401 && answer.status !== 403 && answer.status < 500
+            : answer.status === want
         if (!fits) wrong.push(`${route}: expected ${want}, got ${answer.status} ${answer.error ?? ''}`)
         if (want === 'allowed' || route.startsWith('GET ')) continue
         const after = stored(instance)

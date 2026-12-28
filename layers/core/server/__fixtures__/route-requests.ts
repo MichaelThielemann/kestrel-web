@@ -1,5 +1,5 @@
 import { boundaryCast } from '@michaelthielemann/kestrel/cast'
-import { CREATE, PASSWORD, file, mediaSelection, run, type Input, type Instance, type Seed } from './route-permissions'
+import { CREATE, PASSWORD, changeOf, file, mediaSelection, run, type Input, type Instance, type Seed } from './route-permissions'
 import { versionIn } from './versioned'
 
 const UUID = '00000000-0000-4000-8000-000000000000'
@@ -43,6 +43,15 @@ export async function request(
     path: path.includes('media') ? 'seeded' : path.startsWith('/admin/redirects') ? 'old' : 'seeded',
   }
   const input: Input = { params }
+  if (path.includes('/working-copy')) {
+    const live = own?.live ?? UUID
+    const expectedUpdatedAt = await version(instance, `GET /admin/${name}/:id/working-copy`, live)
+    return {
+      params: { id: live },
+      query: { locale: 'de', expectedUpdatedAt },
+      ...(method === 'PUT' ? { body: changeOf(name ?? 'pages') } : {}),
+    }
+  }
   const password = PASSWORD
   const selection = async () => ({
     kind: 'entries',

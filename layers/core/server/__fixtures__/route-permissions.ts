@@ -36,7 +36,7 @@ export interface Instance {
   stop(): Promise<void>
 }
 
-/** A booted playground with every optional feature, so that each of its routes exists. */
+/** A booted playground with every feature and every option that adds a route. */
 export async function bootInstance(roles: RoleConfig): Promise<Instance> {
   const root = tempDir('kestrel-web-route-permissions-')
   process.env.KESTREL_APP_ROOT = root
@@ -50,6 +50,9 @@ export async function bootInstance(roles: RoleConfig): Promise<Instance> {
     mfa: { secretKey: '11'.repeat(32), enforce: 'none' },
     search: true,
     data,
+    workingCopy: true,
+    presence: { inLists: true },
+    session: { idleTimeoutSeconds: 900 },
   })
   return {
     root,
@@ -95,6 +98,28 @@ export async function mediaSelection(instance: Instance, id: string) {
   return { kind: 'entries', entries: [{ id, updatedAt: Number(versionIn(read)) }] }
 }
 
+/** The members of an entry of `name` that a working copy changes. */
+export const changeOf = (name: string) =>
+  name === 'pages' || name === 'blog' ? { locale: 'de', title: 'Changed' } : { locale: 'de', name: 'Changed' }
+
+async function publishedWithCopy(instance: Instance, name: string, body: Record<string, unknown>): Promise<string> {
+  const id = await idOf(instance, `POST /${name}`, {
+    body: { ...body, ...(body.slug === undefined ? { name: 'Live' } : { slug: `live-${name}` }) },
+  })
+  const version = async () =>
+    versionIn(await run(instance, `GET /admin/${name}/:id`, { headers: instance.admin, params: { id } }))
+  await ok(instance, `POST /admin/${name}/:id/transitions/publish`, {
+    params: { id },
+    query: { locale: 'de', expectedUpdatedAt: await version() },
+  })
+  await ok(instance, `PUT /admin/${name}/:id/working-copy`, {
+    params: { id },
+    query: { expectedUpdatedAt: await version() },
+    body: changeOf(name),
+  })
+  return id
+}
+
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpBDwAAAABJRU5ErkJggg==',
   'base64',
@@ -105,6 +130,8 @@ export interface Collection {
   id: string
   entry: string
   revision: string
+  /** A published entry with a working copy, for the collections that have a workflow. */
+  live?: string
 }
 
 export interface Seed {
@@ -140,7 +167,8 @@ export async function seed(instance: Instance): Promise<Seed> {
     await ok(instance, `DELETE /${name}/:id`, { params: { id: gone } })
     const entry = await firstOf(instance, `GET /admin/${name}/trash`)
     const revision = await firstOf(instance, `GET /admin/${name}/:id/revisions`, { params: { id } })
-    collections[name] = { id, entry: String(entry.entry ?? entry.id), revision: String(revision.id) }
+    const live = name === 'departments' ? undefined : await publishedWithCopy(instance, name, body)
+    collections[name] = { id, entry: String(entry.entry ?? entry.id), revision: String(revision.id), live }
   }
   const media = await idOf(instance, 'POST /media', { files: [file] })
   const trashedMedia = await idOf(instance, 'POST /media', { files: [{ ...file, filename: 'gone.png' }] })

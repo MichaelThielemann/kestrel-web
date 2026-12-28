@@ -16,6 +16,8 @@ export const ADMIN_PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc
 
 export interface BootedPreset {
   kestrel: Kestrel;
+  /** The features the preset was composed with. */
+  features: readonly Feature[];
   /** Signs in and answers the bearer headers of the new session. */
   login(username: string, password: string, code?: string): Promise<Record<string, string>>;
   /** Runs the pipeline behind `trigger` ("METHOD /path") with the given input. */
@@ -69,6 +71,8 @@ export interface BootOptions {
   /** The `search` and `data` options of `presetModuleConfig()`, which add their public index files. */
   search?: boolean;
   data?: Parameters<typeof presetModuleConfig>[0]["data"];
+  /** The `presence` option of `presetModuleConfig()`. */
+  presence?: { inLists: boolean };
 }
 
 const SITE_DEFAULT = "@michaelthielemann/kestrel-site-default";
@@ -121,6 +125,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     replication: { siteId: "test-site" },
     ...(options.search === undefined ? {} : { search: options.search }),
     ...(options.data === undefined ? {} : { data: options.data }),
+    ...(options.presence === undefined ? {} : { presence: options.presence }),
     bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
     ...(options.mfa === undefined ? {} : { mfa: options.mfa }),
     ...(options.session === undefined ? {} : { session: options.session }),
@@ -138,6 +143,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const call: BootedPreset["call"] = (pipeline, trigger, input = {}) => kestrel.run(pipeline, { trigger: { kind: "http", name: trigger }, ...input });
   return {
     kestrel,
+    features,
     call,
     async login(username, password, code) {
       const run = await call("login", "POST /login", { body: code === undefined ? { username, password } : { username, password, code } });
