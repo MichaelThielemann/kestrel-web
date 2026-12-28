@@ -1523,8 +1523,9 @@ with 400 `VALIDATION` and `details.unknown` before writing anything. Nobody can 
 their own account (400), and the last active holder of `users.manage` can be neither deactivated, nor
 deleted, nor stripped of that permission (409 `LAST_ADMIN`).
 
-**`users.manage` reaches as far as the rights of its holder.** A holder gives only roles whose rights it has itself, and
-changes, deactivates, deletes or sets the password (`PUT /users/:id/password`) only of accounts whose rights it has; the
+**`users.manage` reaches as far as the rights of its holder.** A holder gives only roles whose rights it has itself (roles an account already
+has may stay), and
+changes, activates, deactivates, deletes or sets the password (`PUT /users/:id/password`) only of accounts whose rights it has; the
 rest is refused with 403 and `details.reason` `role-beyond-rights` or `account-beyond-rights`. With the `mfa` feature the
 same holds for resetting a second factor. With `*` that is every account down to the last admin. A role that grants
 `users.manage`, also through `users.*`, still decides who gets in, so keep it to people who may.

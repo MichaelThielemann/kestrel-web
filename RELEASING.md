@@ -39,7 +39,8 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    silenced to get a clean run. Three accepted findings are filters in the script (`ACCEPTED`) and appear as `accepted` in
    `summary.json`: no Content-Security-Policy and no framing header on public pages, both the site's own task, and an
    admin policy without `style-src`, `form-action` and source lists. They hold for these addresses and this exact admin
-   policy only; the same alert under `/api/`, or for another policy, stays a finding. Run it again whenever anything but documentation, changelog and version numbers
+   policy only; the same alert under `/api/`, or for another policy, stays a finding, and so does another variant, such as
+   a malformed header or a policy that allows inline script. ZAP's report names no addresses for a filtered alert, so `accepted` lists them without. Run it again whenever anything but documentation, changelog and version numbers
    changed since the last scan. `pnpm test:uploads` (`node scripts/upload-abuse.mjs`) uploads hostile files to the same build as an
    administrator, as an account without media rights, without a session and with the cookie alone, and fails when one
    could run script on the site's origin, when a request without the right to upload stores a file, on a 5xx answer, or

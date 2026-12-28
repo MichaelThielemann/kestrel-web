@@ -25,13 +25,13 @@ const SERVER_ENV = {
   KESTREL_PLAYGROUND_TRANSFER: '1',
   KESTREL_PLAYGROUND_LAST_WRITE_WINS: '1',
 }
-const PUBLIC_PAGES = '/(?!admin(?:[/?#]|$)|api/).*'
+const PUBLIC_PAGES = '/(?!admin(?:[/?#]|$)|api(?:[/?#]|$)).*'
 const ADMIN_PAGES = '/admin(?:[/?#].*)?'
 const ADMIN_POLICY =
   "script-src 'nonce-[^' ]+' 'strict-dynamic' 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 const ACCEPTED = [
-  { rule: '10038', name: 'no Content-Security-Policy on a public page', path: PUBLIC_PAGES },
-  { rule: '10020', name: 'no framing header on a public page', path: PUBLIC_PAGES },
+  { rule: '10038-1', name: 'no Content-Security-Policy on a public page', path: PUBLIC_PAGES },
+  { rule: '10020-1', name: 'no framing header on a public page', path: PUBLIC_PAGES },
   { rule: '10055-4', name: 'admin policy without source lists', path: ADMIN_PAGES, evidence: ADMIN_POLICY },
   { rule: '10055-6', name: 'admin policy without style-src', path: ADMIN_PAGES, evidence: ADMIN_POLICY },
   { rule: '10055-13', name: 'admin policy without form-action', path: ADMIN_PAGES, evidence: ADMIN_POLICY },
@@ -270,7 +270,9 @@ function summarize(file) {
   const accepted = []
   for (const site of report.site ?? []) {
     for (const alert of site.alerts ?? []) {
-      const list = alert.confidence === FALSE_POSITIVE ? accepted : found
+      const isAccepted =
+        alert.confidence === FALSE_POSITIVE && ACCEPTED.some((entry) => entry.rule === String(alert.alertRef))
+      const list = isAccepted ? accepted : found
       list.push({
         pluginId: String(alert.pluginid),
         alertRef: String(alert.alertRef ?? alert.pluginid),
