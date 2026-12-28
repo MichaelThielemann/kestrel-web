@@ -214,7 +214,7 @@ file switches the check off.
   `eventsQueue` feature it is stored and delivered on the queue worker's first tick. With the default
   `kestrel-events-direct` it fires before the event triggers are subscribed and runs no pipeline; after
   such a boot, run the rebuilds from their routes (`POST /admin/paths/rebuild`,
-  `POST /admin/references/rebuild`, `POST /admin/links/rebuild`). An apply from **System → Migrations**
+  `POST /admin/references/rebuild`, `POST /admin/links/rebuild`; each asks for `system.manage`). An apply from **System → Migrations**
   reaches them with either module. With `eventsQueue`, a rebuild that runs longer than the queue's
   `lockTtlSeconds` (300 by default) loses its lock: the row is claimed again and the rebuild may run a
   second time alongside the first. Raise `lockTtlSeconds` (`eventsQueue` option of `presetModuleConfig()`) when a rebuild of

@@ -1320,7 +1320,7 @@
     "rebuildLinks": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:pages.manage",
+      "authz.require:system.manage",
       "links.rebuild"
     ],
     "rebuildPaths": [
@@ -1338,7 +1338,7 @@
     "rebuildReferences": [
       "authn.requireUser",
       "authz.requireRole",
-      "authz.require:pages.manage",
+      "authz.require:system.manage",
       "references.rebuild"
     ],
     "reconcileMedia": [

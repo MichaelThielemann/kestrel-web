@@ -967,7 +967,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Rebuild the link index */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Rebuild the link index */
         post: operations["rebuildLinks"];
         delete?: never;
         options?: never;
@@ -1769,7 +1769,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Rebuild the reference index */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Rebuild the reference index */
         post: operations["rebuildReferences"];
         delete?: never;
         options?: never;
@@ -14834,7 +14834,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -20479,7 +20479,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission system.manage */
             403: {
                 headers: {
                     [name: string]: unknown;

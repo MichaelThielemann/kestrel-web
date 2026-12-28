@@ -30,7 +30,7 @@ export default function links(context: PresetContext): FeatureModule {
     modules: ['@michaelthielemann/kestrel-links-default'],
     pipelines: {
       brokenLinks: ['authn.requireUser', 'authz.require:pages.manage', 'links.report'],
-      rebuildLinks: ['authn.requireUser', 'authz.require:pages.manage', 'links.rebuild'],
+      rebuildLinks: ['authn.requireUser', 'authz.require:system.manage', 'links.rebuild'],
       checkLinks: ['links.check'],
       linksReportScope: ['authn.requireUser', 'links.reportScope'],
     },

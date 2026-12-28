@@ -4,6 +4,9 @@
 
 ### Breaking
 
+- `POST /admin/references/rebuild` and `POST /admin/links/rebuild` ask for `system.manage`, where `pages.manage` was enough, and
+  the admin offers the two rebuilds only to a role that has it. The reports of broken references and links stay with
+  `pages.manage`. Fix: give `system.manage` to a role that has to rebuild. Upgrade rule: none, by hand.
 - The layer depends on TypeScript 6.0 instead of 5.9, and a site gets it with the layer. A project made by
   `create-kestrel` asks for `~6.0.3`. In a site of your own, set its `typescript` to `~6.0.3`, run `nuxt typecheck` and
   change what TypeScript 6 reports. Upgrade rule: none, by hand.

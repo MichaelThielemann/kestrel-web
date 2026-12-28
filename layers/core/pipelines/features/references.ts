@@ -220,7 +220,7 @@ export default function references(context: PresetContext): FeatureModule {
         'authz.require:pages.manage',
         'references.referrersMany:media',
       ],
-      rebuildReferences: ['authn.requireUser', 'authz.require:pages.manage', 'references.rebuild'],
+      rebuildReferences: ['authn.requireUser', 'authz.require:system.manage', 'references.rebuild'],
       scanReferences: ['references.scan'],
       referencesReportScope: ['authn.requireUser', 'references.reportScope'],
     },
