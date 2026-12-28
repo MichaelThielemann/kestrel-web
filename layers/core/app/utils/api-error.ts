@@ -1,3 +1,4 @@
+import { H3Error } from 'h3'
 import type { ApiErrorBody, ApiErrorDetails } from '../types/api'
 import { headerOf, REQUEST_ID_HEADER, requestIdOfFetchError } from './request-id'
 
@@ -11,7 +12,11 @@ export interface ApiErrorTrace {
   write?: boolean
 }
 
-export class ApiError extends Error {
+/**
+ * A failed API request. It is an `H3Error`, so that Nuxt takes its status for one raised on purpose: a server build
+ * replaces every other error of `useAsyncData()` with a plain 500.
+ */
+export class ApiError extends H3Error {
   constructor(
     public readonly status: number,
     message: string,
@@ -24,6 +29,7 @@ export class ApiError extends Error {
   ) {
     super(message)
     this.name = 'ApiError'
+    this.statusCode = status >= 400 && status <= 599 ? status : 500
     this.requestId = trace.requestId
     this.reached = trace.reached ?? true
     this.write = trace.write ?? false

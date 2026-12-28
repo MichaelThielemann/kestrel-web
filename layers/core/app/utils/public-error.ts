@@ -37,18 +37,22 @@ function reduce(error: unknown, create: (reduced: PublicError) => Error): Error 
 
 /**
  * The store `errors` that reduces every error written to it to its {@link publicError}, built with `create`, so that a
- * component that prints one shows neither an address nor a key. `log` gets the whole error.
+ * component that prints one shows neither an address nor a key. `log` gets the whole error. A server build of Nuxt
+ * writes a plain 500 in place of an error without a status, such as a failed connection; `takeMasked` answers the error
+ * the one being written stands for, and `undefined` when Nuxt replaced none.
  */
 export function reducedErrors<T extends Record<string, Error | undefined>>(
   errors: T,
   create: (reduced: PublicError) => Error,
   log: (error: unknown) => void,
+  takeMasked: () => unknown = () => undefined,
 ): T {
   return new Proxy(errors, {
     set(target, key, value: unknown) {
       if (!value || originOf(value) !== value) return Reflect.set(target, key, value)
-      log(value)
-      return Reflect.set(target, key, reduce(value, create))
+      const whole = takeMasked() ?? value
+      log(whole)
+      return Reflect.set(target, key, reduce(whole, create))
     },
   })
 }

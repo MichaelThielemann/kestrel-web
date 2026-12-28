@@ -31,6 +31,9 @@ export function markPageRenders(hooks: PageRenderHooks): void {
   })
 }
 
+/** Whether an error Nitro captured ended the answer. One Nuxt reports for a failed read (`async-data`) does not: the page renders with it. */
+export const endsAnswer = (tags?: unknown): boolean => !(Array.isArray(tags) && tags.includes('async-data'))
+
 /**
  * Follows up an error a page render ended in. The target that asked for the page learns why, the server log gets the
  * whole error, and the answer keeps the status with its standard text only, since the message can carry internal

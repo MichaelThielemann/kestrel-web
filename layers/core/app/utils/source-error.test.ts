@@ -30,6 +30,7 @@ describe('isSourceError', () => {
     ['an address that cannot be read', new TypeError('fetch failed', { cause: coded('ERR_INVALID_URL') })],
     ['a page that is not there', createError({ statusCode: 404 })],
     ['a thrown text', 'ECONNREFUSED'],
+    ['an API error without an answer that names no reach', new ApiError(0, 'x is undefined')],
   ])('does not count %s', (_name, error) => {
     expect(isSourceError(error)).toBe(false)
   })
@@ -65,6 +66,8 @@ describe('the code told of an error', () => {
       undefined,
     ],
     ['nothing of a thrown text', 'ECONNREFUSED', undefined],
+    ['the status of an API answer', new ApiError(503, 'closed'), 'HTTP 503'],
+    ['the class of an API error without an answer', new ApiError(0, 'x is undefined'), 'ApiError'],
   ])('is %s', (_name, error, code) => {
     expect(errorCode(error)).toBe(code)
   })

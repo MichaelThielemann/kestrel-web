@@ -3719,7 +3719,11 @@ goes to the server log alone. `BlockBoundary` captures the error and `utils/bloc
 markup of the block out of the page; the comment it writes instead tells the hydrating `BlockBoundary` to start empty.
 In a production build `public-errors.server.ts` puts `reducedErrors()` in place of the payload's store of read errors, so
 the `error` of `useFetch()` and `useAsyncData()` is a `publicError()` from the start; `originOf()` gives the whole error
-behind it to the server log and to `errorCode()`. The core plugin marks every request that renders a page in Nitro's
+behind it to the server log and to `errorCode()`. Nuxt writes a plain 500 into that store in place of an error without a
+status, such as a refused connection, and hands the error itself to `ssrContext['~captureError']`, right before; the plugin
+takes it there. An error that carries a status without being an `H3Error` or a `FetchError` is replaced too, but not
+handed over, which is why `ApiError` extends `H3Error`. With `experimental.inlineErrorRendering` Nuxt also gives a
+captured error to Nitro's `error` hook, tagged `async-data`; the core plugin does not count it as the end of the page. The core plugin marks every request that renders a page in Nitro's
 `render:before`, the public one a server component's too, and `reportPageFailure()` reduces the answer of a marked
 request that ended in an error at any moment, the head and the `render:*` hooks after `app:rendered` included. API
 routes are never marked.

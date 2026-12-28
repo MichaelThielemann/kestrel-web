@@ -591,6 +591,11 @@ describe.skipIf(!ENABLED)('a static export of the playground', () => {
       }
     })
 
+    it('answers an address without a page with 404, not with the 500 of a failed read', async () => {
+      const answer = await fetch(`${base}/no-such-page`, { headers: { accept: 'text/html' } })
+      expect(answer.status).toBe(404)
+    })
+
     it('serves no page from the Node origin with the marker, and every one with the build id', async () => {
       for (const path of PUBLISHED_PATHS) {
         const html = await (await fetch(`${base}${path}`)).text()

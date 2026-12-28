@@ -19,7 +19,7 @@ export interface AuditException {
 export interface WorkspaceEntries {
   overrides: readonly WorkspaceOverride[]
   auditExceptions: readonly AuditException[]
-  /** The lowest `nuxt` release whose toolchain the overrides cover. */
+  /** The lowest `nuxt` release the layer runs on, whose toolchain the overrides cover. */
   nuxtFloor: string
 }
 
@@ -31,5 +31,5 @@ export const WORKSPACE_ENTRIES: WorkspaceEntries = {
     { selector: '@mapbox/node-pre-gyp>tar', range: '^8.0.2' },
   ],
   auditExceptions: [{ ghsa: 'GHSA-gcqx-w48m-w2h4', reviewBy: '2027-02-13' }],
-  nuxtFloor: '4.6.4',
+  nuxtFloor: '4.7.1',
 }

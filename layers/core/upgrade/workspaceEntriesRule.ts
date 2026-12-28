@@ -233,8 +233,8 @@ function nuxtRange(manifest: string): string | undefined {
 }
 
 /**
- * Tells a pnpm project whose `nuxt` range starts below the release the template's overrides cover to raise it: an
- * older `nuxt` resolves a toolchain with other affected releases the overrides do not reach. Never edits; a range in
+ * Tells a pnpm project whose `nuxt` range starts below the lowest release the layer runs on to raise it: the template's
+ * overrides cover the toolchain of that release, and an older `nuxt` may resolve another. Never edits; a range in
  * another form than `^x.y.z`, `~x.y.z` or `x.y.z` is not reported.
  */
 export const nuxtFloorRule: SourceRule = {
@@ -254,7 +254,7 @@ export const nuxtFloorRule: SourceRule = {
       severity: 'warning',
       tier: 'source',
       where: { file, module: 'nuxt' },
-      message: `nuxt is at ${range ?? ''}, below ${WORKSPACE_ENTRIES.nuxtFloor}: the overrides in ${WORKSPACE_FILE} cover only the toolchain nuxt ^${WORKSPACE_ENTRIES.nuxtFloor} resolves, and an older one keeps affected releases they do not reach`,
+      message: `nuxt is at ${range ?? ''}, below ${WORKSPACE_ENTRIES.nuxtFloor}, the lowest release the layer runs on; the overrides in ${WORKSPACE_FILE} cover only the toolchain nuxt ^${WORKSPACE_ENTRIES.nuxtFloor} resolves`,
       suggestion: `set nuxt to "^${WORKSPACE_ENTRIES.nuxtFloor}" in package.json, then run pnpm install`,
       fix: { kind: 'manual' },
       docs: WORKSPACE_DOCS,

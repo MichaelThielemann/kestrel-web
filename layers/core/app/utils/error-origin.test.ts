@@ -41,4 +41,23 @@ describe("the errors of a page's failed reads", () => {
     errors.gone = createError({ statusCode: 404 })
     expect(isSourceError(errors.gone)).toBe(false)
   })
+
+  it('name the error a plain 500 was written for, once', () => {
+    const log = vi.fn()
+    let masked: unknown = refused()
+    const whole = masked
+    const errors = reducedErrors<Record<string, Error | undefined>>({}, createError, log, () => {
+      const taken = masked
+      masked = undefined
+      return taken
+    })
+    const plain = createError({ statusCode: 500, statusMessage: 'Internal Server Error' })
+    errors.offers = plain
+    expect(errors.offers).toMatchObject({ statusCode: 500, message: 'Internal Server Error' })
+    expect(originOf(errors.offers)).toBe(whole)
+    expect(errorCode(errors.offers)).toBe('ECONNREFUSED')
+    errors.prices = plain
+    expect(originOf(errors.prices)).toBe(plain)
+    expect(log.mock.calls).toEqual([[whole], [plain]])
+  })
 })

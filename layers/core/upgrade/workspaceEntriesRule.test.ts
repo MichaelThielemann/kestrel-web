@@ -159,17 +159,17 @@ describe('deps/nuxt-floor', () => {
     return nuxtFloorRule.check(contextFor({ ...files, 'package.json': `{ "dependencies": { "nuxt": "${range}" } }` }))
   }
 
-  it.each(['^4.5.2', '~4.6.3', '4.6.0', '^3.17.0'])(
+  it.each(['^4.5.2', '^4.6.4', '~4.7.0', '4.6.0', '^3.17.0'])(
     'tells a pnpm project on nuxt %s to raise it, without an edit',
     async (range) => {
       const findings = await nuxt(range)
       expect(findings).toHaveLength(1)
       expect(findings[0]).toMatchObject({ rule: 'deps/nuxt-floor', severity: 'warning', fix: { kind: 'manual' } })
-      expect(findings[0]?.suggestion).toContain('"^4.6.4"')
+      expect(findings[0]?.suggestion).toContain('"^4.7.1"')
     },
   )
 
-  it.each(['^4.6.4', '4.7.0', '~5.0.0', 'latest', '>=4.0.0', '^4'])('leaves nuxt %s alone', async (range) => {
+  it.each(['^4.7.1', '4.8.0', '~5.0.0', 'latest', '>=4.0.0', '^4'])('leaves nuxt %s alone', async (range) => {
     expect(await nuxt(range)).toEqual([])
   })
 

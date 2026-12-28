@@ -5,11 +5,15 @@ const NETWORK_CODE =
 const NETWORK_ERRORS: ReadonlySet<unknown> = new Set(['FetchError', 'TimeoutError'])
 const DEPTH = 5
 
+function statusField(error: object): unknown {
+  return Reflect.get(error, 'status') ?? Reflect.get(error, 'statusCode')
+}
+
 function isSource(error: object): boolean {
   const code: unknown = Reflect.get(error, 'code')
   if (typeof code === 'string' && NETWORK_CODE.test(code)) return true
   if (NETWORK_ERRORS.has(Reflect.get(error, 'name')) || Reflect.get(error, 'reached') === false) return true
-  const status: unknown = Reflect.get(error, 'statusCode') ?? Reflect.get(error, 'status')
+  const status = statusField(error)
   return typeof status === 'number' && status >= 500 && Reflect.get(error, 'unhandled') !== true
 }
 
@@ -37,7 +41,7 @@ function chainOf(thrown: unknown, depth = 0): object[] {
 
 function statusOf(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null) return undefined
-  const status: unknown = Reflect.get(error, 'statusCode') ?? Reflect.get(error, 'status')
+  const status = statusField(error)
   return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599 ? status : undefined
 }
 

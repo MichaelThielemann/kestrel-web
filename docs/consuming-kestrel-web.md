@@ -3603,6 +3603,11 @@ support reference. The answers of API routes are not changed. In development eve
 navigation the browser reads the data itself, and the error of that read is not reduced: it holds only what the browser
 was answered.
 
+The status of an error you throw in a handler of `useAsyncData()` arrives in `error.value` when it comes from
+`createError()`, `$fetch` or `useApi()`. Nuxt answers any other error with a plain 500, also one that carries a `status` or
+`statusCode` of its own. The log and the delivery status name the cause of such an error, except when it carries a status:
+then they say `HTTP 500`. Throw `createError({ statusCode: 404 })` for a status that is meant for the page.
+
 A text that depends on more than the status is decided inside the read, where the error is complete, and handed on as
 data:
 
@@ -6068,9 +6073,9 @@ overrides:
   them work with the new majors unchanged: `readdir-glob` 4.0.0 differs from 3.0.0 only in its `minimatch`
   range and its Node floor, and a new project builds and exports its site with both overrides in place.
   Without them, `pnpm audit` reports each advisory while the lockfile resolves glob 13 or minimatch 10.
-  The overrides cover the Nitro that `nuxt` ^4.6.4 resolves (`nitropack` 2.13.6, with `archiver` 8). An
-  older `nuxt` keeps `archiver` 7, which pulls in glob 10 and minimatch 9, also affected and not covered,
-  so raise `nuxt` to ^4.6.4 in the same step.
+  The overrides cover the Nitro that `nuxt` ^4.7.1 resolves (`nitropack` 2.14, with `archiver` 8). A `nuxt` before 4.6.4
+  keeps `archiver` 7, which pulls in glob 10 and minimatch 9, also affected and not covered,
+  so raise `nuxt` to ^4.7.1, the lowest release the layer runs on, in the same step.
 - `@vercel/nft` reaches `tar` 7 through `@mapbox/node-pre-gyp`, which asks for `^7.4.0`; every `tar` 7 release
   carries published advisories, and `tar` 8.0.2 is the first major-8 release without any. Nitro's trace does
   not extract archives, so the override moves it to `tar` 8 without a visible change. It names that one
@@ -6099,8 +6104,8 @@ overrides:
   bun get no finding. An override the lockfile has outgrown (see the last point above) is not asked for.
   The rule writes the file with `@michaelthielemann/kestrel-upgrade` 6.1 or later; an older one reports the
   same finding and leaves it `manual`.
-- `deps/nuxt-floor` (`warning`, `manual`) reports a pnpm project whose `nuxt` range starts below 4.6.4, for
-  `^x.y.z`, `~x.y.z` and exact ranges; raise it to `^4.6.4` by hand. The finding stays until the range is
+- `deps/nuxt-floor` (`warning`, `manual`) reports a pnpm project whose `nuxt` range starts below 4.7.1, for
+  `^x.y.z`, `~x.y.z` and exact ranges; raise it to `^4.7.1` by hand. The finding stays until the range is
   raised, also after `fix` has written the entries.
 - `deps/workspace-review` reports, for a project whose root holds `pnpm-workspace.yaml`, an audit exception
   it lists once the exception's review date has passed (`warning`), and an override it carries once every

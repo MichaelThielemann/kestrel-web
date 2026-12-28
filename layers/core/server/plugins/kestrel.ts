@@ -36,7 +36,7 @@ import { bootWithAdminBootstrapCheck } from '../utils/admin-bootstrap'
 import { withFieldGrantHint } from '../utils/field-grant-hint'
 import { withPipelineEntryHint } from '../utils/pipeline-entry-hint'
 import { reportBootFailure, stopAfterFailedBoot, type KestrelState, type KestrelStatus } from '../utils/boot-failure'
-import { markPageRenders, reportPageFailure } from '../utils/page-failure'
+import { endsAnswer, markPageRenders, reportPageFailure } from '../utils/page-failure'
 import { rendererTarget } from '../utils/renderer-target'
 import { checkDeliveryBuild, siteUrlMismatch } from '../utils/build-check'
 import { migrationsNotWired } from '../utils/migrations-wiring'
@@ -251,8 +251,8 @@ export default defineNitroPlugin((nitro) => {
     ),
   )
   if (!import.meta.dev) markPageRenders(nitro.hooks)
-  nitro.hooks.hook('error', (error, { event }) => {
-    if (event !== undefined) reportPageFailure(error, event)
+  nitro.hooks.hook('error', (error, { event, tags }) => {
+    if (event !== undefined && endsAnswer(tags)) reportPageFailure(error, event)
   })
 
   const handlers = kestrelHandlers(getKestrel(), {

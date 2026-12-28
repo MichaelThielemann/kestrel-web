@@ -7,6 +7,17 @@
 - The layer depends on TypeScript 6.0 instead of 5.9, and a site gets it with the layer. A project made by
   `create-kestrel` asks for `~6.0.3`. In a site of your own, set its `typescript` to `~6.0.3`, run `nuxt typecheck` and
   change what TypeScript 6 reports. Upgrade rule: none, by hand.
+- The layer needs Nuxt 4.7.1 or later, where it ran on 4.6.4, and `devalue` 6 comes with it. Fix: set `nuxt` to `^4.7.1`
+  in the `package.json` of the site and run `pnpm install`; Nuxt 4.7 needs `vue` 3.5.46 or later, which
+  `npx nuxt upgrade --dedupe` raises along with it. What changes for a site:
+  - An error thrown in a handler of `useAsyncData()` that carries a `status` or `statusCode` without coming from `createError()`,
+    `$fetch` or `useApi()` arrives in `error.value` as 500. Fix: throw `createError({ statusCode: … })`.
+  - Nuxt DevTools are no longer installed with Nuxt. A site that uses them adds `@nuxt/devtools` to its `devDependencies`.
+
+  Upgrade rule: `deps/nuxt-floor` reports a lower range; the rest by hand.
+- `ApiError` is an `H3Error`: the `error` of a `useAsyncData()` that reads through `useApi()` is the `ApiError` itself, no longer
+  an error with it as `cause`. Its `statusCode` is the one from before, 500 for a request without an answer, whose `status` is 0.
+  Fix: read `error.value` in place of `error.value.cause`. Upgrade rule: none, by hand.
 - The nightly runs delete everything whose time in the trash is over, **also files that are in use**. Until 3.x a used file stayed in the
   trash. The time is `media.trashRetentionDays` for files and `trash.retentionDays` for entries, 30 days each by default. Before
   the update, `kestrel upgrade data` lists the used files that would go in the first night; restore those that are still needed.
@@ -2305,7 +2316,7 @@
   a lockfile that has none; a value the project set is kept, a flow-style key stays manual, and a project inside a
   workspace whose root lies above it is only told which entries that root needs. Writing the YAML file needs
   `@michaelthielemann/kestrel-upgrade` 6.1 or later; with an older one the finding stays manual. `deps/nuxt-floor`
-  reports a pnpm project whose `nuxt` range starts below 4.6.4, the release the overrides cover, and
+  reports a pnpm project whose `nuxt` range starts below 4.7.1, the lowest release the layer runs on, and
   `deps/workspace-review` reports an audit exception past its review date and an override the lockfile has outgrown.
   See "Entries a new project has in pnpm-workspace.yaml" in the consuming guide.
 - A client-side navigation on the public site is announced and moves the focus. The layer's `app/app.vue` renders
@@ -3642,7 +3653,7 @@
   advisories that only `tar` 8.0.2 and later are free of. The entry is scoped to that one dependency edge, so a
   `tar` 7 that a project or another package asks for stays as it is. Nitro does not call `tar` when it traces a
   build, so the new major changes nothing a project can see. `pnpm audit` without the entry lists them for a project on Nuxt
-  ^4.6.4, in `--prod` too.
+  ^4.7.1, in `--prod` too.
 - The collection addresses field reads top to bottom: what the choice does, the page to choose, an example address
   ("Addresses like /projects/entry-title") and how many addresses a change moves ("A change moves 24 addresses.").
   The limit of one save appears only as a warning once a change comes close to it.

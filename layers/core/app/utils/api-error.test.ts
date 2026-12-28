@@ -1,3 +1,4 @@
+import { createError } from 'h3'
 import { describe, expect, it } from 'vitest'
 import * as apiErrorModule from './api-error'
 import {
@@ -15,6 +16,15 @@ import {
 describe('api-error.ts exports', () => {
   it('never exports mediaFileUrl, which would build a download URL without the downloadMedia capability', () => {
     expect('mediaFileUrl' in apiErrorModule).toBe(false)
+  })
+})
+
+describe('ApiError', () => {
+  it('is an error raised with a status, which createError() leaves as it is', () => {
+    const missing = new ApiError(404, 'no such page', 'NOT_FOUND')
+    expect(createError(missing)).toBe(missing)
+    expect(missing).toMatchObject({ name: 'ApiError', status: 404, statusCode: 404, unhandled: false })
+    expect(new ApiError(0, 'Request failed')).toMatchObject({ status: 0, statusCode: 500 })
   })
 })
 

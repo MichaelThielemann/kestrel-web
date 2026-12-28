@@ -4,7 +4,7 @@ import { createApp, createError, createEvent, eventHandler, toNodeListener } fro
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reducedErrors } from '../../app/utils/public-error'
 import { isPageRender, markComponentRender, markPageRender, type RenderReporter } from '../../app/utils/render-report'
-import { markPageRenders, reportPageFailure, type PageRenderHooks } from './page-failure'
+import { endsAnswer, markPageRenders, reportPageFailure, type PageRenderHooks } from './page-failure'
 
 describe('a page render that ends in an error', () => {
   let server: Server | undefined
@@ -132,5 +132,13 @@ describe('the mark of a page render', () => {
     }
     expect(isPageRender(page.context)).toBe(true)
     expect(isPageRender(api.context)).toBe(false)
+  })
+})
+
+describe('an error Nitro captured', () => {
+  it('ended the answer unless Nuxt reports it for a read the page renders without', () => {
+    expect(endsAnswer()).toBe(true)
+    expect(endsAnswer(['request'])).toBe(true)
+    expect(endsAnswer(['ssr', 'async-data'])).toBe(false)
   })
 })
