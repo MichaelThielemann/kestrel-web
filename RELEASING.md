@@ -29,10 +29,21 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    ZAP: the public site without a session, and the admin and its API signed in as the seeded administrator (a spider, the
    AJAX spider and the passive scan, plus the admin API requested route by route). The ZAP image is pinned by digest and
    run with Podman or Docker on host networking; only `127.0.0.1` is scanned. Add `--active` for a scan that also
-   attacks. The directory gets `summary.json` with every alert, plus the full JSON and HTML report of each scan. Every
+   attacks; the
+   administrator's scan first sends one valid request to the routes that write (JSON bodies and a multipart upload with the
+   ids of seeded records), so that `--active` attacks their fields and not only the pages. `summary.json` lists per scan
+   what the API answered (`answers`) and which attack rules ran to their end (`rules`): a scan that was mostly answered
+   401, 403 or 429, or whose rules were cut short, proves little. `--active --minutes 15` lets every rule finish.
+   The directory gets `summary.json` with every alert, plus the full JSON and HTML report of each scan. Every
    alert of risk Low or higher is fixed or recorded, with its reason, as an accepted risk before the release; none is
-   silenced to get a clean run. Run it again whenever anything but documentation, changelog and version numbers
-   changed since the last scan.
+   silenced to get a clean run. Three accepted findings are filters in the script (`ACCEPTED`) and appear as `accepted` in
+   `summary.json`: no Content-Security-Policy and no framing header on public pages, both the site's own task, and an
+   admin policy without `style-src`, `form-action` and source lists. They hold for these addresses and this exact admin
+   policy only; the same alert under `/api/`, or for another policy, stays a finding. Run it again whenever anything but documentation, changelog and version numbers
+   changed since the last scan. `pnpm test:uploads` (`node scripts/upload-abuse.mjs`) uploads hostile files to the same build as an
+   administrator, as an account without media rights, without a session and with the cookie alone, and fails when one
+   could run script on the site's origin, when a request without the right to upload stores a file, on a 5xx answer, or
+   when the server dies or keeps the memory.
 5. Bump `version` in `package.json` and `packages/renderer-nuxt/package.json`, turn `CHANGELOG.md`'s
    `## Unreleased` heading into the new version, and make sure `docs/` describes the released state —
    the docs carry no history, so anything that changed has to be rewritten there, not appended.

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { boot, silentLogger } from '@michaelthielemann/kestrel'
 import { generateOpenApi } from '@michaelthielemann/kestrel-openapi'
 import { definePreset, featureOrder, presetModuleConfig } from '../layers/core/pipelines/index.ts'
+import type { Feature } from '../layers/core/pipelines/index.ts'
 import { defineFieldTypes } from '../layers/core/field-types.ts'
 import { layerBootInput } from '../layers/core/server/utils/boot-input.ts'
 import { defineCollectionData } from '../layers/core/collection-data/index.ts'
@@ -25,12 +26,16 @@ const fieldTypes = defineFieldTypes({
 
 const collectionsUi = { pages: { editor: 'blocks' as const }, blog: { editor: 'blocks' as const } }
 
+const documentFlagIndex = process.argv.indexOf('--document')
+const documentFile = documentFlagIndex === -1 ? undefined : resolve(process.argv[documentFlagIndex + 1] ?? '')
+
 const { settings, redirects, pages, blog } = playgroundModel.types
 const contentTypes = { settings, redirects, pages, blog }
 const contentModel = { ...playgroundModel, types: contentTypes }
 const data = defineCollectionData(contentTypes, { blog: { fields: ['title'] } })
 
-const features = featureOrder
+const notInPlayground: readonly Feature[] = ['workflow', 'mfa']
+const features = featureOrder.filter((feature) => documentFile === undefined || !notInPlayground.includes(feature))
 
 const workDir = mkdtempSync(join(tmpdir(), 'kestrel-openapi-'))
 
@@ -97,6 +102,11 @@ async function main(): Promise<void> {
     })
     const doc = generateOpenApi(kestrel, { title: '@michaelthielemann/kestrel-web admin API', version: '0.0.0' })
     await kestrel.stop()
+
+    if (documentFile !== undefined) {
+      writeFileSync(documentFile, JSON.stringify(doc))
+      return
+    }
 
     const docPath = join(workDir, 'openapi.json')
     writeFileSync(docPath, JSON.stringify(doc, null, 2))

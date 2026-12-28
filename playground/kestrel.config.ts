@@ -16,6 +16,7 @@ const transfer = process.env.KESTREL_PLAYGROUND_TRANSFER === "1";
 const recordChanges = process.env.KESTREL_PLAYGROUND_AUDIT_CHANGES === "1";
 const workingCopy = process.env.KESTREL_PLAYGROUND_WORKING_COPY === "1";
 const presenceInLists = process.env.KESTREL_PLAYGROUND_PRESENCE_LISTS === "1";
+const lastWriteWins = process.env.KESTREL_PLAYGROUND_LAST_WRITE_WINS === "1" ? (["settings", "redirects", "pages", "blog", "team", "departments", "media"] as const) : [];
 const workflowMode = process.env.KESTREL_PLAYGROUND_WORKFLOW;
 const workflow = workflowMode === "1" || workflowMode === "review";
 const grants = process.env.KESTREL_PLAYGROUND_FIELD_GRANTS === "1" ? fieldGrants({ workingCopy }) : undefined;
@@ -73,6 +74,6 @@ const modules = presetModuleConfig({
   overrides: { "@michaelthielemann/kestrel-links-default": { concurrency: 2 } },
 });
 
-export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, data, ...(recordChanges ? { audit: { recordChanges } } : {}), ...pipelineChanges });
+export const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, data, lastWriteWins, ...(recordChanges ? { audit: { recordChanges } } : {}), ...pipelineChanges });
 
 export default defineConfig({ modules, stepLog: envStepLog(), triggers: preset.triggers, http: null });
