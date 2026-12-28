@@ -284,6 +284,7 @@ for (const look of [DESKTOP_LIGHT, PHONE_DARK]) {
     await panel.locator('input').press('Enter')
     await expect(panel).toContainText('Noch nicht übernommen: Erneut „Übernehmen“ wählen.')
     await picture(page, panel, 'richtext-note', look)
+    await page.evaluate(() => new Promise((shown) => requestAnimationFrame(() => setTimeout(shown, 0))))
     await panel.locator('input').press('Enter')
     await expect(text.locator('a')).toHaveAttribute('href', 'mailto:info@example.com')
     await save(page)
