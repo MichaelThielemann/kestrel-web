@@ -2037,7 +2037,7 @@ in one collection must not be a non-live state of a collection with working copi
 Per collection `<c>` the feature composes `<c>WorkingCopy` (`GET /admin/<c>/:id/working-copy`), `save<C>WorkingCopy`
 (`PUT`), `discard<C>WorkingCopy` (`DELETE`), `apply<C>WorkingCopy` (`POST /admin/<c>/:id/working-copy/apply`) and
 `list<Plural>WorkingCopies` (`GET /admin/<c>/working-copies`); `list<Plural>` marks the rows that have a copy. Saving,
-reading and discarding need `<c>.write`. Applying needs the permission the workflow demands for the transition into the
+reading and discarding one need `<c>.write`, the list of all needs `<c>.manage`. Applying needs the permission the workflow demands for the transition into the
 live state (`<c>.write` without a workflow); when several transitions lead there with different permissions the preset
 reports `preset/working-copy-live-permission`. The apply right also shows the working copy and the state it started from, as `base` in the page-changed refusal. When every such transition carries a `notBy` condition (four eyes), the
 person who saved the copy cannot apply it. Applying sets the live entry, records the revision under the person who
