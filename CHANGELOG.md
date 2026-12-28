@@ -8,8 +8,8 @@
   `create-kestrel` asks for `~6.0.3`. In a site of your own, set its `typescript` to `~6.0.3`, run `nuxt typecheck` and
   change what TypeScript 6 reports. Upgrade rule: none, by hand.
 - The layer needs Nuxt 4.7.1 or later, where it ran on 4.6.4, and `devalue` 6 comes with it. Fix: set `nuxt` to `^4.7.1`
-  in the `package.json` of the site and run `pnpm install`; Nuxt 4.7 needs `vue` 3.5.46 or later, which
-  `npx nuxt upgrade --dedupe` raises along with it. What changes for a site:
+  in the `package.json` of the site and run `pnpm install`; it needs `vue` ^3.5.46 and `vue-router` ^5.5.3,
+  which `npx nuxt upgrade --dedupe` raises along with it. What changes for a site:
   - An error thrown in a handler of `useAsyncData()` that carries a `status` or `statusCode` without coming from `createError()`,
     `$fetch` or `useApi()` arrives in `error.value` as 500. Fix: throw `createError({ statusCode: … })`.
   - Nuxt DevTools are no longer installed with Nuxt. A site that uses them adds `@nuxt/devtools` to its `devDependencies`.
