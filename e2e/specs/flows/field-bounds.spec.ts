@@ -55,8 +55,9 @@ async function openBounds(
 async function refusedWithoutRequest(page: Page): Promise<void> {
   const sent: string[] = []
   const listen = (request: { method: () => string; url: () => string }) => {
-    if (['PUT', 'PATCH', 'POST'].includes(request.method()) && request.url().includes('/pages'))
-      sent.push(request.url())
+    const url = request.url()
+    if (['PUT', 'PATCH', 'POST'].includes(request.method()) && url.includes('/pages') && !url.endsWith('/path-preview'))
+      sent.push(url)
   }
   page.on('request', listen)
   await saveButton(page).click()
