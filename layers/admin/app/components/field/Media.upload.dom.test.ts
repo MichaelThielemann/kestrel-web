@@ -573,6 +573,11 @@ describe('field/Media picker confirmed after the field changed', () => {
       ]),
     )
     expect(value(wrapper)).toEqual(['n1'])
+    await openPicker(wrapper)
+    pick(wrapper, ['n1'])
+    await vi.waitFor(() =>
+      expect(notice(wrapper).text()).toBe(interpolate(en['field.media.uploadCapped_one'], { count: 1, total: 2 })),
+    )
     wrapper.unmount()
   })
 
@@ -613,6 +618,89 @@ describe('field/Media picker confirmed after the field changed', () => {
     pick(wrapper, ['x1'])
     await vi.waitFor(() => expect(value(wrapper)).toBe('x1'))
     expect(notice(wrapper).text()).toBe(en['field.media.pickReplacedUpload'])
+    wrapper.unmount()
+  })
+
+  const reopenAndPick = async (wrapper: VueWrapper, ids: string[], held: unknown) => {
+    await openPicker(wrapper)
+    pick(wrapper, ids)
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(held))
+  }
+
+  it('drops the note about a shortened pick once a later pick is accepted', async () => {
+    const wrapper = await mountField(gallery(2), ['a'])
+    await reopenAndPick(wrapper, ['a', 'x1', 'x2'], ['a', 'x1'])
+    expect(notice(wrapper).exists()).toBe(true)
+    await wrapper.get('li[data-key="a"] [data-sort="remove"]').trigger('click')
+    await reopenAndPick(wrapper, ['x1', 'b'], ['x1', 'b'])
+    expect(notice(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('drops the note about a refused pick once a later pick is accepted', async () => {
+    const wrapper = await mountField(gallery(1), [])
+    await openPicker(wrapper)
+    await wrapper.setProps({ modelValue: ['a'] })
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() => expect(notice(wrapper).text()).toBe(en['field.media.pickFull']))
+    await wrapper.get('li[data-key="a"] [data-sort="remove"]').trigger('click')
+    await reopenAndPick(wrapper, ['b'], ['b'])
+    expect(notice(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('drops the note about an earlier pick when the next one fails its check', async () => {
+    const wrapper = await mountField(gallery(2), ['a'])
+    await reopenAndPick(wrapper, ['a', 'x1', 'x2'], ['a', 'x1'])
+    expect(notice(wrapper).exists()).toBe(true)
+    await openPicker(wrapper)
+    pick(wrapper, ['a', 'x1', 'gone'])
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.gone']))
+    expect(notice(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  async function gaveWay() {
+    const wrapper = await mountField(single, null)
+    await upload(wrapper, ['hero.png'])
+    await openPicker(wrapper)
+    await finish(['hero.png'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('n1'))
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('x1'))
+    expect(notice(wrapper).text()).toBe(en['field.media.pickReplacedUpload'])
+    return wrapper
+  }
+
+  async function keptChoice() {
+    const wrapper = await mountField(single, null)
+    await upload(wrapper, ['hero.png'])
+    await wrapper.setProps({ modelValue: 'a' })
+    await finish(['hero.png'])
+    await vi.waitFor(() => expect(notice(wrapper).text()).toBe(en['field.media.uploadKept']))
+    return wrapper
+  }
+
+  it.each([
+    ['the picked file gave way to', gaveWay],
+    ['the field kept', keptChoice],
+  ])('drops the note about the choice %s after a later pick', async (_title, arrange) => {
+    const wrapper = await arrange()
+    await wrapper.get('.field-media__replace').trigger('click')
+    pick(wrapper, ['x2'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('x2'))
+    expect(notice(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['the picked file gave way to', gaveWay],
+    ['the field kept', keptChoice],
+  ])('drops the note about the choice %s once the file is removed', async (_title, arrange) => {
+    const wrapper = await arrange()
+    await wrapper.get('.field-media__remove').trigger('click')
+    await vi.waitFor(() => expect(value(wrapper)).toBeNull())
+    expect(notice(wrapper).exists()).toBe(false)
     wrapper.unmount()
   })
 

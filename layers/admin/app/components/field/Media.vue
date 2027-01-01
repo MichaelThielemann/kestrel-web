@@ -68,7 +68,10 @@ const loadFailure = ref<DisplayText | null>(null)
 
 function removeId(id: string) {
   if (multiple.value) model.value = (Array.isArray(model.value) ? model.value : []).filter((x) => x !== id)
-  else model.value = null
+  else {
+    model.value = null
+    notices.clear()
+  }
 }
 
 async function resolve(missing: string[]) {
@@ -302,6 +305,8 @@ async function onConfirm(picked: string[]) {
   const round = ++confirms
   const superseded = () => !multiple.value && round !== confirms
   processingError.value = ''
+  pickNote.value = null
+  if (!multiple.value) uploadNote.value = null
   const newIds = picked.filter((id) => !opened.includes(id) && !ids.value.includes(id))
   if (newIds.length && capabilities.has('listMedia')) {
     const found = new Map<string, MediaItem>()
@@ -331,9 +336,10 @@ async function onConfirm(picked: string[]) {
     max: max.value,
   })
   model.value = result.value
-  if (!multiple.value && displaced !== undefined && displaced !== result.value)
-    uploadNote.value = { text: t('field.media.pickReplacedUpload'), files: [displaced] }
-  if (result.notice !== undefined) pickNote.value = result.notice
+  pickNote.value =
+    !multiple.value && displaced !== undefined && displaced !== result.value
+      ? { text: t('field.media.pickReplacedUpload'), files: [displaced] }
+      : (result.notice ?? null)
 }
 </script>
 
