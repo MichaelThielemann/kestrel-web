@@ -459,7 +459,10 @@ describe('field/Media picker confirmed after the field changed', () => {
     unregister.push(
       registerEndpoint('/api/media', {
         method: 'GET',
-        handler: () => ({ items: ['a', 'b', 'x1', 'x2', 'n1', 'n2'].map((id) => stored(id, `${id}.png`)), total: 6 }),
+        handler: () => ({
+          items: ['a', 'b', 'x1', 'x2', 'n1', 'n2', 'n3'].map((id) => stored(id, `${id}.png`)),
+          total: 7,
+        }),
       }),
     )
   })
@@ -649,17 +652,6 @@ describe('field/Media picker confirmed after the field changed', () => {
     wrapper.unmount()
   })
 
-  it('drops the note about an earlier pick when the next one fails its check', async () => {
-    const wrapper = await mountField(gallery(2), ['a'])
-    await reopenAndPick(wrapper, ['a', 'x1', 'x2'], ['a', 'x1'])
-    expect(notice(wrapper).exists()).toBe(true)
-    await openPicker(wrapper)
-    pick(wrapper, ['a', 'x1', 'gone'])
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.gone']))
-    expect(notice(wrapper).exists()).toBe(false)
-    wrapper.unmount()
-  })
-
   async function gaveWay() {
     const wrapper = await mountField(single, null)
     await upload(wrapper, ['hero.png'])
@@ -680,6 +672,59 @@ describe('field/Media picker confirmed after the field changed', () => {
     await vi.waitFor(() => expect(notice(wrapper).text()).toBe(en['field.media.uploadKept']))
     return wrapper
   }
+
+  it('keeps the note about an upload the field left out when the next pick fails its check', async () => {
+    const wrapper = await keptChoice()
+    await wrapper.get('.field-media__replace').trigger('click')
+    pick(wrapper, ['gone'])
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.gone']))
+    expect(notice(wrapper).text()).toBe(en['field.media.uploadKept'])
+    wrapper.unmount()
+  })
+
+  it('keeps the note about an upload left out while the pick is looked up', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let held = 0
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: async (event) => {
+          if (String(getQuery(event).ids).includes('x1')) {
+            held += 1
+            await gate
+          }
+          return { items: ['a', 'x1'].map((id) => stored(id, `${id}.png`)), total: 2 }
+        },
+      }),
+    )
+    const wrapper = await mountField(single, null)
+    await upload(wrapper, ['hero.png'])
+    await wrapper.setProps({ modelValue: 'a' })
+    await wrapper.get('.field-media__replace').trigger('click')
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() => expect(held).toBe(1))
+    await finish(['hero.png'])
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
+    release()
+    await vi.waitFor(() => expect(value(wrapper)).toBe('x1'))
+    expect(notice(wrapper).text()).toBe(en['field.media.uploadKept'])
+    wrapper.unmount()
+  })
+
+  it('counts a left-out upload picked into the field no longer as missing', async () => {
+    const wrapper = await mountField(gallery(1), [])
+    await upload(wrapper, ['one.png', 'two.png', 'three.png'])
+    await finish(['one.png', 'two.png', 'three.png'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['n1']))
+    expect(notice(wrapper).text()).toBe(interpolate(en['field.media.uploadCapped_other'], { count: 1, total: 3 }))
+    await wrapper.get('li[data-key="n1"] [data-sort="remove"]').trigger('click')
+    await reopenAndPick(wrapper, ['n2'], ['n2'])
+    expect(notice(wrapper).text()).toBe(interpolate(en['field.media.uploadCapped_one'], { count: 2, total: 3 }))
+    wrapper.unmount()
+  })
 
   it.each([
     ['the picked file gave way to', gaveWay],

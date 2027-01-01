@@ -305,8 +305,7 @@ async function onConfirm(picked: string[]) {
   const round = ++confirms
   const superseded = () => !multiple.value && round !== confirms
   processingError.value = ''
-  pickNote.value = null
-  if (!multiple.value) uploadNote.value = null
+  const older = uploadNote.value
   const newIds = picked.filter((id) => !opened.includes(id) && !ids.value.includes(id))
   if (newIds.length && capabilities.has('listMedia')) {
     const found = new Map<string, MediaItem>()
@@ -336,9 +335,10 @@ async function onConfirm(picked: string[]) {
     max: max.value,
   })
   model.value = result.value
+  if (!multiple.value && uploadNote.value === older) uploadNote.value = null
   pickNote.value =
     !multiple.value && displaced !== undefined && displaced !== result.value
-      ? { text: t('field.media.pickReplacedUpload'), files: [displaced] }
+      ? { text: () => t('field.media.pickReplacedUpload'), files: [displaced] }
       : (result.notice ?? null)
 }
 </script>
