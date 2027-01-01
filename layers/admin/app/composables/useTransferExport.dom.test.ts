@@ -190,6 +190,7 @@ describe('useTransferExport progress after a failed request', () => {
         method: 'GET',
         handler: (event) => {
           const answer = reads[Math.min(read++, reads.length - 1)]!
+          if (answer === 'never') return new Promise(() => {})
           if (typeof answer === 'string') return job('export-1', answer)
           const [status, code] = states[answer]!
           setResponseStatus(event, status)
@@ -260,5 +261,42 @@ describe('useTransferExport progress after a failed request', () => {
 
     expect(plainText(api.error.value!)).toContain(en['transfer.error.cancel'])
     await vi.waitFor(() => expect(api.job.value?.phase).toBe('finished'), wait)
+    expect(api.error.value).toBeNull()
+  }, 12_000)
+
+  it('takes the note about a failed cancel back once the export turns out cancelled', async () => {
+    const { api } = await running(['cancelled'])
+
+    await api.cancel()
+
+    await vi.waitFor(() => expect(api.job.value?.phase).toBe('cancelled'), wait)
+    expect(api.error.value).toBeNull()
+  }, 12_000)
+
+  it('keeps the note it shows while further reads fail for the same cause', async () => {
+    const { api, reads } = await running([500])
+
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull(), wait)
+    const shown = api.unreachable.value
+    await api.readNow()
+
+    expect(reads()).toBe(3)
+    expect(api.unreachable.value).toBe(shown)
+  }, 12_000)
+
+  it('gives a read that never answers up, says so and asks again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const { api, reads } = await running(['never', 'never', 'finished'])
+
+    await vi.advanceTimersByTimeAsync(40_000)
+    await vi.advanceTimersByTimeAsync(40_000)
+    expect(plainText(api.unreachable.value!)).toContain(en['transfer.error.exportState'])
+    await vi.advanceTimersByTimeAsync(40_000)
+
+    await vi.waitFor(() => expect(api.job.value?.phase).toBe('finished'), wait)
+    expect(reads()).toBe(3)
   }, 12_000)
 })

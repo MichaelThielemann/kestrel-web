@@ -1019,6 +1019,25 @@ describe('SystemTransfer offers what the server says', () => {
     const base = schema(['startTransferExport', 'readTransferExport'])
     return {
       ...base,
+      collections: [
+        {
+          name: 'pages',
+          mode: 'multi',
+          translatable: true,
+          routed: false,
+          published: false,
+          hasSlug: false,
+          seo: false,
+          status: false,
+          layoutField: false,
+          blocks: { enabled: false },
+          editor: 'fields',
+          nav: true,
+          placement: 'rail',
+          fields: {},
+          capabilities: { listAll: { method: 'GET', path: '/admin/pages' } },
+        },
+      ],
       capabilities: {
         ...base.capabilities,
         listMedia: { method: 'GET', path: '/admin/media' },

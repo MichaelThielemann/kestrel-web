@@ -1,10 +1,11 @@
 import { onUnmounted, ref } from 'vue'
-import { apiErrorCode, apiErrorDetails, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDetails, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, outcomeWords, withOwnFix, type OutcomeWords } from '../utils/api-failure'
 import { compactText, withMessage, type DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
 import { isTransferRunning, transferFailedDisplay, transferRequestText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
+import { readWithin, useTransferPoller } from './useTransferPoller'
 
 /** What an export takes: the collections, whether media and users go along, the locales (all when empty) and whether hidden blocks are left out. */
 export interface ExportChoice {
@@ -18,8 +19,6 @@ export interface ExportChoice {
 /** Whether the chosen collections have block fields hidden blocks can be left out of, or `unknown` when asking failed. */
 export type HiddenBlocks = 'omittable' | 'none' | 'unknown'
 
-const POLL_MS = 1500
-const POLL_MAX_MS = 30_000
 const DESCRIBE_MS = 250
 const PATIENCE_MS = 3000
 
@@ -52,104 +51,86 @@ export function useTransferExport(areaOf: (area: string) => string) {
   const downloaded = ref(0)
   const saved = ref(false)
   const error = ref<DisplayText | null>(null)
-  const foreign = ref(false)
-  const unreachable = ref<DisplayText | null>(null)
-  const reading = ref(false)
-  const refused = ref(false)
-  let failures = 0
+  const expected = ref(false)
+  let omitRefused = false
   const hiddenBlocks = ref<HiddenBlocks>('none')
   const asking = ref(false)
   const unanswered = ref<DisplayText | null>(null)
-  let omitRefused = false
-  let timer: ReturnType<typeof setTimeout> | null = null
   let describeTimer: ReturnType<typeof setTimeout> | null = null
   let described = 0
   let asked: ExportChoice | null = null
   let answering: Promise<void> = Promise.resolve()
   let disposed = false
 
-  function stopPolling() {
-    if (timer !== null) clearTimeout(timer)
-    timer = null
+  function say(text: DisplayText | null, refusal: 'foreign' | 'omit' | null = null) {
+    error.value = text
+    expected.value = refusal !== null
+    omitRefused = refusal === 'omit'
   }
 
-  function answered() {
-    failures = 0
-    unreachable.value = null
-    refused.value = false
-  }
+  const runs = () => job.value !== null && isTransferRunning(job.value.phase)
 
-  function poll() {
-    stopPolling()
-    if (disposed || job.value === null || refused.value || !isTransferRunning(job.value.phase)) return
-    const current = job.value.id
-    timer = setTimeout(
-      () => {
-        void tick(current)
-      },
-      Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS),
-    )
-  }
-
-  function readFailed(e: unknown) {
-    if (apiErrorCode(e) === 'NOT_FOUND') {
-      reset()
-      error.value = compactText({ message: t('transfer.export.gone'), fix: t('transfer.export.gone.fix') })
-      return
-    }
-    failures += 1
-    refused.value = apiErrorStatus(e) === 403
-    const said = apiErrorDisplay(t, e, t('transfer.error.exportState'))
-    if (refused.value) unreachable.value = said
-    else if (failures > 1)
-      unreachable.value = withMessage(said, (message) => `${message} ${t('transfer.error.retrying')}`)
-  }
-
-  async function tick(current: string) {
-    const asked = job.value
-    if (asked?.id !== current) return
-    reading.value = true
+  async function read() {
+    const held = job.value
+    if (held === null) return
     try {
-      const answer = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), {
-        background: true,
-      })
-      if (job.value !== asked) return
-      answered()
-      job.value = answer
+      const answer = await readWithin((signal) =>
+        deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: held.id }), {
+          background: true,
+          signal,
+        }),
+      )
+      if (job.value === held) job.value = answer
     } catch (e) {
-      if (disposed || job.value !== asked) return
-      readFailed(e)
-    } finally {
-      reading.value = false
+      if (job.value === held) throw e
     }
-    poll()
   }
 
-  function readNow(): Promise<void> {
-    stopPolling()
-    return job.value === null ? Promise.resolve() : tick(job.value.id)
+  function unreadable(e: unknown): DisplayText {
+    const said = apiErrorDisplay(t, e, t('transfer.error.exportState'))
+    if (apiErrorStatus(e) !== 403) return said
+    if (apiErrorDetails(e)?.reason === 'creator')
+      return compactText(transferRequestText('creator', t, areaOf, 'export'))
+    return withOwnFix(said, toApiError(e), t('transfer.error.exportState.forbidden.fix'))
+  }
+
+  const poller = useTransferPoller(t, {
+    id: () => job.value?.id ?? null,
+    runs,
+    read,
+    said: unreadable,
+    gone() {
+      reset()
+      say(compactText({ message: t('transfer.export.gone'), fix: t('transfer.export.gone.fix') }))
+    },
+    ended: () => say(null),
+    refuse: () => say(null),
+  })
+
+  function follow() {
+    if (runs()) poller.poll()
   }
 
   function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
     const details = apiErrorDetails(e)
     const reason = details?.reason
-    foreign.value = reason === 'creator'
-    omitRefused = reason === 'omit-hidden-blocks'
+    const refusal = reason === 'creator' ? 'foreign' : reason === 'omit-hidden-blocks' ? 'omit' : null
+    if (refusal === 'omit') unanswered.value = null
     if (typeof reason === 'string' && (reason !== 'phase' || details?.phase === 'cancelled')) {
-      error.value = transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'export', details))
-    } else error.value = apiErrorDisplay(t, e, lead, outcome ?? undefined)
+      say(transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'export', details)), refusal)
+    } else say(apiErrorDisplay(t, e, lead, outcome ?? undefined), refusal)
   }
 
   async function start(choice: ExportChoice) {
-    if (busy.value) return
+    if (busy.value || disposed) return
     busy.value = true
-    error.value = null
-    answered()
+    say(null)
+    poller.answered()
     try {
       job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), {
         body: exportBody(choice),
       })
-      poll()
+      follow()
     } catch (e) {
       fail(e, t('transfer.error.exportStart'), outcomeWords(t, 'exportStart'))
     } finally {
@@ -160,16 +141,16 @@ export function useTransferExport(areaOf: (area: string) => string) {
   async function cancel() {
     if (job.value === null || busy.value) return
     busy.value = true
-    error.value = null
-    stopPolling()
+    say(null)
+    poller.stop()
     try {
       job.value = await deps.api<TransferExportJob>(
         deps.capabilities.route('cancelTransferExport', { id: job.value.id }),
       )
-      answered()
+      poller.answered()
     } catch (e) {
       fail(e, t('transfer.error.cancel'), outcomeWords(t, 'exportCancel'))
-      poll()
+      follow()
     } finally {
       busy.value = false
     }
@@ -179,7 +160,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     const current = job.value
     if (current === null || busy.value) return
     busy.value = true
-    error.value = null
+    say(null)
     downloaded.value = 0
     try {
       const parts: Blob[] = []
@@ -209,18 +190,20 @@ export function useTransferExport(areaOf: (area: string) => string) {
       const answer = await deps.api<TransferExportDescription>(deps.capabilities.route('describeTransferExport'), {
         body: exportBody({ ...choice, omitHiddenBlocks: false }),
         background: true,
+        changesNothing: true,
       })
       if (round !== described) return
       hiddenBlocks.value = Object.keys(answer.omittableBlockFields).length > 0 ? 'omittable' : 'none'
       unanswered.value = null
+      if (hiddenBlocks.value === 'none') forgetOmitRefusal()
     } catch (e) {
       if (round !== described) return
       hiddenBlocks.value = 'unknown'
-      unanswered.value = withOwnFix(
-        apiErrorDisplay(t, e, t('transfer.error.describe')),
-        toApiError(e),
-        t('transfer.error.describe.fix'),
-      )
+      const said = apiErrorDisplay(t, e, t('transfer.error.describe'))
+      const failure = withOwnFix(said, toApiError(e), t('transfer.error.describe.fix'))
+      unanswered.value = omitRefused
+        ? null
+        : withMessage(failure, (message) => `${message} ${t('transfer.error.describe.start')}`)
     }
     asking.value = false
   }
@@ -231,22 +214,23 @@ export function useTransferExport(areaOf: (area: string) => string) {
   }
 
   function forgetOmitRefusal() {
-    if (omitRefused) error.value = null
-    omitRefused = false
+    if (omitRefused) say(null)
   }
 
   function describe(choice: ExportChoice | null) {
     if (describeTimer !== null) clearTimeout(describeTimer)
     describeTimer = null
     described += 1
-    asked = choice
+    asked = null
     asking.value = false
-    if (choice === null) return
-    if (!deps.capabilities.has('describeTransferExport')) {
-      hiddenBlocks.value = 'none'
+    forgetOmitRefusal()
+    const asks = choice !== null && choice.content.length > 0 && deps.capabilities.has('describeTransferExport')
+    if (!asks) {
+      unanswered.value = null
+      if (choice !== null) hiddenBlocks.value = 'none'
       return
     }
-    forgetOmitRefusal()
+    asked = choice
     asking.value = true
     describeTimer = setTimeout(() => ask(choice), DESCRIBE_MS)
   }
@@ -277,17 +261,16 @@ export function useTransferExport(areaOf: (area: string) => string) {
   }
 
   function reset() {
-    stopPolling()
-    answered()
+    poller.stop()
+    poller.answered()
     job.value = null
-    error.value = null
+    say(null)
     downloaded.value = 0
     saved.value = false
   }
 
   onUnmounted(() => {
     disposed = true
-    stopPolling()
     if (describeTimer !== null) clearTimeout(describeTimer)
     described += 1
   })
@@ -298,14 +281,15 @@ export function useTransferExport(areaOf: (area: string) => string) {
     downloaded,
     saved,
     error,
-    foreign,
-    unreachable,
-    reading,
-    refused,
-    readNow,
+    expected,
+    unreachable: poller.unreachable,
+    reading: poller.reading,
+    refused: poller.refused,
+    readNow: poller.readNow,
     hiddenBlocks,
     asking,
     unanswered,
+    forgetOmitRefusal,
     start,
     cancel,
     download,

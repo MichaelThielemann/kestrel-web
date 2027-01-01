@@ -26,7 +26,7 @@ const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, saved, error, foreign, unreachable, reading, refused: unreadable } = exporter
+const { job, busy, downloaded, saved, error, expected, unreachable, reading, refused: unreadable } = exporter
 const { hiddenBlocks, asking, unanswered } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
@@ -44,7 +44,7 @@ const contentOptions = computed(() =>
 const localeOptions = computed(() => locales.value.map((locale) => ({ value: locale, label: locale.toUpperCase() })))
 const nothingChosen = computed(() => content.value.length === 0 && !media.value && !users.value)
 const showsHiddenBlocks = computed(() => hiddenBlocks.value !== 'none' || (asking.value && omitHiddenBlocks.value))
-const running = computed(() => job.value !== null && isTransferRunning(job.value.phase))
+const running = computed(() => !unreadable.value && job.value !== null && isTransferRunning(job.value.phase))
 const progress = computed(() => job.value?.progress ?? null)
 const percent = computed(() =>
   job.value?.phase === 'packing' || progress.value === null || progress.value.total === 0
@@ -84,7 +84,13 @@ const stopDescribing = watch(
   (key) => exporter.describe(key === null ? null : choice(false)),
   { immediate: true },
 )
-onUnmounted(stopDescribing)
+const stopForgetting = watch(omitHiddenBlocks, (omit) => {
+  if (!omit) exporter.forgetOmitRefusal()
+})
+onUnmounted(() => {
+  stopDescribing()
+  stopForgetting()
+})
 
 async function start() {
   if (starting.value) return
@@ -116,8 +122,9 @@ const recovered = ref('')
 async function readAgain() {
   recovered.value = ''
   await exporter.readNow()
-  if (unreachable.value !== null || job.value === null) return
-  recovered.value = t('common.reloaded')
+  if (job.value === null) return
+  if (unreachable.value === null) recovered.value = t('common.reloaded')
+  else if (!unreadable.value) return
   await nextTick()
   panel.value?.focusTitle()
 }
@@ -191,7 +198,9 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
       <p v-if="nothingChosen || chosenLocales.length === 0" class="transfer-export__hint">
         {{ nothingChosen ? t('transfer.export.chooseArea') : t('transfer.export.chooseLocale') }}
       </p>
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="expected ? 'warning' : 'error'"
+        ><KestrelUiMessageLines :text="error"
+      /></KestrelUiAlert>
       <div ref="actions" class="transfer-export__actions">
         <KestrelUiButton
           variant="primary"
@@ -201,6 +210,15 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
           @click="start"
           >{{ t('transfer.export.start') }}</KestrelUiButton
         >
+      </div>
+    </template>
+
+    <template v-else-if="unreadable">
+      <KestrelUiAlert v-if="unreachable" variant="warning" data-test="export-unreachable">
+        <KestrelUiMessageLines :text="unreachable" />
+      </KestrelUiAlert>
+      <div class="transfer-export__actions">
+        <KestrelUiButton variant="secondary" @click="again">{{ t('transfer.export.again') }}</KestrelUiButton>
       </div>
     </template>
 
@@ -225,10 +243,12 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
               : t('transfer.export.reading')
         }}
       </p>
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="expected ? 'warning' : 'error'"
+        ><KestrelUiMessageLines :text="error"
+      /></KestrelUiAlert>
       <KestrelUiAlert v-if="unreachable" variant="error" data-test="export-unreachable">
         <KestrelUiMessageLines :text="unreachable" />
-        <template v-if="!unreadable" #actions>
+        <template #actions>
           <KestrelUiButton
             type="button"
             variant="secondary"
@@ -277,7 +297,7 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
           {{ t('transfer.export.downloadText', { done: downloaded, total: job.parts }) }}
         </p>
       </template>
-      <KestrelUiAlert v-if="error" :variant="foreign ? 'warning' : 'error'"
+      <KestrelUiAlert v-if="error" :variant="expected ? 'warning' : 'error'"
         ><KestrelUiMessageLines :text="error"
       /></KestrelUiAlert>
       <div class="transfer-export__actions">

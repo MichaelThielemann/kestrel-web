@@ -821,8 +821,8 @@ export const de: Record<CatalogKey, string> = {
   'reason.transfer.stop.fix': 'Die Einträge in Ordnung bringen oder eine andere Konfliktregel wählen.',
   'reason.transfer.none-failed': 'Es gibt nichts zu wiederholen.',
   'reason.transfer.none-failed.fix': 'Die Seite neu laden.',
-  'reason.transfer.omit-hidden-blocks': 'Keine gewählte Sammlung hat Blöcke, die weggelassen werden könnten.',
-  'reason.transfer.omit-hidden-blocks.fix': 'Die Option abwählen.',
+  'reason.transfer.omit-hidden-blocks': 'Kein gewählter Inhalt hat Blöcke, die weggelassen werden könnten.',
+  'reason.transfer.omit-hidden-blocks.fix': '„Ausgeblendete Blöcke weglassen“ ausschalten.',
   'reason.transfer.remove-hidden-blocks': 'Ausgeblendete Blöcke lassen sich mit dieser Konfliktregel nicht löschen.',
   'reason.transfer.remove-hidden-blocks.fix': 'Eine Regel wählen, die überschreibt, oder die Option abwählen.',
   'reason.transfer.unknown': 'Die Ursache der Ablehnung ist unbekannt.',
@@ -5770,7 +5770,11 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.retrying': 'Neuer Versuch automatisch.',
   'transfer.error.exportState': 'Der Stand des Exports konnte nicht geladen werden.',
   'transfer.error.describe': 'Die Prüfung auf ausgeblendete Blöcke ist fehlgeschlagen.',
-  'transfer.error.describe.fix': 'Erneut versuchen. Ein jetzt gestarteter Export folgt der Stellung des Schalters.',
+  'transfer.error.describe.fix': 'Erneut versuchen.',
+  'transfer.error.describe.start':
+    '„Export starten“ schreibt ausgeblendete Blöcke in die Datei, außer der Schalter ist an.',
+  'transfer.error.exportState.forbidden.fix':
+    'Eine Administratorin oder ein Administrator kann dem Konto das Exportrecht geben.',
   'transfer.error.exportStart': 'Der Export konnte nicht gestartet werden.',
   'transfer.error.download': 'Das Herunterladen der Datei ist fehlgeschlagen.',
   'transfer.entry.incompleteWillBeOffline': 'Wird offline importiert. Pflichtfelder sind leer: {places}.',

@@ -40,7 +40,7 @@ const schema: AdminSchema = {
 
 const some = { pages: ['body'] }
 const none = {}
-type Answer = Record<string, string[]> | 'fails' | Promise<Record<string, string[]>>
+type Answer = Record<string, string[]> | 'fails' | 'gateway' | Promise<Record<string, string[]>>
 
 const unregister: (() => void)[] = []
 let wrapper: VueWrapper | undefined
@@ -53,7 +53,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function mountExport(answers: Answer[], { refused = false } = {}) {
+async function mountExport(answers: Answer[], { refused = false, refusals = Infinity, gone = false } = {}) {
   const started: unknown[] = []
   const asked: unknown[] = []
   unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -63,6 +63,10 @@ async function mountExport(answers: Answer[], { refused = false } = {}) {
       handler: async (event) => {
         asked.push(await readBody(event))
         const answer = await answers[Math.min(asked.length, answers.length) - 1]
+        if (answer === 'gateway') {
+          setResponseStatus(event, 502)
+          return { statusCode: 502, message: 'Bad Gateway' }
+        }
         if (answer !== 'fails') return { omittableBlockFields: answer }
         setResponseStatus(event, 500)
         return { error: 'x', code: 'INTERNAL' }
@@ -74,12 +78,22 @@ async function mountExport(answers: Answer[], { refused = false } = {}) {
       method: 'POST',
       handler: async (event) => {
         started.push(await readBody(event))
-        if (!refused) return { id: 'e1', phase: 'exporting' }
+        if (!refused || started.length > refusals) return { id: 'e1', phase: 'exporting' }
         setResponseStatus(event, 400)
         return { error: 'x', code: 'VALIDATION_FAILED', details: { reason: 'omit-hidden-blocks' } }
       },
     }),
   )
+  if (gone)
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/e1', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 404)
+          return { error: 'x', code: 'NOT_FOUND' }
+        },
+      }),
+    )
   await useSchema().load()
   wrapper = await mountSuspended(TransferExport, { attachTo: document.body })
   return { wrapper, started, asked }
@@ -155,6 +169,66 @@ describe('export with hidden blocks left out while the question about them fails
     expect(switchOf(wrapper).exists()).toBe(true)
   })
 
+  it('shows that refusal as a warning that takes the place of the failed question', async () => {
+    const { wrapper } = await mountExport(['fails'], { refused: true })
+    await vi.waitFor(() => expect(failure(wrapper).exists()).toBe(true), { timeout: 3000 })
+    await switchOf(wrapper).trigger('click')
+    await startButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['reason.transfer.omit-hidden-blocks']))
+
+    expect(failure(wrapper).exists()).toBe(false)
+    const alerts = wrapper.findAll('[role="alert"]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]!.classes()).toContain('ui-alert--warning')
+  })
+
+  it('takes the refusal back once the switch is turned off', async () => {
+    const { wrapper } = await mountExport(['fails'], { refused: true })
+    await vi.waitFor(() => expect(failure(wrapper).exists()).toBe(true), { timeout: 3000 })
+    await switchOf(wrapper).trigger('click')
+    await startButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['reason.transfer.omit-hidden-blocks']))
+
+    await switchOf(wrapper).trigger('click')
+
+    expect(wrapper.text()).not.toContain(en['reason.transfer.omit-hidden-blocks'])
+    expect(switchOf(wrapper).exists()).toBe(true)
+  })
+
+  it('takes the refusal back with the switch when the answer arrives late', async () => {
+    const later = held()
+    const { wrapper } = await mountExport([some, later.pending], { refused: true })
+    await offered(wrapper)
+    await switchOf(wrapper).trigger('click')
+    await chooseMedia(wrapper, false)
+    await startButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['reason.transfer.omit-hidden-blocks']), {
+      timeout: 6000,
+    })
+
+    later.answer(none)
+
+    await vi.waitFor(() => expect(switchOf(wrapper).exists()).toBe(false))
+    expect(wrapper.text()).not.toContain(en['reason.transfer.omit-hidden-blocks'])
+  }, 12_000)
+
+  it('keeps saying that an export is gone although an earlier start was refused', async () => {
+    const { wrapper, started } = await mountExport([some], { refused: true, refusals: 1, gone: true })
+    await offered(wrapper)
+    await switchOf(wrapper).trigger('click')
+    await startButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['reason.transfer.omit-hidden-blocks']))
+    await vi.waitFor(() => expect(startButton(wrapper).attributes('aria-disabled')).toBeUndefined())
+
+    await startButton(wrapper).trigger('click')
+    await vi.waitFor(() => expect(started).toHaveLength(2))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.gone']), { timeout: 4000 })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(en['transfer.export.gone'])
+  }, 12_000)
+
   it('drops that refusal once the choice changes', async () => {
     const { wrapper } = await mountExport(['fails', none], { refused: true })
     await vi.waitFor(() => expect(failure(wrapper).exists()).toBe(true), { timeout: 3000 })
@@ -222,5 +296,61 @@ describe('export with hidden blocks left out while the question about them is un
     await flushPromises()
 
     expect(switchOf(wrapper).exists()).toBe(true)
+  })
+})
+
+describe('export form when asking about hidden blocks fails', () => {
+  it('says what starting an export does with them', async () => {
+    const { wrapper } = await mountExport(['fails'])
+    await vi.waitFor(() => expect(failure(wrapper).exists()).toBe(true), { timeout: 3000 })
+    expect(failure(wrapper).text()).toContain(en['transfer.error.describe.start'])
+  })
+
+  it('treats an answer of a proxy as a failed question, not as an unsaved change', async () => {
+    const { wrapper } = await mountExport(['gateway'])
+    await vi.waitFor(() => expect(failure(wrapper).exists()).toBe(true), { timeout: 3000 })
+    expect(failure(wrapper).text()).toContain(en['transfer.error.describe'])
+    expect(failure(wrapper).text()).toContain(en['transfer.error.describe.start'])
+  })
+
+  it('takes the note back once nothing is chosen', async () => {
+    const { wrapper } = await mountExport(['fails'])
+    await vi.waitFor(() => expect(failure(wrapper).exists()).toBe(true), { timeout: 3000 })
+
+    for (const label of ['Pages', 'News', en['transfer.area.media']]) await checkbox(wrapper, label).setValue(false)
+
+    expect(failure(wrapper).exists()).toBe(false)
+  })
+
+  it('neither asks nor offers the switch while no content is chosen', async () => {
+    const { wrapper, asked } = await mountExport(['fails'])
+    await checkbox(wrapper, 'Pages').setValue(false)
+    await checkbox(wrapper, 'News').setValue(false)
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await flushPromises()
+
+    expect(asked).toHaveLength(0)
+    expect(switchOf(wrapper).exists()).toBe(false)
+    expect(failure(wrapper).exists()).toBe(false)
+  })
+})
+
+describe('export form left while the start waits for the answer', () => {
+  it('starts no export', async () => {
+    const later = held()
+    const { wrapper: view, started, asked } = await mountExport([some, later.pending])
+    await offered(view)
+    await switchOf(view).trigger('click')
+    await chooseMedia(view, false)
+    await startButton(view).trigger('click')
+    await vi.waitFor(() => expect(asked).toHaveLength(2))
+
+    view.unmount()
+    wrapper = undefined
+    later.answer(some)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await flushPromises()
+
+    expect(started).toHaveLength(0)
   })
 })

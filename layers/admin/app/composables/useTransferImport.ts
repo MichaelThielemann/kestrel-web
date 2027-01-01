@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorDetails } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, outcomeWords, type OutcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type {
@@ -18,10 +18,11 @@ import {
   transferFailureText,
   transferRequestText,
 } from '../utils/transfer'
-import { compactText, withMessage } from '../utils/display-text'
+import { compactText } from '../utils/display-text'
 import { isServerBusy } from '../utils/busy-retry'
 import { useActionDeps } from './useActionDeps'
 import { useImportUpload } from './useImportUpload'
+import { readWithin, useTransferPoller } from './useTransferPoller'
 import { useTransferTracker } from './useTransferTracker'
 
 export type ImportStep =
@@ -35,9 +36,6 @@ export interface ImportChoice {
   removeUndeclared: boolean
 }
 
-const POLL_MS = 1500
-const POLL_MAX_MS = 30_000
-const READ_LIMIT_MS = 30_000
 const REPORT_PAGE = 500
 const REPORT_SHOWN = 1000
 
@@ -50,17 +48,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
   const stale = ref(false)
-  const unreachable = ref<DisplayText | null>(null)
-  const reading = ref(false)
-  const refused = ref(false)
-  let failures = 0
   const items = ref<TransferReportItem[]>([])
   const problems = computed(() => items.value.filter(isTransferProblem))
   const corrected = computed(() =>
     items.value.filter((item) => item.notes.some(isCorrectedNote) && !isTransferProblem(item)),
   )
   const reportTotal = ref(0)
-  let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
 
   const uploads = useImportUpload({ tracker, error, read, fail })
@@ -83,17 +76,6 @@ export function useTransferImport(areaOf: (area: string) => string) {
       : null
   })
 
-  function stopPolling() {
-    if (timer !== null) clearTimeout(timer)
-    timer = null
-  }
-
-  function answered() {
-    failures = 0
-    unreachable.value = null
-    refused.value = false
-  }
-
   function apply(answer: TransferJob) {
     if (id.value === answer.id) job.value = answer
   }
@@ -104,66 +86,30 @@ export function useTransferImport(areaOf: (area: string) => string) {
     const before = job.value
     const outdated = () => disposed || id.value !== asked || job.value !== before
     let answer: TransferJob
-    const control = new AbortController()
-    const overdue = new Promise<never>((_, reject) =>
-      control.signal.addEventListener('abort', () => reject(new Error('read limit reached')), { once: true }),
-    )
-    const limit = setTimeout(() => control.abort(), READ_LIMIT_MS)
     try {
-      answer = await Promise.race([
-        deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: asked }), {
-          background,
-          signal: control.signal,
-        }),
-        overdue,
-      ])
+      answer = await readWithin((signal) =>
+        deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: asked }), { background, signal }),
+      )
     } catch (e) {
       if (outdated()) return
       throw e
-    } finally {
-      clearTimeout(limit)
     }
     if (!outdated()) job.value = answer
   }
 
-  function poll() {
-    stopPolling()
-    if (disposed || document.hidden || refused.value) return
-    timer = setTimeout(
-      () => {
-        void tick()
-      },
-      Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS),
-    )
-  }
-
-  async function tick() {
-    if (reading.value) return
-    reading.value = true
-    try {
-      await read(true)
-      answered()
-    } catch (e) {
-      if (apiErrorCode(e) === 'NOT_FOUND') return track(null)
-      failures += 1
-      refused.value = apiErrorStatus(e) === 403
-      if (refused.value || failures > 1) unreachable.value = unreadable(e)
-    } finally {
-      reading.value = false
-    }
-    if (job.value !== null && isTransferRunning(job.value.phase)) poll()
-    else await loadProblems()
-  }
-
-  function unreadable(e: unknown): DisplayText {
-    const said = apiErrorDisplay(t, e, t('transfer.error.state'))
-    return refused.value ? said : withMessage(said, (message) => `${message} ${t('transfer.error.retrying')}`)
-  }
-
-  function readNow(): Promise<void> {
-    stopPolling()
-    return tick()
-  }
+  const poller = useTransferPoller(t, {
+    id: () => id.value,
+    runs: () => job.value !== null && isTransferRunning(job.value.phase),
+    read: () => read(true),
+    said: (e) => apiErrorDisplay(t, e, t('transfer.error.state')),
+    gone: () => track(null),
+    ended: () => {
+      error.value = null
+      return loadProblems()
+    },
+    paused: () => document.hidden,
+  })
+  const { unreachable, reading, refused, poll, stop: stopPolling, answered, readNow } = poller
 
   function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
     const details = apiErrorDetails(e)
@@ -367,7 +313,6 @@ export function useTransferImport(areaOf: (area: string) => string) {
   onUnmounted(() => {
     disposed = true
     document.removeEventListener('visibilitychange', onVisibility)
-    stopPolling()
   })
 
   return {

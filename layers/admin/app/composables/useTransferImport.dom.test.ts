@@ -1098,17 +1098,20 @@ describe('useTransferImport polling of a followed import', () => {
     await next(1500)
   })
 
-  it('shows the cause and error id of the latest failure', async () => {
+  it('keeps the note while the cause stays and takes the new one when it changes', async () => {
     answer = 'down'
     const { api } = await mounted()
     await next(1500)
     await next(3000)
     await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull())
-    const first = technicalOf(api.unreachable.value!)
+    const first = api.unreachable.value
 
     await next(6000)
+    expect(api.unreachable.value).toBe(first)
 
-    await vi.waitFor(() => expect(technicalOf(api.unreachable.value!)).not.toEqual(first))
+    status = 403
+    await next(12_000)
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBe(first))
   })
 
   it('says a refusal at once, offers nothing and asks no more', async () => {

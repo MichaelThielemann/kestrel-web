@@ -19,8 +19,11 @@ const schema: AdminSchema = {
 }
 
 const unregister: (() => void)[] = []
+let mounted: { unmount: () => void } | undefined
 
 afterEach(() => {
+  mounted?.unmount()
+  mounted = undefined
   unregister.splice(0).forEach((stop) => stop())
   useSchema().clear()
   document.body.innerHTML = ''
@@ -58,5 +61,58 @@ describe('export progress while its state cannot be read', () => {
     await vi.waitFor(() => expect(note().exists()).toBe(false), { timeout: 1000 })
     expect(wrapper.text()).toContain(en['common.reloaded'])
     wrapper.unmount()
+  }, 15_000)
+})
+
+describe('export progress of an export that may not be read', () => {
+  async function forbidden(details?: Record<string, string>) {
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    const job = { id: 'e1', phase: 'exporting', progress: { settled: 1, total: 4 } }
+    unregister.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => job }))
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/e1', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 403)
+          return { error: 'x', code: 'FORBIDDEN', ...(details ? { details } : {}) }
+        },
+      }),
+    )
+    await useSchema().load()
+    const wrapper = await mountSuspended(TransferExport, { attachTo: document.body })
+    mounted = wrapper
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.export.start'])!
+      .trigger('click')
+    const note = () => wrapper.find('[data-test="export-unreachable"]')
+    await vi.waitFor(() => expect(note().exists()).toBe(true), { timeout: 8000 })
+    return { wrapper, note }
+  }
+
+  it('warns with a fix and offers a new export in place of the progress', async () => {
+    const { wrapper, note } = await forbidden()
+
+    expect(note().classes()).toContain('ui-alert--warning')
+    expect(note().text()).toContain(en['transfer.error.exportState.forbidden.fix'])
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
+    const labels = wrapper.findAll('button').map((button) => button.text())
+    expect(labels).toContain(en['transfer.export.again'])
+    expect(labels).not.toContain(en['transfer.export.cancel'])
+    expect(labels).not.toContain(en['common.retry'])
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.export.again'])!
+      .trigger('click')
+    await vi.waitFor(() => expect(note().exists()).toBe(false))
+    expect(wrapper.text()).toContain(en['transfer.export.lead'])
+  }, 15_000)
+
+  it('says that somebody else created it', async () => {
+    const { note } = await forbidden({ reason: 'creator' })
+
+    expect(note().text()).toContain(en['transfer.export.foreign'])
+    expect(note().text()).toContain(en['transfer.export.foreign.fix'])
   }, 15_000)
 })
