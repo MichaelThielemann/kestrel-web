@@ -22,8 +22,10 @@ import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useTheme } from '#kestrel-admin/composables/useTheme'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
+import { allowDiscard, confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const { t, lang } = useT()
@@ -32,6 +34,7 @@ const { theme, toggle: toggleTheme } = useTheme()
 const { collections } = useCollections()
 const { target: portalTarget } = useAdminPortal()
 const capabilities = useCapabilities()
+const ask = useConfirmQuestion()
 const triggerRef = ref<ComponentPublicInstance | null>(null)
 const triggerElement = computed(() => {
   const el: unknown = triggerRef.value?.$el
@@ -54,8 +57,8 @@ const sessionsOpen = ref(false)
 function selectLang(value: unknown) {
   lang.value = boundaryCast<string>(value, 'dom')
 }
-function signOut() {
-  void logout()
+async function signOut() {
+  if (await confirmDiscard(ask)) await logout({ beforeLeaving: allowDiscard })
 }
 function entry(label: string, icon: IconSpec) {
   return { label, value: label, icon }

@@ -1,14 +1,19 @@
-import { computed, reactive } from 'vue'
+import { computed, defineComponent, h, reactive } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import { answerQuestion, currentQuestion } from '../composables/useConfirmQuestion'
+import { allowDiscard, useUnsavedGuard } from '../composables/useUnsavedGuard'
 import AdminAccount from './AdminAccount.vue'
 
-const { rawState } = vi.hoisted(() => {
+const { rawState, logout } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = {}
   const collections: AdminSchema['collections'] = []
-  return { rawState: { capabilities, collections } }
+  return {
+    rawState: { capabilities, collections },
+    logout: vi.fn((_options?: { beforeLeaving?: () => void }) => Promise.resolve()),
+  }
 })
 const state = reactive(rawState)
 
@@ -27,7 +32,7 @@ mockNuxtImport('useSchema', () => () => ({
 
 mockNuxtImport('useAuth', () => () => ({
   username: computed(() => 'ada'),
-  logout: () => Promise.resolve(),
+  logout,
 }))
 
 const profile: AdminSchema['collections'][number] = {
@@ -62,6 +67,57 @@ function menuChildren(): string[] {
   const menu = document.body.querySelector('.admin-account__menu')
   return [...(menu?.children ?? [])].map((child) => (child.classList.contains('ui-menu__sep') ? 'sep' : 'item'))
 }
+
+async function chooseSignOut() {
+  document.body
+    .querySelector('.admin-account__trigger')
+    ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await flushPromises()
+  document.body.querySelector<HTMLElement>('.admin-account__menu .ui-menu__item--danger')?.click()
+  await flushPromises()
+}
+
+async function mountWithInput(isUnsaved: () => boolean) {
+  const Host = defineComponent({
+    setup() {
+      useUnsavedGuard(isUnsaved, () => ({ title: 'Discard?', confirm: 'Discard' }))
+      return () => h(AdminAccount)
+    },
+  })
+  return mountSuspended(Host, { attachTo: document.body })
+}
+
+describe('signing out from the account menu', () => {
+  afterEach(() => {
+    logout.mockClear()
+    document.body.innerHTML = ''
+  })
+
+  it('asks before unsaved input is lost, and signs out only when that is confirmed', async () => {
+    const wrapper = await mountWithInput(() => true)
+
+    await chooseSignOut()
+    expect(currentQuestion()?.question.title).toBe('Discard?')
+    answerQuestion(false)
+    await flushPromises()
+    expect(logout).not.toHaveBeenCalled()
+
+    await chooseSignOut()
+    expect(logout).not.toHaveBeenCalled()
+    answerQuestion(true)
+    await flushPromises()
+    expect(logout).toHaveBeenCalledWith({ beforeLeaving: allowDiscard })
+    wrapper.unmount()
+  })
+
+  it('signs out without a question when nothing is unsaved', async () => {
+    const wrapper = await mountWithInput(() => false)
+    await chooseSignOut()
+    expect(currentQuestion()).toBeNull()
+    expect(logout).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+})
 
 describe('the account menu separators', () => {
   beforeEach(() => {
