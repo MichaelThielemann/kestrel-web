@@ -5777,7 +5777,7 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.describe': 'Die Prüfung auf ausgeblendete Blöcke ist fehlgeschlagen.',
   'transfer.error.describe.fix': 'Erneut versuchen.',
   'transfer.error.describe.start':
-    '„Export starten“ schreibt ausgeblendete Blöcke in die Datei, außer der Schalter ist an.',
+    '„Export starten“ wird ausgeblendete Blöcke nur weglassen, wenn der Schalter an ist.',
   'transfer.error.exportState.forbidden.fix':
     'Eine Administratorin oder ein Administrator kann dem Konto das Exportrecht geben.',
   'transfer.error.exportStart': 'Der Export konnte nicht gestartet werden.',
