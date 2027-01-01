@@ -1,13 +1,14 @@
 import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody, setResponseStatus } from 'h3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, onTestFinished } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import { useSystemTabs } from '../composables/useSystemTabs'
 import { useTransferImport } from '../composables/useTransferImport'
+import { useUnsavedInput } from '../composables/useUnsavedInput'
 import { useTransferTracker } from '../composables/useTransferTracker'
 import type { TransferJob, TransferReportItem } from '../types/api'
 import SystemTransfer from './SystemTransfer.vue'
@@ -816,6 +817,53 @@ describe('SystemTransfer running import that cannot be read', () => {
     await vi.waitFor(() => expect(importing.text()).toContain(en['common.reloaded']))
     expect(document.activeElement?.textContent).toBe(en['transfer.import.title'])
     importing.unmount()
+  }, 15_000)
+})
+
+describe('SystemTransfer import once the session has expired', () => {
+  it('offers to sign in in a new tab in place of a retry while unsaved input holds the view', async () => {
+    const running = job({
+      phase: 'importing',
+      conflictMode: 'skip',
+      wave: 1,
+      step: { current: 1, total: 2 },
+      progress: { total: 10, settled: 4 },
+    })
+    unregisterAll.push(
+      registerEndpoint('/api/admin/schema', {
+        method: 'GET',
+        handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']),
+      }),
+    )
+    unregisterAll.push(
+      registerEndpoint('/api/admin/transfer/jobs/job-1', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 401)
+          return { error: 'x', code: 'UNAUTHENTICATED' }
+        },
+      }),
+    )
+    const holding = await mountSuspended(
+      defineComponent({
+        setup() {
+          useUnsavedInput(() => true, { guard: true })
+          return () => h('div')
+        },
+      }),
+    )
+    onTestFinished(() => holding.unmount())
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    useTransferTracker().job.value = running
+    const importing = await mountSuspended(SystemTransfer, { attachTo: document.body })
+    onTestFinished(() => importing.unmount())
+    await vi.waitFor(() => expect(importing.find('.session-notice').exists()).toBe(true), {
+      timeout: 8000,
+      interval: 100,
+    })
+    expect(importing.text()).not.toContain(en['transfer.error.state'])
+    expect(importing.findAll('button').map((button) => button.text())).not.toContain(en['common.retry'])
   }, 15_000)
 })
 

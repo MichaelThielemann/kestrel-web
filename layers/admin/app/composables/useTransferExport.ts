@@ -1,9 +1,9 @@
 import { onUnmounted, ref } from 'vue'
 import { apiErrorDetails, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay, outcomeWords, withOwnFix, type OutcomeWords } from '../utils/api-failure'
+import { apiErrorDisplay, outcomeWords, sessionExpiredParts, withOwnFix, type OutcomeWords } from '../utils/api-failure'
 import { compactText, withMessage, type DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
-import { isTransferRunning, signedOutParts, transferFailedDisplay, transferRequestText } from '../utils/transfer'
+import { isSignedOut, isTransferRunning, transferFailedDisplay, transferRequestText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
 import { useTransferPoller } from './useTransferPoller'
 
@@ -199,7 +199,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     } catch (e) {
       if (round !== described) return
       hiddenBlocks.value = 'unknown'
-      const said = signedOutParts(t, e) ?? apiErrorDisplay(t, e, t('transfer.error.describe'))
+      const said = isSignedOut(e) ? sessionExpiredParts(t) : apiErrorDisplay(t, e, t('transfer.error.describe'))
       const failure = withOwnFix(said, toApiError(e), t('transfer.error.describe.fix'))
       unanswered.value = omitRefused
         ? null
@@ -285,6 +285,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     unreachable: poller.unreachable,
     reading: poller.reading,
     refused: poller.refused,
+    signedOut: poller.signedOut,
     readNow: poller.readNow,
     hiddenBlocks,
     asking,

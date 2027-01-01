@@ -287,12 +287,12 @@ describe('useTransferExport progress after a failed request', () => {
     expect(api.unreachable.value).toBe(shown)
   }, 12_000)
 
-  it('says of an expired session what to do beside asking again', async () => {
+  it('knows that following stopped at an expired session, not at the server', async () => {
     const { api } = await running([401])
 
     await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull(), wait)
-    expect(messageOf(api.unreachable.value!)).toBe(`${en['error.sessionExpired']} ${en['transfer.error.retrying']}`)
-    expect(fixOf(api.unreachable.value!)).toBe(en['transfer.error.signedOut.fix'])
+    expect(api.signedOut.value).toBe(true)
+    expect(messageOf(api.unreachable.value!)).toBe(en['error.sessionExpired'])
   }, 12_000)
 
   it('says of a session that expired before the question about hidden blocks what to do', async () => {
@@ -314,7 +314,7 @@ describe('useTransferExport progress after a failed request', () => {
     expect(messageOf(api.unanswered.value!)).toBe(
       `${en['error.sessionExpired']} ${en['transfer.error.describe.start']}`,
     )
-    expect(fixOf(api.unanswered.value!)).toBe(en['transfer.error.signedOut.fix'])
+    expect(fixOf(api.unanswered.value!)).toBe(en['error.sessionExpired.fix'])
   }, 12_000)
 
   it('gives a read that never answers up, says so and asks again', async () => {

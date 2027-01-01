@@ -1,4 +1,4 @@
-import { onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import {
   ApiError,
   apiErrorCode,
@@ -8,7 +8,8 @@ import {
 } from '#kestrel-core/app/utils/api-error'
 import type { Translate } from '../actions/types'
 import { fixOf, messageOf, technicalOf, withMessage, type DisplayText } from '../utils/display-text'
-import { signedOutParts } from '../utils/transfer'
+import { sessionExpiredParts } from '../utils/api-failure'
+import { isSignedOut } from '../utils/transfer'
 
 const POLL_MS = 1500
 const POLL_MAX_MS = 30_000
@@ -57,11 +58,12 @@ export interface PolledJob {
   paused?: () => boolean
 }
 
-/** Follows a transfer job while it runs: reads it again after a pause that grows with every failed read, and gives up where the account may not read it. Its `within` sends a request and gives it up as one that got no answer after 30 seconds or once the view is left, whether or not the request heeds the signal. */
+/** Follows a transfer job while it runs: reads it again after a pause that grows with every failed read, and gives up where the account may not read it. Its `within` sends a request and gives it up as one that got no answer after 30 seconds or once the view is left, whether or not the request heeds the signal. While `signedOut` is true it also reads as soon as the tab is shown again. */
 export function useTransferPoller(t: Translate, job: PolledJob) {
   const unreachable = ref<DisplayText | null>(null)
   const reading = ref(false)
   const refused = ref(false)
+  const signedOut = ref(false)
   let failures = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   let asking: string | null = null
@@ -81,6 +83,7 @@ export function useTransferPoller(t: Translate, job: PolledJob) {
     asked = 0
     unreachable.value = null
     refused.value = false
+    signedOut.value = false
   }
 
   function poll() {
@@ -95,8 +98,12 @@ export function useTransferPoller(t: Translate, job: PolledJob) {
   }
 
   function tell(e: unknown) {
-    const said = signedOutParts(t, e) ?? job.said(e)
-    const note = refused.value ? said : withMessage(said, (message) => `${message} ${t('transfer.error.retrying')}`)
+    signedOut.value = isSignedOut(e)
+    const said = signedOut.value ? sessionExpiredParts(t) : job.said(e)
+    const note =
+      refused.value || signedOut.value
+        ? said
+        : withMessage(said, (message) => `${message} ${t('transfer.error.retrying')}`)
     if (unreachable.value === null || causeOf(unreachable.value) !== causeOf(note)) unreachable.value = note
   }
 
@@ -132,11 +139,17 @@ export function useTransferPoller(t: Translate, job: PolledJob) {
     return tick()
   }
 
+  function onShown() {
+    if (signedOut.value && !document.hidden) void readNow()
+  }
+
+  onMounted(() => document.addEventListener('visibilitychange', onShown, { passive: true }))
   onUnmounted(() => {
     disposed = true
     stop()
     leaving.abort()
+    document.removeEventListener('visibilitychange', onShown)
   })
 
-  return { unreachable, reading, refused, poll, stop, answered, readNow, within }
+  return { unreachable, reading, refused, signedOut, poll, stop, answered, readNow, within }
 }

@@ -109,7 +109,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     },
     paused: () => document.hidden,
   })
-  const { unreachable, reading, refused, poll, stop: stopPolling, answered, readNow } = poller
+  const { unreachable, reading, refused, signedOut, poll, stop: stopPolling, answered, readNow } = poller
 
   function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
     const details = apiErrorDetails(e)
@@ -324,6 +324,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     unreachable,
     reading,
     refused,
+    signedOut,
     items,
     problems,
     corrected,

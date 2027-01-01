@@ -52,6 +52,7 @@ const {
   unreachable,
   reading,
   refused,
+  signedOut,
 } = transfer
 
 const mode = ref<TransferMode>('migration')
@@ -393,7 +394,8 @@ async function downloadReport() {
         <template v-if="step === 'importing' && stepText"> · {{ stepText }}</template>
       </p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-      <KestrelUiAlert v-if="unreachable" variant="error">
+      <KestrelSessionExpiredNotice v-if="signedOut" />
+      <KestrelUiAlert v-else-if="unreachable" variant="error">
         <KestrelUiMessageLines :text="unreachable" />
         <template v-if="!refused" #actions>
           <KestrelUiButton

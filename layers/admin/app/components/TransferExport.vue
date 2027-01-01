@@ -26,7 +26,7 @@ const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, saved, error, expected, unreachable, reading, refused: unreadable } = exporter
+const { job, busy, downloaded, saved, error, expected, unreachable, reading, refused: unreadable, signedOut } = exporter
 const { hiddenBlocks, asking, unanswered } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
@@ -246,7 +246,8 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
       <KestrelUiAlert v-if="error" :variant="expected ? 'warning' : 'error'"
         ><KestrelUiMessageLines :text="error"
       /></KestrelUiAlert>
-      <KestrelUiAlert v-if="unreachable" variant="error" data-test="export-unreachable">
+      <KestrelSessionExpiredNotice v-if="signedOut" />
+      <KestrelUiAlert v-else-if="unreachable" variant="error" data-test="export-unreachable">
         <KestrelUiMessageLines :text="unreachable" />
         <template #actions>
           <KestrelUiButton

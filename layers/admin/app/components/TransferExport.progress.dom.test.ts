@@ -64,6 +64,46 @@ describe('export progress while its state cannot be read', () => {
   }, 15_000)
 })
 
+describe('export progress once the session has expired', () => {
+  it('offers to sign in in a new tab and follows the export again on the way back', async () => {
+    let signedIn = false
+    const job = { id: 'e1', phase: 'exporting', progress: { settled: 1, total: 4 } }
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => job }))
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/e1', {
+        method: 'GET',
+        handler: (event) => {
+          if (signedIn) return job
+          setResponseStatus(event, 401)
+          return { error: 'x', code: 'UNAUTHENTICATED' }
+        },
+      }),
+    )
+    await useSchema().load()
+    const wrapper = await mountSuspended(TransferExport, { attachTo: document.body })
+    mounted = wrapper
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === en['transfer.export.start'])!
+      .trigger('click')
+    const notice = () => wrapper.find('.session-notice')
+    await vi.waitFor(() => expect(notice().exists()).toBe(true), { timeout: 8000 })
+
+    expect(notice().classes()).toContain('ui-alert--warning')
+    expect(notice().text()).toContain(en['error.sessionExpired'])
+    expect(notice().get('a').text()).toBe(en['session.signInNewTab'])
+    expect(notice().get('a').attributes('target')).toBe('_blank')
+    expect(wrapper.find('[data-test="export-unreachable"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="export-read-retry"]').exists()).toBe(false)
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(true)
+
+    signedIn = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(notice().exists()).toBe(false), { timeout: 1000 })
+  }, 15_000)
+})
+
 describe('export progress of an export that may not be read', () => {
   async function forbidden(details?: Record<string, string>) {
     unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))

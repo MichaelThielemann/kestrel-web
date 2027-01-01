@@ -625,11 +625,10 @@ export function transferFailureText(
   return { message, ...(fix === undefined ? {} : { fix }) }
 }
 
-/** What a transfer note says of an expired session, `null` for any other failure. */
-export function signedOutParts(t: Translate, e: unknown): FailureParts | null {
+/** Whether a transfer request was refused because the session expired. */
+export function isSignedOut(e: unknown): boolean {
   const failure = toApiError(e)
-  if (failure.code !== 'UNAUTHENTICATED' || !failure.reached) return null
-  return { message: t('error.sessionExpired'), fix: t('transfer.error.signedOut.fix') }
+  return failure.code === 'UNAUTHENTICATED' && failure.reached
 }
 
 /** The cause and fix of a refused transfer request: a refusal of the file or of a job as `transferRefusalText` words it, any other as the reason catalog does. */
