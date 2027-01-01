@@ -2034,6 +2034,7 @@ export const en = {
   'editorStatus.word.waiting': 'Delivery pending',
   'editorStatus.word.unread': 'Not checked',
   'editorStatus.delivery.unread': 'The delivery status could not be checked.',
+  'editorStatus.delivery.unread.saved': 'Saved. The delivery status could not be checked.',
   'editorStatus.delivery.unread.fix': 'Retry. If the error stays, tell an administrator.',
   'editorStatus.word.staleFailed': 'Re-render failed',
 

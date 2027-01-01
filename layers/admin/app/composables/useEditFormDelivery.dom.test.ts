@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { useEditFormDelivery } from './useEditFormDelivery'
 import type { ActionDeps } from '../actions/types'
@@ -291,5 +292,65 @@ describe('useEditFormDelivery in a mounted editor', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     await vi.advanceTimersByTimeAsync(600_000)
     expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  const answered = (status: number, details?: { retryAfterSeconds: number }) =>
+    new ApiError(status, 'refused', '', false, undefined, undefined, details)
+
+  const shownAgain = async (times: number) => {
+    for (let i = 0; i < times; i++) {
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(0)
+    }
+  }
+
+  it.each([401, 403])('asks no more, also on a tab return, once an answer is status %i', async (status) => {
+    const api = vi.fn().mockRejectedValueOnce(answered(500)).mockRejectedValue(answered(status))
+    const { followed, wrapper } = await mounted(api)
+    onTestFinished(() => wrapper.unmount())
+    await followed.loadDelivery()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api).toHaveBeenCalledTimes(2)
+
+    await shownAgain(5)
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not ask on a tab return before the wait the answer named is over', async () => {
+    const api = vi.fn().mockRejectedValue(answered(503, { retryAfterSeconds: 30 }))
+    const { followed, wrapper } = await mounted(api)
+    onTestFinished(() => wrapper.unmount())
+    await followed.loadDelivery()
+
+    await shownAgain(3)
+    expect(api).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves no planned request behind when the tab was shown while a retry was on its way', async () => {
+    let fail: (error: Error) => void = () => {}
+    const api = vi
+      .fn()
+      .mockRejectedValueOnce(answered(500))
+      .mockImplementationOnce(
+        () =>
+          new Promise<PublishStatusEntry[]>((_resolve, reject) => {
+            fail = reject
+          }),
+      )
+      .mockRejectedValue(answered(500))
+    const { followed, wrapper } = await mounted(api)
+    await followed.loadDelivery()
+    followed.trackDelivery(5, true)
+    const again = followed.recheckDelivery()
+    await shownAgain(1)
+    fail(answered(500))
+    await again
+    wrapper.unmount()
+    const calls = api.mock.calls.length
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(calls)
   })
 })

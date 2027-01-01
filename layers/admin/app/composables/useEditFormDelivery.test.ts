@@ -109,9 +109,11 @@ describe('useEditFormDelivery: a status that could not be read', () => {
 
   const refused = (status: number) => new ApiError(status, 'refused', '')
 
+  const filled: ActionDeps['t'] = (key, params) => [key, ...Object.values(params ?? {})].join(' ')
+
   function form(api: ActionDeps['api'], toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }) {
     return useEditFormDelivery({
-      deps: deps({ api, toast }),
+      deps: deps({ api, toast, t: filled }),
       collection: 'pages',
       id: 'p1',
       locale: () => 'de',
@@ -182,8 +184,10 @@ describe('useEditFormDelivery: a status that could not be read', () => {
     expect(api).toHaveBeenCalledTimes(2)
   })
 
-  it('says that the delivery could not be checked, and not that rendering takes long, once following gives up', async () => {
-    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }
+  const warned = () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warningWithAction: vi.fn() })
+
+  it('warns that the saved page could not be checked, with a retry, once following gives up', async () => {
+    const toast = warned()
     const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(refused(500))
     const { loadDelivery, trackDelivery, deliveryWait } = form(api, toast)
     await loadDelivery()
@@ -193,9 +197,47 @@ describe('useEditFormDelivery: a status that could not be read', () => {
 
     expect(deliveryWait.value).toBe('overdue')
     expect(toast.info).not.toHaveBeenCalled()
-    expect(toast.error).toHaveBeenCalledOnce()
-    const said: unknown = toast.error.mock.calls[0]?.[0]
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.warningWithAction).toHaveBeenCalledOnce()
+    const [said, action] = boundaryCast<[{ message: string }, { label: string; run: () => void }]>(
+      toast.warningWithAction.mock.calls[0],
+      'json',
+    )
+    expect(said.message).toMatch(/editorStatus\.delivery\.unread\.saved/)
     expect(said).toHaveProperty('fix')
+    expect(action.label).toBe('common.retry')
+
+    const calls = api.mock.calls.length
+    action.run()
+    expect(api).toHaveBeenCalledTimes(calls + 1)
+  })
+
+  it.each([401, 403])('stops following a save once an answer is status %i', async (status) => {
+    const toast = warned()
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(refused(status))
+    const { loadDelivery, trackDelivery, deliveryWait, deliveryFailure } = form(api, toast)
+    await loadDelivery()
+    trackDelivery(5, true)
+
+    await vi.advanceTimersByTimeAsync(600_000)
+
+    expect(api).toHaveBeenCalledTimes(2)
+    expect(deliveryWait.value).toBeNull()
+    expect(deliveryFailure.value?.status).toBe(status)
+  })
+
+  it('stops waiting at once when a retry finds the overdue page delivered', async () => {
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(refused(500))
+    const { loadDelivery, trackDelivery, recheckDelivery, deliveryWait } = form(api, warned())
+    await loadDelivery()
+    trackDelivery(5, true)
+    await vi.advanceTimersByTimeAsync(25_000)
+    expect(deliveryWait.value).toBe('overdue')
+
+    api.mockResolvedValue([entry({ publishedAt: 6, updatedAt: 6, sourceUpdatedAt: 6 })])
+    await recheckDelivery()
+
+    expect(deliveryWait.value).toBeNull()
   })
 })
 

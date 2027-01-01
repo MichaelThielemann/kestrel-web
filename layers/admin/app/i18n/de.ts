@@ -2135,6 +2135,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.word.waiting': 'Auslieferung wartet',
   'editorStatus.word.unread': 'Nicht geprüft',
   'editorStatus.delivery.unread': 'Der Stand der Auslieferung konnte nicht geprüft werden.',
+  'editorStatus.delivery.unread.saved': 'Gespeichert. Der Stand der Auslieferung konnte nicht geprüft werden.',
   'editorStatus.delivery.unread.fix': 'Erneut versuchen. Bleibt der Fehler, einen Administrator informieren.',
   'editorStatus.word.staleFailed': 'Neu-Rendern fehlgeschlagen',
 

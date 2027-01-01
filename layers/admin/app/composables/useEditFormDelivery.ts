@@ -76,6 +76,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   let recheck: ReturnType<typeof setTimeout> | null = null
   let rechecks = 0
   let onShown: (() => void) | null = null
+  let notBefore = 0
+  let judge: (() => void) | null = null
+  let unreadToast: unknown = null
   const deliveryWait = ref<DeliveryWait>(null)
   let timer: ReturnType<typeof setTimeout> | null = null
   let follow = 0
@@ -113,12 +116,22 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     deliveryLoading.value = false
     if ('failure' in read) {
       deliveryFailure.value = read.failure
-      planRecheck()
+      if (read.failure.status === 401 || read.failure.status === 403) {
+        stopFollowing()
+        stopRechecking()
+      } else planRecheck()
       return
     }
     delivery.value = read.entries
     deliveryFailure.value = null
     stopRechecking()
+    takeDownUnread()
+    judge?.()
+  }
+
+  function takeDownUnread(): void {
+    if (typeof unreadToast === 'number') deps.toast.dismiss?.(unreadToast)
+    unreadToast = null
   }
 
   function clearRecheck(): void {
@@ -134,20 +147,22 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   }
 
   function planRecheck(): void {
+    clearRecheck()
     const failure = deliveryFailure.value
-    if (disposed || failure === null || failure.status === 401 || failure.status === 403) return
+    if (disposed || failure === null) return
     const asked = (failure.details?.retryAfterSeconds ?? 0) * 1000
+    notBefore = Date.now() + asked
     recheck = setTimeout(askAgain, Math.max(asked, pollMs[rechecks] ?? overduePollMs))
     if (onShown !== null || typeof document === 'undefined') return
     onShown = () => {
-      if (document.visibilityState === 'visible') askAgain()
+      if (document.visibilityState === 'visible' && Date.now() >= notBefore) askAgain()
     }
     document.addEventListener('visibilitychange', onShown, { passive: true })
   }
 
   function askAgain(): void {
     clearRecheck()
-    if (deliveryFailure.value === null) return
+    if (disposed || deliveryFailure.value === null) return
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
     rechecks += 1
     if (timer !== null) planRecheck()
@@ -225,6 +240,8 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     follow += 1
     if (timer !== null) clearTimeout(timer)
     timer = null
+    judge = null
+    takeDownUnread()
     deliveryWait.value = null
     settledEarly = false
     if (typeof failureToast === 'number') deps.toast.dismiss?.(failureToast)
@@ -271,6 +288,15 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     )
   }
 
+  function warnSavedUnread(failure: ApiError): unknown {
+    const said = apiErrorDisplay(deps.t, failure, deps.t('editorStatus.delivery.unread.saved'))
+    const text = withFix(said, fixOf(said) ?? deps.t('editorStatus.delivery.unread.fix'))
+    const retry = { label: deps.t('common.retry'), run: () => void recheckDelivery() }
+    return deps.toast.warningWithAction
+      ? deps.toast.warningWithAction(text, retry, RETRY_TOAST_MS)
+      : deps.toast.error(text, RETRY_TOAST_MS)
+  }
+
   function trackDelivery(savedAt: number | null, queued: boolean, withdrawing = false, ran = false): void {
     stopFollowing()
     if (
@@ -310,6 +336,16 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       step += 1
       schedule(wait)
     }
+    judge = (): void => {
+      const entry = entryIn(delivery.value, locale)
+      const verdict = verdictOf(entry, savedAt, known, withdrawing, stale)
+      if (verdict === 'retrying') showRetrying(takesOffline)
+      else if (verdict !== null) {
+        const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
+        stopFollowing()
+        if (failed) sayFailed(takesOffline)
+      }
+    }
     const check = async (): Promise<void> => {
       if (!capabilities.hasVerb(collection, 'publishStatus')) {
         stopFollowing()
@@ -318,14 +354,6 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       await readFor(true)
       if (mine !== follow) return
       const entry = entryIn(delivery.value, locale)
-      const verdict = verdictOf(entry, savedAt, known, withdrawing, stale)
-      if (verdict === 'retrying') showRetrying(takesOffline)
-      else if (verdict !== null) {
-        const failed = verdict === 'failed' || (verdict === 'rendered' && entry?.state === 'error')
-        stopFollowing()
-        if (failed) sayFailed(takesOffline)
-        return
-      }
       if (
         deliveryWait.value === 'overdue' ||
         (deliveryWait.value === 'retrying' && Date.now() - startedAt >= giveUpAfterMs)
@@ -349,10 +377,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
         const failure = deliveryFailure.value
         if (failure === null) {
           deps.toast.info(overdueText(deps.t, capabilities.has('eventsDeliveryStatus')), RETRY_TOAST_MS)
-        } else {
-          const said = apiErrorDisplay(deps.t, failure, deps.t('editorStatus.delivery.unread'))
-          deps.toast.error(withFix(said, fixOf(said) ?? deps.t('editorStatus.delivery.unread.fix')), RETRY_TOAST_MS)
-        }
+        } else unreadToast = warnSavedUnread(failure)
         if (typeof document !== 'undefined') {
           onVisible = () => {
             if (document.visibilityState === 'visible') schedule(0)
