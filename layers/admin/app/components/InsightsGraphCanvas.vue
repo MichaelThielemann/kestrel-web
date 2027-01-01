@@ -114,7 +114,7 @@ function refit() {
   if (fitFrame !== null) cancelAnimationFrame(fitFrame)
   fitFrame = requestAnimationFrame(showAll)
 }
-watch(() => [layout.value.lanes.length, props.nodes.length], refit)
+watch([() => layout.value.lanes.length, () => props.nodes.length], refit)
 onUnmounted(() => {
   if (fitFrame !== null) cancelAnimationFrame(fitFrame)
 })

@@ -1,6 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { Editor } from '@tiptap/vue-3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import UiRichtext from './Richtext.vue'
+import UiRichtextToolbar from './RichtextToolbar.vue'
 
 const originals = {
   clientWidth: Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth'),
@@ -93,5 +97,34 @@ describe('ui/Richtext toolbar in a mounted row', () => {
     expect(panel.attributes('role')).toBe('group')
     expect(wrapper.get(`#${panel.attributes('aria-labelledby')}`).text()).toBe('Internal link')
     expect(wrapper.get('[role="status"].ui-rt-toolbar__live').text()).toBe('Internal link panel opened')
+  })
+
+  it('measures the row again when the block type changes, not for every edit', async () => {
+    let observers = 0
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor() {
+          observers += 1
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    const wrapper = await mountRow(1200)
+    const editor = boundaryCast<Editor>(wrapper.getComponent(UiRichtextToolbar).props('editor'), 'host')
+    await nextTick()
+    const before = observers
+
+    editor.commands.insertContent('a lighthouse')
+    await nextTick()
+    await nextTick()
+    expect(observers).toBe(before)
+
+    editor.commands.toggleHeading({ level: 2 })
+    await vi.waitFor(() => expect(observers).toBe(before + 1))
   })
 })

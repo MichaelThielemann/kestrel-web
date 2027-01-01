@@ -247,14 +247,11 @@ onUnmounted(() => {
   observer?.disconnect()
   observer = null
 })
-const stopFit = watch(
-  () => [items.value.map((item) => item.key).join(), blockValue.value],
-  async () => {
-    await nextTick()
-    fit()
-    observe()
-  },
-)
+const stopFit = watch([() => items.value.map((item) => item.key).join(), blockValue], async () => {
+  await nextTick()
+  fit()
+  observe()
+})
 onUnmounted(stopFit)
 
 function chooseByKey(key: string) {

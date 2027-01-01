@@ -26,6 +26,17 @@ describe('InsightsGraphCanvas', () => {
     wrapper.unmount()
   })
 
+  it('keeps the view when the same graph arrives again', async () => {
+    const wrapper = await mountSuspended(InsightsGraphCanvas, {
+      props: { nodes: [node('a')], edges: [], selectedId: null, dimmed: null },
+    })
+    const frames = vi.spyOn(globalThis, 'requestAnimationFrame')
+    await wrapper.setProps({ nodes: [node('a')] })
+    expect(frames.mock.calls.filter(([run]) => run.name === 'showAll')).toHaveLength(0)
+    frames.mockRestore()
+    wrapper.unmount()
+  })
+
   it('takes the dash of every kind of connection from the one list, each pattern its own', async () => {
     const kinds = ['contract', 'contract-optional', 'event', 'pipeline', 'trigger'] as const
     const edges = kinds.map((kind) => ({
