@@ -116,7 +116,8 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     deliveryLoading.value = false
     if ('failure' in read) {
       deliveryFailure.value = read.failure
-      if (read.failure.status === 401 || read.failure.status === 403) {
+      notBefore = Date.now() + (read.failure.details?.retryAfterSeconds ?? 0) * 1000
+      if (readRefused()) {
         stopFollowing()
         stopRechecking()
       } else planRecheck()
@@ -124,6 +125,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     }
     delivery.value = read.entries
     deliveryFailure.value = null
+    notBefore = 0
     stopRechecking()
     takeDownUnread()
     judge?.()
@@ -146,13 +148,14 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     onShown = null
   }
 
+  const paused = (wait: number): number => Math.max(wait, notBefore - Date.now())
+
+  const readRefused = (): boolean => deliveryFailure.value?.status === 401 || deliveryFailure.value?.status === 403
+
   function planRecheck(): void {
     clearRecheck()
-    const failure = deliveryFailure.value
-    if (disposed || failure === null) return
-    const asked = (failure.details?.retryAfterSeconds ?? 0) * 1000
-    notBefore = Date.now() + asked
-    recheck = setTimeout(askAgain, Math.max(asked, pollMs[rechecks] ?? overduePollMs))
+    if (disposed || deliveryFailure.value === null) return
+    recheck = setTimeout(askAgain, paused(pollMs[rechecks] ?? overduePollMs))
     if (onShown !== null || typeof document === 'undefined') return
     onShown = () => {
       if (document.visibilityState === 'visible' && Date.now() >= notBefore) askAgain()
@@ -307,6 +310,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     )
       return
     takeDownOutcome()
+    if (readRefused()) return
     const locale = opts.locale?.() ?? ''
     const known = before
     const stale = held
@@ -329,7 +333,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       timer = setTimeout(() => {
         timer = null
         void check()
-      }, wait)
+      }, paused(wait))
     }
     const next = (): void => {
       const wait = pollMs[Math.min(step, pollMs.length - 1)] ?? 1000
@@ -400,7 +404,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const startedAt = Date.now()
     let step = 0
     const next = (): void => {
-      timer = setTimeout(() => void check(), pollMs[Math.min(step, pollMs.length - 1)] ?? 1000)
+      timer = setTimeout(() => void check(), paused(pollMs[Math.min(step, pollMs.length - 1)] ?? 1000))
       step += 1
     }
     const check = async (): Promise<void> => {

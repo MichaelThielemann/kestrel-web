@@ -226,6 +226,39 @@ describe('useEditFormDelivery: a status that could not be read', () => {
     expect(deliveryFailure.value?.status).toBe(status)
   })
 
+  it.each([401, 403])('follows nothing and keeps the confirmation when the first read is status %i', async (status) => {
+    const toast = { ...warned(), dismiss: vi.fn() }
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(refused(status))
+    const { loadDelivery, trackDelivery, noteDeliveryToast, deliveryWait } = form(api, toast)
+    await loadDelivery()
+    await loadDelivery()
+    trackDelivery(5, true)
+    noteDeliveryToast(7)
+
+    await vi.advanceTimersByTimeAsync(600_000)
+
+    expect(api).toHaveBeenCalledTimes(2)
+    expect(deliveryWait.value).toBeNull()
+    expect(toast.dismiss).not.toHaveBeenCalled()
+  })
+
+  it('follows a save no faster than the answer asks for', async () => {
+    const busy = new ApiError(503, 'busy', '', true, undefined, undefined, { retryAfterSeconds: 30 })
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(busy)
+    const { loadDelivery, trackDelivery } = form(api, warned())
+    await loadDelivery()
+    trackDelivery(5, true)
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(api).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(api).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(api).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(api.mock.calls.length).toBeLessThanOrEqual(6)
+  })
+
   it('stops waiting at once when a retry finds the overdue page delivered', async () => {
     const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(refused(500))
     const { loadDelivery, trackDelivery, recheckDelivery, deliveryWait } = form(api, warned())

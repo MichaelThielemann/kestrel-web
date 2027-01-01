@@ -24,7 +24,7 @@ const entry: PublishStatusEntry = {
   sourceUpdatedAt: 1,
 }
 
-async function mounted(api: ActionDeps['api']) {
+async function mounted(api: ActionDeps['api'], over: { giveUpAfterMs?: number } = {}) {
   const deps: ActionDeps = {
     api,
     t: (key: string) => key,
@@ -44,7 +44,14 @@ async function mounted(api: ActionDeps['api']) {
   const wrapper = await mountSuspended(
     defineComponent({
       setup() {
-        composable = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+        composable = useEditFormDelivery({
+          deps,
+          collection: 'pages',
+          id: 'p1',
+          locale: () => 'de',
+          pollMs: [1000],
+          ...over,
+        })
         return () => h('div')
       },
     }),
@@ -352,5 +359,24 @@ describe('useEditFormDelivery in a mounted editor', () => {
     const calls = api.mock.calls.length
     await vi.advanceTimersByTimeAsync(600_000)
     expect(api).toHaveBeenCalledTimes(calls)
+  })
+
+  it('asks once after the pause when the tab is shown again and again while overdue', async () => {
+    const api = vi
+      .fn()
+      .mockResolvedValueOnce([entry])
+      .mockRejectedValue(answered(503, { retryAfterSeconds: 30 }))
+    const { followed, wrapper } = await mounted(api, { giveUpAfterMs: 5000 })
+    onTestFinished(() => wrapper.unmount())
+    await followed.loadDelivery()
+    followed.trackDelivery(5, true)
+    await vi.advanceTimersByTimeAsync(32_000)
+    expect(followed.deliveryWait.value).toBe('overdue')
+    const calls = api.mock.calls.length
+
+    await shownAgain(5)
+    expect(api).toHaveBeenCalledTimes(calls)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(api).toHaveBeenCalledTimes(calls + 1)
   })
 })
