@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed } from 'vue'
-import type { VueWrapper } from '@vue/test-utils'
+import { computed, defineComponent } from 'vue'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -443,6 +443,151 @@ describe('field/Media while a file is sent', () => {
 
     expect(tabCloseWarns()).toBe(true)
     expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.upload.title'])
+    wrapper.unmount()
+  })
+})
+
+const PickerStub = defineComponent({
+  props: { open: { type: Boolean, default: false }, initialSelected: { type: Array, default: () => [] } },
+  emits: ['confirm', 'update:open'],
+  template: '<div />',
+})
+
+describe('field/Media picker confirmed after the field changed', () => {
+  beforeEach(() => {
+    unregister.push(
+      registerEndpoint('/api/media', {
+        method: 'GET',
+        handler: () => ({ items: ['a', 'b', 'x1', 'x2'].map((id) => stored(id, `${id}.png`)), total: 4 }),
+      }),
+    )
+  })
+
+  async function mountField(field: FieldDef, modelValue: string | string[] | null) {
+    const wrapper = await mountSuspended(FieldMedia, {
+      props: {
+        field,
+        name: 'Image',
+        locale: 'en',
+        modelValue,
+        'onUpdate:modelValue': (value: string | string[] | null) => void wrapper.setProps({ modelValue: value }),
+      },
+      global: { stubs: { KestrelMediaPicker: PickerStub } },
+      attachTo: document.body,
+    })
+    return wrapper
+  }
+
+  async function upload(wrapper: VueWrapper, names: string[]) {
+    await drop(wrapper, names.map(png))
+    const label =
+      names.length === 1
+        ? en['media.upload.confirmOne']
+        : interpolate(en['media.upload.confirmCount'], { n: names.length })
+    await vi.waitFor(() => expect(confirmButton(label)).toBeTruthy())
+    confirmButton(label)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.sent).toEqual([names[0]]))
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+  }
+
+  async function finish(names: string[]) {
+    for (const [index, name] of names.entries()) {
+      await vi.waitFor(() => expect(uploads.sent).toHaveLength(index + 1))
+      uploads.resolve?.(stored(`n${index + 1}`, name))
+    }
+  }
+
+  const openPicker = (wrapper: VueWrapper) =>
+    wrapper.get('.field-media__pick, [data-test="media-library-open"]').trigger('click')
+  const pick = (wrapper: VueWrapper, ids: string[]) => wrapper.findComponent(PickerStub).vm.$emit('confirm', ids)
+  const value = (wrapper: VueWrapper) => wrapper.props('modelValue')
+  const notice = (wrapper: VueWrapper) => wrapper.find('[data-test="media-upload-kept"]')
+
+  it('keeps a file uploaded while the picker was open beside the files picked', async () => {
+    const wrapper = await mountField(many, [])
+    await upload(wrapper, ['one.png'])
+    await openPicker(wrapper)
+    await finish(['one.png'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['n1']))
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['n1', 'x1']))
+    wrapper.unmount()
+  })
+
+  it('removes what was deselected in the picker and keeps what arrived meanwhile', async () => {
+    const wrapper = await mountField(many, ['a', 'b'])
+    await openPicker(wrapper)
+    await wrapper.setProps({ modelValue: ['a', 'b', 'n1'] })
+    pick(wrapper, ['b', 'x1'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['b', 'n1', 'x1']))
+    wrapper.unmount()
+  })
+
+  it('does not bring back a file that left the field while the picker was open', async () => {
+    const wrapper = await mountField(many, ['a', 'b'])
+    await openPicker(wrapper)
+    await wrapper.setProps({ modelValue: ['b'] })
+    pick(wrapper, ['a', 'b', 'x1'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['b', 'x1']))
+    wrapper.unmount()
+  })
+
+  it('does not bring back a file removed while the picked files are looked up', async () => {
+    const wrapper = await mountField(many, ['a', 'b'])
+    await openPicker(wrapper)
+    pick(wrapper, ['a', 'b', 'x1'])
+    await wrapper.setProps({ modelValue: ['b'] })
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['b', 'x1']))
+    wrapper.unmount()
+  })
+
+  it('keeps an uploaded file over a maximum and says how many picked files fit', async () => {
+    const wrapper = await mountField(gallery(2), [])
+    await upload(wrapper, ['one.png'])
+    await openPicker(wrapper)
+    await finish(['one.png'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['n1']))
+    pick(wrapper, ['x1', 'x2'])
+    await vi.waitFor(() => expect(value(wrapper)).toEqual(['n1', 'x1']))
+    expect(notice(wrapper).text()).toBe(interpolate(en['field.media.pickCapped_one'], { count: 1, max: 2 }))
+    wrapper.unmount()
+  })
+
+  it('still says after confirming that files uploaded behind the picker did not fit', async () => {
+    const wrapper = await mountField(gallery(1), [])
+    await upload(wrapper, ['one.png', 'two.png'])
+    await openPicker(wrapper)
+    await finish(['one.png', 'two.png'])
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() =>
+      expect(notice(wrapper).text()).toBe(
+        `${interpolate(en['field.media.uploadCapped_one'], { count: 1, total: 2, max: 1 })} ${interpolate(en['field.media.pickFull'], { max: 1 })}`,
+      ),
+    )
+    expect(value(wrapper)).toEqual(['n1'])
+    wrapper.unmount()
+  })
+
+  it('says that a single file uploaded behind the picker gave way to the file picked', async () => {
+    const wrapper = await mountField(single, null)
+    await upload(wrapper, ['hero.png'])
+    await openPicker(wrapper)
+    await finish(['hero.png'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('n1'))
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('x1'))
+    expect(notice(wrapper).text()).toBe(en['field.media.uploadKept'])
+    wrapper.unmount()
+  })
+
+  it('keeps a single file that changed meanwhile when the picker is confirmed unchanged', async () => {
+    const wrapper = await mountField(single, 'a')
+    await wrapper.get('.field-media__replace').trigger('click')
+    await wrapper.setProps({ modelValue: 'b' })
+    pick(wrapper, ['a'])
+    await flushPromises()
+    expect(value(wrapper)).toBe('b')
     wrapper.unmount()
   })
 })

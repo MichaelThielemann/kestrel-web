@@ -45,3 +45,31 @@ export function uploadedEntries(
     ? { value, notice: fitNotice(t, lang, room, max, 'upload', added.length) }
     : { value }
 }
+
+export interface PickedEntriesOptions {
+  multiple: boolean
+  max: number | undefined
+}
+
+export interface PickedEntries {
+  value: string | string[] | null
+  notice?: string
+}
+
+/** What a media field holds after a pick confirmed in the library. The pick changes only what differs from `opened`, the selection the library started with: a file deselected since leaves the field, a file selected since is added, and what the field gained or lost in the meantime stays so. A field with several files drops added files that exceed its maximum and says so. */
+export function pickedEntries(
+  t: Translate,
+  lang: string,
+  current: readonly string[],
+  opened: readonly string[],
+  picked: readonly string[],
+  { multiple, max }: PickedEntriesOptions,
+): PickedEntries {
+  const kept = current.filter((id) => picked.includes(id) || !opened.includes(id))
+  const chosen = picked.filter((id) => !opened.includes(id) && !kept.includes(id))
+  if (!multiple) return { value: chosen[0] ?? kept[0] ?? null }
+  const next = [...kept, ...chosen]
+  if (max === undefined || next.length <= max || next.length <= current.length) return { value: next }
+  const room = Math.max(0, max - kept.length)
+  return { value: [...kept, ...chosen.slice(0, room)], notice: fitNotice(t, lang, room, max, 'pick') }
+}

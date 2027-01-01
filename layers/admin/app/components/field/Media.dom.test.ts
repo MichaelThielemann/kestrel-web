@@ -925,6 +925,7 @@ describe('field/Media order of a multiple field', () => {
       attachTo: document.body,
     })
     await vi.waitFor(() => expect(names(wrapper)).toHaveLength(3))
+    await wrapper.get('.field-media__pick').trigger('click')
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toBeDefined())
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['f3', 'f1', 'f4']])

@@ -24,7 +24,7 @@ import { reorderShown } from '#kestrel-admin/utils/reorder'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { rowPathKey } from '../../utils/row-memory'
-import { fitNotice, uploadedEntries } from '../../utils/uploaded-entries'
+import { pickedEntries, uploadedEntries } from '../../utils/uploaded-entries'
 import { useMediaFileProblems } from '#kestrel-admin/composables/useMediaFileProblems'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
 import type { UploadField } from '#kestrel-admin/composables/useFieldUploads'
@@ -48,6 +48,9 @@ const required = computed(() => !!props.field.required)
 const multiple = computed(() => !!options.value?.multiple)
 const accept = computed(() => options.value?.accept ?? 'any')
 const pickerOpen = ref(false)
+const openedWith = ref<string[]>([])
+let noticeAtOpening = ''
+const uploaded = new Set<string>()
 
 const ids = computed<string[]>(() => {
   const v = model.value
@@ -200,7 +203,10 @@ const uploadField: UploadField = {
   snapshot: () => JSON.stringify(model.value ?? null),
   apply(items, unchanged) {
     processingError.value = ''
-    for (const item of items) meta.value[item.id] = item
+    for (const item of items) {
+      meta.value[item.id] = item
+      uploaded.add(item.id)
+    }
     const result = uploadedEntries(
       t,
       lang.value,
@@ -284,10 +290,17 @@ function moveItem(from: number, to: number) {
   )
 }
 
+function openPicker() {
+  openedWith.value = [...ids.value]
+  noticeAtOpening = uploadNotice.value
+  pickerOpen.value = true
+}
+
 async function onConfirm(picked: string[]) {
+  const opened = openedWith.value
   processingError.value = ''
-  uploadNotice.value = ''
-  const newIds = picked.filter((id) => !ids.value.includes(id))
+  if (uploadNotice.value === noticeAtOpening) uploadNotice.value = ''
+  const newIds = picked.filter((id) => !opened.includes(id) && !ids.value.includes(id))
   if (newIds.length && capabilities.has('listMedia')) {
     const found = new Map<string, MediaItem>()
     try {
@@ -308,17 +321,15 @@ async function onConfirm(picked: string[]) {
       return
     }
   }
-  if (multiple.value) {
-    const kept = ids.value.filter((id) => picked.includes(id))
-    const next = [...new Set([...kept, ...picked])]
-    if (max.value !== undefined && next.length > max.value && next.length > ids.value.length) {
-      const room = Math.max(0, max.value - kept.length)
-      model.value = [...kept, ...next.slice(kept.length, kept.length + room)]
-      uploadNotice.value = fitNotice(t, lang.value, room, max.value, 'pick')
-      return
-    }
-    model.value = next
-  } else model.value = picked[0] ?? null
+  const [displaced] = ids.value.filter((id) => uploaded.has(id) && !opened.includes(id))
+  const result = pickedEntries(t, lang.value, ids.value, opened, picked, {
+    multiple: multiple.value,
+    max: max.value,
+  })
+  model.value = result.value
+  const replacedUpload = !multiple.value && displaced !== undefined && displaced !== result.value
+  const notice = replacedUpload ? t('field.media.uploadKept') : result.notice
+  if (notice !== undefined) uploadNotice.value = [uploadNotice.value, notice].filter(Boolean).join(' ')
 }
 </script>
 
@@ -434,7 +445,7 @@ async function onConfirm(picked: string[]) {
           :invalid="!!error"
           :warning="!!f.class"
           @crop="r.item && openCrop(r.item)"
-          @replace="pickerOpen = true"
+          @replace="openPicker"
           @remove="removeId(r.id)"
         />
         <KestrelUiTextInput
@@ -461,7 +472,7 @@ async function onConfirm(picked: string[]) {
           :warning="!!f.class"
           :control-id="f.id"
           :describedby="f['aria-describedby']"
-          @library="pickerOpen = true"
+          @library="openPicker"
           @files="onFiles"
         />
         <KestrelUiButton
@@ -477,7 +488,7 @@ async function onConfirm(picked: string[]) {
           :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
           :aria-invalid="refusedWhole && !limit.over ? f['aria-invalid'] : undefined"
           :aria-describedby="f['aria-describedby']"
-          @click="pickerOpen = true"
+          @click="openPicker"
         >
           {{ t('field.media.add') }}
         </KestrelUiButton>
@@ -509,7 +520,7 @@ async function onConfirm(picked: string[]) {
         :multiple="multiple"
         :accept="accept"
         :initial-folder="initialFolder"
-        :initial-selected="ids"
+        :initial-selected="openedWith"
         @confirm="onConfirm"
       />
       <KestrelMediaUploadDialog

@@ -492,7 +492,9 @@ from the keyboard: Space on the grip lifts it, the arrow keys move it, Space dro
 screen reader hears each move. The stored value stays an array of media ids in the order of the rows, so no option
 is needed. While some files of the field cannot be loaded, a move works on the ids in the stored value, and the files
 that are not shown keep their places. Confirming the picker again keeps the order of the files that stay and adds
-new ones at the end. A single media field and a read-only field show no arrows or grip.
+new ones at the end. It changes only what differs from the selection the picker opened with: a file that arrived
+meanwhile, such as a finished upload, stays, and picked files that no longer fit under the field's maximum are left
+out with a note. A single media field and a read-only field show no arrows or grip.
 
 #### Which files a media field takes
 

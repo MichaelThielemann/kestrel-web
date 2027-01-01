@@ -3924,6 +3924,10 @@
   text any more.
 - Insights, "Module graph": switching "Contracts" or "Pipelines" on or off keeps the pan and zoom you set. Before, every
   such switch moved the graph back to its start; now that happens only when cards or columns are added or removed.
+- A media field with several files keeps a file that is uploaded into it while its picker is open, and does not bring back
+  a file that left it meanwhile. In 3.0.1 confirming the picker replaced the whole list with the picker's selection. Confirming
+  now adds what was selected and removes what was deselected since the picker opened; a field with one file says so when a
+  picked file takes the place of one just uploaded.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area
