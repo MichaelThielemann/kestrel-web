@@ -21,7 +21,7 @@ import {
   type TextSuggestionFailure,
 } from '../utils/text-suggestions'
 
-export type SuggestionPhase = 'idle' | 'checking' | 'confirm' | 'loading' | 'empty' | 'failed'
+export type SuggestionPhase = 'idle' | 'checking' | 'confirm' | 'loading' | 'empty' | 'same' | 'failed'
 
 export type SuggestionStage = 'download' | 'suggest'
 
@@ -84,12 +84,15 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   const taken = reactive<Partial<Record<SuggestedField, TakenSuggestion>>>({})
   const offers = reactive<Partial<Record<SuggestedField, TakenSuggestion>>>({})
   const hasSuggestions = computed(() => Object.keys(taken).length + Object.keys(offers).length > 0)
-  const outdated = ref<SuggestionOutdated | null>(null)
+  const withdrawn = ref<Exclude<SuggestionOutdated, 'taken'> | null>(null)
+  const stale = ref<readonly SuggestedField[]>([])
+  const outdated = computed<SuggestionOutdated | null>(() => (stale.value.length > 0 ? 'taken' : withdrawn.value))
   const stage = computed<SuggestionStage>(() => progress.value?.stage ?? (downloading.value ? 'download' : 'suggest'))
   const refused = computed(() => provider.value !== undefined && unsupported.value.includes(provider.value.id))
 
   let controller: AbortController | null = null
   let run = 0
+  let replacedSize: number | undefined
 
   function stop() {
     run++
@@ -102,24 +105,28 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     phase.value = 'idle'
     progress.value = null
     announcement.value = null
-    outdated.value = null
+    withdrawn.value = null
+    stale.value = []
+    replacedSize = undefined
     for (const field of Object.keys(taken)) Reflect.deleteProperty(taken, field)
     for (const field of Object.keys(offers)) Reflect.deleteProperty(offers, field)
   }
 
-  function outdate() {
+  function outdate(size?: number) {
+    replacedSize = size
     const running = phase.value === 'checking' || phase.value === 'loading'
     if (running) {
       stop()
       progress.value = null
     }
-    if (running || phase.value === 'empty' || phase.value === 'failed') phase.value = 'idle'
+    if (running || phase.value === 'empty' || phase.value === 'same' || phase.value === 'failed') phase.value = 'idle'
     const offered = Object.keys(offers)
     for (const field of offered) Reflect.deleteProperty(offers, field)
-    const left = Object.keys(taken).length > 0 ? 'taken' : running ? 'stopped' : offered.length > 0 ? 'offers' : null
-    if (left === null) return
+    const left = SUGGESTED_FIELDS.filter((field) => taken[field])
+    if (left.length === 0 && !running && offered.length === 0) return
     announcement.value = null
-    outdated.value = left
+    stale.value = left
+    withdrawn.value = left.length > 0 ? null : running ? 'stopped' : 'offers'
   }
 
   async function request() {
@@ -135,7 +142,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
       return
     const mine = ++run
     announcement.value = null
-    outdated.value = null
+    withdrawn.value = null
     downloading.value = false
     phase.value = 'checking'
     options.focus('cancel', true)
@@ -157,7 +164,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
 
   async function confirm() {
     if (phase.value !== 'confirm') return
-    outdated.value = null
+    withdrawn.value = null
     downloading.value = true
     options.focus('cancel', true)
     await ask(++run)
@@ -212,10 +219,15 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   function apply(answer: Partial<Record<SuggestedField, string>>, source: { tool: string; model: string }) {
     const filled: SuggestedField[] = []
     const offered: SuggestedField[] = []
+    const same: SuggestedField[] = []
     for (const field of SUGGESTED_FIELDS) {
       const text = answer[field] ?? ''
       const current = options.texts[field].value
-      if (text.trim() === '' || text === current) continue
+      if (text.trim() === '') continue
+      if (text === current) {
+        same.push(field)
+        continue
+      }
       if (current === '') {
         options.texts[field].value = text
         taken[field] = { text, ...source }
@@ -225,8 +237,10 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
         offered.push(field)
       }
     }
-    phase.value = filled.length + offered.length > 0 ? 'idle' : 'empty'
-    if (filled.length + offered.length === 0) {
+    const answered = filled.length + offered.length > 0
+    stale.value = answered ? [] : stale.value.filter((field) => !same.includes(field))
+    phase.value = answered ? 'idle' : same.length > 0 ? 'same' : 'empty'
+    if (!answered) {
       announcement.value = null
       options.focus('request', false)
       return
@@ -273,12 +287,16 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   const stops = [
     ...SUGGESTED_FIELDS.map((field) =>
       watch(options.texts[field], (value) => {
-        if (value === '') Reflect.deleteProperty(taken, field)
+        if (value !== '') return
+        Reflect.deleteProperty(taken, field)
+        stale.value = stale.value.filter((other) => other !== field)
       }),
     ),
     watch([() => options.locale(), () => options.file()?.id, () => options.active()], reset),
     watch([() => options.file()?.id, () => options.file()?.size], ([id, size], [before, was]) => {
-      if (id === before && size !== was) outdate()
+      const own = size !== undefined && size === replacedSize
+      replacedSize = undefined
+      if (id === before && size !== was && !own) outdate()
     }),
   ]
   onUnmounted(() => {

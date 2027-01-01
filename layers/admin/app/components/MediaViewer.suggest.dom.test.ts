@@ -786,6 +786,67 @@ describe('MediaViewer text suggestions', () => {
       wrapper.unmount()
     })
 
+    const replaceAskAndRead = async (before: 'a suggestion' | 'nothing') => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      if (before === 'a suggestion') {
+        await ask(calls)
+        calls[0]?.resolve({ alt: 'A boat at the pier' })
+        await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+      }
+      await fromDialog(wrapper, 'replaced', { size: 2048 })
+      await ask(calls)
+      const read = async () => {
+        await wrapper.setProps({ file: file('f1', { size: 2048, updatedAt: 2 }) })
+        await nextTick()
+      }
+      return { calls, wrapper, read }
+    }
+
+    it.each(['a suggestion', 'nothing'] as const)(
+      'lets the request for the new file run when the viewer reads it, with %s before the replacement',
+      async (before) => {
+        const { calls, wrapper, read } = await replaceAskAndRead(before)
+
+        await read()
+
+        expect(last(calls)?.request.signal.aborted).toBe(false)
+        expect(q('[data-test="suggest-loading"]') === null).toBe(false)
+        expect(notice() === null).toBe(true)
+        wrapper.unmount()
+      },
+    )
+
+    it.each(['a suggestion', 'nothing'] as const)(
+      'calls an answer for the new file current when the viewer reads it, with %s before the replacement',
+      async (before) => {
+        const { calls, wrapper, read } = await replaceAskAndRead(before)
+        last(calls)?.resolve({ alt: 'A red boat', title: 'A boat' })
+        await vi.waitFor(() => expect(q('[data-test="suggest-loading"]') === null).toBe(true))
+
+        await read()
+
+        expect(notice() === null).toBe(true)
+        wrapper.unmount()
+      },
+    )
+
+    it('still notices a replacement by somebody else after its own', async () => {
+      const { calls, wrapper, read } = await replaceAskAndRead('nothing')
+      await read()
+
+      await wrapper.setProps({ file: file('f1', { size: 4096, updatedAt: 3 }) })
+      await nextTick()
+      expect(last(calls)?.request.signal.aborted).toBe(true)
+      expectNotice('stopped')
+
+      await ask(calls)
+      await wrapper.setProps({ file: file('f1', { size: 2048, updatedAt: 4 }) })
+      await nextTick()
+      expect(last(calls)?.request.signal.aborted).toBe(true)
+      wrapper.unmount()
+    })
+
     it('says that a taken text describes the previous file, also when a request is stopped with it', async () => {
       const calls = fakeProvider()
       const wrapper = await mountViewer()
@@ -833,7 +894,7 @@ describe('MediaViewer text suggestions', () => {
       wrapper.unmount()
     })
 
-    it('drops the notice once the editor confirms the download for the new file', async () => {
+    it('hides the notice while the confirmed download runs and shows it again after an empty answer', async () => {
       let bytes = 0
       const calls = fakeProvider({ pendingDownload: () => bytes })
       const wrapper = await mountViewer()
@@ -850,6 +911,131 @@ describe('MediaViewer text suggestions', () => {
 
       expect(notice()).toBeNull()
       await vi.waitFor(() => expect(calls).toHaveLength(2))
+      calls[1]?.resolve({})
+      await vi.waitFor(() => expectNotice('taken'))
+      wrapper.unmount()
+    })
+  })
+
+  describe('while a text of the previous file is still there', () => {
+    const replaced = async (wrapper: Awaited<ReturnType<typeof mountViewer>>) => {
+      await wrapper.setProps({ file: file('f1', { size: 2048 }) })
+      await nextTick()
+    }
+    const ask = async (calls: Pending[]) => {
+      const before = calls.length
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(before + 1))
+    }
+    const afterReplacement = async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await ask(calls)
+      calls[0]?.resolve({ alt: 'A boat at the pier', description: 'Boats in a harbour' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+      await replaced(wrapper)
+      return { calls, wrapper }
+    }
+    const fixLine = () => notice()?.querySelector('.fix-line')?.textContent
+
+    it.each([
+      ['a request without a usable answer', (call: Pending | undefined) => call?.resolve({}), 'suggest-empty'],
+      [
+        'a failed request',
+        (call: Pending | undefined) => call?.reject(new Error('the provider failed')),
+        'suggest-failed',
+      ],
+      ['a cancelled request', () => click('[data-test="suggest-cancel"]'), 'suggest-request'],
+    ])('hides the notice while a request runs and keeps it through %s', async (_label, end, shown) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { calls, wrapper } = await afterReplacement()
+      await ask(calls)
+      expect(notice()).toBeNull()
+
+      await end(calls[1])
+
+      await vi.waitFor(() => expectNotice('taken'))
+      expect(q(`[data-test="${shown}"]`)).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['fills an empty field', { title: 'A boat' }],
+      ['offers a text', { alt: 'A red boat' }],
+    ])('drops the notice when a new request %s', async (_label, answer) => {
+      const { calls, wrapper } = await afterReplacement()
+      await ask(calls)
+
+      calls[1]?.resolve(answer)
+
+      await vi.waitFor(() => expect(q('[data-test="suggest-loading"]')).toBeNull())
+      expect(notice()).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('drops the notice once no text taken for the previous file is left', async () => {
+      const { wrapper } = await afterReplacement()
+
+      await type(altInput(), '')
+      expectNotice('taken')
+      await type(descriptionInput(), '')
+
+      expect(notice()).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('says that the suggestion is the current text, which confirms it for the new file', async () => {
+      const { calls, wrapper } = await afterReplacement()
+      await ask(calls)
+
+      calls[1]?.resolve({ alt: 'A boat at the pier', description: 'Boats in a harbour' })
+
+      await vi.waitFor(() => expect(q('[data-test="suggest-same"]')).not.toBeNull())
+      expect(q('[data-test="suggest-same"]')?.textContent).toContain(en['mediaSuggest.same'])
+      expect(q('[data-test="suggest-empty"]')).toBeNull()
+      expect(q('[data-test="suggest-request"]')).not.toBeNull()
+      expect(notice()).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('keeps the notice while another field was not confirmed by the same suggestion', async () => {
+      const { calls, wrapper } = await afterReplacement()
+      await ask(calls)
+
+      calls[1]?.resolve({ alt: 'A boat at the pier' })
+
+      await vi.waitFor(() => expect(q('[data-test="suggest-same"]')).not.toBeNull())
+      expectNotice('taken')
+      wrapper.unmount()
+    })
+
+    it('names no new suggestion beside a refusal, for a taken text', async () => {
+      const { calls, wrapper } = await afterReplacement()
+      await ask(calls)
+
+      calls[1]?.reject(new TextSuggestionError('unsupported'))
+
+      await vi.waitFor(() => expect(q('[data-test="suggest-refused"]')).not.toBeNull())
+      expect(fixLine()).toContain(en['mediaSuggest.outdated.taken.fixUnsupported'])
+      expect(fixLine()).not.toContain(en['mediaSuggest.outdated.taken.fix'])
+      wrapper.unmount()
+    })
+
+    it('names no new suggestion beside a refusal, for a removed offer', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await type(altInput(), 'My own words')
+      await ask(calls)
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(q('[data-test="suggest-offer"]')).not.toBeNull())
+      await ask(calls)
+      calls[1]?.reject(new TextSuggestionError('unsupported'))
+      await vi.waitFor(() => expect(q('[data-test="suggest-refused"]')).not.toBeNull())
+
+      await replaced(wrapper)
+
+      expect(fixLine()).toContain(en['mediaSuggest.outdated.offers.fixUnsupported'])
+      expect(fixLine()).not.toContain(en['mediaSuggest.outdated.offers.fix'])
       wrapper.unmount()
     })
   })

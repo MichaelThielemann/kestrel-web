@@ -186,7 +186,7 @@ const suggest = useTextSuggestions({
   focus: focusSuggest,
 })
 function onReplaced(item: MediaItem) {
-  suggest.outdate()
+  suggest.outdate(item.size)
   emit('replaced', item)
 }
 const announcement = computed(() => (suggest.announcement ? t(`mediaSuggest.announce.${suggest.announcement}`) : ''))

@@ -61,7 +61,10 @@ const failureText = computed<DisplayText>(() => {
 const outdatedText = computed<DisplayText | null>(() => {
   if (!props.outdated) return null
   const key = `mediaSuggest.outdated.${props.outdated}` as const
-  return { message: t(key), fix: t(`${key}.fix`) }
+  const fix = props.refused
+    ? t(`mediaSuggest.outdated.${props.outdated === 'taken' ? 'taken' : 'offers'}.fixUnsupported`)
+    : t(`${key}.fix`)
+  return { message: t(key), fix }
 })
 const refusal = computed(() => props.refused || props.failure.kind !== 'unavailable')
 </script>
@@ -70,7 +73,7 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
   <div class="media-suggest" data-test="media-suggest">
     <KestrelUiLiveStatus :message="announcement" />
     <KestrelUiButton
-      v-if="phase === 'idle' || phase === 'empty' || phase === 'failed'"
+      v-if="phase === 'idle' || phase === 'empty' || phase === 'same' || phase === 'failed'"
       size="sm"
       icon="sparkles"
       :disabled="disabled || refused"
@@ -110,6 +113,9 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
     <KestrelUiAlert v-if="phase === 'empty'" variant="info" data-test="suggest-empty">{{
       t('mediaSuggest.empty')
     }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="phase === 'same'" variant="info" data-test="suggest-same">{{
+      t('mediaSuggest.same')
+    }}</KestrelUiAlert>
     <KestrelUiAlert
       v-if="phase === 'failed' || (refused && !working && phase !== 'confirm')"
       id="media-suggest-refusal"
@@ -118,7 +124,7 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
       :data-test="refusal ? 'suggest-refused' : 'suggest-failed'"
       ><KestrelUiMessageLines :text="failureText"
     /></KestrelUiAlert>
-    <KestrelUiAlert v-if="outdatedText" variant="warning" data-test="suggest-outdated"
+    <KestrelUiAlert v-if="outdatedText && !working" variant="warning" data-test="suggest-outdated"
       ><KestrelUiMessageLines :text="outdatedText"
     /></KestrelUiAlert>
     <KestrelUiAlert

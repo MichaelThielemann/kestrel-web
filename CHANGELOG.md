@@ -1780,7 +1780,7 @@
   download with its percent and size, then the writing; refusals (`unsupported`, `storage`, `memory`) read as warnings,
   other failures as a plain sentence with an error id; focus follows each action and a polite live region announces the
   result. Replacing the file stops a running request and removes a suggestion not taken yet; a text already taken keeps
-  its mark, and the viewer says that the AI texts still describe the previous file. The file-level origin select is now
+  its mark, and the viewer says that the AI texts still describe the previous file until a new suggestion answers it or none is left. The file-level origin select is now
   labelled "File origin". A suggestion saved
   unchanged is recorded as `ai`, one edited before saving or a stored `ai` text edited later as `mixed`, through the
   `textOrigin` of `updateMedia`, which the admin sends only when the served schema names it (`mediaTextOrigin` of the

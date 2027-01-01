@@ -1098,11 +1098,11 @@ What the editor sees:
   fetched. Loading shows "Downloading" with the percent and the size, then "Creating a suggestion", and can be cancelled; leaving the file, switching the language or closing the
   viewer cancels it too, and the provider's `AbortSignal` fires.
 - **A replaced file.** Replacing the file stops a running request and removes a suggestion not taken yet. A text already
-  taken stays in its field with its mark, and the viewer says that the AI texts still describe the previous file.
-  Replacing in the viewer itself is always noticed. A change by somebody else is noticed when the viewer reads the file
-  again and its size differs, so a replacement of the same size, or one read by a role that may not see `size`, gives no
-  notice, and removing the stored metadata (`media.stripStored`) counts as a replacement. Reading the same file again
-  changes nothing.
+  taken stays in its field with its mark, and the viewer says that the AI texts still describe the previous file, until a
+  new request fills or offers a text, answers with the same text, or no such text is left. Replacing in the viewer itself
+  is always noticed. A change by somebody else is noticed when the viewer reads the file again and its size differs, so a
+  replacement of the same size, or one read by a role that may not see `size`, gives no notice, and removing the stored
+  metadata (`media.stripStored`) counts as a replacement. Reading the same file again changes nothing.
 - **The answer.** An empty field is filled as an unsaved edit and marked "AI text"; the unsaved-changes guard
   applies. A field that already holds text is left as it is: the suggestion appears below it, labelled "Suggestion", and
   replaces the text only when the editor takes it. A standing note says the texts can be wrong. The viewer never
