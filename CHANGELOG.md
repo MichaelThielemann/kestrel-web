@@ -1999,7 +1999,8 @@
   not check these limits, so the admin is the only place they hold. New admin strings `field.repeater.count_of_one` /
   `_other`, `field.repeater.limit_reached_one` / `_other`, `validation.overItems`, `validation.overFiles`,
   `field.media.count_of_one` / `_other`, `field.media.limit_reached_one` / `_other`, `field.media.pickCapped_one` /
-  `_other`, `field.media.pickFull`, `field.media.uploadCapped_one` / `_other` and `field.media.uploadFull`.
+  `_other`, `field.media.pickFull`, `field.media.pickReplacedUpload`, `field.media.uploadCapped_one` / `_other`,
+  `field.media.uploadFull`, `field.media.uploadNoRoom_one` / `_other` and `field.media.uploadNoRoom.fix`.
 - `EditFormPort` has the optional member `formErrorTone(): 'error' | 'warning'`, which the editor actions read to show a
   save notice that the editor can fix, such as a request that is too large, as a warning. A port without it reads as
   `error`.
