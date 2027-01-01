@@ -77,6 +77,7 @@ const READS_OR_CHANGES_NOTHING = [
   'components/SystemUsers.vue: users.secondFactorLoadFailed',
   'components/field/Media.vue: field.media.loadFailed',
   'components/field/Media.vue: field.media.lookupFailed',
+  'components/field/Mounts.vue: field.mounts.loadFailed',
   'composables/useAuth.ts: t, lead, failure',
   'composables/useAutoRedirects.ts: redirects.auto.loadError',
   'composables/useBulkJobLink.ts: bulkJob.resultFailed',
@@ -86,6 +87,7 @@ const READS_OR_CHANGES_NOTHING = [
   'composables/useCollectionTrash.ts: trash.loadError',
   'composables/useEditForm.ts: editor.storedChangeFailed',
   'composables/useEditForm.ts: workingCopy.loadFailed',
+  'composables/useEditFormDelivery.ts: editorStatus.delivery.unread',
   'composables/useEditFormLocale.ts: editor.translationSourceFailed',
   'composables/useExportRefusals.ts: transfer.error.report',
   'composables/useInbox.ts: inbox.loadError',
@@ -120,6 +122,7 @@ const READS_OR_CHANGES_NOTHING = [
   'composables/useBrokenCount.ts: refs.loadError',
   'utils/login-errors.ts: login.busy',
   'utils/login-errors.ts: reauth.failed',
+  "utils/delivery-lamp.ts: t, failure, ''",
 ]
 
 const CARRIES_WORDS_OR_ANSWERED = [
