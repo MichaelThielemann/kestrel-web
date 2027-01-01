@@ -1103,10 +1103,12 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
 - `app/composables/useUnsavedGuard.ts` — refuses a navigation that would drop input, asks in the shared dialog and
   makes the navigation again on a yes; closing the tab gets the browser's warning. Every form that holds more than one
   short value registers a guard, directly or with `useUnsavedInput(isUnsaved, { guard: true })`. An update of the
-  current route counts as leaving: the record page is keyed by its whole address, a list by its language, and a
-  system tab unmounts. Only the media library keeps its input across a change of its query (`updateDrops`,
-  `utils/route-update.ts`), unless the trash takes its place. While the texts or the framing of a file are being
-  written, a navigation passes (`saving`): the write goes on and reports a refusal, and only closing the tab warns. Signing out ends in a page without the
+  current route counts as leaving: the record page is keyed by its whole address and a list by its language. On the
+  system page a tab unmounts, and the panel of a single is keyed by tab and language, since a form reads its language
+  only when it is built: another language in the address builds it anew, so a confirmed discard drops the input. Only
+  the media library keeps its input across a change of its query (`updateDrops`, `utils/route-update.ts`), unless the
+  trash takes its place. While the texts or the framing of a file are being written, a navigation passes (`saving`):
+  the write goes on and reports a refusal, and only closing the tab warns. Signing out ends in a page without the
   editor, so no route guard sees the input any more: the account menu asks with `confirmDiscard` before it calls
   `logout`, and the idle warning asks in its own dialog.
 - `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the

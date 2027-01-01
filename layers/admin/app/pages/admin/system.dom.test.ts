@@ -229,6 +229,41 @@ describe('the system page settings tab', () => {
     wrapper.unmount()
   })
 
+  it('opens the form of a single anew when the address names another language', async () => {
+    schemaState.collections = boundaryCast<AdminSchema['collections']>(
+      [
+        {
+          name: 'settings',
+          mode: 'single',
+          placement: 'system',
+          translatable: true,
+          blocks: { enabled: false },
+          editor: 'fields',
+          fields: {},
+          capabilities: { get: { method: 'GET', path: '/admin/settings' } },
+        },
+      ],
+      'json',
+    )
+    const opened: (string | undefined)[] = []
+    const LocaleStub = defineComponent({
+      props: { localeParam: { type: String, default: undefined } },
+      setup(props) {
+        opened.push(props.localeParam)
+        return () => h('div')
+      },
+    })
+    const wrapper = await mountSuspended(SystemPage, { global: { stubs: { KestrelSingletonEditor: LocaleStub } } })
+    const address = (locale: string) => useRouter().replace({ query: { tab: 'settings', locale } })
+    await vi.waitFor(() => expect(opened).toHaveLength(1))
+
+    await address('de')
+    await vi.waitFor(() => expect(opened.at(-1)).toBe('de'))
+    await address('en')
+    await vi.waitFor(() => expect(opened.at(-1)).toBe('en'))
+    wrapper.unmount()
+  })
+
   it('keeps the actions of the active singleton in the page bar across tab switches', async () => {
     const singleton = (name: string) => ({
       name,

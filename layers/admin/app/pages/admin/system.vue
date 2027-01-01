@@ -40,6 +40,10 @@ function tabDef(name: string) {
   return systemCollections.value.find((c) => c.name === name) ?? null
 }
 
+function viewKey(tab: string): string {
+  return tabDef(tab) ? `${tab}::${localeParam.value ?? ''}` : tab
+}
+
 function tabTitle(tab: string): string {
   if (isSystemFeatureTab(tab)) return t(`system.tabs.${tab}`)
   return resolveLocalized(tabDef(tab)?.label?.singular, lang.value) ?? humanizeFieldName(tab)
@@ -188,7 +192,7 @@ async function setTab(value: unknown) {
         :aria-labelledby="`system-tab-${tab}`"
         :hidden="tab !== activeTab"
       >
-        <Suspense v-if="tab === activeTab">
+        <Suspense v-if="tab === activeTab" :key="viewKey(tab)">
           <KestrelSystemUsers v-if="tab === 'users'" />
           <KestrelSystemTransfer v-else-if="tab === 'transfer'" />
           <KestrelSystemReferences v-else-if="tab === 'references'" />

@@ -3912,6 +3912,9 @@
 
 - Signing out from the account menu asks before unsaved changes are lost, and sends the sign-out only after the answer.
   Before, the session ended and the form was gone without a question.
+- Back and Forward between two languages of a settings page in the system area show the form of the language in the
+  address, and a save goes into that language. Before, the form kept the other language, and a confirmed discard left the
+  input in it.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area
