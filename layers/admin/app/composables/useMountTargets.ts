@@ -1,5 +1,5 @@
 import { titleText } from '#kestrel-core/app/utils/title-text'
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { toApiError, type ApiError } from '#kestrel-core/app/utils/api-error'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
@@ -37,8 +37,8 @@ export function useMountTargets(
   const counts = ref<Record<string, number>>({})
   const stored = ref<ReadonlySet<string> | null>(null)
   const failure = shallowRef<ApiError | null>(null)
-  const listed = computed(() => stored.value !== null)
   const denied = computed(() => !deps.capabilities.hasVerb('pages', 'listAll'))
+  const listed = computed(() => !denied.value && stored.value !== null)
 
   async function load(): Promise<void> {
     if (denied.value) return
@@ -73,9 +73,14 @@ export function useMountTargets(
     counts.value = next
   }
 
-  const isGone = (id: string): boolean => id !== '' && stored.value !== null && !stored.value.has(id)
+  const isGone = (id: string): boolean => id !== '' && listed.value && !stored.value?.has(id)
 
   onMounted(() => {
+    void load()
+  })
+  watch(denied, (refused) => {
+    if (refused) return
+    failure.value = null
     void load()
   })
   return { pages, counts, isGone, listed, denied, failure, load }

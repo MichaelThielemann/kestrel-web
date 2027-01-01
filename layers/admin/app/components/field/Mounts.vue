@@ -44,15 +44,22 @@ const { reloading, recovered, reload } = useLoadRetry(
   ref({ focusTitle: () => rows.value?.[0]?.querySelector<HTMLElement>('[role="combobox"], input')?.focus() }),
 )
 
+const refused = computed(() => denied.value || failure.value?.status === 403)
+
+const withKept = (fix: string): string => (viewOnly.value ? fix : `${fix} ${t('field.mounts.kept')}`)
+
 const problem = computed<DisplayText | null>(() => {
-  if (denied.value) return { message: t('field.mounts.noRight'), fix: t('field.mounts.noRight.fix') }
+  if (denied.value) return { message: t('field.mounts.noRight'), fix: withKept(t('field.mounts.noRight.fix')) }
   if (failure.value === null) return null
   const shown = apiErrorDisplay(t, failure.value, t('field.mounts.loadFailed'))
-  return withFix(shown, fixOf(shown) ?? t('field.mounts.loadFailed.fix'))
+  const fix = refused.value ? t('list.forbidden.fix') : (fixOf(shown) ?? t('field.mounts.loadFailed.fix'))
+  return withFix(shown, withKept(fix))
 })
 
 function unlistedOption(value: string) {
-  return { value, label: t(value === '' ? 'field.mounts.topLevel' : 'combobox.not_loaded') }
+  if (value === '') return { value, label: t('field.mounts.topLevel') }
+  if (refused.value) return { value, label: t('field.mounts.notVisible') }
+  return { value, label: t(failure.value === null ? 'combobox.loading' : 'combobox.not_loaded') }
 }
 
 const optionsOf = (name: string) => {
@@ -126,7 +133,7 @@ const describedBy = (name: string, ...own: (string | undefined)[]) =>
     <KestrelUiLiveStatus :message="recovered" />
     <KestrelUiAlert v-if="problem" :id="problemId" variant="warning">
       <KestrelUiMessageLines :text="problem" />
-      <template v-if="!denied" #actions>
+      <template v-if="!refused" #actions>
         <KestrelUiButton
           type="button"
           variant="secondary"
@@ -138,7 +145,7 @@ const describedBy = (name: string, ...own: (string | undefined)[]) =>
         >
       </template>
     </KestrelUiAlert>
-    <KestrelUiLoadingText v-else-if="!listed">{{ t('combobox.loading') }}</KestrelUiLoadingText>
+    <KestrelUiLoadingText v-else-if="!listed">{{ withKept(t('combobox.loading')) }}</KestrelUiLoadingText>
     <div v-for="collection in mounted" :key="collection" ref="rows" class="field-mounts__row">
       <KestrelUiField
         :id="`${id ?? 'mounts'}-${collection}`"

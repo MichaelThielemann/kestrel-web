@@ -5475,9 +5475,10 @@ export const de: Record<CatalogKey, string> = {
   'field.mounts.pathExample': 'titel-des-eintrags',
   'field.mounts.movesAll': 'Eine Änderung verschiebt die Adresse jedes Eintrags dieser Sammlung.',
   'field.mounts.loadFailed': 'Die Seiten konnten nicht geladen werden.',
-  'field.mounts.loadFailed.fix': 'Erneut versuchen. Die gespeicherte Zuordnung bleibt erhalten.',
-  'field.mounts.noRight':
-    'Die Rolle darf die Seiten nicht auflisten, daher lässt sich die Zuordnung weder anzeigen noch ändern.',
+  'field.mounts.loadFailed.fix': 'Erneut versuchen.',
+  'field.mounts.kept': 'Speichern behält die gespeicherte Zuordnung.',
+  'field.mounts.notVisible': 'Nicht sichtbar',
+  'field.mounts.noRight': 'Ihre Rolle darf die Seiten nicht sehen, daher lässt sich die Zuordnung nicht ändern.',
   'field.mounts.noRight.fix': 'Einen Administrator um das Leserecht für Seiten bitten.',
   'editor.pathTaken': 'Diese Adresse ist vergeben: {path} ({locale}).',
   'tree.statusUnknown': 'Status nicht geladen',

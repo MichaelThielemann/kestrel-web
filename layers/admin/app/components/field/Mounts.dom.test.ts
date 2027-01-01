@@ -225,8 +225,8 @@ describe('field/Mounts', () => {
         }),
     )
     expect(locked(wrapper)).toBe(true)
-    expect(wrapper.get('[role="combobox"]').text()).toBe(en['combobox.not_loaded'])
-    expect(wrapper.get('.ui-loading-text').text()).toBe(en['combobox.loading'])
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['combobox.loading'])
+    expect(wrapper.get('.ui-loading-text').text()).toBe(`${en['combobox.loading']} ${en['field.mounts.kept']}`)
     expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
 
     await vi.waitFor(() => expect(answer).toBeDefined())
@@ -245,6 +245,7 @@ describe('field/Mounts', () => {
     const alert = wrapper.get('[role="alert"]')
     expect(alert.text()).toContain(en['field.mounts.loadFailed'].replace(/\.$/, ''))
     expect(alert.get('.fix-line').text()).toContain(en['fix.label'])
+    expect(alert.get('.fix-line').text()).toContain(en['field.mounts.kept'])
     expect(locked(wrapper)).toBe(true)
     expect(wrapper.get('[role="combobox"]').text()).toBe(en['combobox.not_loaded'])
     expect(wrapper.get('[role="combobox"]').attributes('aria-describedby')?.split(' ')).toContain(
@@ -295,8 +296,61 @@ describe('field/Mounts', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain(en['field.mounts.noRight'])
     expect(wrapper.get('[role="alert"]').text()).toContain(en['field.mounts.noRight.fix'])
     expect(wrapper.find('[role="alert"] button').exists()).toBe(false)
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.mounts.kept'])
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['field.mounts.notVisible'])
     expect(locked(wrapper)).toBe(true)
     expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('offers no retry for a refused page list and names the right as the remedy', async () => {
+    const wrapper = await unlisted((event) => {
+      setResponseStatus(event, 403)
+      return { error: 'forbidden', code: 'FORBIDDEN' }
+    })
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    const alert = wrapper.get('[role="alert"]')
+    expect(alert.text()).toContain(en['list.forbidden.fix'])
+    expect(alert.text()).toContain(en['field.mounts.kept'])
+    expect(wrapper.find('[role="alert"] button').exists()).toBe(false)
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['field.mounts.notVisible'])
+    wrapper.unmount()
+  })
+
+  const withoutPages: AdminSchema = {
+    ...schema,
+    collections: [{ ...collection('pages', 'Pages'), capabilities: {} }, collection('blog', 'Blog')],
+  }
+
+  async function offer(offered: AdminSchema): Promise<void> {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => offered }))
+    useSchema().clear()
+    await useSchema().load()
+  }
+
+  it('loads the pages once the right to list them is given while the field is open', async () => {
+    const wrapper = await unlisted(() => journal, { blog: 'p1' }, withoutPages)
+    expect(locked(wrapper)).toBe(true)
+
+    await offer(schema)
+
+    await vi.waitFor(() => expect(wrapper.find('.field-mounts__path').exists()).toBe(true))
+    expect(locked(wrapper)).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('locks the choice once the right to list the pages is withdrawn while the field is open', async () => {
+    const wrapper = await unlisted(() => journal)
+    await vi.waitFor(() => expect(locked(wrapper)).toBe(false))
+
+    await offer(withoutPages)
+
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(locked(wrapper)).toBe(true)
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['field.mounts.notVisible'])
+    expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
     wrapper.unmount()
   })
 })
