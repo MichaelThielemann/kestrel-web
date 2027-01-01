@@ -107,7 +107,6 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     announcement.value = null
     withdrawn.value = null
     stale.value = []
-    replacedSize = undefined
     for (const field of Object.keys(taken)) Reflect.deleteProperty(taken, field)
     for (const field of Object.keys(offers)) Reflect.deleteProperty(offers, field)
   }

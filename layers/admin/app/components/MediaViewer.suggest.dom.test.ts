@@ -817,6 +817,23 @@ describe('MediaViewer text suggestions', () => {
       },
     )
 
+    it('lets a request in another language run when the viewer reads the new file', async () => {
+      const calls = fakeProvider({ locales: ['en', 'de'] })
+      const wrapper = await mountViewer()
+      await fromDialog(wrapper, 'replaced', { size: 2048 })
+      localeButton('DE')?.click()
+      await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
+      await ask(calls)
+
+      await wrapper.setProps({ file: file('f1', { size: 2048, updatedAt: 2 }) })
+      await nextTick()
+
+      expect(last(calls)?.request.locale).toBe('de')
+      expect(last(calls)?.request.signal.aborted).toBe(false)
+      expect(notice() === null).toBe(true)
+      wrapper.unmount()
+    })
+
     it.each(['a suggestion', 'nothing'] as const)(
       'calls an answer for the new file current when the viewer reads it, with %s before the replacement',
       async (before) => {

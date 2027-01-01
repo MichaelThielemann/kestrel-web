@@ -1780,9 +1780,9 @@
   download with its percent and size, then the writing; refusals (`unsupported`, `storage`, `memory`) read as warnings,
   other failures as a plain sentence with an error id; focus follows each action and a polite live region announces the
   result. Replacing the file stops a running request and removes a suggestion not taken yet; a text already taken keeps
-  its mark, and the viewer says that the AI texts still describe the previous file until a new suggestion answers it or none is left. The file-level origin select is now
-  labelled "File origin". A suggestion saved
-  unchanged is recorded as `ai`, one edited before saving or a stored `ai` text edited later as `mixed`, through the
+  its mark, and the viewer says that the AI texts still describe the previous file until a new suggestion answers it or
+  none is left. The file-level origin select is now labelled "File origin". A suggestion saved unchanged is recorded as
+  `ai`, one edited before saving or a stored `ai` text edited later as `mixed`, through the
   `textOrigin` of `updateMedia`, which the admin sends only when the served schema names it (`mediaTextOrigin` of the
   admin schema); the viewer and the library's detail column show the mark beside the text, and the detail column keeps the
   origin as `mixed` when an editor changes a marked alt text. Without a provider nothing changes. The playground registers a test provider
