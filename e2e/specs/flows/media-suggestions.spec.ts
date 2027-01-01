@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { idOf, isRecord, type Api, type Json } from '../../support/api.ts'
+import { violations } from '../../support/axe.ts'
 import { ADMIN_STATE } from '../../support/env.ts'
 import { expect, test } from '../../support/fixtures.ts'
 import { gradientPng } from '../../support/png.ts'
@@ -165,6 +166,62 @@ test('a filled text is only replaced when the editor takes the suggestion, with 
   await expect(viewer.getByText('Vorschlag übernommen. Den Text prüfen.')).toBeAttached()
   await expect(viewer.getByRole('group', { name: 'Vorschlag für Alternativtext' })).toHaveCount(0)
   await shoot(page, testInfo, 'offers-taken')
+})
+
+async function replaceWithOtherPicture(page: Page, viewer: Locator): Promise<void> {
+  await viewer.getByRole('button', { name: 'Datei ersetzen' }).click()
+  const dialog = page.getByRole('dialog', { name: /^„.+“ ersetzen\?$/ }).last()
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'other.png',
+    mimeType: 'image/png',
+    buffer: gradientPng(800, 400, [200, 60, 60], [250, 250, 250]),
+  })
+  await dialog.getByRole('button', { name: 'Datei ersetzen' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('replacing the file keeps a taken text marked and says that the suggestions were about the previous one', async ({
+  page,
+  adminApi,
+}, testInfo) => {
+  const name = 'replaced-view.png'
+  const id = await upload(adminApi, name)
+  const viewer = await openViewer(page, name)
+  const alt = viewer.getByRole('textbox', { name: de.alt })
+  await ask(viewer)
+  await expect(alt).toHaveValue('Testvorschlag: replaced view')
+
+  await replaceWithOtherPicture(page, viewer)
+
+  await expect(viewer.getByRole('alert').filter({ hasText: 'Die Datei wurde ersetzt' })).toBeVisible()
+  await expect(alt).toHaveValue('Testvorschlag: replaced view')
+  await expect(viewer.getByText(de.ai, { exact: true })).toHaveCount(2)
+  expect(await violations(page)).toEqual([])
+  await shoot(page, testInfo, 'replaced')
+
+  await viewer.getByRole('button', { name: 'Speichern' }).click()
+  await expect(viewer).toBeHidden()
+  const saved = await adminApi.call('GET', `/media/${id}?locale=de`)
+  expect(originOf(saved, 'alt')).toEqual({ kind: 'ai', ...TOOL })
+})
+
+test('replacing the file drops the offers for the previous one and says so', async ({ page, adminApi }, testInfo) => {
+  const name = 'replaced-offers-view.png'
+  const id = await upload(adminApi, name)
+  await adminApi.write('PATCH', `/media/${id}`, { locale: 'de', alt: 'Ein Hafen' })
+  const viewer = await openViewer(page, name)
+  await ask(viewer)
+  const offer = viewer.getByRole('group', { name: 'Vorschlag für Alternativtext' })
+  await expect(offer).toBeVisible()
+  await viewer.getByRole('textbox', { name: 'Beschreibung' }).fill('')
+
+  await replaceWithOtherPicture(page, viewer)
+
+  await expect(offer).toHaveCount(0)
+  await expect(viewer.getByRole('alert').filter({ hasText: 'Die Datei wurde ersetzt' })).toBeVisible()
+  await expect(viewer.getByRole('textbox', { name: de.alt })).toHaveValue('Ein Hafen')
+  await expect(viewer.getByText(de.ai, { exact: true })).toHaveCount(0)
+  await shoot(page, testInfo, 'replaced-offers-dropped')
 })
 
 test('loading names the download with its percent and size, the unknown total, and then the writing', async ({
