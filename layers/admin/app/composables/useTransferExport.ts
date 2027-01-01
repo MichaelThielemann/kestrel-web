@@ -3,9 +3,9 @@ import { apiErrorDetails, apiErrorStatus, toApiError } from '#kestrel-core/app/u
 import { apiErrorDisplay, outcomeWords, withOwnFix, type OutcomeWords } from '../utils/api-failure'
 import { compactText, withMessage, type DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
-import { isTransferRunning, transferFailedDisplay, transferRequestText } from '../utils/transfer'
+import { isTransferRunning, signedOutParts, transferFailedDisplay, transferRequestText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
-import { readWithin, useTransferPoller } from './useTransferPoller'
+import { useTransferPoller } from './useTransferPoller'
 
 /** What an export takes: the collections, whether media and users go along, the locales (all when empty) and whether hidden blocks are left out. */
 export interface ExportChoice {
@@ -74,7 +74,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     const held = job.value
     if (held === null) return
     try {
-      const answer = await readWithin((signal) =>
+      const answer = await poller.within((signal) =>
         deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: held.id }), {
           background: true,
           signal,
@@ -199,7 +199,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     } catch (e) {
       if (round !== described) return
       hiddenBlocks.value = 'unknown'
-      const said = apiErrorDisplay(t, e, t('transfer.error.describe'))
+      const said = signedOutParts(t, e) ?? apiErrorDisplay(t, e, t('transfer.error.describe'))
       const failure = withOwnFix(said, toApiError(e), t('transfer.error.describe.fix'))
       unanswered.value = omitRefused
         ? null

@@ -5544,6 +5544,7 @@ export const en = {
   'transfer.error.load': 'The import could not be loaded.',
   'transfer.error.state': 'The state of the import could not be loaded.',
   'transfer.error.retrying': 'It is tried again automatically.',
+  'transfer.error.signedOut.fix': 'Sign in again in another tab.',
   'transfer.error.exportState': 'The state of the export could not be loaded.',
   'transfer.error.describe': 'Could not check for hidden blocks.',
   'transfer.error.describe.fix': 'Retry.',

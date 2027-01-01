@@ -5773,6 +5773,7 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.load': 'Der Import konnte nicht geladen werden.',
   'transfer.error.state': 'Der Stand des Imports konnte nicht geladen werden.',
   'transfer.error.retrying': 'Neuer Versuch automatisch.',
+  'transfer.error.signedOut.fix': 'In einem anderen Tab neu anmelden.',
   'transfer.error.exportState': 'Der Stand des Exports konnte nicht geladen werden.',
   'transfer.error.describe': 'Die Prüfung auf ausgeblendete Blöcke ist fehlgeschlagen.',
   'transfer.error.describe.fix': 'Erneut versuchen.',

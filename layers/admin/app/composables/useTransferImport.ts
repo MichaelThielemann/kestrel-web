@@ -22,7 +22,7 @@ import { compactText } from '../utils/display-text'
 import { isServerBusy } from '../utils/busy-retry'
 import { useActionDeps } from './useActionDeps'
 import { useImportUpload } from './useImportUpload'
-import { readWithin, useTransferPoller } from './useTransferPoller'
+import { useTransferPoller } from './useTransferPoller'
 import { useTransferTracker } from './useTransferTracker'
 
 export type ImportStep =
@@ -87,7 +87,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     const outdated = () => disposed || id.value !== asked || job.value !== before
     let answer: TransferJob
     try {
-      answer = await readWithin((signal) =>
+      answer = await poller.within((signal) =>
         deps.api<TransferJob>(deps.capabilities.route('readTransferJob', { id: asked }), { background, signal }),
       )
     } catch (e) {

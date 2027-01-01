@@ -6,7 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, TransferExportJob } from '#kestrel-admin/types/api'
 import { useSchema } from './useSchema'
 import { useTransferExport, type ExportChoice } from './useTransferExport'
-import { plainText, technicalOf } from '../utils/display-text'
+import { fixOf, messageOf, plainText, technicalOf } from '../utils/display-text'
 import { en } from '../i18n/en'
 
 const schema: AdminSchema = {
@@ -17,6 +17,8 @@ const schema: AdminSchema = {
     startTransferExport: { method: 'POST', path: '/admin/transfer/exports' },
     readTransferExport: { method: 'GET', path: '/admin/transfer/exports/:id' },
     cancelTransferExport: { method: 'POST', path: '/admin/transfer/exports/:id/cancel' },
+    downloadTransferExport: { method: 'GET', path: '/admin/transfer/exports/:id/download' },
+    describeTransferExport: { method: 'POST', path: '/admin/transfer/exports/describe' },
   },
 }
 
@@ -174,6 +176,7 @@ describe('useTransferExport refused start', () => {
 describe('useTransferExport progress after a failed request', () => {
   const wait = { timeout: 8000 }
   const states: Record<number, [number, string]> = {
+    401: [401, 'UNAUTHENTICATED'],
     404: [404, 'NOT_FOUND'],
     403: [403, 'FORBIDDEN'],
     500: [500, 'INTERNAL'],
@@ -284,6 +287,36 @@ describe('useTransferExport progress after a failed request', () => {
     expect(api.unreachable.value).toBe(shown)
   }, 12_000)
 
+  it('says of an expired session what to do beside asking again', async () => {
+    const { api } = await running([401])
+
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull(), wait)
+    expect(messageOf(api.unreachable.value!)).toBe(`${en['error.sessionExpired']} ${en['transfer.error.retrying']}`)
+    expect(fixOf(api.unreachable.value!)).toBe(en['transfer.error.signedOut.fix'])
+  }, 12_000)
+
+  it('says of a session that expired before the question about hidden blocks what to do', async () => {
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/describe', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 401)
+          return { error: 'x', code: 'UNAUTHENTICATED' }
+        },
+      }),
+    )
+    const { api } = await running(['finished'])
+
+    api.describe(choice)
+    await api.settled()
+
+    await vi.waitFor(() => expect(api.unanswered.value).not.toBeNull(), wait)
+    expect(messageOf(api.unanswered.value!)).toBe(
+      `${en['error.sessionExpired']} ${en['transfer.error.describe.start']}`,
+    )
+    expect(fixOf(api.unanswered.value!)).toBe(en['transfer.error.signedOut.fix'])
+  }, 12_000)
+
   it('gives a read that never answers up, says so and asks again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     onTestFinished(() => {
@@ -298,5 +331,114 @@ describe('useTransferExport progress after a failed request', () => {
 
     await vi.waitFor(() => expect(api.job.value?.phase).toBe('finished'), wait)
     expect(reads()).toBe(3)
+  }, 12_000)
+})
+
+describe('useTransferExport late answer of an older export', () => {
+  async function overtaken(second: 'finished' | 'forbidden' | 'pending') {
+    let release: (status: number) => void = () => {}
+    const gate = new Promise<number>((resolve) => {
+      release = resolve
+    })
+    const reads: Record<string, number> = { 'export-1': 0, 'export-2': 0 }
+    let started = 0
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports', {
+        method: 'POST',
+        handler: () => job(`export-${++started}`, 'exporting'),
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/export-1', {
+        method: 'GET',
+        handler: async (event) => {
+          reads['export-1']! += 1
+          const status = await gate
+          setResponseStatus(event, status)
+          return status === 200 ? job('export-1', 'exporting') : { error: 'x', code: 'INTERNAL' }
+        },
+      }),
+      registerEndpoint('/api/admin/transfer/exports/export-2', {
+        method: 'GET',
+        handler: (event) => {
+          reads['export-2']! += 1
+          if (second === 'pending') return new Promise(() => {})
+          if (second === 'finished') return { ...job('export-2', 'finished'), parts: 1 }
+          setResponseStatus(event, 403)
+          return { error: 'x', code: 'FORBIDDEN' }
+        },
+      }),
+      registerEndpoint('/api/admin/transfer/exports/export-1/cancel', {
+        method: 'POST',
+        handler: () => job('export-1', 'cancelled'),
+      }),
+      registerEndpoint('/api/admin/transfer/exports/export-2/download', {
+        method: 'GET',
+        handler: (event) => {
+          setResponseStatus(event, 500)
+          return { error: 'x', code: 'INTERNAL' }
+        },
+      }),
+    )
+    await useSchema().load()
+    let api: ReturnType<typeof useTransferExport> | undefined
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          api = useTransferExport((area) => area)
+          return () => h('div')
+        },
+      }),
+    )
+    onTestFinished(() => wrapper.unmount())
+    await api!.start(choice)
+    await vi.waitFor(() => expect(reads['export-1']).toBe(1), { timeout: 4000 })
+    await api!.cancel()
+    api!.reset()
+    await api!.start(choice)
+    await vi.waitFor(() => expect(reads['export-2']).toBe(1), { timeout: 4000 })
+    const answerFirst = async (status: number) => {
+      release(status)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    return { api: api!, reads, answerFirst }
+  }
+
+  it.each([
+    ['answers', 200],
+    ['fails', 500],
+  ])(
+    'keeps what the newer export says when the older read %s',
+    async (_title, status) => {
+      const { api, answerFirst } = await overtaken('finished')
+      await vi.waitFor(() => expect(api.job.value?.phase).toBe('finished'))
+      await api.download()
+
+      await answerFirst(status)
+
+      expect(plainText(api.error.value!)).toContain(en['transfer.error.download'])
+    },
+    12_000,
+  )
+
+  it('stays refused for the newer export and asks no more about it', async () => {
+    const { api, reads, answerFirst } = await overtaken('forbidden')
+    await vi.waitFor(() => expect(api.refused.value).toBe(true))
+
+    await answerFirst(200)
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+
+    expect(api.refused.value).toBe(true)
+    expect(api.unreachable.value).not.toBeNull()
+    expect(reads['export-2']).toBe(1)
+  }, 12_000)
+
+  it('still counts the read of the newer export as under way', async () => {
+    const { api, answerFirst } = await overtaken('pending')
+
+    await answerFirst(200)
+
+    expect(api.reading.value).toBe(true)
   }, 12_000)
 })
