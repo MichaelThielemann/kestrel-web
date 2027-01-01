@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
+import DeliveryRecheck from './DeliveryRecheck.vue'
 import DeliveryRetry from './DeliveryRetry.vue'
 import EditorStatusDetail from './EditorStatusDetail.vue'
 import { useDeliveryLamp, type DeliveryLampSource } from '../composables/useDeliveryLamp'
@@ -35,7 +36,7 @@ const props = defineProps<
     addressField?: string
   }
 >()
-const emit = defineEmits<{ showBlock: [id: string]; showPlace: [pointer: string]; retried: [] }>()
+const emit = defineEmits<{ showBlock: [id: string]; showPlace: [pointer: string]; retried: []; recheck: [] }>()
 const { t } = useT()
 const { lang, formatDate } = useAdminFormat()
 
@@ -54,7 +55,7 @@ onUnmounted(() => {
   clock = null
 })
 
-const { live, lamp, icon, unwordedIcon, online, loading, failed } = useDeliveryLamp(() => props)
+const { live, lamp, icon, unwordedIcon, online, unread, failed } = useDeliveryLamp(() => props)
 
 const published = computed(() => props.workflow !== undefined && props.status === props.workflow.live)
 const pill = computed<{ word: string; detail: string } | null>(() => {
@@ -68,7 +69,9 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
   return props.stateWord === undefined ? null : { word: props.stateWord, detail: t('editorStatus.detail.state') }
 })
 
-const publishedShows = computed(() => published.value && (live.value === null || loading.value || online.value))
+const publishedShows = computed(
+  () => published.value && (props.deliveryEnabled !== true || (online.value && !unread.value)),
+)
 
 const pillBrief = computed(() => props.briefWithCopy === true && props.copy === true && published.value)
 
@@ -86,7 +89,9 @@ const detail = computed(() => {
   if (props.absent === 'new') return t('editorStatus.detail.neverSaved')
   if (props.behind) return t('editorStatus.detail.behind')
   if (props.copy) return t('workingCopy.detail.saved')
-  return failed.value ? t('editorStatus.detail.savedOnly') : (pill.value?.detail ?? t('editorStatus.detail.saved'))
+  return failed.value || unread.value
+    ? t('editorStatus.detail.savedOnly')
+    : (pill.value?.detail ?? t('editorStatus.detail.saved'))
 })
 
 const when = computed(() =>
@@ -176,6 +181,12 @@ function onClosed(event: Event): void {
               @click="leaveFor(() => emit('showPlace', `/${addressField}`))"
               >{{ t('editorStatus.failure.toAddress') }}</KestrelUiButton
             >
+            <DeliveryRecheck
+              v-if="live.recheck"
+              :busy="deliveryLoading === true"
+              @recheck="emit('recheck')"
+              @focus-lost="button?.focus()"
+            />
             <DeliveryRetry
               v-if="live.retry && collection && recordId"
               :collection="collection"

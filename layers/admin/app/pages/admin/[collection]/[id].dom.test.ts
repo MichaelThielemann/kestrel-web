@@ -509,6 +509,45 @@ describe('delivery derivation from the schema, not the slug field', () => {
     wrapper.unmount()
   })
 
+  it('says in the head that the delivery could not be checked, and reads it again on request', async () => {
+    schemaState.collection = {
+      ...schemaState.collection,
+      published: true,
+      capabilities: {
+        ...widgetsCapabilities(false),
+        publishStatus: { method: 'GET', path: '/admin/publish-status/widgets/:id' },
+      },
+    }
+    let answers = false
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/publish-status/widgets/w1', {
+        method: 'GET',
+        handler: () => {
+          if (!answers) throw createError({ statusCode: 500, statusMessage: 'broken' })
+          return []
+        },
+      }),
+    )
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    const lamp = () => document.body.querySelector('.editor-status-live')?.textContent?.trim()
+    await vi.waitFor(() => expect(lamp()).toBe(en['editorStatus.word.unread']))
+
+    answers = true
+    await wrapper.get('.editor-status').trigger('click')
+    const button = await vi.waitFor(() => {
+      const found = [...document.body.querySelectorAll<HTMLButtonElement>('.editor-status-details button')].find(
+        (node) => node.textContent?.trim() === en['common.retry'],
+      )
+      if (!found) throw new Error('no retry button')
+      return found
+    })
+    button.click()
+    await vi.waitFor(() => expect(lamp()).not.toBe(en['editorStatus.word.unread']))
+    wrapper.unmount()
+  })
+
   it('still shows the delivery toast for a published collection when the caller lacks the publish-status capability', async () => {
     schemaState.collection = {
       ...schemaState.collection,

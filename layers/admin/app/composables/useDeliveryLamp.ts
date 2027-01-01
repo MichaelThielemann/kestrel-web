@@ -4,6 +4,7 @@ import {
   givenUpLamp,
   knownFailure,
   retryingLamp,
+  unreadLamp,
   withdrawalLamp,
   type DeliveryLamp,
   type LiveTone,
@@ -20,6 +21,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import type { IconName } from '../utils/icons'
+import type { ApiError } from '#kestrel-core/app/utils/api-error'
 import { noticeIcon } from '../utils/notice-icon'
 
 /** What the delivery status of a page is read from. */
@@ -29,6 +31,8 @@ export interface DeliveryLampSource {
   deliveryEnabled?: boolean
   delivery?: EditedDelivery[] | null
   deliveryLoading?: boolean
+  /** Why the last read of the delivery status failed; `null` once it was answered. */
+  deliveryFailure?: ApiError | null
   redirected?: string | null
   deliveryWait?: 'pending' | 'overdue' | 'retrying' | null
   locale?: string
@@ -84,11 +88,13 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   })
 
   const live = computed<DeliveryLamp | null>(() => {
-    const { deliveryEnabled, deliveryWait, deliveryLoading, delivery, workflow, status, redirected } = source()
+    const { deliveryEnabled, deliveryWait, deliveryLoading, deliveryFailure, delivery } = source()
+    const { workflow, status, redirected } = source()
     if (deliveryEnabled !== true) return null
     const delivered = entry.value
     if (deliveryWait === 'pending')
       return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
+    if (deliveryFailure) return unreadLamp(t, deliveryFailure)
     if (deliveryWait === 'overdue')
       return {
         tone: 'amber',
@@ -141,7 +147,10 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     }
   })
 
-  const loading = computed(() => entry.value === null && source().deliveryLoading === true && !source().deliveryWait)
+  const unread = computed(() => source().deliveryEnabled === true && !!source().deliveryFailure)
+  const loading = computed(
+    () => entry.value === null && source().deliveryLoading === true && !source().deliveryWait && !unread.value,
+  )
 
   const lamp = computed<DeliveryLamp | null>(() => {
     const state = live.value
@@ -159,5 +168,5 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   )
   const failed = computed(() => live.value?.tone === 'red' || entry.value?.staleFailed === true)
 
-  return { live, lamp, icon, unwordedIcon, online, loading, failed }
+  return { live, lamp, icon, unwordedIcon, online, loading, unread, failed }
 }

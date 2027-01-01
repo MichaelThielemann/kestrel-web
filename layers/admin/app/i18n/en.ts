@@ -2032,6 +2032,9 @@ export const en = {
   'editorStatus.delivery.redirectedWaiting':
     'This address was redirected when last rendered. The page will be re-rendered shortly.',
   'editorStatus.word.waiting': 'Delivery pending',
+  'editorStatus.word.unread': 'Not checked',
+  'editorStatus.delivery.unread': 'The delivery status could not be checked.',
+  'editorStatus.delivery.unread.fix': 'Retry. If the error stays, tell an administrator.',
   'editorStatus.word.staleFailed': 'Re-render failed',
 
   'seo.sectionLabel': 'SEO & GEO',

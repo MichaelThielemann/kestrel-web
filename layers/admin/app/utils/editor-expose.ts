@@ -1,3 +1,4 @@
+import type { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { FieldUploads } from '../composables/useFieldUploads'
 import type { DeliveryWait } from '../composables/useEditFormDelivery'
 import type { EditedDelivery } from './kept-address'
@@ -70,6 +71,9 @@ export interface EditorExpose {
 
   deliveryLoading: boolean
 
+  /** Why the last read of the delivery status failed; `null` once it was answered. */
+  deliveryFailure: ApiError | null
+
   /** The page's public path when a stored redirect rule sends it elsewhere, else null. */
   redirected: string | null
 
@@ -92,6 +96,9 @@ export interface EditorExpose {
   showPlace: (pointer: string) => void
   /** Reads the delivery status until a render started again by hand has ended. */
   followRetry: () => void
+
+  /** Reads the delivery status again, as the person asked after a failed read. */
+  recheckDelivery: () => Promise<void>
 
   reload: () => Promise<void>
 

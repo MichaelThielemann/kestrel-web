@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EditedDelivery } from '../utils/kept-address'
+import type { ApiError } from '#kestrel-core/app/utils/api-error'
 import { repairStep, type FailedBlockName } from '../utils/render-failure'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { TransitionView } from '../utils/workflow-transitions'
@@ -41,6 +42,7 @@ const props = defineProps<{
   deliveryEnabled: boolean
   delivery: EditedDelivery[] | null
   deliveryLoading: boolean
+  deliveryFailure?: ApiError | null
   redirected?: string | null
   deliveryWait: 'pending' | 'overdue' | 'retrying' | null
   locale?: string
@@ -72,6 +74,7 @@ const emit = defineEmits<{
   showBlock: [id: string]
   showPlace: [pointer: string]
   retried: []
+  recheck: []
 }>()
 
 const { t } = useT()
@@ -308,6 +311,7 @@ const hasLeading = computed(
           :delivery-enabled="deliveryEnabled"
           :delivery="delivery"
           :delivery-loading="deliveryLoading"
+          :delivery-failure="deliveryFailure"
           :redirected="redirected"
           :delivery-wait="deliveryWait"
           :locale="locale"
@@ -320,6 +324,7 @@ const hasLeading = computed(
           @show-block="emit('showBlock', $event)"
           @show-place="emit('showPlace', $event)"
           @retried="emit('retried')"
+          @recheck="emit('recheck')"
         />
       </div>
 

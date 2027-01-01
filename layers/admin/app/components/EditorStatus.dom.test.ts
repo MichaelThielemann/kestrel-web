@@ -5,6 +5,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import EditorStatus from './EditorStatus.vue'
 import type { EditedDelivery } from '../utils/kept-address'
 import { failedBlockName, type FailedBlockName } from '../utils/render-failure'
@@ -1289,5 +1290,81 @@ describe('EditorStatus pill of a published page', () => {
   it('stays green while an earlier version is online, and without a delivery status', async () => {
     expect(await variant({ deliveryEnabled: true, delivery: delivered({ path: '/alt' }) })).toBe('success')
     expect(await variant({})).toBe('success')
+  })
+})
+
+describe('EditorStatus with a delivery status that was not read', () => {
+  const workflow: Workflow = { field: 'status', live: 'published', draft: 'draft' }
+  const props = { dirty: false, deliveryEnabled: true, locale: 'en', workflow, status: 'published' }
+  const unreached = new ApiError(0, 'Failed to fetch', '', false, undefined, undefined, undefined, { reached: false })
+
+  async function mounted(over: Record<string, unknown>) {
+    const wrapper = await mountSuspended(EditorStatus, {
+      props: { ...props, delivery: null, ...over },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper
+  }
+
+  const pill = (wrapper: Mounted) => wrapper.get('.editor-status-pill').attributes('data-variant')
+
+  it('says that it could not be checked, with cause and fix, and does not look delivered', async () => {
+    const wrapper = await mounted({ deliveryFailure: unreached })
+
+    expect(pill(wrapper)).toBe('muted')
+    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.unread'])
+    expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('amber')
+    expect(wrapper.get('.editor-status-sr').text()).toBe(en['editorStatus.detail.savedOnly'])
+    await opened(wrapper)
+    const said = document.body.querySelector('.editor-status-details')?.textContent ?? ''
+    expect(said).toContain(en['editorStatus.delivery.unread'])
+    expect(said).toContain(en['error.unreached'])
+    expect(said).toContain(en['error.unreached.fix'])
+  })
+
+  it('does so too when an earlier read found the page online, and for a draft', async () => {
+    const again = await mounted({ delivery: [entry()], deliveryFailure: unreached })
+    expect(pill(again)).toBe('muted')
+    expect(again.get('.editor-status-live').text()).toBe(en['editorStatus.word.unread'])
+    const draft = await mounted({ status: 'draft', deliveryFailure: unreached })
+    expect(draft.get('.editor-status-live').text()).toBe(en['editorStatus.word.unread'])
+  })
+
+  it('offers to check again and keeps saying what it knows while that runs', async () => {
+    const wrapper = await mounted({ deliveryFailure: unreached })
+    await opened(wrapper)
+    const button = () =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('.editor-status-details button')].find(
+        (node) => node.textContent?.trim() === en['common.retry'],
+      )
+    button()?.click()
+    expect(wrapper.emitted('recheck')).toHaveLength(1)
+
+    await wrapper.setProps({ deliveryLoading: true })
+    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.unread'])
+    expect(button()?.getAttribute('aria-busy')).toBe('true')
+  })
+
+  it('still says that a saved page is on its way', async () => {
+    const wrapper = await mounted({ deliveryWait: 'pending', deliveryFailure: unreached })
+    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.waiting'])
+  })
+
+  it('shows no green published badge before an answer says so', async () => {
+    const wrapper = await mounted({})
+    expect(pill(wrapper)).toBe('muted')
+    expect(wrapper.find('.editor-status-live').exists()).toBe(false)
+    await wrapper.setProps({ deliveryLoading: true })
+    expect(pill(wrapper)).toBe('muted')
+    await wrapper.setProps({ deliveryLoading: false, delivery: [entry()] })
+    expect(pill(wrapper)).toBe('success')
+  })
+
+  it('warns nobody who has no delivery status to read', async () => {
+    const wrapper = await mounted({ deliveryEnabled: false, deliveryFailure: unreached })
+    expect(pill(wrapper)).toBe('success')
+    expect(wrapper.find('.editor-status-live').exists()).toBe(false)
+    expect(wrapper.get('.editor-status-sr').text()).toBe(en['editorStatus.detail.published'])
   })
 })

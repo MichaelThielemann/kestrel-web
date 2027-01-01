@@ -1,8 +1,10 @@
-import { getCurrentInstance, onUnmounted, ref } from 'vue'
+import { getCurrentInstance, onUnmounted, ref, shallowRef } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
-import type { DisplayText } from '../utils/display-text'
+import { fixOf, withFix, type DisplayText } from '../utils/display-text'
+import { apiErrorDisplay } from '../utils/api-failure'
+import { toApiError, type ApiError } from '#kestrel-core/app/utils/api-error'
 import { isOnline, isRetrying } from '../utils/delivery-retry'
 import { withKeptAddress, type EditedDelivery } from '../utils/kept-address'
 import { renderFailedMessage } from '../utils/render-failure'
@@ -70,6 +72,10 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   const delivery = ref<(PublishStatusEntry & EditedDelivery)[] | null>(null)
   const deliveryLoading = ref(false)
+  const deliveryFailure = shallowRef<ApiError | null>(null)
+  let recheck: ReturnType<typeof setTimeout> | null = null
+  let rechecks = 0
+  let onShown: (() => void) | null = null
   const deliveryWait = ref<DeliveryWait>(null)
   let timer: ReturnType<typeof setTimeout> | null = null
   let follow = 0
@@ -88,20 +94,69 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   async function fetchDelivery(quiet: boolean): Promise<void> {
     if (id === 'new' || !capabilities.hasVerb(collection, 'publishStatus')) return
     const mine = ++fetches
+    clearRecheck()
     reading?.abort()
     const controller = new AbortController()
     reading = controller
     if (!quiet) deliveryLoading.value = true
-    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), {
+    const read = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), {
       background: quiet,
       signal: controller.signal,
     })
       .then((entries) => withKeptAddress(deps, entries))
-      .catch(() => null)
+      .then(
+        (entries) => ({ entries }),
+        (error: unknown) => ({ failure: toApiError(error) }),
+      )
     if (controller.signal.aborted || mine < shown) return
     shown = mine
-    if (answer !== null) delivery.value = answer
     deliveryLoading.value = false
+    if ('failure' in read) {
+      deliveryFailure.value = read.failure
+      planRecheck()
+      return
+    }
+    delivery.value = read.entries
+    deliveryFailure.value = null
+    stopRechecking()
+  }
+
+  function clearRecheck(): void {
+    if (recheck !== null) clearTimeout(recheck)
+    recheck = null
+  }
+
+  function stopRechecking(): void {
+    clearRecheck()
+    rechecks = 0
+    if (onShown !== null) document.removeEventListener('visibilitychange', onShown)
+    onShown = null
+  }
+
+  function planRecheck(): void {
+    const failure = deliveryFailure.value
+    if (disposed || failure === null || failure.status === 401 || failure.status === 403) return
+    const asked = (failure.details?.retryAfterSeconds ?? 0) * 1000
+    recheck = setTimeout(askAgain, Math.max(asked, pollMs[rechecks] ?? overduePollMs))
+    if (onShown !== null || typeof document === 'undefined') return
+    onShown = () => {
+      if (document.visibilityState === 'visible') askAgain()
+    }
+    document.addEventListener('visibilitychange', onShown, { passive: true })
+  }
+
+  function askAgain(): void {
+    clearRecheck()
+    if (deliveryFailure.value === null) return
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    rechecks += 1
+    if (timer !== null) planRecheck()
+    else void fetchDelivery(true)
+  }
+
+  function recheckDelivery(): Promise<void> {
+    rechecks = 0
+    return readFor(false)
   }
 
   async function readFor(quiet: boolean): Promise<void> {
@@ -280,6 +335,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       }
       if (Date.now() - startedAt >= giveUpAfterMs) {
         if (
+          deliveryFailure.value === null &&
           known === undefined &&
           entry !== null &&
           (entry.staleFailed || entry.state === 'draft' || (entry.state === 'error' && !entry.stale))
@@ -290,7 +346,13 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
         }
         deliveryWait.value = 'overdue'
         takeDownAnnouncement()
-        deps.toast.info(overdueText(deps.t, capabilities.has('eventsDeliveryStatus')), RETRY_TOAST_MS)
+        const failure = deliveryFailure.value
+        if (failure === null) {
+          deps.toast.info(overdueText(deps.t, capabilities.has('eventsDeliveryStatus')), RETRY_TOAST_MS)
+        } else {
+          const said = apiErrorDisplay(deps.t, failure, deps.t('editorStatus.delivery.unread'))
+          deps.toast.error(withFix(said, fixOf(said) ?? deps.t('editorStatus.delivery.unread.fix')), RETRY_TOAST_MS)
+        }
         if (typeof document !== 'undefined') {
           onVisible = () => {
             if (document.visibilityState === 'visible') schedule(0)
@@ -341,6 +403,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
       disposed = true
       reading?.abort()
       stopFollowing()
+      stopRechecking()
     })
   }
 
@@ -348,7 +411,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     delivery,
     deliveryLoading,
     deliveryWait,
+    deliveryFailure,
     loadDelivery,
+    recheckDelivery,
     deliveryEntry,
     snapshotDelivery,
     followChange,

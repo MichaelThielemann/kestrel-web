@@ -2133,6 +2133,9 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.delivery.redirectedWaiting':
     'Diese Adresse war zuletzt umgeleitet. Die Seite wird in Kürze neu gerendert.',
   'editorStatus.word.waiting': 'Auslieferung wartet',
+  'editorStatus.word.unread': 'Nicht geprüft',
+  'editorStatus.delivery.unread': 'Der Stand der Auslieferung konnte nicht geprüft werden.',
+  'editorStatus.delivery.unread.fix': 'Erneut versuchen. Bleibt der Fehler, einen Administrator informieren.',
   'editorStatus.word.staleFailed': 'Neu-Rendern fehlgeschlagen',
 
   'seo.sectionLabel': 'SEO & GEO',

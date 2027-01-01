@@ -90,6 +90,7 @@ const {
   hasDelivery,
   delivery,
   deliveryLoading,
+  deliveryFailure,
   deliveryWait,
   locale,
   showCopyTranslation,
@@ -359,6 +360,8 @@ defineExpose({
   hasDelivery,
   delivery,
   deliveryLoading,
+  deliveryFailure,
+  recheckDelivery: f.recheckDelivery,
   deliveryWait,
   slug,
   redirected: useDeliveredRedirect(

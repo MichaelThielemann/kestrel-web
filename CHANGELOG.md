@@ -3925,6 +3925,9 @@
   text any more.
 - Insights, "Module graph": switching "Contracts" or "Pipelines" on or off keeps the pan and zoom you set. Before, every
   such switch moved the graph back to its start; now that happens only when cards or columns are added or removed.
+- The editor no longer shows the green "Published" badge for a page whose delivery status it has not read. When reading it
+  fails, the head says "Not checked" with the cause and a button to retry, and the editor asks again by itself, without
+  counting as activity of the person. Before, a failed first read looked like a delivered page until the next save.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area

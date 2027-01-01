@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { useEditFormDelivery } from './useEditFormDelivery'
@@ -21,6 +21,35 @@ const entry: PublishStatusEntry = {
   withheld: null,
   updatedAt: 1,
   sourceUpdatedAt: 1,
+}
+
+async function mounted(api: ActionDeps['api']) {
+  const deps: ActionDeps = {
+    api,
+    t: (key: string) => key,
+    toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+    capabilities: {
+      has: vi.fn(() => true),
+      route: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+      hasPipeline: vi.fn(() => true),
+      pipelineRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pipeline' })),
+      hasVerb: vi.fn(() => true),
+      verbRoute: vi.fn(() => ({ method: 'GET' as const, path: '/pages/p1/publish-status' })),
+      maxLimit: vi.fn(() => undefined),
+      verbMaxLimit: vi.fn(() => undefined),
+    },
+  }
+  let composable: ReturnType<typeof useEditFormDelivery> | undefined
+  const wrapper = await mountSuspended(
+    defineComponent({
+      setup() {
+        composable = useEditFormDelivery({ deps, collection: 'pages', id: 'p1', locale: () => 'de', pollMs: [1000] })
+        return () => h('div')
+      },
+    }),
+  )
+  if (composable === undefined) throw new Error('the composable was not set up')
+  return { followed: composable, wrapper }
 }
 
 describe('useEditFormDelivery in a mounted editor', () => {
@@ -239,5 +268,28 @@ describe('useEditFormDelivery in a mounted editor', () => {
     await running
     await vi.advanceTimersByTimeAsync(10_000)
     expect(api).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits with a failed read while the tab is hidden, asks once it is shown, and stops when the editor is left', async () => {
+    let visibility: DocumentVisibilityState = 'visible'
+    const spied = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+    onTestFinished(() => spied.mockRestore())
+    const api = vi.fn().mockRejectedValue(new Error('network error'))
+    const { followed, wrapper } = await mounted(api)
+    await followed.loadDelivery()
+
+    visibility = 'hidden'
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(1)
+
+    visibility = 'visible'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api).toHaveBeenCalledTimes(2)
+
+    wrapper.unmount()
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(2)
   })
 })

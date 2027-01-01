@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { useEditFormDelivery } from './useEditFormDelivery'
 import type { ActionDeps } from '../actions/types'
@@ -74,27 +75,127 @@ describe('useEditFormDelivery', () => {
     expect(deliveryLoading.value).toBe(false)
   })
 
-  it('keeps the last known entries when a reload fails, and knows none when the first load fails', async () => {
+  it('keeps the last known entries when a reload fails, and tells that the last read failed', async () => {
     const entries = [entry()]
     const api = vi
       .fn()
       .mockRejectedValueOnce(new Error('network error'))
       .mockResolvedValueOnce(entries)
       .mockRejectedValueOnce(new Error('network error'))
-    const { loadDelivery, delivery, deliveryLoading } = useEditFormDelivery({
+    const { loadDelivery, delivery, deliveryLoading, deliveryFailure } = useEditFormDelivery({
       deps: deps({ api }),
       collection: 'pages',
       id: 'p1',
     })
 
+    expect(deliveryFailure.value).toBeNull()
     await loadDelivery()
     expect(delivery.value).toBeNull()
+    expect(deliveryFailure.value?.message).toBe('network error')
     expect(deliveryLoading.value).toBe(false)
 
     await loadDelivery()
+    expect(deliveryFailure.value).toBeNull()
     await loadDelivery()
     expect(delivery.value).toEqual(entries)
+    expect(deliveryFailure.value).not.toBeNull()
     expect(deliveryLoading.value).toBe(false)
+  })
+})
+
+describe('useEditFormDelivery: a status that could not be read', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const refused = (status: number) => new ApiError(status, 'refused', '')
+
+  function form(api: ActionDeps['api'], toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }) {
+    return useEditFormDelivery({
+      deps: deps({ api, toast }),
+      collection: 'pages',
+      id: 'p1',
+      locale: () => 'de',
+      pollMs: [1000, 2000],
+      giveUpAfterMs: 20_000,
+    })
+  }
+
+  const asked = (api: ReturnType<typeof vi.fn>) =>
+    api.mock.calls.map((call: unknown[]) => boundaryCast<{ background?: boolean }>(call[1], 'json').background)
+
+  it('asks again in the background, slower each time and then once a minute, until it is answered', async () => {
+    const api = vi.fn().mockRejectedValue(refused(500))
+    const { loadDelivery, delivery, deliveryFailure } = form(api)
+    await loadDelivery()
+    expect(asked(api)).toEqual([false])
+
+    await vi.advanceTimersByTimeAsync(999)
+    expect(api).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(api).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(api).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(api).toHaveBeenCalledTimes(3)
+    api.mockResolvedValue([entry()])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(asked(api)).toEqual([false, true, true, true])
+    expect(delivery.value).toEqual([entry()])
+    expect(deliveryFailure.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(4)
+  })
+
+  it('waits as long as the answer asks for', async () => {
+    const api = vi
+      .fn()
+      .mockRejectedValue(new ApiError(503, 'busy', '', true, undefined, undefined, { retryAfterSeconds: 30 }))
+    const { loadDelivery } = form(api)
+    await loadDelivery()
+
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(api).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([401, 403])('does not ask again by itself after an answer of status %i', async (status) => {
+    const api = vi.fn().mockRejectedValue(refused(status))
+    const { loadDelivery } = form(api)
+    await loadDelivery()
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks at once, as a request of the person, when asked to check again', async () => {
+    const api = vi.fn().mockRejectedValueOnce(refused(500)).mockResolvedValue([entry()])
+    const { loadDelivery, recheckDelivery, deliveryFailure, deliveryLoading } = form(api)
+    await loadDelivery()
+
+    const pending = recheckDelivery()
+    expect(deliveryLoading.value).toBe(true)
+    await pending
+
+    expect(asked(api)).toEqual([false, false])
+    expect(deliveryFailure.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(api).toHaveBeenCalledTimes(2)
+  })
+
+  it('says that the delivery could not be checked, and not that rendering takes long, once following gives up', async () => {
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() }
+    const api = vi.fn().mockResolvedValueOnce([entry()]).mockRejectedValue(refused(500))
+    const { loadDelivery, trackDelivery, deliveryWait } = form(api, toast)
+    await loadDelivery()
+    trackDelivery(5, true)
+
+    await vi.advanceTimersByTimeAsync(25_000)
+
+    expect(deliveryWait.value).toBe('overdue')
+    expect(toast.info).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledOnce()
+    const said: unknown = toast.error.mock.calls[0]?.[0]
+    expect(said).toHaveProperty('fix')
   })
 })
 

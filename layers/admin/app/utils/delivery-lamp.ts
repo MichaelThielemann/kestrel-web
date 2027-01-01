@@ -2,7 +2,11 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { IconName } from '#kestrel-admin/utils/icons'
 import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
+import type { ApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay } from './api-failure'
 import { deliveryReference } from './delivery-reference'
+import { fixOf, messageOf, technicalOf } from './display-text'
+import { noticeIcon } from './notice-icon'
 import { leftAddress, type EditedDelivery } from './kept-address'
 import {
   failureTarget,
@@ -37,6 +41,8 @@ export interface DeliveryLamp {
   failure?: RenderFailureView
   /** Whether the lamp offers to render again. */
   retry?: boolean
+  /** Whether the lamp offers to read the delivery status again. */
+  recheck?: true
   /** Whether the cause is the page's address, so the lamp leads to its field. */
   address?: true
 }
@@ -89,6 +95,22 @@ function causeLines(
 function noteOf(t: Translate, entry: EditedDelivery): Pick<DeliveryLamp, 'note'> {
   const note = visitorsNote(t, entry)
   return note === undefined ? {} : { note }
+}
+
+/** The lamp of a page whose delivery status could not be read, with why and what to do. */
+export function unreadLamp(t: Translate, failure: ApiError): DeliveryLamp {
+  const said = apiErrorDisplay(t, failure, '')
+  const reference = technicalOf(said).find((part) => part.errorId !== undefined)?.errorId
+  return {
+    tone: 'amber',
+    word: t('editorStatus.word.unread'),
+    icon: noticeIcon.warning,
+    detail: t('editorStatus.delivery.unread'),
+    cause: messageOf(said),
+    fix: fixOf(said) ?? t('editorStatus.delivery.unread.fix'),
+    ...(reference === undefined ? {} : { reference }),
+    recheck: true,
+  }
 }
 
 /** The lamp of a page whose failed render is tried again by itself, which it says only where that can help. */
