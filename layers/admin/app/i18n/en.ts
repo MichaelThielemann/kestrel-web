@@ -231,6 +231,12 @@ export const en = {
   'ask.crop.keep': 'Keep cropping',
   'ask.file.text': 'The file keeps its saved state.',
   'ask.file.goneText': 'The file was deleted. What you typed is lost.',
+  'ask.signOut.changes': 'Discard unsaved changes and sign out?',
+  'ask.signOut.changesNamed': 'Discard changes to “{name}” and sign out?',
+  'ask.signOut.input': 'Discard your input and sign out?',
+  'ask.signOut.upload': 'Stop the upload and sign out?',
+  'ask.signOut.importUpload': 'Stop the upload and sign out?',
+  'ask.signOut.export': 'Leave the export and sign out?',
   'ask.upload.title': 'Stop the upload and leave the page?',
   'ask.upload.text':
     'Files that are not uploaded yet will be missing from the media library and have to be chosen again.',

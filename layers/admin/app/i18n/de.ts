@@ -238,6 +238,12 @@ export const de: Record<CatalogKey, string> = {
   'ask.crop.keep': 'Weiter zuschneiden',
   'ask.file.text': 'Die Datei behält ihren gespeicherten Stand.',
   'ask.file.goneText': 'Die Datei wurde gelöscht. Die Eingaben gehen verloren.',
+  'ask.signOut.changes': 'Änderungen verwerfen und abmelden?',
+  'ask.signOut.changesNamed': 'Änderungen an „{name}“ verwerfen und abmelden?',
+  'ask.signOut.input': 'Eingaben verwerfen und abmelden?',
+  'ask.signOut.upload': 'Hochladen abbrechen und abmelden?',
+  'ask.signOut.importUpload': 'Hochladen anhalten und abmelden?',
+  'ask.signOut.export': 'Export verlassen und abmelden?',
   'ask.upload.title': 'Hochladen abbrechen und Seite verlassen?',
   'ask.upload.text': 'Noch nicht hochgeladene Dateien fehlen danach in der Mediathek und müssen neu ausgewählt werden.',
   'ask.upload.writeText':

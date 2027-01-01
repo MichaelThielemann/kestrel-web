@@ -58,7 +58,8 @@ function selectLang(value: unknown) {
   lang.value = boundaryCast<string>(value, 'dom')
 }
 async function signOut() {
-  if (await confirmDiscard(ask)) await logout({ beforeLeaving: allowDiscard })
+  const confirmed = await confirmDiscard((own) => ask({ ...own, ...own.signOut }), { passNext: false })
+  if (confirmed) await logout({ beforeLeaving: allowDiscard })
 }
 function entry(label: string, icon: IconSpec) {
   return { label, value: label, icon }

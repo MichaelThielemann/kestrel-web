@@ -1110,7 +1110,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   trash takes its place. While the texts or the framing of a file are being written, a navigation passes (`saving`):
   the write goes on and reports a refusal, and only closing the tab warns. Signing out ends in a page without the
   editor, so no route guard sees the input any more: the account menu asks with `confirmDiscard` before it calls
-  `logout`, and the idle warning asks in its own dialog.
+  `logout`, in the words a question carries for it (`signOut`), and keeps the guards closed until the page is left, so
+  that a refused sign-out drops nothing. The idle warning asks in its own dialog.
 - `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the
   browser's IndexedDB, one draft per account (`Identity.id`, taken when the editor opens), collection, id and
   language; a new record uses the id `new`. Every change to `values` while the record is dirty schedules a write

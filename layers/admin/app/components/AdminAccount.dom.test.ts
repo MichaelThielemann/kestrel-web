@@ -3,8 +3,21 @@ import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
-import { answerQuestion, currentQuestion } from '../composables/useConfirmQuestion'
+import { useRouter } from '#imports'
+import { currentQuestion, type Question } from '../composables/useConfirmQuestion'
 import { allowDiscard, useUnsavedGuard } from '../composables/useUnsavedGuard'
+import { useT } from '../composables/useT'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { leaveAndStay } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
+import {
+  changesQuestion,
+  exportQuestion,
+  fileQuestion,
+  importUploadQuestion,
+  inputQuestion,
+  uploadQuestion,
+} from '../utils/questions'
 import AdminAccount from './AdminAccount.vue'
 
 const { rawState, logout } = vi.hoisted(() => {
@@ -77,45 +90,78 @@ async function chooseSignOut() {
   await flushPromises()
 }
 
-async function mountWithInput(isUnsaved: () => boolean) {
+type Asks = (t: ReturnType<typeof useT>['t']) => Question
+
+async function mountWithInput(isUnsaved: () => boolean, asks: Asks = (t) => changesQuestion(t, 'Front page')) {
   const Host = defineComponent({
     setup() {
-      useUnsavedGuard(isUnsaved, () => ({ title: 'Discard?', confirm: 'Discard' }))
+      const { t } = useT()
+      useUnsavedGuard(isUnsaved, () => asks(t))
       return () => h(AdminAccount)
     },
   })
-  return mountSuspended(Host, { attachTo: document.body })
+  return mountOnPage(Host)
 }
 
 describe('signing out from the account menu', () => {
   afterEach(() => {
-    logout.mockClear()
-    document.body.innerHTML = ''
+    logout.mockReset()
+    logout.mockImplementation(() => Promise.resolve())
   })
 
   it('asks before unsaved input is lost, and signs out only when that is confirmed', async () => {
-    const wrapper = await mountWithInput(() => true)
+    await mountWithInput(() => true)
 
     await chooseSignOut()
-    expect(currentQuestion()?.question.title).toBe('Discard?')
-    answerQuestion(false)
-    await flushPromises()
+    await replyToQuestion(false)
     expect(logout).not.toHaveBeenCalled()
 
     await chooseSignOut()
     expect(logout).not.toHaveBeenCalled()
-    answerQuestion(true)
-    await flushPromises()
+    await replyToQuestion(true)
     expect(logout).toHaveBeenCalledWith({ beforeLeaving: allowDiscard })
-    wrapper.unmount()
   })
 
   it('signs out without a question when nothing is unsaved', async () => {
-    const wrapper = await mountWithInput(() => false)
+    await mountWithInput(() => false)
     await chooseSignOut()
     expect(currentQuestion()).toBeNull()
     expect(logout).toHaveBeenCalledTimes(1)
-    wrapper.unmount()
+  })
+
+  const worded: [string, Asks, string, string][] = [
+    ['unsaved changes', (t) => changesQuestion(t, 'Front page'), 'changesNamed', 'Discard and sign out'],
+    ['unsaved changes without a name', (t) => changesQuestion(t), 'changes', 'Discard and sign out'],
+    ['unsaved file details', (t) => fileQuestion(t, 'harbour.png'), 'file', 'Discard and sign out'],
+    ['unsaved input', (t) => inputQuestion(t), 'input', 'Discard and sign out'],
+    ['a running upload', (t) => uploadQuestion(t), 'upload', 'Discard and sign out'],
+    ['a running import upload', (t) => importUploadQuestion(t), 'importUpload', 'Sign out'],
+    ['an export not downloaded', (t) => exportQuestion(t, { leaving: true }), 'export', 'Discard and sign out'],
+    ['a running export', (t) => exportQuestion(t, { running: true, leaving: true }), 'export', 'Sign out'],
+  ]
+  const titles: Record<string, string> = {
+    changesNamed: 'Discard changes to “Front page” and sign out?',
+    changes: 'Discard unsaved changes and sign out?',
+    file: 'Discard changes to “harbour.png” and sign out?',
+    input: 'Discard your input and sign out?',
+    upload: 'Stop the upload and sign out?',
+    importUpload: 'Stop the upload and sign out?',
+    export: 'Leave the export and sign out?',
+  }
+
+  it.each(worded)('words the question about %s as signing out', async (_what, asks, title, confirm) => {
+    await mountWithInput(() => true, asks)
+    await chooseSignOut()
+    expect(await replyToQuestion(false)).toMatchObject({ title: titles[title], confirm })
+  })
+
+  it('keeps asking on the way out when the sign-out did not happen', async () => {
+    await mountWithInput(() => true)
+    await chooseSignOut()
+    await replyToQuestion(true)
+    expect(logout).toHaveBeenCalledTimes(1)
+
+    expect(await leaveAndStay(useRouter())).toMatchObject({ title: 'Discard changes to “Front page”?' })
   })
 })
 

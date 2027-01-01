@@ -15,6 +15,8 @@ export interface Question {
   keep?: string
   /** Nothing is lost, so the confirming button is not marked as dangerous. */
   harmless?: boolean
+  /** The words where the answer signs out, which `title` and `confirm` do not say. */
+  signOut?: { title: string; confirm: string }
 }
 
 interface OpenQuestion {

@@ -2,10 +2,19 @@ import type { Translate } from '../actions/types'
 import type { Question } from '../composables/useConfirmQuestion'
 import { pluralRule } from './validation-text'
 
+const discardAndSignOut = (t: Translate, title: string) => ({ title, confirm: t('session.idle.discardSignOut') })
+
 /** Unsaved changes of a record or a setting that would be dropped. */
 export function changesQuestion(t: Translate, name?: string, said?: string): Question {
   const title = name ? t('ask.changes.titleNamed', { name }) : t('ask.changes.title')
-  return { title, text: said ?? t('ask.changes.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
+  const signOut = name ? t('ask.signOut.changesNamed', { name }) : t('ask.signOut.changes')
+  return {
+    title,
+    text: said ?? t('ask.changes.text'),
+    confirm: t('ask.changes.confirm'),
+    keep: t('ask.changes.keep'),
+    signOut: discardAndSignOut(t, signOut),
+  }
 }
 
 /** Input of a form dialog that nothing keeps. */
@@ -15,6 +24,7 @@ export function inputQuestion(t: Translate): Question {
     text: t('ask.input.text'),
     confirm: t('ask.input.confirm'),
     keep: t('ask.changes.keep'),
+    signOut: discardAndSignOut(t, t('ask.signOut.input')),
   }
 }
 
@@ -52,6 +62,7 @@ export function fileQuestion(t: Translate, name: string, gone = false): Question
     text: t(gone ? 'ask.file.goneText' : 'ask.file.text'),
     confirm: t('ask.changes.confirm'),
     keep: t('ask.changes.keep'),
+    signOut: discardAndSignOut(t, t('ask.signOut.changesNamed', { name })),
   }
 }
 
@@ -61,6 +72,7 @@ export function uploadQuestion(t: Translate): Question {
     text: t('ask.upload.text'),
     confirm: t('ask.upload.confirm'),
     keep: t('ask.upload.keep'),
+    signOut: discardAndSignOut(t, t('ask.signOut.upload')),
   }
 }
 
@@ -74,7 +86,13 @@ export function fileReplaceQuestion(t: Translate): Question {
 }
 
 export function importUploadQuestion(t: Translate): Question {
-  return { ...uploadQuestion(t), title: t('ask.importUpload.title'), text: t('ask.importUpload.text'), harmless: true }
+  return {
+    ...uploadQuestion(t),
+    title: t('ask.importUpload.title'),
+    text: t('ask.importUpload.text'),
+    harmless: true,
+    signOut: { title: t('ask.signOut.importUpload'), confirm: t('nav.signOut') },
+  }
 }
 
 /** A file other than the one of the open upload, `open`, was started: uploading it discards that upload. */
@@ -112,6 +130,9 @@ export function exportQuestion(t: Translate, { running = false, leaving = false 
     text: t(running ? 'ask.export.runningText' : 'ask.export.text'),
     confirm: t(leaving ? 'ask.upload.confirm' : 'ask.export.confirm'),
     keep: t('ask.codes.keep'),
+    signOut: running
+      ? { title: t('ask.signOut.export'), confirm: t('nav.signOut') }
+      : discardAndSignOut(t, t('ask.signOut.export')),
   }
 }
 

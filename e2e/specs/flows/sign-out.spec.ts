@@ -7,7 +7,9 @@ import { gradientPng } from '../../support/png.ts'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-const question = (page: Page) => page.getByRole('dialog', { name: /^Änderungen an „.+“ verwerfen\?$/ })
+const question = (page: Page) => page.getByRole('dialog', { name: /^Änderungen an „.+“ verwerfen und abmelden\?$/ })
+const discard = (page: Page) => question(page).getByRole('button', { name: 'Verwerfen und abmelden' })
+const draftOffer = (page: Page) => page.getByText('Lokale Sicherung gefunden')
 
 function signOutRequests(page: Page): () => number {
   let sent = 0
@@ -53,7 +55,7 @@ test('signing out with an unsaved entry asks first: keeping it leaves session an
     await title.fill('Noch nicht gespeichert')
 
     await chooseSignOut(page)
-    await expect(question(page)).toHaveAccessibleName('Änderungen an „Noch nicht gespeichert“ verwerfen?')
+    await expect(question(page)).toHaveAccessibleName('Änderungen an „Noch nicht gespeichert“ verwerfen und abmelden?')
     expect(sent()).toBe(0)
     await question(page).getByRole('button', { name: 'Weiter bearbeiten' }).click()
     await expectStillSignedIn(page, sent)
@@ -68,15 +70,22 @@ test('signing out with an unsaved entry asks first: keeping it leaves session an
 
     await title.fill('Verworfen')
     await chooseSignOut(page)
-    await question(page).getByRole('button', { name: 'Änderungen verwerfen' }).click()
+    await discard(page).click()
     await expect(page).toHaveURL(/\/admin\/login/)
     expect(sent()).toBe(1)
     expect((await adminApi.call('GET', `/admin/pages/${id}?locale=de`)).title).toBe('Noch nicht gespeichert')
 
+    await signIn(page)
+    await page.goto(`/admin/pages/${id}?locale=de`)
+    await expect(title).toHaveValue('Noch nicht gespeichert')
+    await expect(draftOffer(page)).toBeVisible()
+    await chooseSignOut(page)
+    await expect(page).toHaveURL(/\/admin\/login/)
+
     await signIn(page, EDITOR)
     await page.goto(`/admin/pages/${id}?locale=de`)
     await expect(title).toHaveValue('Noch nicht gespeichert')
-    await expect(page.getByText('Lokale Sicherung gefunden')).toHaveCount(0)
+    await expect(draftOffer(page)).toHaveCount(0)
   } finally {
     await adminApi.raw('DELETE', `/pages/${id}`)
   }
@@ -98,7 +107,7 @@ test('signing out with an unsaved setting asks first, and without changes it doe
   await expect(title).toHaveValue('Noch nicht gespeichert')
 
   await chooseSignOut(page)
-  await question(page).getByRole('button', { name: 'Änderungen verwerfen' }).click()
+  await discard(page).click()
   await expect(page).toHaveURL(/\/admin\/login/)
   expect(sent()).toBe(1)
 
@@ -124,14 +133,14 @@ test('signing out with unsaved file details in the media library asks first', as
     await alt.fill('Noch nicht gespeichert')
 
     await chooseSignOut(page)
-    await expect(question(page)).toHaveAccessibleName(`Änderungen an „${name}“ verwerfen?`)
+    await expect(question(page)).toHaveAccessibleName(`Änderungen an „${name}“ verwerfen und abmelden?`)
     expect(sent()).toBe(0)
     await question(page).getByRole('button', { name: 'Weiter bearbeiten' }).click()
     await expectStillSignedIn(page, sent)
     await expect(alt).toHaveValue('Noch nicht gespeichert')
 
     await chooseSignOut(page)
-    await question(page).getByRole('button', { name: 'Änderungen verwerfen' }).click()
+    await discard(page).click()
     await expect(page).toHaveURL(/\/admin\/login/)
     expect(sent()).toBe(1)
   } finally {
