@@ -70,7 +70,7 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
 })
 
 const publishedShows = computed(
-  () => published.value && (props.deliveryEnabled !== true || (online.value && !unread.value)),
+  () => published.value && !unread.value && (props.deliveryEnabled !== true || online.value),
 )
 
 const pillBrief = computed(() => props.briefWithCopy === true && props.copy === true && published.value)
@@ -97,7 +97,8 @@ const detail = computed(() => {
 const spoken = computed(() => {
   const state = live.value
   if (!unread.value || state === null || props.deliveryWait === 'pending') return detail.value
-  return `${detail.value} ${state.unreadNote ?? state.detail}`
+  const said = props.deliveryLoading ? t('editorStatus.live.unknown') : (state.unreadNote ?? state.detail)
+  return `${detail.value} ${said}`
 })
 
 const when = computed(() =>

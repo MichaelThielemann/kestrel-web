@@ -2033,7 +2033,6 @@ export const en = {
     'This address was redirected when last rendered. The page will be re-rendered shortly.',
   'editorStatus.word.waiting': 'Delivery pending',
   'editorStatus.word.unread': 'Delivery unknown',
-  'editorStatus.delivery.checking': 'The delivery status is being checked…',
   'editorStatus.delivery.checkAgain': 'Check again',
   'editorStatus.delivery.unread': 'The delivery status could not be checked.',
   'editorStatus.delivery.unread.saved': 'Saved. The delivery status could not be checked.',
@@ -4038,6 +4037,7 @@ export const en = {
   'editor.publishNeedsTranslation':
     'Create the translation first – save a title and URL segment in this language before publishing.',
   'editorStatus.word.loading': 'Loading…',
+  'editorStatus.live.unknown': 'The delivery status is being checked…',
   'editorStatus.live.livePath': 'Live – served at {path}.',
   'system.tabs.delivery': 'Delivery',
   'delivery.title': 'Static delivery',

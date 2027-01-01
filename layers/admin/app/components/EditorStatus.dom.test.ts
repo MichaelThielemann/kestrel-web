@@ -1363,11 +1363,26 @@ describe('EditorStatus with a delivery status that was not read', () => {
     expect(pill(wrapper)).toBe('success')
   })
 
-  it('warns nobody who has no delivery status to read', async () => {
-    const wrapper = await mounted({ deliveryEnabled: false, deliveryFailure: unreached })
+  it('warns nobody where no delivery status was ever read', async () => {
+    const wrapper = await mounted({ deliveryEnabled: false })
     expect(pill(wrapper)).toBe('success')
     expect(wrapper.find('.editor-status-live').exists()).toBe(false)
     expect(wrapper.get('.editor-status-sr').text()).toBe(en['editorStatus.detail.published'])
+  })
+
+  it('keeps a refused read once the right to read the status is gone', async () => {
+    const wrapper = await mounted({
+      delivery: [entry()],
+      publicUrl: 'https://example.test/about',
+      deliveryEnabled: false,
+      deliveryFailure: new ApiError(403, 'forbidden', 'FORBIDDEN'),
+    })
+    expect(pill(wrapper)).toBe('muted')
+    expect(wrapper.get('.editor-status-live').text()).toBe(en['editorStatus.word.unread'])
+    expect(wrapper.find('a.editor-status-open').exists()).toBe(false)
+    expect(wrapper.get('.editor-status-sr').text()).toBe(
+      `${en['editorStatus.detail.savedOnly']} ${en['editorStatus.delivery.unread']}`,
+    )
   })
 
   const popover = () => document.body.querySelector('.editor-status-details')?.textContent ?? ''
@@ -1389,7 +1404,7 @@ describe('EditorStatus with a delivery status that was not read', () => {
     const spoken = () => wrapper.get('.editor-status-sr').text()
     const failedText = `${en['editorStatus.detail.savedOnly']} ${en['editorStatus.delivery.unread']}`
     await wrapper.setProps({ deliveryLoading: true })
-    expect(spoken()).toBe(`${en['editorStatus.detail.savedOnly']} ${en['editorStatus.delivery.checking']}`)
+    expect(spoken()).toBe(`${en['editorStatus.detail.savedOnly']} ${en['editorStatus.live.unknown']}`)
     await wrapper.setProps({ deliveryLoading: false })
     expect(spoken()).toBe(failedText)
   })
@@ -1398,7 +1413,7 @@ describe('EditorStatus with a delivery status that was not read', () => {
     const wrapper = await mounted({ deliveryLoading: true })
     expect(wrapper.get('.editor-status-sr').text()).toBe(en['editorStatus.detail.savedOnly'])
     await opened(wrapper)
-    expect(popover()).toContain(en['editorStatus.delivery.checking'])
+    expect(popover()).toContain(en['editorStatus.live.unknown'])
     expect(popover()).toContain(en['editorStatus.detail.savedOnly'])
     expect(popover()).not.toContain(en['editorStatus.detail.published'])
   })
@@ -1420,5 +1435,32 @@ describe('EditorStatus with a delivery status that was not read', () => {
     expect(popover()).toContain(en['editorStatus.delivery.retrying'])
     expect(popover()).toContain(en['editorStatus.delivery.unread'])
     expect(buttons()).toContain(en['editorStatus.delivery.checkAgain'])
+  })
+
+  const heading = () => document.body.querySelector('.editor-status-detail__text')?.textContent?.trim()
+
+  it('keeps the heading and the note while a retry runs, so that no button moves', async () => {
+    const wrapper = await mounted({ deliveryFailure: unreached })
+    await opened(wrapper)
+    await wrapper.setProps({ deliveryLoading: true })
+    expect(heading()).toBe(en['editorStatus.delivery.unread'])
+    const failing = entry({ stale: true, staleSince: 2, staleError: 'x', staleReason: 'render-failed' })
+    await wrapper.setProps({ delivery: [failing] })
+    expect(popover()).toContain(en['editorStatus.delivery.unread'])
+    expect(popover()).not.toContain(en['editorStatus.live.unknown'])
+    expect(wrapper.get('.editor-status-sr').text()).toContain(en['editorStatus.live.unknown'])
+  })
+
+  it('names the cause and the error id of the failed read beside a known render failure', async () => {
+    const failing = entry({ stale: true, staleSince: 2, staleError: 'x', staleReason: 'render-failed' })
+    const failure = new ApiError(500, 'internal error', 'INTERNAL', false, '3f9a2c7b1e04')
+    const wrapper = await mounted({ delivery: [failing], deliveryFailure: failure })
+    await opened(wrapper)
+    const note = document.body.querySelector('.editor-status-detail__unread')?.textContent ?? ''
+    expect(note).toContain(en['editorStatus.delivery.unread'])
+    expect(note).toContain('unexpected error')
+    expect(note).toContain('3f9a2c7b1e04')
+    await wrapper.setProps({ deliveryFailure: unreached })
+    expect(document.body.querySelector('.editor-status-detail__unread')?.textContent).toContain(en['error.unreached'])
   })
 })

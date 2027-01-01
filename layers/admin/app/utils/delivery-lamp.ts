@@ -101,19 +101,20 @@ function noteOf(t: Translate, entry: EditedDelivery): Pick<DeliveryLamp, 'note'>
 
 const refusedRead = (failure: ApiError): boolean => failure.status === 403
 
-const unreadWords = (t: Translate, checking: boolean): string =>
-  t(checking ? 'editorStatus.delivery.checking' : 'editorStatus.delivery.unread')
+function failedRead(t: Translate, failure: ApiError) {
+  const said = apiErrorDisplay(t, failure, '')
+  return { said, reference: technicalOf(said).find((part) => part.errorId !== undefined)?.errorId }
+}
 
 /** The lamp of a page whose delivery status could not be read, with why and what to do. */
-export function unreadLamp(t: Translate, failure: ApiError, checking: boolean): DeliveryLamp {
-  const said = apiErrorDisplay(t, failure, '')
-  const reference = technicalOf(said).find((part) => part.errorId !== undefined)?.errorId
+export function unreadLamp(t: Translate, failure: ApiError): DeliveryLamp {
+  const { said, reference } = failedRead(t, failure)
   const refused = refusedRead(failure)
   return {
     tone: 'amber',
     word: t('editorStatus.word.unread'),
     icon: noticeIcon.warning,
-    detail: unreadWords(t, checking),
+    detail: t('editorStatus.delivery.unread'),
     cause: messageOf(said),
     fix: refused ? t('list.forbidden.fix') : (fixOf(said) ?? t('editorStatus.delivery.unread.fix')),
     ...(reference === undefined ? {} : { reference }),
@@ -122,11 +123,18 @@ export function unreadLamp(t: Translate, failure: ApiError, checking: boolean): 
 }
 
 /** A render failure that was read before, kept as it is while the latest read failed. */
-export function besideFailedRead(t: Translate, lamp: DeliveryLamp, failure: ApiError, checking: boolean): DeliveryLamp {
-  const words = unreadWords(t, checking)
-  return refusedRead(failure)
-    ? { ...lamp, unreadNote: `${words} ${t('list.forbidden.fix')}` }
-    : { ...lamp, unreadNote: words, recheck: true }
+export function besideFailedRead(t: Translate, lamp: DeliveryLamp, failure: ApiError): DeliveryLamp {
+  const { said, reference } = failedRead(t, failure)
+  const refused = refusedRead(failure)
+  const unreadNote = [
+    t('editorStatus.delivery.unread'),
+    messageOf(said),
+    reference === undefined ? '' : `${t('editorStatus.live.referenceLabel')} ${reference}`,
+    refused ? t('list.forbidden.fix') : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return { ...lamp, unreadNote, ...(refused ? {} : { recheck: true }) }
 }
 
 /** The lamp of a page whose failed render is tried again by itself, which it says only where that can help. */

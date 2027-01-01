@@ -93,7 +93,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     const delivered = entry.value
     if (!delivered) {
       if (deliveryLoading)
-        return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.delivery.checking') }
+        return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
       if (!delivery) return null
       return workflow !== undefined && status === workflow.live
         ? { tone: 'neutral', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.firstPending') }
@@ -137,16 +137,13 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   }
 
   const live = computed<DeliveryLamp | null>(() => {
-    const { deliveryEnabled, deliveryWait, deliveryLoading, deliveryFailure } = source()
-    if (deliveryEnabled !== true) return null
+    const { deliveryEnabled, deliveryWait, deliveryFailure } = source()
+    if (deliveryEnabled !== true && !deliveryFailure) return null
     if (deliveryWait === 'pending')
       return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
     if (deliveryFailure) {
-      const checking = deliveryLoading === true
       const read = readLamp()
-      return read?.tone === 'red'
-        ? besideFailedRead(t, read, deliveryFailure, checking)
-        : unreadLamp(t, deliveryFailure, checking)
+      return read?.tone === 'red' ? besideFailedRead(t, read, deliveryFailure) : unreadLamp(t, deliveryFailure)
     }
     if (deliveryWait === 'overdue')
       return {
@@ -158,7 +155,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     return readLamp()
   })
 
-  const unread = computed(() => source().deliveryEnabled === true && !!source().deliveryFailure)
+  const unread = computed(() => !!source().deliveryFailure)
   const loading = computed(
     () => entry.value === null && source().deliveryLoading === true && !source().deliveryWait && !unread.value,
   )

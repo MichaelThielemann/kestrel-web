@@ -2134,7 +2134,6 @@ export const de: Record<CatalogKey, string> = {
     'Diese Adresse war zuletzt umgeleitet. Die Seite wird in Kürze neu gerendert.',
   'editorStatus.word.waiting': 'Auslieferung wartet',
   'editorStatus.word.unread': 'Auslieferung unklar',
-  'editorStatus.delivery.checking': 'Der Stand der Auslieferung wird geprüft\u00a0…',
   'editorStatus.delivery.checkAgain': 'Erneut prüfen',
   'editorStatus.delivery.unread': 'Der Stand der Auslieferung konnte nicht geprüft werden.',
   'editorStatus.delivery.unread.saved': 'Gespeichert. Der Stand der Auslieferung konnte nicht geprüft werden.',
@@ -4204,6 +4203,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.publishNeedsTranslation':
     'Erst die Übersetzung anlegen – Titel und Adressteil in dieser Sprache speichern, bevor sie veröffentlicht wird.',
   'editorStatus.word.loading': 'Lädt\u00a0…',
+  'editorStatus.live.unknown': 'Der Stand der Auslieferung wird geprüft\u00a0…',
   'editorStatus.live.livePath': 'Live – ausgeliefert unter {path}.',
   'system.tabs.delivery': 'Auslieferung',
   'delivery.title': 'Statische Auslieferung',
