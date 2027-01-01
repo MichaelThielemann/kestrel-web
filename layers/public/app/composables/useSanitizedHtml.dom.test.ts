@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cleanCachedHtml, sanitizeInBrowser, sanitizeOnServer, type SanitizedHtmlCache } from './useSanitizedHtml'
+import { cleanCachedHtml } from '../html-cleaning'
+import { sanitizeInBrowser, sanitizeOnServer, type SanitizedHtmlCache } from './useSanitizedHtml'
 import { sanitizerCases } from './__fixtures__/sanitizer-cases'
 
 describe('sanitizeInBrowser', () => {

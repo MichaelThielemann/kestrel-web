@@ -74,7 +74,7 @@
 - These auto-imported helpers are gone. In the admin: `useAnnouncer()`, which is `useLiveAnnouncer()` now, `referencedBy()`,
   `parseReferencedBy()`, `parseBodyErrors()`, `parseSchemaRowErrors()`, `fieldFromErrorMessage()`, `homeSlugOf()`,
   `DEFAULT_HOME_SLUG`, `pruneBlockProps()`, `findTrashed()`, `hasExtras()`, `apiErrorText()` and the type `PipelineName`. On the
-  public site: `isFallbackDocument()` and `blockMarkerAttrs()`. On the server: `moduleIndexForStep()` and
+  public site: `isFallbackDocument()`, `blockMarkerAttrs()` and `cachedSanitizedHtml()`. On the server: `moduleIndexForStep()` and
   `previewPipelines()`. `#kestrel-admin/composables/useApi` is `#kestrel-core/app/composables/useApi`; the auto-import
   `useApi()` stays. Fix: rename the call or the import; a helper without a successor has to live in your project. Upgrade rule:
   none, by hand.
@@ -3920,7 +3920,10 @@
 - A page keeps the data of `useSanitizedHtml()` and `<KestrelRichtext>` only for the texts it shows. Before, every text
   stayed in the Nuxt data until the page was reloaded: in the live preview one copy of the text for each pause while
   typing, on the public site the texts of every visited page. A filtered or sorted list of `useCollectionData()` left one
-  entry per visit.
+  entry per visit. A `data` of `useSanitizedHtml()` held outside its component reads `''` once no component shows that
+  text any more.
+- Insights, "Module graph": switching "Contracts" or "Pipelines" on or off keeps the pan and zoom you set. Before, every
+  such switch moved the graph back to its start; now that happens only when cards or columns are added or removed.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area

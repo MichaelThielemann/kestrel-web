@@ -155,4 +155,24 @@ describe('KestrelRichtext', () => {
     wrapper.unmount()
     Reflect.deleteProperty(app.static.data, sanitizedHtmlKey(html))
   })
+
+  it('cleans a text the payload holds before hydration shows it', async () => {
+    const html = '<p>Breakwater</p>'
+    const app = useNuxtApp()
+    const rendered = app.payload.serverRendered
+    app.payload.data[sanitizedHtmlKey(html)] = '<p>Rendered</p><img src="x" onerror="alert(1)">'
+    app.payload.serverRendered = true
+    app.isHydrating = true
+
+    try {
+      const wrapper = await mountSuspended(KestrelRichtext, { props: { html } })
+
+      expect(wrapper.get('div').element.innerHTML).toBe('<p>Rendered</p><img src="x">')
+      wrapper.unmount()
+    } finally {
+      app.isHydrating = false
+      app.payload.serverRendered = rendered
+      Reflect.deleteProperty(app.payload.data, sanitizedHtmlKey(html))
+    }
+  })
 })
