@@ -26,20 +26,23 @@ const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, saved, error, foreign, omittable } = exporter
+const { job, busy, downloaded, saved, error, foreign, hiddenBlocks, asking, unanswered } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
 const media = ref(capabilities.has('listMedia'))
 const users = ref(capabilities.has('listUsers'))
 const chosenLocales = ref<string[]>([...locales.value])
 const omitHiddenBlocks = ref(false)
+const starting = ref(false)
+const locked = computed(() => busy.value || starting.value)
+const actions = useTemplateRef<HTMLElement>('actions')
 
 const contentOptions = computed(() =>
   collections.value.map((entry) => ({ value: entry.name, label: areaOf(contentArea(entry.name)) })),
 )
 const localeOptions = computed(() => locales.value.map((locale) => ({ value: locale, label: locale.toUpperCase() })))
 const nothingChosen = computed(() => content.value.length === 0 && !media.value && !users.value)
-const offersHiddenBlocks = computed(() => Object.keys(omittable.value).length > 0)
+const showsHiddenBlocks = computed(() => hiddenBlocks.value !== 'none' || (asking.value && omitHiddenBlocks.value))
 const running = computed(() => job.value !== null && isTransferRunning(job.value.phase))
 const progress = computed(() => job.value?.progress ?? null)
 const percent = computed(() =>
@@ -83,8 +86,22 @@ const stopDescribing = watch(
 onUnmounted(stopDescribing)
 
 async function start() {
-  await exporter.settled()
-  await exporter.start(choice(offersHiddenBlocks.value && omitHiddenBlocks.value))
+  if (starting.value) return
+  starting.value = true
+  try {
+    if (omitHiddenBlocks.value) await exporter.settled()
+    const nothingToOmit = !asking.value && hiddenBlocks.value === 'none'
+    await exporter.start(choice(omitHiddenBlocks.value && !nothingToOmit))
+  } finally {
+    starting.value = false
+  }
+}
+
+async function retryDescribe() {
+  await exporter.describeAgain()
+  if (unanswered.value !== null) return
+  await nextTick()
+  actions.value?.parentElement?.querySelector<HTMLElement>('[role="switch"], .transfer-export__actions button')?.focus()
 }
 
 const unsaved = () => job.value?.phase === 'finished' && !saved.value
@@ -109,7 +126,7 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
     <template v-if="job === null">
       <p class="transfer-export__lead">{{ t('transfer.export.lead') }}</p>
       <KestrelUiFieldset v-if="contentOptions.length" :label="t('transfer.export.content')">
-        <KestrelUiCheckboxGroup v-model="content" :options="contentOptions" :disabled="busy" />
+        <KestrelUiCheckboxGroup v-model="content" :options="contentOptions" :disabled="locked" />
       </KestrelUiFieldset>
       <KestrelUiFieldset :label="t('transfer.export.more')">
         <div class="ui-checkbox-group" role="group">
@@ -117,13 +134,13 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
             v-if="capabilities.has('listMedia')"
             v-model="media"
             :label="t('transfer.area.media')"
-            :disabled="busy"
+            :disabled="locked"
           />
           <KestrelUiCheckbox
             v-if="capabilities.has('listUsers')"
             v-model="users"
             :label="t('transfer.area.users')"
-            :disabled="busy"
+            :disabled="locked"
           />
         </div>
       </KestrelUiFieldset>
@@ -133,27 +150,42 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
         :hint="t('transfer.export.localesHint')"
         hint-visible
       >
-        <KestrelUiCheckboxGroup v-model="chosenLocales" :options="localeOptions" :disabled="busy" />
+        <KestrelUiCheckboxGroup v-model="chosenLocales" :options="localeOptions" :disabled="locked" />
       </KestrelUiFieldset>
       <KestrelUiSwitch
-        v-if="offersHiddenBlocks"
+        v-if="showsHiddenBlocks"
         v-model="omitHiddenBlocks"
         :label="t('transfer.export.omitHiddenBlocks')"
-        :disabled="busy"
+        :disabled="locked"
       />
-      <p v-if="offersHiddenBlocks" class="transfer-export__hint">
+      <p v-if="showsHiddenBlocks" class="transfer-export__hint">
         {{ omitHiddenBlocks ? t('transfer.export.omitHiddenBlocksOn') : t('transfer.export.omitHiddenBlocksOff') }}
       </p>
+      <KestrelUiAlert v-if="unanswered" variant="warning" data-test="export-describe-failed">
+        <KestrelUiMessageLines :text="unanswered" />
+        <template #actions
+          ><KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="asking"
+            data-test="export-describe-retry"
+            @click="retryDescribe"
+            >{{ t('common.retry') }}</KestrelUiButton
+          ></template
+        >
+      </KestrelUiAlert>
       <p v-if="nothingChosen || chosenLocales.length === 0" class="transfer-export__hint">
         {{ nothingChosen ? t('transfer.export.chooseArea') : t('transfer.export.chooseLocale') }}
       </p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-      <div class="transfer-export__actions">
+      <div ref="actions" class="transfer-export__actions">
         <KestrelUiButton
           variant="primary"
           icon="download"
           :disabled="nothingChosen || chosenLocales.length === 0"
-          :loading="busy"
+          :loading="locked"
           @click="start"
           >{{ t('transfer.export.start') }}</KestrelUiButton
         >

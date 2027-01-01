@@ -3924,6 +3924,9 @@
   text any more.
 - Insights, "Module graph": switching "Contracts" or "Pipelines" on or off keeps the pan and zoom you set. Before, every
   such switch moved the graph back to its start; now that happens only when cards or columns are added or removed.
+- System, "Export": an export started with "Leave hidden blocks out" leaves them out. In 3.0.1 the switch disappeared when the
+  question whether there are any failed, and the export then took them along. The switch now stays, the failure is said
+  with a button to ask again, and the server refuses an export that has no such blocks to leave out.
 - A media field with several files keeps a file that is uploaded into it while its picker is open, and does not bring back
   a file that left it meanwhile. In 3.0.1 confirming the picker replaced the whole list with the picker's selection. Confirming
   now adds what was selected and removes what was deselected since the picker opened; a field with one file says so when a

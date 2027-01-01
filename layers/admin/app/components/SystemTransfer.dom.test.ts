@@ -1229,7 +1229,7 @@ describe('SystemTransfer offers what the server says', () => {
     saved.mockRestore()
   })
 
-  it('withdraws the offer as soon as the export choice changes and sends no stale omitHiddenBlocks', async () => {
+  it('withdraws the offer once the changed choice is answered with nothing to omit and sends no stale omitHiddenBlocks', async () => {
     const started: unknown[] = []
     const later: { answer: () => void } = { answer: () => undefined }
     let calls = 0
@@ -1262,7 +1262,7 @@ describe('SystemTransfer offers what the server says', () => {
     await wrapper.get('[role="switch"]').trigger('click')
     const media = wrapper.findAll('label').find((label) => label.text() === en['transfer.area.media'])
     await media?.get('input').setValue(false)
-    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
+    expect(wrapper.find('[role="switch"]').exists()).toBe(true)
     await wrapper
       .findAll('button')
       .find((button) => button.text() === en['transfer.export.start'])
@@ -1271,6 +1271,7 @@ describe('SystemTransfer offers what the server says', () => {
     later.answer()
     await vi.waitFor(() => expect(started).toHaveLength(1))
     expect(started[0]).not.toHaveProperty('omitHiddenBlocks')
+    expect(wrapper.find('[role="switch"]').exists()).toBe(false)
     wrapper.unmount()
   })
 

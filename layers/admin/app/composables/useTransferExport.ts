@@ -1,6 +1,6 @@
 import { onUnmounted, ref } from 'vue'
-import { apiErrorDetails } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay, outcomeWords, type OutcomeWords } from '../utils/api-failure'
+import { apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay, outcomeWords, withOwnFix, type OutcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
 import { isTransferRunning, transferFailedDisplay, transferRequestText } from '../utils/transfer'
@@ -15,8 +15,12 @@ export interface ExportChoice {
   omitHiddenBlocks: boolean
 }
 
+/** Whether the chosen collections have block fields hidden blocks can be left out of, or `unknown` when asking failed. */
+export type HiddenBlocks = 'omittable' | 'none' | 'unknown'
+
 const POLL_MS = 1500
 const DESCRIBE_MS = 250
+const PATIENCE_MS = 3000
 
 function exportBody(choice: ExportChoice) {
   return {
@@ -48,11 +52,14 @@ export function useTransferExport(areaOf: (area: string) => string) {
   const saved = ref(false)
   const error = ref<DisplayText | null>(null)
   const foreign = ref(false)
-  const omittable = ref<TransferExportDescription['omittableBlockFields']>({})
+  const hiddenBlocks = ref<HiddenBlocks>('none')
+  const asking = ref(false)
+  const unanswered = ref<DisplayText | null>(null)
+  let omitRefused = false
   let timer: ReturnType<typeof setTimeout> | null = null
   let describeTimer: ReturnType<typeof setTimeout> | null = null
   let described = 0
-  let waiting: ExportChoice | null = null
+  let asked: ExportChoice | null = null
   let answering: Promise<void> = Promise.resolve()
   let disposed = false
 
@@ -91,6 +98,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     const details = apiErrorDetails(e)
     const reason = details?.reason
     foreign.value = reason === 'creator'
+    omitRefused = reason === 'omit-hidden-blocks'
     if (typeof reason === 'string' && (reason !== 'phase' || details?.phase === 'cancelled')) {
       error.value = transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'export', details))
     } else error.value = apiErrorDisplay(t, e, lead, outcome ?? undefined)
@@ -156,44 +164,76 @@ export function useTransferExport(areaOf: (area: string) => string) {
     }
   }
 
-  async function askOmittable(choice: ExportChoice, round: number) {
+  async function askHiddenBlocks(choice: ExportChoice, round: number) {
     try {
       const answer = await deps.api<TransferExportDescription>(deps.capabilities.route('describeTransferExport'), {
         body: exportBody({ ...choice, omitHiddenBlocks: false }),
         background: true,
       })
-      if (round === described) omittable.value = answer.omittableBlockFields
-    } catch {
-      if (round === described) omittable.value = {}
+      if (round !== described) return
+      hiddenBlocks.value = Object.keys(answer.omittableBlockFields).length > 0 ? 'omittable' : 'none'
+      unanswered.value = null
+    } catch (e) {
+      if (round !== described) return
+      hiddenBlocks.value = 'unknown'
+      unanswered.value = withOwnFix(
+        apiErrorDisplay(t, e, t('transfer.error.describe')),
+        toApiError(e),
+        t('transfer.error.describe.fix'),
+      )
     }
+    asking.value = false
   }
 
   function ask(choice: ExportChoice) {
     describeTimer = null
-    waiting = null
-    answering = askOmittable(choice, described)
+    answering = askHiddenBlocks(choice, described)
+  }
+
+  function forgetOmitRefusal() {
+    if (omitRefused) error.value = null
+    omitRefused = false
   }
 
   function describe(choice: ExportChoice | null) {
     if (describeTimer !== null) clearTimeout(describeTimer)
     describeTimer = null
     described += 1
-    waiting = null
-    omittable.value = {}
-    if (choice === null || !deps.capabilities.has('describeTransferExport')) {
-      omittable.value = {}
+    asked = choice
+    asking.value = false
+    if (choice === null) return
+    if (!deps.capabilities.has('describeTransferExport')) {
+      hiddenBlocks.value = 'none'
       return
     }
-    waiting = choice
+    forgetOmitRefusal()
+    asking.value = true
     describeTimer = setTimeout(() => ask(choice), DESCRIBE_MS)
   }
 
+  function describeAgain() {
+    if (asked === null || asking.value) return answering
+    forgetOmitRefusal()
+    asking.value = true
+    described += 1
+    ask(asked)
+    return answering
+  }
+
   async function settled() {
-    if (describeTimer !== null && waiting !== null) {
+    if (describeTimer !== null && asked !== null) {
       clearTimeout(describeTimer)
-      ask(waiting)
+      ask(asked)
     }
-    await answering
+    if (!asking.value) return
+    let patience: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      answering,
+      new Promise<void>((resolve) => {
+        patience = setTimeout(resolve, PATIENCE_MS)
+      }),
+    ])
+    clearTimeout(patience)
   }
 
   function reset() {
@@ -218,12 +258,15 @@ export function useTransferExport(areaOf: (area: string) => string) {
     saved,
     error,
     foreign,
-    omittable,
+    hiddenBlocks,
+    asking,
+    unanswered,
     start,
     cancel,
     download,
     reset,
     describe,
+    describeAgain,
     settled,
     saveBlob,
   }

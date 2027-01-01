@@ -5536,6 +5536,8 @@ export const en = {
   'transfer.error.load': 'The import could not be loaded.',
   'transfer.error.state': 'The state of the import could not be loaded.',
   'transfer.error.retrying': 'It is tried again automatically.',
+  'transfer.error.describe': 'Could not check for hidden blocks.',
+  'transfer.error.describe.fix': 'Retry. An export started now follows the switch.',
   'transfer.error.exportStart': 'Starting the export failed.',
   'transfer.error.download': 'Downloading the file failed.',
   'transfer.entry.incompleteWillBeOffline': 'Will be imported offline. Required fields are empty: {places}.',

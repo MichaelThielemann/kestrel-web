@@ -5768,6 +5768,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.load': 'Der Import konnte nicht geladen werden.',
   'transfer.error.state': 'Der Stand des Imports konnte nicht geladen werden.',
   'transfer.error.retrying': 'Neuer Versuch automatisch.',
+  'transfer.error.describe': 'Die Prüfung auf ausgeblendete Blöcke ist fehlgeschlagen.',
+  'transfer.error.describe.fix': 'Erneut versuchen. Ein jetzt gestarteter Export folgt der Stellung des Schalters.',
   'transfer.error.exportStart': 'Der Export konnte nicht gestartet werden.',
   'transfer.error.download': 'Das Herunterladen der Datei ist fehlgeschlagen.',
   'transfer.entry.incompleteWillBeOffline': 'Wird offline importiert. Pflichtfelder sind leer: {places}.',
