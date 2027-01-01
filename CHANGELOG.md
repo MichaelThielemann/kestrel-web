@@ -3917,6 +3917,10 @@
 - Back and Forward between two languages of a settings page in the system area show the form of the language in the
   address, and a save goes into that language. Before, the form kept the other language, and a confirmed discard left the
   input in it.
+- A page keeps the data of `useSanitizedHtml()` and `<KestrelRichtext>` only for the texts it shows. Before, every text
+  stayed in the Nuxt data until the page was reloaded: in the live preview one copy of the text for each pause while
+  typing, on the public site the texts of every visited page. A filtered or sorted list of `useCollectionData()` left one
+  entry per visit.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area

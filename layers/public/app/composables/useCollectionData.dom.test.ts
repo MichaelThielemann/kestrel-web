@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { defineComponent, h, nextTick, ref, watch } from 'vue'
+import { defineComponent, h, nextTick, ref, useId, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DataFile, DataItem } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { useCollectionData, type CollectionDataItem, type CollectionDataResult } from './useCollectionData'
@@ -273,6 +273,46 @@ describe('useCollectionData', () => {
     role.value = 'none'
     await vi.waitFor(() => expect(list.total.value).toBe(0))
     expect(list.status.value).toBe('ready')
+  })
+
+  it('holds no data of a filtered list after it is removed', async () => {
+    const app = useNuxtApp()
+    const locale = ownLocale()
+    const keys = () =>
+      [app.payload.data, app._asyncData, app.payload._errors].map(
+        (store) => Object.keys(store).filter((key) => key.startsWith(`data:team:${locale}:`)).length,
+      )
+
+    for (let visit = 0; visit < 3; visit += 1) {
+      const { list, unmount } = await mount({ locale, filter: () => true })
+      await ready(list)
+      expect(keys()).toEqual([1, 1, 1])
+      unmount()
+      await vi.waitFor(() => expect(keys()).toEqual([0, 0, 0]))
+    }
+  })
+
+  it('reads a filtered list from the files, not from what the static cache holds for it', async () => {
+    const app = useNuxtApp()
+    const locale = ownLocale()
+    let list: CollectionDataResult<Member> | undefined
+    let key = ''
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          key = `data:team:${locale}:::${useId().replace(/\d+$/, (last) => String(Number(last) + 1))}`
+          const items = [person('Zoe', 'design')]
+          app.static.data[key] = { items, matching: 1, complete: false, total: 1 }
+          list = useCollectionData('team', { locale, filter: (member) => member.role === 'build' })
+          return () => h('div')
+        },
+      }),
+    )
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => expect(names(list!)).toEqual(['Ben', 'Dora']))
+    expect(Object.keys(app.payload.data)).toContain(key)
+    Reflect.deleteProperty(app.static.data, key)
   })
 
   it('orders by a field, by a ref to one and by a function', async () => {

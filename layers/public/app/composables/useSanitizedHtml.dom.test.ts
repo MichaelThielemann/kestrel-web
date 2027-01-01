@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cachedSanitizedHtml, sanitizeInBrowser, sanitizeOnServer } from './useSanitizedHtml'
+import { cleanCachedHtml, sanitizeInBrowser, sanitizeOnServer, type SanitizedHtmlCache } from './useSanitizedHtml'
 import { sanitizerCases } from './__fixtures__/sanitizer-cases'
 
 describe('sanitizeInBrowser', () => {
@@ -96,33 +96,48 @@ describe('sanitizeInBrowser on the shared case list', () => {
   })
 })
 
-describe('cachedSanitizedHtml', () => {
-  const app = (value: unknown) => ({ isHydrating: true, payload: { data: { k: value } }, static: { data: {} } })
+describe('cleanCachedHtml', () => {
+  const cleaned = (value: unknown, source: 'payload' | 'static' = 'payload') => {
+    const cache: SanitizedHtmlCache = { payload: { data: {} }, static: { data: {} } }
+    cache[source].data.k = value
+    cleanCachedHtml(cache, 'k')
+    return cache[source].data.k
+  }
 
-  it('sanitizes a cached value again before the browser renders it', () => {
-    expect(cachedSanitizedHtml('k', app('<p>ok</p><img src="x" onerror="alert(1)">'), { cause: 'initial' })).toBe(
-      '<p>ok</p><img src="x">',
-    )
-  })
+  it.each(['payload', 'static'] as const)(
+    'sanitizes what the %s data holds before the browser renders it',
+    (source) => {
+      expect(cleaned('<p>ok</p><img src="x" onerror="alert(1)">', source)).toBe('<p>ok</p><img src="x">')
+    },
+  )
 
-  it('returns a clean cached value unchanged, so hydration sees the server markup', () => {
+  it('leaves a clean cached value unchanged, so hydration sees the server markup', () => {
     const clean = '<p>Line<br />two &amp; more</p>'
-    expect(cachedSanitizedHtml('k', app(clean), { cause: 'initial' })).toBe(clean)
+    expect(cleaned(clean)).toBe(clean)
   })
 
   it.each(sanitizerCases)('cleans a cached value the way the server does: $title', ({ input, output }) => {
-    expect(cachedSanitizedHtml('k', app(input), { cause: 'initial' })).toBe(output)
+    expect(cleaned(input)).toBe(output)
   })
 
-  it.each(sanitizerCases)('returns the server output of the case unchanged: $title', ({ output }) => {
-    expect(cachedSanitizedHtml('k', app(output), { cause: 'initial' })).toBe(output)
+  it.each(sanitizerCases)('leaves the server output of the case unchanged: $title', ({ output }) => {
+    expect(cleaned(output)).toBe(output)
   })
 
   it('keeps a text the server left out empty while hydrating, so the browser does not read it either', () => {
-    expect(cachedSanitizedHtml('k', app(''), { cause: 'initial' })).toBe('')
+    expect(cleaned('')).toBe('')
   })
 
-  it('passes a missing value through', () => {
-    expect(cachedSanitizedHtml('k', app(undefined), { cause: 'initial' })).toBeUndefined()
+  it('adds nothing for a key neither holds', () => {
+    const cache: SanitizedHtmlCache = { payload: { data: {} }, static: { data: {} } }
+
+    cleanCachedHtml(cache, 'k')
+
+    expect(cache).toEqual({ payload: { data: {} }, static: { data: {} } })
+    expect([Object.keys(cache.payload.data), Object.keys(cache.static.data)]).toEqual([[], []])
+  })
+
+  it('drops a cached value that is no text', () => {
+    expect(cleaned({ html: '<p>ok</p>' })).toBeUndefined()
   })
 })

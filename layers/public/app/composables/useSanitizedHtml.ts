@@ -1,4 +1,4 @@
-import type { MaybeRefOrGetter } from 'vue'
+import { computed, toRaw, type MaybeRefOrGetter } from 'vue'
 import DOMPurify from 'dompurify'
 import {
   HTML_ALLOWED_ATTRIBUTES,
@@ -8,6 +8,7 @@ import {
   HTML_IMG_SCHEMES,
   normalizeHtmlAttributes,
 } from '@michaelthielemann/kestrel-contracts/helpers/html-allowlist'
+import { releaseErrorKey } from '../release-error-key'
 import { sanitizedHtmlKey } from '../sanitized-html-key'
 import { reportTextProblem } from '../utils/render-problems'
 import { BLOCK_CONTENT, fieldOfText, type TextSource } from '../utils/text-source'
@@ -147,34 +148,32 @@ export async function sanitizeInBrowser(html: string): Promise<string> {
   return purify(html)
 }
 
-/** The part of the Nuxt app `cachedSanitizedHtml` reads. */
+/** The parts of the Nuxt app `cleanCachedHtml` reads and writes. */
 export interface SanitizedHtmlCache {
-  isHydrating?: boolean
   payload: { data: Record<string, unknown> }
   static: { data: Record<string, unknown> }
 }
 
-/**
- * `getCachedData` for `useSanitizedHtml()`: reads the cached value where Nuxt's default does (the payload while
- * hydrating, the static cache otherwise) and, in the browser, sanitizes it again before it is rendered. A value the
- * sanitizer leaves as it is comes back as the same string, so hydration sees the markup the server rendered.
- */
-export function cachedSanitizedHtml(
-  key: string,
-  nuxtApp: SanitizedHtmlCache,
-  ctx: { cause: string },
-): string | undefined {
-  const cached: unknown = nuxtApp.isHydrating
-    ? nuxtApp.payload.data[key]
-    : ctx.cause !== 'refresh:manual' && ctx.cause !== 'refresh:hook'
-      ? nuxtApp.static.data[key]
-      : undefined
-  if (typeof cached !== 'string') return undefined
-  if (!import.meta.client || !DOMPurify.isSupported) return cached
+function cleanAgain(cached: string): string {
+  if (!DOMPurify.isSupported) return cached
   const clean = purify(cached)
   const probe = document.createElement('template')
   probe.innerHTML = cached
   return probe.innerHTML === clean ? cached : clean
+}
+
+/**
+ * Sanitizes in place what the payload and the static data hold under `key`, before the default `getCachedData` of Nuxt
+ * reads it; a value that is no text is removed. A value the sanitizer leaves as it is stays the same string, so
+ * hydration sees the markup the server rendered. A `getCachedData` of its own would do this too, but Nuxt removes the
+ * data of a key without users only for a call that has none.
+ */
+export function cleanCachedHtml(cache: SanitizedHtmlCache, key: string): void {
+  for (const store of [toRaw(cache.payload.data), toRaw(cache.static.data)]) {
+    const cached = store[key]
+    if (typeof cached === 'string') store[key] = cleanAgain(cached)
+    else if (cached !== undefined) Reflect.deleteProperty(store, key)
+  }
 }
 
 function serverReader(): (html: string) => Promise<string> {
@@ -187,13 +186,16 @@ function serverReader(): (html: string) => Promise<string> {
 
 export function useSanitizedHtml(source: MaybeRefOrGetter<string>) {
   const read = import.meta.server ? serverReader() : sanitizeInBrowser
-  return useAsyncData(
-    () => sanitizedHtmlKey(toValue(source)),
-    () => read(toValue(source)),
-    {
-      watch: [() => toValue(source)],
-      default: () => '',
-      getCachedData: (key, nuxtApp, ctx) => cachedSanitizedHtml(key, nuxtApp, ctx),
-    },
-  )
+  const nuxtApp = useNuxtApp()
+  const key = computed(() => {
+    const next = sanitizedHtmlKey(toValue(source))
+    if (import.meta.client) cleanCachedHtml(nuxtApp, next)
+    return next
+  })
+  const result = useAsyncData(key, () => read(toValue(source)), {
+    watch: [() => toValue(source)],
+    default: () => '',
+  })
+  releaseErrorKey(nuxtApp, key)
+  return result
 }

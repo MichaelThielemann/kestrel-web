@@ -43,9 +43,13 @@ async function rendered(route = '/team', items = PEOPLE.slice(0, 6)): Promise<Vu
   const app = useNuxtApp()
   const { data, serverRendered } = app.payload
   const view = { items, matching: PEOPLE.length, complete: false, total: PEOPLE.length }
+  const listKey = (key: string | symbol): boolean => typeof key === 'string' && key.startsWith('data:team:')
   app.payload.data = new Proxy(data, {
-    get: (target, key): unknown =>
-      typeof key === 'string' && key.startsWith('data:team:') ? view : Reflect.get(target, key),
+    get: (target, key): unknown => (listKey(key) ? view : Reflect.get(target, key)),
+    getOwnPropertyDescriptor: (target, key) =>
+      listKey(key)
+        ? { configurable: true, enumerable: true, writable: true, value: view }
+        : Reflect.getOwnPropertyDescriptor(target, key),
   })
   app.payload.serverRendered = true
   app.isHydrating = true

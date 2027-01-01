@@ -1,7 +1,34 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
+import { useNuxtApp } from '#app'
 import { boundaryCast } from '#kestrel/cast'
+import { sanitizedHtmlKey } from '../sanitized-html-key'
 import KestrelRichtext from './Richtext.vue'
+
+const textKeys = (store: object): string[] => Object.keys(store).filter((key) => key.startsWith('sanitized:'))
+
+function held() {
+  const app = useNuxtApp()
+  return {
+    payload: textKeys(app.payload.data),
+    asyncData: textKeys(app._asyncData),
+    errors: textKeys(app.payload._errors),
+  }
+}
+
+function heldSince(before: ReturnType<typeof held>) {
+  const now = held()
+  const added = (store: keyof typeof now) => now[store].filter((key) => !before[store].includes(key))
+  return { payload: added('payload'), asyncData: added('asyncData'), errors: added('errors') }
+}
+
+const only = (html: string) => {
+  const keys = [sanitizedHtmlKey(html)]
+  return { payload: keys, asyncData: keys, errors: keys }
+}
+
+const nothing = { payload: [], asyncData: [], errors: [] }
 
 describe('KestrelRichtext', () => {
   it('renders allowed markup unchanged inside one div', async () => {
@@ -63,5 +90,69 @@ describe('KestrelRichtext', () => {
     })
 
     expect(wrapper.get('div').classes()).toContain('block-prose')
+  })
+
+  it('holds one entry for the text it shows, however often that changes, and none after it is removed', async () => {
+    const before = held()
+    const wrapper = await mountSuspended(KestrelRichtext, { props: { html: '<p>Tide</p>' } })
+
+    for (let i = 0; i < 20; i += 1) {
+      await wrapper.setProps({ html: `<p>Tide ${i}</p>` })
+      await vi.waitFor(() => expect(wrapper.get('div').text()).toBe(`Tide ${i}`))
+    }
+
+    await vi.waitFor(() => expect(heldSince(before)).toEqual(only('<p>Tide 19</p>')))
+    wrapper.unmount()
+    await vi.waitFor(() => expect(heldSince(before)).toEqual(nothing))
+  })
+
+  it('keeps the entry of a text as long as one of two places shows it', async () => {
+    const before = held()
+    const html = '<p>Harbour</p>'
+    const first = await mountSuspended(KestrelRichtext, { props: { html } })
+    const second = await mountSuspended(KestrelRichtext, { props: { html } })
+
+    first.unmount()
+    await nextTick()
+
+    expect(heldSince(before)).toEqual(only(html))
+    expect(second.get('div').element.innerHTML).toBe(html)
+    second.unmount()
+    await vi.waitFor(() => expect(heldSince(before)).toEqual(nothing))
+  })
+
+  it('keeps the entry of a text that is kept alive out of sight and shows it again', async () => {
+    const before = held()
+    const html = '<p>Ferry</p>'
+    const shown = ref(true)
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup: () => () =>
+          h('div', [h(KeepAlive, null, { default: () => (shown.value ? h(KestrelRichtext, { html }) : null) })]),
+      }),
+    )
+
+    shown.value = false
+    await nextTick()
+    await nextTick()
+    expect(heldSince(before)).toEqual(only(html))
+    shown.value = true
+    await nextTick()
+
+    expect(wrapper.html()).toContain(html)
+    wrapper.unmount()
+    await vi.waitFor(() => expect(heldSince(before)).toEqual(nothing))
+  })
+
+  it('cleans a text the static cache holds before it shows it', async () => {
+    const html = '<p>Lighthouse</p>'
+    const app = useNuxtApp()
+    app.static.data[sanitizedHtmlKey(html)] = '<p>Cached</p><img src="x" onerror="alert(1)">'
+
+    const wrapper = await mountSuspended(KestrelRichtext, { props: { html } })
+
+    expect(wrapper.get('div').element.innerHTML).toBe('<p>Cached</p><img src="x">')
+    wrapper.unmount()
+    Reflect.deleteProperty(app.static.data, sanitizedHtmlKey(html))
   })
 })

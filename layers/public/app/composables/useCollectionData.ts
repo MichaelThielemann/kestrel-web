@@ -5,6 +5,7 @@ import {
   onScopeDispose,
   ref,
   shallowRef,
+  toRaw,
   toValue,
   unref,
   useId,
@@ -29,6 +30,7 @@ import {
 } from '../utils/collection-items'
 import { dataFileReader } from '../utils/data-files'
 import { useEntryAnchor } from '../utils/entry-anchor'
+import { releaseErrorKey } from '../release-error-key'
 import { reportLargeList, reportRequestProblem, requestFailure } from '../utils/render-problems'
 import { loadSearchEngine } from '../utils/search-engine'
 import { MissingDataError, servedDataReader } from '../utils/served-data'
@@ -140,12 +142,18 @@ export function useCollectionData<Name extends CollectionDataName>(
 
   const own = followsRefs ? `:${useId()}` : ''
   const firstOrder = orderNow()
+  const viewKey = computed(() => {
+    const key = `data:${name}:${locale.value}:${Number.isFinite(limit) ? limit : ''}:${firstOrder}${own}`
+    if (followsRefs && import.meta.client && !nuxtApp.isHydrating)
+      Reflect.deleteProperty(toRaw(nuxtApp.static.data), key)
+    return key
+  })
   const {
     data: view,
     error: viewError,
     status: viewStatus,
   } = useAsyncData<CollectionView | null>(
-    () => `data:${name}:${locale.value}:${Number.isFinite(limit) ? limit : ''}:${firstOrder}${own}`,
+    viewKey,
     async () => {
       try {
         const ordered = followsRefs || firstOrder !== ''
@@ -166,16 +174,9 @@ export function useCollectionData<Name extends CollectionDataName>(
         throw error
       }
     },
-    {
-      default: () => null,
-      ...(followsRefs
-        ? {
-            getCachedData: (key: string, app: typeof nuxtApp) =>
-              app.isHydrating ? boundaryCast<CollectionView | undefined>(app.payload.data[key], 'json') : undefined,
-          }
-        : {}),
-    },
+    { default: () => null },
   )
+  releaseErrorKey(nuxtApp, viewKey)
 
   const loaded = shallowRef<CollectionEntries | null>(null)
   const shown = ref(limit)
