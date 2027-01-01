@@ -1,4 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { setResponseStatus, type H3Event } from 'h3'
 import { h, provide, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
@@ -74,6 +75,7 @@ describe('field/Mounts', () => {
       props: { field, name: 'Collection addresses', locale: 'de', modelValue: value },
     })
     await vi.waitFor(() => expect(wrapper.find('[role="combobox"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('.field-mounts__path').exists()).toBe(true))
     return wrapper
   }
 
@@ -181,6 +183,120 @@ describe('field/Mounts', () => {
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(en['field.mounts.hint'])
     expect(wrapper.text()).not.toContain(en['field.mounts.movesAll'])
+    wrapper.unmount()
+  })
+
+  async function unlisted(
+    pages: (event: H3Event) => unknown,
+    value: Record<string, string | null> | null = { blog: 'p1' },
+    offered: AdminSchema = schema,
+  ) {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => offered }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: pages }))
+    unregisterAll.push(
+      registerEndpoint('/api/admin/blog', { method: 'GET', handler: () => ({ items: [], total: 12 }) }),
+    )
+    await useSchema().load()
+    return mountSuspended(FieldMounts, {
+      props: { field, name: 'Collection addresses', locale: 'de', modelValue: value },
+      attachTo: document.body,
+    })
+  }
+
+  const journal = {
+    items: [{ id: 'p1', title: 'Journal', createdAt: 0, updatedAt: 0, _paths: { de: '/journal', en: '/en/journal' } }],
+    total: 1,
+  }
+
+  const broken = (event: H3Event) => {
+    setResponseStatus(event, 500)
+    return { error: 'internal error', code: 'INTERNAL' }
+  }
+
+  const locked = (wrapper: Awaited<ReturnType<typeof unlisted>>) =>
+    wrapper.get('[role="combobox"]').attributes('disabled') !== undefined
+
+  it('locks the choice and names no address while the pages are loading', async () => {
+    let answer: (list: typeof journal) => void = () => {}
+    const wrapper = await unlisted(
+      () =>
+        new Promise<typeof journal>((resolve) => {
+          answer = resolve
+        }),
+    )
+    expect(locked(wrapper)).toBe(true)
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['combobox.not_loaded'])
+    expect(wrapper.get('.ui-loading-text').text()).toBe(en['combobox.loading'])
+    expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
+
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    answer(journal)
+    await vi.waitFor(() => expect(locked(wrapper)).toBe(false))
+    expect(wrapper.find('.ui-loading-text').exists()).toBe(false)
+    expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses like /journal/entry-title')
+    wrapper.unmount()
+  })
+
+  it('says why the pages are missing and what to do, keeps the stored assignment and names no address', async () => {
+    const wrapper = await unlisted(broken)
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+    const alert = wrapper.get('[role="alert"]')
+    expect(alert.text()).toContain(en['field.mounts.loadFailed'].replace(/\.$/, ''))
+    expect(alert.get('.fix-line').text()).toContain(en['fix.label'])
+    expect(locked(wrapper)).toBe(true)
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['combobox.not_loaded'])
+    expect(wrapper.get('[role="combobox"]').attributes('aria-describedby')?.split(' ')).toContain(
+      alert.attributes('id'),
+    )
+    expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('shows the top level as chosen where the stored assignment is none', async () => {
+    const wrapper = await unlisted(broken, { blog: null })
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(wrapper.get('[role="combobox"]').text()).toBe(en['field.mounts.topLevel'])
+    expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('loads the pages again on request, frees the choice and moves the focus to it', async () => {
+    let answers = false
+    const wrapper = await unlisted((event) => (answers ? journal : broken(event)))
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+    answers = true
+    const retry = wrapper
+      .findAll<HTMLButtonElement>('[role="alert"] button')
+      .find((b) => b.text() === en['common.retry'])
+    if (!retry) throw new Error('no retry button')
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(false))
+    expect(locked(wrapper)).toBe(false)
+    expect(wrapper.get('.field-mounts__path').text()).toBe('Addresses like /journal/entry-title')
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[role="combobox"]').element))
+    expect(wrapper.get('.ui-live-status').text()).toBe(en['common.reloaded'])
+    wrapper.unmount()
+  })
+
+  it('locks the choice for an account that may not list the pages, and says so', async () => {
+    const offered: AdminSchema = {
+      ...schema,
+      collections: [{ ...collection('pages', 'Pages'), capabilities: {} }, collection('blog', 'Blog')],
+    }
+    const wrapper = await unlisted(broken, { blog: 'p1' }, offered)
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.mounts.noRight'])
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.mounts.noRight.fix'])
+    expect(wrapper.find('[role="alert"] button').exists()).toBe(false)
+    expect(locked(wrapper)).toBe(true)
+    expect(wrapper.find('.field-mounts__path').exists()).toBe(false)
     wrapper.unmount()
   })
 })

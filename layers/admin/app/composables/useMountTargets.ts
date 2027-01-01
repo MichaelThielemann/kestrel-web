@@ -1,5 +1,6 @@
 import { titleText } from '#kestrel-core/app/utils/title-text'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import { toApiError, type ApiError } from '#kestrel-core/app/utils/api-error'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 import { readPages } from '../utils/list-reader'
@@ -22,7 +23,11 @@ function isRootPath(path: string | null, locale: string): boolean {
   return path === '/' || path === `/${locale}`
 }
 
-/** The pages a mounted collection can be assigned to, without the home page, how many documents each mounted collection holds, and whether a page is gone: `false` while the pages are not read. */
+/**
+ * The pages a mounted collection can be assigned to, without the home page, how many documents each mounted collection
+ * holds, and whether a page is gone. `listed` is false until the pages were read, with the reason in `failure` or
+ * `denied`, and loading otherwise; `isGone` is false and `pages` empty for as long.
+ */
 export function useMountTargets(
   deps: Pick<ActionDeps, 'api' | 'capabilities'>,
   collections: () => readonly string[],
@@ -31,9 +36,12 @@ export function useMountTargets(
   const pages = ref<MountTarget[]>([])
   const counts = ref<Record<string, number>>({})
   const stored = ref<ReadonlySet<string> | null>(null)
+  const failure = shallowRef<ApiError | null>(null)
+  const listed = computed(() => stored.value !== null)
+  const denied = computed(() => !deps.capabilities.hasVerb('pages', 'listAll'))
 
   async function load(): Promise<void> {
-    if (!deps.capabilities.hasVerb('pages', 'listAll')) return
+    if (denied.value) return
     const locale = primary()
     try {
       const read = await readPages<Document>(deps.api, {
@@ -47,9 +55,9 @@ export function useMountTargets(
         .map((doc) => ({ id: doc.id, label: titleText(doc.title) || doc.id, path: pathIn(doc, locale) }))
         .filter((page) => !isRootPath(page.path, locale))
         .sort((a, b) => a.label.localeCompare(b.label))
-    } catch {
-      pages.value = []
-      stored.value = null
+      failure.value = null
+    } catch (e) {
+      failure.value = toApiError(e)
     }
     const next: Record<string, number> = {}
     for (const name of collections()) {
@@ -70,5 +78,5 @@ export function useMountTargets(
   onMounted(() => {
     void load()
   })
-  return { pages, counts, isGone, load }
+  return { pages, counts, isGone, listed, denied, failure, load }
 }

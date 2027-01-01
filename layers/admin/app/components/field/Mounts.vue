@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
+import { apiErrorDisplay } from '../../utils/api-failure'
+import { fixOf, withFix, type DisplayText } from '../../utils/display-text'
 import { useMountTargets } from '../../composables/useMountTargets'
+import { useLoadRetry } from '../../composables/useLoadRetry'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -28,17 +31,38 @@ const mounted = computed<string[]>(() => {
     typeof options === 'object' && options !== null ? Reflect.get(options, 'collections') : undefined
   return Array.isArray(listed) ? listed.filter((name): name is string => typeof name === 'string') : []
 })
-const { pages, counts, isGone } = useMountTargets(
+const { pages, counts, isGone, listed, denied, failure, load } = useMountTargets(
   deps,
   () => mounted.value,
   () => primary.value,
 )
 
-const optionsOf = (name: string) => [
-  { value: '', label: t('field.mounts.topLevel') },
-  ...pages.value.map((page) => ({ value: page.id, label: page.path ? `${page.label} (${page.path})` : page.label })),
-  ...(isGone(assigned(name)) ? [{ value: assigned(name), label: t('field.mounts.gone') }] : []),
-]
+const rows = useTemplateRef<HTMLElement[]>('rows')
+const { reloading, recovered, reload } = useLoadRetry(
+  load,
+  () => failure.value !== null,
+  ref({ focusTitle: () => rows.value?.[0]?.querySelector<HTMLElement>('[role="combobox"], input')?.focus() }),
+)
+
+const problem = computed<DisplayText | null>(() => {
+  if (denied.value) return { message: t('field.mounts.noRight'), fix: t('field.mounts.noRight.fix') }
+  if (failure.value === null) return null
+  const shown = apiErrorDisplay(t, failure.value, t('field.mounts.loadFailed'))
+  return withFix(shown, fixOf(shown) ?? t('field.mounts.loadFailed.fix'))
+})
+
+function unlistedOption(value: string) {
+  return { value, label: t(value === '' ? 'field.mounts.topLevel' : 'combobox.not_loaded') }
+}
+
+const optionsOf = (name: string) => {
+  if (!listed.value) return [unlistedOption(assigned(name))]
+  return [
+    { value: '', label: t('field.mounts.topLevel') },
+    ...pages.value.map((page) => ({ value: page.id, label: page.path ? `${page.label} (${page.path})` : page.label })),
+    ...(isGone(assigned(name)) ? [{ value: assigned(name), label: t('field.mounts.gone') }] : []),
+  ]
+}
 
 function labelOf(name: string): string {
   const def = schemaCollections.value.find((entry) => entry.name === name)
@@ -78,7 +102,7 @@ function moves(name: string): string {
 
 function warningOf(name: string): string | null {
   if (isGone(assigned(name))) return causeAndFix(t, t('field.mounts.goneWarning'), t('field.mounts.goneWarning.fix'))
-  if (viewOnly.value) return null
+  if (viewOnly.value || !listed.value) return null
   const n = moved(name)
   const limit = schema.value?.maxCascade
   if (n === undefined || limit === undefined || n < limit * LIMIT_NEAR) return null
@@ -88,19 +112,38 @@ function warningOf(name: string): string | null {
 const uid = useId()
 const intro = computed(() => (viewOnly.value ? props.hint : joinHints(props.hint, t('field.mounts.hint'))))
 const introId = `${uid}-intro`
+const problemId = `${uid}-problem`
 const pathId = (name: string) => `${uid}-path-${name}`
 const describedBy = (name: string, ...own: (string | undefined)[]) =>
-  [intro.value ? introId : undefined, pathId(name), ...own].filter(Boolean).join(' ')
+  [intro.value ? introId : undefined, listed.value ? pathId(name) : undefined, ...own, problem.value && problemId]
+    .filter(Boolean)
+    .join(' ')
 </script>
 
 <template>
   <KestrelUiFieldset v-slot="whole" :label="t('field.mounts.label')" :error="error" class="field-mounts">
     <p v-if="intro" :id="introId" class="field-mounts__intro">{{ intro }}</p>
-    <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
+    <KestrelUiLiveStatus :message="recovered" />
+    <KestrelUiAlert v-if="problem" :id="problemId" variant="warning">
+      <KestrelUiMessageLines :text="problem" />
+      <template v-if="!denied" #actions>
+        <KestrelUiButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          icon="rotate-cw"
+          :loading="reloading"
+          @click="reload"
+          >{{ t('common.retry') }}</KestrelUiButton
+        >
+      </template>
+    </KestrelUiAlert>
+    <KestrelUiLoadingText v-else-if="!listed">{{ t('combobox.loading') }}</KestrelUiLoadingText>
+    <div v-for="collection in mounted" :key="collection" ref="rows" class="field-mounts__row">
       <KestrelUiField
         :id="`${id ?? 'mounts'}-${collection}`"
         :label="labelOf(collection)"
-        :hint="viewOnly || isGone(assigned(collection)) ? undefined : moves(collection)"
+        :hint="viewOnly || !listed || isGone(assigned(collection)) ? undefined : moves(collection)"
         hint-visible
         :warning="warningOf(collection)"
       >
@@ -116,13 +159,13 @@ const describedBy = (name: string, ...own: (string | undefined)[]) =>
             v-else
             :model-value="assigned(collection)"
             :options="optionsOf(collection)"
-            :disabled="disabled"
+            :disabled="disabled || !listed"
             v-bind="f"
             :aria-invalid="whole['aria-invalid']"
             :aria-describedby="describedBy(collection, f['aria-describedby'], whole['aria-describedby'])"
             @update:model-value="(v) => assign(collection, v ?? null)"
           />
-          <p :id="pathId(collection)" class="field-mounts__path">
+          <p v-if="listed" :id="pathId(collection)" class="field-mounts__path">
             {{
               isGone(assigned(collection))
                 ? t('field.mounts.noPath')

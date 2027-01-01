@@ -3928,6 +3928,10 @@
 - The editor no longer shows the green "Published" badge for a page whose delivery status it has not read. When reading it
   fails, the head says "Not checked" with the cause and a button to retry, and the editor asks again by itself, without
   counting as activity of the person. Before, a failed first read looked like a delivered page until the next save.
+- "Mounted collections" in the settings no longer shows a collection as unassigned, with a wrong example address, while
+  the pages are loading or after reading them failed. The choice is locked until the pages are there, the field says that
+  they are loading or why they are missing, with a retry, and a save meanwhile keeps the stored assignment. A role that
+  may not list the pages is told so.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area
