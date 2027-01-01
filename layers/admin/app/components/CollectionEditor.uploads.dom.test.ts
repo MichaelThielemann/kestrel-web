@@ -938,6 +938,64 @@ describe('a file that lands while the conflict dialog is open', () => {
   })
 })
 
+describe('a file that a replaced field with a maximum has no room for', () => {
+  it.each([
+    ['one of one', ['a', 'b'], ['one.png'], '“one.png” was not inserted. The field “Gallery” is at its maximum of 2.'],
+    [
+      'the second of two',
+      ['a'],
+      ['one.png', 'two.png'],
+      '“two.png” was not inserted. The field “Gallery” is at its maximum of 2.',
+    ],
+  ])('is named in a message with the cause, for %s', async (_title, gallery, names, said) => {
+    const flat = schema.collections.find((collection) => collection.name === 'upFlat')!
+    const before = flat.fields.gallery!
+    flat.fields.gallery = { ...before, options: { multiple: true, accept: 'any', max: 2 } }
+    try {
+      const { wrapper } = await mount('upFlat')
+      const theirs = { id: 'single', title: 'theirs', show: true, cover: null, gallery, createdAt: 0, updatedAt: 5 }
+      let refused = false
+      unregister.push(
+        registerEndpoint('/api/upFlat', { method: 'GET', handler: () => theirs }),
+        registerEndpoint('/api/upFlat', {
+          method: 'PUT',
+          handler: (event) => {
+            refused = true
+            setResponseStatus(event, 409)
+            return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
+          },
+        }),
+      )
+      await start(wrapper, '[data-field-key="gallery"]', names.map(png))
+      await wrapper.get('[data-field-key="title"] input').setValue('mine')
+      await wrapper.get('form').trigger('submit')
+      const button = (name: string) =>
+        [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')].find(
+          (el) => el.textContent?.trim() === name,
+        )
+      await vi.waitFor(() => expect(button(en['editor.conflictTakeStored'])).toBeTruthy())
+      expect(refused).toBe(true)
+      for (const [index] of names.entries()) {
+        await vi.waitFor(() => expect(uploads.pending).toHaveLength(index + 1))
+        await finish(index, `n${index + 1}`)
+      }
+      button(en['editor.conflictTakeStored'])!.click()
+      await vi.waitFor(() => expect(button(en['editor.conflictApply'])!.disabled).toBe(false))
+      button(en['editor.conflictApply'])!.click()
+
+      await vi.waitFor(() =>
+        expect(useToast().items.map((toast) => [messageOf(toast.message), fixOf(toast.message)])).toContainEqual([
+          `${said} The file is in the library.`,
+          'Remove a file from the field, then choose from the library.',
+        ]),
+      )
+      expect(useToast().items.find((toast) => messageOf(toast.message).includes('maximum'))!.type).toBe('warning')
+    } finally {
+      flat.fields.gallery = before
+    }
+  })
+})
+
 describe('the way to a failed upload', () => {
   async function failOffScreen() {
     const mounted = await mount('upBlocks')

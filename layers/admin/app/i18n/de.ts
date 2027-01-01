@@ -3353,6 +3353,11 @@ export const de: Record<CatalogKey, string> = {
   'field.media.pickFull': 'Auswahl nicht übernommen: Im Feld war kein Platz mehr.',
   'field.media.pickReplacedUpload':
     'Der Upload wurde fertig, während die Auswahl offen war. Ihre Auswahl gilt, die hochgeladene Datei liegt in der Mediathek.',
+  'field.media.uploadNoRoom_one':
+    '„{name}“ wurde nicht eingefügt. Im Feld „{field}“ ist das Maximum von {max} erreicht. Die Datei liegt in der Mediathek.',
+  'field.media.uploadNoRoom_other':
+    '„{name}“ wurden nicht eingefügt. Im Feld „{field}“ ist das Maximum von {max} erreicht. Die Dateien liegen in der Mediathek.',
+  'field.media.uploadNoRoom.fix': 'Eine Datei aus dem Feld entfernen, dann aus der Mediathek wählen.',
   'field.media.uploadKept':
     'Das Feld wurde geändert, während die Datei hochgeladen wurde. Ihre Auswahl bleibt bestehen, die hochgeladene Datei liegt in der Mediathek.',
   'field.media.uploadNamed': '„{name}“:',

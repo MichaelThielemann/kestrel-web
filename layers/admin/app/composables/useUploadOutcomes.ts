@@ -158,6 +158,11 @@ export function useUploadOutcomes(publishStep: () => boolean) {
       }
       if (lacks(ids)) renderLeft()
     },
+    /** Says that `field`, which takes at most `max` files, had no room for `names`, where no row of the field says it. */
+    noRoom(names: readonly string[], field: string, max: string): void {
+      const message = t(`field.media.uploadNoRoom_${counted(names)}`, { name: names.join(', '), field, max })
+      toast.warning({ message, fix: t('field.media.uploadNoRoom.fix') }, 0)
+    },
     /** Says that the record was stored without `uploads`, in place of the last such message; without any it only takes that down. */
     sayLeft(uploads: readonly UploadRef[], how: Left['how']): void {
       dismissLeft()

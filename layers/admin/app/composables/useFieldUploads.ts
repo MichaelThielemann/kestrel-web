@@ -24,7 +24,6 @@ import { useMediaFieldUpload } from './useMediaFieldUpload'
 import type { UploadItem } from './useMediaUpload'
 import { useUploadOutcomes, type FieldUploadEnd, type UploadRef } from './useUploadOutcomes'
 import { useUnsavedGuard } from './useUnsavedGuard'
-import { useToast } from '#kestrel-admin/composables/useToast'
 import { useT } from '#kestrel-admin/composables/useT'
 
 /** A media field on screen, as the upload it started sees it. */
@@ -101,7 +100,6 @@ type Session = FieldUploadSession & { uploading: () => UploadRef[] }
  */
 export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   const { t, lang } = useT()
-  const toast = useToast()
   const scope = effectScope(true)
   const sessions = shallowReactive(new Map<string, Session>())
   const outcomes = useUploadOutcomes(options.publishStep)
@@ -186,7 +184,10 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       options.write(place.root, place.replaced(result.value), place.step)
       place.remember(result.value)
       for (const [list, rows] of entry.memory) options.memory.set(list, rows)
-      if (result.notice) toast.warning(`${missing.map((item) => item.filename).join(', ')}: ${result.notice.text}`, 0)
+      if (!result.notice) continue
+      const refused = new Set(result.notice.files)
+      const names = entry.items.filter((item) => refused.has(item.id)).map((item) => item.filename)
+      outcomes.noRoom(names, entry.field(), String(entry.max))
     }
   }
 

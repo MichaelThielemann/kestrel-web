@@ -3221,6 +3221,11 @@ export const en = {
   'field.media.pickFull': 'Selection not added: the field had no room left.',
   'field.media.pickReplacedUpload':
     'The upload finished while the selection was open. Your selection stays, the uploaded file is in the library.',
+  'field.media.uploadNoRoom_one':
+    '“{name}” was not inserted. The field “{field}” is at its maximum of {max}. The file is in the library.',
+  'field.media.uploadNoRoom_other':
+    '“{name}” were not inserted. The field “{field}” is at its maximum of {max}. The files are in the library.',
+  'field.media.uploadNoRoom.fix': 'Remove a file from the field, then choose from the library.',
   'field.media.uploadKept':
     'The field changed while the file was uploading, so your choice stays. The uploaded file is in the library.',
   'field.media.uploadNamed': '“{name}”:',
