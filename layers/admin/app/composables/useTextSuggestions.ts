@@ -78,6 +78,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   const taken = reactive<Partial<Record<SuggestedField, TakenSuggestion>>>({})
   const offers = reactive<Partial<Record<SuggestedField, TakenSuggestion>>>({})
   const hasSuggestions = computed(() => Object.keys(taken).length + Object.keys(offers).length > 0)
+  const outdated = ref(false)
   const stage = computed<SuggestionStage>(() => progress.value?.stage ?? (downloading.value ? 'download' : 'suggest'))
   const refused = computed(() => provider.value !== undefined && unsupported.value.includes(provider.value.id))
 
@@ -95,8 +96,22 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     phase.value = 'idle'
     progress.value = null
     announcement.value = null
+    outdated.value = false
     for (const field of Object.keys(taken)) Reflect.deleteProperty(taken, field)
     for (const field of Object.keys(offers)) Reflect.deleteProperty(offers, field)
+  }
+
+  function outdate() {
+    const running = phase.value === 'loading'
+    if (!running && !hasSuggestions.value) return
+    if (running) {
+      stop()
+      phase.value = 'idle'
+      progress.value = null
+    }
+    announcement.value = null
+    for (const field of Object.keys(offers)) Reflect.deleteProperty(offers, field)
+    outdated.value = true
   }
 
   async function request() {
@@ -112,6 +127,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
       return
     const mine = ++run
     announcement.value = null
+    outdated.value = false
     downloading.value = false
     phase.value = 'checking'
     options.focus('cancel', true)
@@ -251,7 +267,10 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
         if (value === '') Reflect.deleteProperty(taken, field)
       }),
     ),
-    watch(() => [options.locale(), options.file()?.id, options.active()] as const, reset),
+    watch([() => options.locale(), () => options.file()?.id, () => options.active()], reset),
+    watch([() => options.file()?.id, () => options.file()?.size], ([id, size], [before, was]) => {
+      if (id === before && size !== was) outdate()
+    }),
   ]
   onUnmounted(() => {
     for (const stopWatching of stops) stopWatching()
@@ -271,6 +290,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     taken,
     offers,
     hasSuggestions,
+    outdated,
     request,
     confirm,
     cancel,

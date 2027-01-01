@@ -13,6 +13,7 @@ const props = defineProps<{
   stage: SuggestionStage
   bytes: number
   note: boolean
+  outdated: boolean
   refused: boolean
   announcement: string
   disabled?: boolean
@@ -107,9 +108,16 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
       :data-test="refusal ? 'suggest-refused' : 'suggest-failed'"
       ><KestrelUiMessageLines :text="failureText"
     /></KestrelUiAlert>
-    <KestrelUiAlert v-if="note && !working && phase !== 'confirm'" variant="info" live="off" data-test="suggest-note">{{
-      t('mediaSuggest.note')
+    <KestrelUiAlert v-if="outdated" variant="warning" data-test="suggest-outdated">{{
+      t('mediaSuggest.outdated')
     }}</KestrelUiAlert>
+    <KestrelUiAlert
+      v-else-if="note && !working && phase !== 'confirm'"
+      variant="info"
+      live="off"
+      data-test="suggest-note"
+      >{{ t('mediaSuggest.note') }}</KestrelUiAlert
+    >
   </div>
 </template>
 

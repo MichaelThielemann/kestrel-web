@@ -3912,6 +3912,8 @@ export const en = {
   'mediaSuggest.progressLoaded': '{loaded} downloaded',
   'mediaSuggest.empty': 'No usable suggestion for this image. Write the texts yourself.',
   'mediaSuggest.note': 'Suggestions can be wrong. Please check before saving.',
+  'mediaSuggest.outdated':
+    'The file was replaced, so the suggestions were about the previous file. Check the texts or suggest again.',
   'mediaSuggest.failure.unsupported': "This browser can't create suggestions.",
   'mediaSuggest.failure.unsupported.fix': 'Write the texts yourself.',
   'mediaSuggest.failure.storage': "There isn't enough free storage in this browser to prepare suggestions.",

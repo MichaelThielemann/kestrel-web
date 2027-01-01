@@ -1097,6 +1097,9 @@ What the editor sees:
 - **Download.** When `pendingDownload` answers more than `0`, the editor sees the size and confirms before anything is
   fetched. Loading shows "Downloading" with the percent and the size, then "Creating a suggestion", and can be cancelled; leaving the file, switching the language or closing the
   viewer cancels it too, and the provider's `AbortSignal` fires.
+- **A replaced file.** Replacing the file stops a running request and removes a suggestion not taken yet. A text already
+  taken stays in its field with its mark, and the viewer says that the suggestions were about the previous file. The
+  file counts as replaced when its size changes; reading the same file again changes nothing.
 - **The answer.** An empty field is filled as an unsaved edit and marked "AI text"; the unsaved-changes guard
   applies. A field that already holds text is left as it is: the suggestion appears below it, labelled "Suggestion", and
   replaces the text only when the editor takes it. A standing note says the texts can be wrong. The viewer never

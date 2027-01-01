@@ -601,6 +601,116 @@ describe('MediaViewer text suggestions', () => {
     })
   })
 
+  describe('when the item is read again', () => {
+    const reread = async (wrapper: Awaited<ReturnType<typeof mountViewer>>, over: Partial<MediaItem> = {}) => {
+      await wrapper.setProps({ file: file('f1', over) })
+      await nextTick()
+    }
+    const rendered: Partial<MediaItem> = { variantCounts: { done: 1, pending: 0, error: 0, failed: 0 }, updatedAt: 2 }
+
+    it('keeps the mark of a suggestion for the same picture and saves it as ai', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+
+      await reread(wrapper, rendered)
+
+      expect(qa('[data-origin="ai"]')).toHaveLength(1)
+      expect(q('[data-test="suggest-outdated"]')).toBeNull()
+      saveButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({
+        meta: { origins: { alt: { kind: 'ai', tool: 'Fake tool', model: 'fake-1' } } },
+      })
+      wrapper.unmount()
+    })
+
+    it('lets a running request for the same picture finish', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+
+      await reread(wrapper, rendered)
+
+      expect(calls[0]?.request.signal.aborted).toBe(false)
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+      wrapper.unmount()
+    })
+
+    it('keeps a taken text marked as ai after a replacement and says it describes the previous file', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+
+      await reread(wrapper, { size: 2048, updatedAt: 2 })
+
+      expect(altInput()?.value).toBe('A boat at the pier')
+      expect(qa('[data-origin="ai"]')).toHaveLength(1)
+      expect(q('[data-test="suggest-outdated"]')?.textContent).toContain(en['mediaSuggest.outdated'])
+      expect(q('[data-test="suggest-outdated"]')?.getAttribute('role')).toBe('alert')
+      expect(q('[data-test="suggest-note"]')).toBeNull()
+      saveButton()?.click()
+      await nextTick()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({ meta: { origins: { alt: { kind: 'ai' } } } })
+      wrapper.unmount()
+    })
+
+    it('drops an offer for the previous file after a replacement and says so', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await type(altInput(), 'My own words')
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(q('[data-test="suggest-offer"]')).not.toBeNull())
+
+      await reread(wrapper, { size: 2048 })
+
+      expect(q('[data-test="suggest-offer"]')).toBeNull()
+      expect(altInput()?.value).toBe('My own words')
+      expect(q('[data-test="suggest-outdated"]')).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it('stops a running request for the previous file, says so and clears that on the next request', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(1))
+
+      await reread(wrapper, { size: 2048 })
+
+      expect(calls[0]?.request.signal.aborted).toBe(true)
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await nextTick()
+      expect(altInput()?.value).toBe('')
+      expect(q('[data-test="suggest-outdated"]')).not.toBeNull()
+
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(2))
+      expect(q('[data-test="suggest-outdated"]')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('says nothing after a replacement when no suggestion was involved', async () => {
+      fakeProvider()
+      const wrapper = await mountViewer()
+
+      await reread(wrapper, { size: 2048 })
+
+      expect(q('[data-test="suggest-outdated"]')).toBeNull()
+      wrapper.unmount()
+    })
+  })
+
   describe('a text the server already marks', () => {
     const marked = () =>
       file('f1', {

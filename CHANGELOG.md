@@ -1779,7 +1779,9 @@
   alone until the editor takes the suggestion, and a standing note says the texts can be wrong. Loading shows the
   download with its percent and size, then the writing; refusals (`unsupported`, `storage`, `memory`) read as warnings,
   other failures as a plain sentence with an error id; focus follows each action and a polite live region announces the
-  result. The file-level origin select is now labelled "File origin". A suggestion saved
+  result. Replacing the file stops a running request and removes a suggestion not taken yet; a text already taken keeps
+  its mark, and the viewer says that the suggestions were about the previous file. The file-level origin select is now
+  labelled "File origin". A suggestion saved
   unchanged is recorded as `ai`, one edited before saving or a stored `ai` text edited later as `mixed`, through the
   `textOrigin` of `updateMedia`, which the admin sends only when the served schema names it (`mediaTextOrigin` of the
   admin schema); the viewer and the library's detail column show the mark beside the text, and the detail column keeps the

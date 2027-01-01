@@ -4079,6 +4079,8 @@ export const de: Record<CatalogKey, string> = {
   'mediaSuggest.progressLoaded': '{loaded} geladen',
   'mediaSuggest.empty': 'Kein brauchbarer Vorschlag für dieses Bild. Die Texte selbst schreiben.',
   'mediaSuggest.note': 'Vorschläge können falsch sein. Vor dem Speichern prüfen.',
+  'mediaSuggest.outdated':
+    'Die Datei wurde ersetzt, die Vorschläge galten der vorherigen. Texte prüfen oder neu vorschlagen lassen.',
   'mediaSuggest.failure.unsupported': 'Dieser Browser kann keine Vorschläge erstellen.',
   'mediaSuggest.failure.unsupported.fix': 'Die Texte selbst schreiben.',
   'mediaSuggest.failure.storage': 'Im Browser ist nicht genug freier Speicher, um Vorschläge vorzubereiten.',

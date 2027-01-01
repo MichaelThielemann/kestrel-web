@@ -420,6 +420,7 @@ function save() {
               :stage="suggest.stage"
               :bytes="suggest.pendingBytes"
               :note="suggest.hasSuggestions"
+              :outdated="suggest.outdated"
               :refused="suggest.refused"
               :announcement="announcement"
               :disabled="busy"
