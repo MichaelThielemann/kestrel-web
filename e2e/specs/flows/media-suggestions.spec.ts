@@ -180,7 +180,7 @@ async function replaceWithOtherPicture(page: Page, viewer: Locator): Promise<voi
   await expect(dialog).toBeHidden()
 }
 
-test('replacing the file keeps a taken text marked and says that the suggestions were about the previous one', async ({
+test('replacing the file keeps a taken text marked and says that the AI texts describe the previous one', async ({
   page,
   adminApi,
 }, testInfo) => {
@@ -193,7 +193,9 @@ test('replacing the file keeps a taken text marked and says that the suggestions
 
   await replaceWithOtherPicture(page, viewer)
 
-  await expect(viewer.getByRole('alert').filter({ hasText: 'Die Datei wurde ersetzt' })).toBeVisible()
+  await expect(
+    viewer.getByRole('alert').filter({ hasText: 'Die KI-Texte beschreiben noch die vorherige Datei.' }),
+  ).toBeVisible()
   await expect(alt).toHaveValue('Testvorschlag: replaced view')
   await expect(viewer.getByText(de.ai, { exact: true })).toHaveCount(2)
   expect(await violations(page)).toEqual([])
@@ -218,10 +220,32 @@ test('replacing the file drops the offers for the previous one and says so', asy
   await replaceWithOtherPicture(page, viewer)
 
   await expect(offer).toHaveCount(0)
-  await expect(viewer.getByRole('alert').filter({ hasText: 'Die Datei wurde ersetzt' })).toBeVisible()
+  await expect(
+    viewer.getByRole('alert').filter({ hasText: 'Die Vorschläge zur vorherigen Datei wurden entfernt.' }),
+  ).toBeVisible()
   await expect(viewer.getByRole('textbox', { name: de.alt })).toHaveValue('Ein Hafen')
   await expect(viewer.getByText(de.ai, { exact: true })).toHaveCount(0)
   await shoot(page, testInfo, 'replaced-offers-dropped')
+})
+
+test('replacing the file while a suggestion is being written stops it and says so', async ({
+  page,
+  adminApi,
+}, testInfo) => {
+  const name = 'hold-write-replaced.png'
+  await upload(adminApi, name)
+  const viewer = await openViewer(page, name)
+  await ask(viewer)
+  await expect(viewer.getByRole('progressbar', { name: 'Vorschlag wird erstellt' })).toBeVisible()
+
+  await replaceWithOtherPicture(page, viewer)
+
+  await expect(
+    viewer.getByRole('alert').filter({ hasText: 'Die Anfrage zur vorherigen Datei wurde abgebrochen.' }),
+  ).toBeVisible()
+  await expect(viewer.getByRole('progressbar')).toHaveCount(0)
+  await expect(viewer.getByRole('button', { name: de.request })).toBeVisible()
+  await shoot(page, testInfo, 'replaced-request-stopped')
 })
 
 test('loading names the download with its percent and size, the unknown total, and then the writing', async ({

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { SuggestionFailure, SuggestionPhase, SuggestionStage } from '#kestrel-admin/composables/useTextSuggestions'
+import type {
+  SuggestionFailure,
+  SuggestionOutdated,
+  SuggestionPhase,
+  SuggestionStage,
+} from '#kestrel-admin/composables/useTextSuggestions'
 import type { SuggestionProgress } from '../utils/text-suggestions'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -13,7 +18,7 @@ const props = defineProps<{
   stage: SuggestionStage
   bytes: number
   note: boolean
-  outdated: boolean
+  outdated: SuggestionOutdated | null
   refused: boolean
   announcement: string
   disabled?: boolean
@@ -52,6 +57,11 @@ const failureText = computed<DisplayText>(() => {
   const said = { message: t(key), fix: t(`${key}.fix`) }
   const id = props.failure.errorId
   return id ? { ...said, technical: [{ text: t('error.idSegment', { id }), errorId: id }] } : said
+})
+const outdatedText = computed<DisplayText | null>(() => {
+  if (!props.outdated) return null
+  const key = `mediaSuggest.outdated.${props.outdated}` as const
+  return { message: t(key), fix: t(`${key}.fix`) }
 })
 const refusal = computed(() => props.refused || props.failure.kind !== 'unavailable')
 </script>
@@ -108,9 +118,9 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
       :data-test="refusal ? 'suggest-refused' : 'suggest-failed'"
       ><KestrelUiMessageLines :text="failureText"
     /></KestrelUiAlert>
-    <KestrelUiAlert v-if="outdated" variant="warning" data-test="suggest-outdated">{{
-      t('mediaSuggest.outdated')
-    }}</KestrelUiAlert>
+    <KestrelUiAlert v-if="outdatedText" variant="warning" data-test="suggest-outdated"
+      ><KestrelUiMessageLines :text="outdatedText"
+    /></KestrelUiAlert>
     <KestrelUiAlert
       v-else-if="note && !working && phase !== 'confirm'"
       variant="info"

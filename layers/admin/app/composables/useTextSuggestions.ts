@@ -37,6 +37,12 @@ export interface SuggestionFailure {
   errorId?: string
 }
 
+/**
+ * What a replaced file made of the suggestions: a text taken for the previous file is still in its field, its request
+ * was stopped, or only its offers were removed.
+ */
+export type SuggestionOutdated = 'taken' | 'stopped' | 'offers'
+
 const REFUSALS: readonly TextSuggestionFailure[] = ['unsupported', 'storage', 'memory']
 
 export interface TextSuggestionOptions {
@@ -78,7 +84,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   const taken = reactive<Partial<Record<SuggestedField, TakenSuggestion>>>({})
   const offers = reactive<Partial<Record<SuggestedField, TakenSuggestion>>>({})
   const hasSuggestions = computed(() => Object.keys(taken).length + Object.keys(offers).length > 0)
-  const outdated = ref(false)
+  const outdated = ref<SuggestionOutdated | null>(null)
   const stage = computed<SuggestionStage>(() => progress.value?.stage ?? (downloading.value ? 'download' : 'suggest'))
   const refused = computed(() => provider.value !== undefined && unsupported.value.includes(provider.value.id))
 
@@ -96,22 +102,24 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     phase.value = 'idle'
     progress.value = null
     announcement.value = null
-    outdated.value = false
+    outdated.value = null
     for (const field of Object.keys(taken)) Reflect.deleteProperty(taken, field)
     for (const field of Object.keys(offers)) Reflect.deleteProperty(offers, field)
   }
 
   function outdate() {
-    const running = phase.value === 'loading'
-    if (!running && !hasSuggestions.value) return
+    const running = phase.value === 'checking' || phase.value === 'loading'
     if (running) {
       stop()
-      phase.value = 'idle'
       progress.value = null
     }
+    if (running || phase.value === 'empty' || phase.value === 'failed') phase.value = 'idle'
+    const offered = Object.keys(offers)
+    for (const field of offered) Reflect.deleteProperty(offers, field)
+    const left = Object.keys(taken).length > 0 ? 'taken' : running ? 'stopped' : offered.length > 0 ? 'offers' : null
+    if (left === null) return
     announcement.value = null
-    for (const field of Object.keys(offers)) Reflect.deleteProperty(offers, field)
-    outdated.value = true
+    outdated.value = left
   }
 
   async function request() {
@@ -127,7 +135,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
       return
     const mine = ++run
     announcement.value = null
-    outdated.value = false
+    outdated.value = null
     downloading.value = false
     phase.value = 'checking'
     options.focus('cancel', true)
@@ -149,6 +157,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
 
   async function confirm() {
     if (phase.value !== 'confirm') return
+    outdated.value = null
     downloading.value = true
     options.focus('cancel', true)
     await ask(++run)
@@ -297,6 +306,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     accept,
     dismiss,
     reset,
+    outdate,
     originOf,
     originsFor,
   })

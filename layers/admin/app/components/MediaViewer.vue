@@ -93,9 +93,6 @@ function onGone() {
   goneId.value = props.file?.id ?? null
   emit('gone')
 }
-function onReplaced(item: MediaItem) {
-  emit('replaced', item)
-}
 const ext = computed(() => (props.file ? typeLabel(props.file, t('media.typeFile')) : ''))
 const localeOptions = computed(() => locales.value.map((loc) => ({ label: loc.toUpperCase(), value: loc })))
 const origin = ref<ProvenanceOrigin>('human')
@@ -188,6 +185,10 @@ const suggest = useTextSuggestions({
   texts: { alt, title, description },
   focus: focusSuggest,
 })
+function onReplaced(item: MediaItem) {
+  suggest.outdate()
+  emit('replaced', item)
+}
 const announcement = computed(() => (suggest.announcement ? t(`mediaSuggest.announce.${suggest.announcement}`) : ''))
 const inBaseLanguage = computed(() => metaLocale.value === primary.value)
 const placeholderFor = (value: string | null) =>
@@ -580,7 +581,7 @@ function save() {
       v-model:open="replaceOpen"
       :file="file"
       @replaced="onReplaced"
-      @changed="onReplaced"
+      @changed="(item) => emit('replaced', item)"
       @gone="onGone"
     />
     <KestrelMediaCropEditor

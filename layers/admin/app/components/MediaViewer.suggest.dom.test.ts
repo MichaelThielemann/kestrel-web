@@ -11,7 +11,9 @@ import {
   type TextSuggestionProvider,
 } from '../utils/text-suggestions'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { boundaryCast } from '#kestrel/cast'
 import { metaOf } from '../utils/media-meta'
+import MediaReplaceDialog from './MediaReplaceDialog.vue'
 import MediaViewer from './MediaViewer.vue'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 
@@ -119,6 +121,14 @@ const props = (f: MediaItem, over: Record<string, unknown> = {}) => ({
 const mountViewer = (f: MediaItem = file('f1')) =>
   mountSuspended(MediaViewer, { props: props(f), attachTo: document.body })
 const last = (calls: Pending[]) => calls[calls.length - 1]
+type Outdated = 'taken' | 'stopped' | 'offers'
+const notice = () => q('[data-test="suggest-outdated"]')
+function expectNotice(kind: Outdated) {
+  const key = `mediaSuggest.outdated.${kind}` as const
+  expect(notice()?.getAttribute('role')).toBe('alert')
+  expect(notice()?.querySelector('.ui-message-lines__message')?.textContent?.trim()).toBe(en[key])
+  expect(notice()?.querySelector('.fix-line')?.textContent).toContain(en[`${key}.fix`])
+}
 
 describe('MediaViewer text suggestions', () => {
   beforeEach(() => {
@@ -654,8 +664,7 @@ describe('MediaViewer text suggestions', () => {
 
       expect(altInput()?.value).toBe('A boat at the pier')
       expect(qa('[data-origin="ai"]')).toHaveLength(1)
-      expect(q('[data-test="suggest-outdated"]')?.textContent).toContain(en['mediaSuggest.outdated'])
-      expect(q('[data-test="suggest-outdated"]')?.getAttribute('role')).toBe('alert')
+      expectNotice('taken')
       expect(q('[data-test="suggest-note"]')).toBeNull()
       saveButton()?.click()
       await nextTick()
@@ -676,7 +685,7 @@ describe('MediaViewer text suggestions', () => {
 
       expect(q('[data-test="suggest-offer"]')).toBeNull()
       expect(altInput()?.value).toBe('My own words')
-      expect(q('[data-test="suggest-outdated"]')).not.toBeNull()
+      expectNotice('offers')
       wrapper.unmount()
     })
 
@@ -707,6 +716,140 @@ describe('MediaViewer text suggestions', () => {
       await reread(wrapper, { size: 2048 })
 
       expect(q('[data-test="suggest-outdated"]')).toBeNull()
+      wrapper.unmount()
+    })
+  })
+
+  describe('when the editor replaces the file', () => {
+    beforeEach(() => {
+      schema.capabilities = {
+        getMedia: { method: 'GET', path: '/media/:id' },
+        replaceMedia: { method: 'POST', path: '/media/:id/replace' },
+      }
+    })
+    afterEach(() => {
+      schema.capabilities = { getMedia: { method: 'GET', path: '/media/:id' } }
+    })
+
+    const fromDialog = async (
+      wrapper: Awaited<ReturnType<typeof mountViewer>>,
+      event: 'replaced' | 'changed',
+      over: Partial<MediaItem> = {},
+    ) => {
+      boundaryCast<{ $emit: (name: string, item: MediaItem) => void }>(
+        wrapper.findComponent(MediaReplaceDialog).vm,
+        'host',
+      ).$emit(event, file('f1', { updatedAt: 2, ...over }))
+      await nextTick()
+    }
+    const ask = async (calls: Pending[]) => {
+      const before = calls.length
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(calls).toHaveLength(before + 1))
+    }
+    const hiddenSize = (): MediaItem => {
+      const item = file('f1')
+      Reflect.deleteProperty(item, 'size')
+      return item
+    }
+
+    it.each([
+      ['of the same size', () => file('f1')],
+      ['whose size the role may not see', hiddenSize],
+    ])('stops a running request for a file %s and says so', async (_label, item) => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer(item())
+      await ask(calls)
+
+      await fromDialog(wrapper, 'replaced')
+
+      expect(calls[0]?.request.signal.aborted).toBe(true)
+      expect(q('[data-test="suggest-loading"]')).toBeNull()
+      expectNotice('stopped')
+      calls[0]?.resolve({ alt: 'The previous boat' })
+      await nextTick()
+      expect(altInput()?.value).toBe('')
+      expect(wrapper.emitted('replaced')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it('keeps its sentence when the viewer then reads the file with another size', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await ask(calls)
+      await fromDialog(wrapper, 'replaced', { size: 2048 })
+
+      await wrapper.setProps({ file: file('f1', { size: 2048, updatedAt: 2 }) })
+      await nextTick()
+
+      expectNotice('stopped')
+      wrapper.unmount()
+    })
+
+    it('says that a taken text describes the previous file, also when a request is stopped with it', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await ask(calls)
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+      await ask(calls)
+
+      await fromDialog(wrapper, 'replaced')
+
+      expect(calls[1]?.request.signal.aborted).toBe(true)
+      expectNotice('taken')
+      wrapper.unmount()
+    })
+
+    it('lets a request run when somebody else changed only the texts during a refused upload', async () => {
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await ask(calls)
+
+      await fromDialog(wrapper, 'changed')
+
+      expect(calls[0]?.request.signal.aborted).toBe(false)
+      expect(notice()).toBeNull()
+      expect(wrapper.emitted('replaced')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['suggest-empty', (call: Pending | undefined) => call?.resolve({})],
+      ['suggest-failed', (call: Pending | undefined) => call?.reject(new Error('the provider failed'))],
+    ])('takes the %s message about the previous file away', async (test, answer) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const calls = fakeProvider()
+      const wrapper = await mountViewer()
+      await ask(calls)
+      answer(calls[0])
+      await vi.waitFor(() => expect(q(`[data-test="${test}"]`)).not.toBeNull())
+
+      await fromDialog(wrapper, 'replaced')
+
+      expect(q(`[data-test="${test}"]`)).toBeNull()
+      expect(q('[data-test="suggest-request"]')?.textContent?.trim()).toBe(en['mediaSuggest.request'])
+      expect(notice()).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('drops the notice once the editor confirms the download for the new file', async () => {
+      let bytes = 0
+      const calls = fakeProvider({ pendingDownload: () => bytes })
+      const wrapper = await mountViewer()
+      await ask(calls)
+      calls[0]?.resolve({ alt: 'A boat at the pier' })
+      await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
+      bytes = 1024
+      await click('[data-test="suggest-request"]')
+      await vi.waitFor(() => expect(q('[data-test="suggest-confirm"]')).not.toBeNull())
+
+      await fromDialog(wrapper, 'replaced')
+      expectNotice('taken')
+      await click('[data-test="suggest-confirm-go"]')
+
+      expect(notice()).toBeNull()
+      await vi.waitFor(() => expect(calls).toHaveLength(2))
       wrapper.unmount()
     })
   })
