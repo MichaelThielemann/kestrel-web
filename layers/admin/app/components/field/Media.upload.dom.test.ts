@@ -682,6 +682,21 @@ describe('field/Media picker confirmed after the field changed', () => {
     wrapper.unmount()
   })
 
+  it('keeps the note about an upload left out while the picker was open', async () => {
+    const wrapper = await mountField(single, null)
+    await upload(wrapper, ['hero.png'])
+    await openPicker(wrapper)
+    pick(wrapper, ['a'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('a'))
+    await wrapper.get('.field-media__replace').trigger('click')
+    await finish(['hero.png'])
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
+    pick(wrapper, ['x1'])
+    await vi.waitFor(() => expect(value(wrapper)).toBe('x1'))
+    expect(notice(wrapper).text()).toBe(en['field.media.uploadKept'])
+    wrapper.unmount()
+  })
+
   it('keeps the note about an upload left out while the pick is looked up', async () => {
     let release: () => void = () => {}
     const gate = new Promise<void>((resolve) => {
