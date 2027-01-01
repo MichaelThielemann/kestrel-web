@@ -470,7 +470,7 @@ describe('field/Media picker confirmed after the field changed', () => {
         name: 'Image',
         locale: 'en',
         modelValue,
-        'onUpdate:modelValue': (value: string | string[] | null) => void wrapper.setProps({ modelValue: value }),
+        'onUpdate:modelValue': (value?: string | string[] | null) => void wrapper.setProps({ modelValue: value }),
       },
       global: { stubs: { KestrelMediaPicker: PickerStub } },
       attachTo: document.body,
@@ -500,7 +500,7 @@ describe('field/Media picker confirmed after the field changed', () => {
   const openPicker = (wrapper: VueWrapper) =>
     wrapper.get('.field-media__pick, [data-test="media-library-open"]').trigger('click')
   const pick = (wrapper: VueWrapper, ids: string[]) => wrapper.findComponent(PickerStub).vm.$emit('confirm', ids)
-  const value = (wrapper: VueWrapper) => wrapper.props('modelValue')
+  const value = (wrapper: VueWrapper): unknown => Reflect.get(wrapper.props(), 'modelValue')
   const notice = (wrapper: VueWrapper) => wrapper.find('[data-test="media-upload-kept"]')
 
   it('keeps a file uploaded while the picker was open beside the files picked', async () => {
