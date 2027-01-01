@@ -338,7 +338,7 @@ async function onConfirm(picked: string[]) {
   if (!multiple.value && uploadNote.value === older) uploadNote.value = null
   pickNote.value =
     !multiple.value && displaced !== undefined && displaced !== result.value
-      ? { text: () => t('field.media.pickReplacedUpload'), files: [displaced] }
+      ? { text: t('field.media.pickReplacedUpload'), files: [displaced] }
       : (result.notice ?? null)
 }
 </script>

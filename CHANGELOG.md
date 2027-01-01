@@ -1994,7 +1994,7 @@
 - The new `max` of a `mediaField({ multiple: true })` is enforced in the admin, and a list with a `max`, a media field
   or a `repeaterField`, shows "n of max" (also at zero). At the limit the add button names the reason and does nothing
   (it stays focusable). A library pick that would pass the limit keeps as many of the picked files as fit, and an
-  upload past it is cut the same way, each with a message that names what was kept. Content stored above `max` stays
+  upload past it is cut the same way, each with a message that says so. Content stored above `max` stays
   loadable and saveable, with a note under the field that names the excess. The server and the block schema still do
   not check these limits, so the admin is the only place they hold. New admin strings `field.repeater.count_of_one` /
   `_other`, `field.repeater.limit_reached_one` / `_other`, `validation.overItems`, `validation.overFiles`,

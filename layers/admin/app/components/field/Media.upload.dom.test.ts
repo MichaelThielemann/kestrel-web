@@ -714,15 +714,17 @@ describe('field/Media picker confirmed after the field changed', () => {
     wrapper.unmount()
   })
 
-  it('counts a left-out upload picked into the field no longer as missing', async () => {
+  it('keeps saying how many files of the upload had no room after one of them is picked', async () => {
+    const said = '2 files from the upload had no room; they are in the library.'
     const wrapper = await mountField(gallery(1), [])
     await upload(wrapper, ['one.png', 'two.png', 'three.png'])
     await finish(['one.png', 'two.png', 'three.png'])
     await vi.waitFor(() => expect(value(wrapper)).toEqual(['n1']))
-    expect(notice(wrapper).text()).toBe(interpolate(en['field.media.uploadCapped_other'], { count: 1, total: 3 }))
+    expect(notice(wrapper).text()).toBe(said)
     await wrapper.get('li[data-key="n1"] [data-sort="remove"]').trigger('click')
+    expect(notice(wrapper).text()).toBe(said)
     await reopenAndPick(wrapper, ['n2'], ['n2'])
-    expect(notice(wrapper).text()).toBe(interpolate(en['field.media.uploadCapped_one'], { count: 2, total: 3 }))
+    expect(notice(wrapper).text()).toBe(said)
     wrapper.unmount()
   })
 

@@ -3343,10 +3343,8 @@ export const de: Record<CatalogKey, string> = {
   'field.media.limit_reached_one': 'Grenze erreicht: höchstens {count} Datei. Für eine andere zuerst diese entfernen.',
   'field.media.limit_reached_other':
     'Grenze erreicht: höchstens {count} Dateien. Für eine weitere zuerst eine entfernen.',
-  'field.media.uploadCapped_one':
-    'Upload: {count} von {total} Dateien übernommen; die übrige Datei liegt in der Mediathek.',
-  'field.media.uploadCapped_other':
-    'Upload: {count} von {total} Dateien übernommen; die übrigen Dateien liegen in der Mediathek.',
+  'field.media.uploadCapped_one': '{count} Datei aus dem Upload hatte keinen Platz; sie liegt in der Mediathek.',
+  'field.media.uploadCapped_other': '{count} Dateien aus dem Upload hatten keinen Platz; sie liegen in der Mediathek.',
   'field.media.uploadFull': 'Im Feld war kein Platz mehr für den Upload; er liegt in der Mediathek.',
   'field.media.pickCapped_one': 'Auswahl gekürzt: Im Feld war nur noch Platz für {count} Datei.',
   'field.media.pickCapped_other': 'Auswahl gekürzt: Im Feld war nur noch Platz für {count} Dateien.',

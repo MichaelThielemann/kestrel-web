@@ -14,10 +14,7 @@ export function useFieldNotices(held: () => readonly string[], left: FieldNotice
     { immediate: true },
   )
   const text = computed<DisplayText | null>(() => {
-    const ids = held()
-    const said = [upload.value, pick.value].flatMap((note) =>
-      note ? [note.text(note.files.filter((id) => !ids.includes(id)).length)] : [],
-    )
+    const said = [upload.value, pick.value].flatMap((note) => note?.text ?? [])
     if (said.length < 2) return said[0] ?? null
     return { message: said.join(' '), blocks: said.map((message) => ({ message })) }
   })
