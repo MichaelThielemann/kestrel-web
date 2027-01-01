@@ -24,6 +24,7 @@ import { reorderShown } from '#kestrel-admin/utils/reorder'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { rowPathKey } from '../../utils/row-memory'
+import { useFieldNotices } from '#kestrel-admin/composables/useFieldNotices'
 import { pickedEntries, uploadedEntries } from '../../utils/uploaded-entries'
 import { useMediaFileProblems } from '#kestrel-admin/composables/useMediaFileProblems'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
@@ -49,7 +50,7 @@ const multiple = computed(() => !!options.value?.multiple)
 const accept = computed(() => options.value?.accept ?? 'any')
 const pickerOpen = ref(false)
 const openedWith = ref<string[]>([])
-let noticeAtOpening = ''
+let confirms = 0
 const uploaded = new Set<string>()
 
 const ids = computed<string[]>(() => {
@@ -215,7 +216,7 @@ const uploadField: UploadField = {
       { multiple: multiple.value, max: max.value, unchanged },
     )
     if (result.value !== undefined) model.value = result.value
-    if (result.notice !== undefined) uploadNotice.value = result.notice
+    if (result.notice !== undefined) uploadNote.value = result.notice
   },
 }
 const uploads = inject(editorFormContextKey, null)?.uploads
@@ -224,9 +225,10 @@ const address =
     ? null
     : `${inject(rowPathKey, null) ?? inject(fieldScopeKey, null) ?? ''}/${props.fieldKey}`
 const session = uploads && address !== null ? uploads.session(address, uploadField) : null
-const uploadNotice = ref(session?.left.value ?? '')
+const notices = useFieldNotices(() => ids.value, session?.left.value ?? null)
+const { upload: uploadNote, pick: pickNote, text: noticeText } = notices
 if (session) {
-  session.left.value = ''
+  session.left.value = null
   onBeforeUnmount(session.attach(uploadField))
 }
 const intake =
@@ -248,7 +250,7 @@ if (!session)
   )
 
 function onFiles(files: File[]) {
-  uploadNotice.value = ''
+  notices.clear()
   intake.offer(files)
 }
 
@@ -292,14 +294,14 @@ function moveItem(from: number, to: number) {
 
 function openPicker() {
   openedWith.value = [...ids.value]
-  noticeAtOpening = uploadNotice.value
   pickerOpen.value = true
 }
 
 async function onConfirm(picked: string[]) {
   const opened = openedWith.value
+  const round = ++confirms
+  const superseded = () => !multiple.value && round !== confirms
   processingError.value = ''
-  if (uploadNotice.value === noticeAtOpening) uploadNotice.value = ''
   const newIds = picked.filter((id) => !opened.includes(id) && !ids.value.includes(id))
   if (newIds.length && capabilities.has('listMedia')) {
     const found = new Map<string, MediaItem>()
@@ -307,10 +309,12 @@ async function onConfirm(picked: string[]) {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale))
         found.set(item.id, item)
     } catch (e) {
+      if (superseded()) return
       const failure = apiErrorDisplay(t, e, t('field.media.lookupFailed'))
       processingError.value = withOwnFix(failure, toApiError(e), t('field.media.lookupFailed.fix'))
       return
     }
+    if (superseded()) return
     for (const [id, item] of found) meta.value[id] = item
     if (newIds.some((id) => !found.has(id))) {
       processingError.value = t('field.media.gone')
@@ -327,9 +331,9 @@ async function onConfirm(picked: string[]) {
     max: max.value,
   })
   model.value = result.value
-  const replacedUpload = !multiple.value && displaced !== undefined && displaced !== result.value
-  const notice = replacedUpload ? t('field.media.uploadKept') : result.notice
-  if (notice !== undefined) uploadNotice.value = [uploadNotice.value, notice].filter(Boolean).join(' ')
+  if (!multiple.value && displaced !== undefined && displaced !== result.value)
+    uploadNote.value = { text: t('field.media.pickReplacedUpload'), files: [displaced] }
+  if (result.notice !== undefined) pickNote.value = result.notice
 }
 </script>
 
@@ -354,9 +358,9 @@ async function onConfirm(picked: string[]) {
           intake.problem.value
         }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="uploadNotice" variant="warning" data-test="media-upload-kept">{{
-          uploadNotice
-        }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="noticeText" variant="warning" data-test="media-upload-kept"
+          ><KestrelUiMessageLines :text="noticeText"
+        /></KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="loadFailure" variant="warning">
           <KestrelUiMessageLines :text="loadFailure" />

@@ -3344,17 +3344,15 @@ export const de: Record<CatalogKey, string> = {
   'field.media.limit_reached_other':
     'Grenze erreicht: höchstens {count} Dateien. Für eine weitere zuerst eine entfernen.',
   'field.media.uploadCapped_one':
-    'Nur {count} von {total} Dateien übernommen (höchstens {max}); die übrige Datei liegt in der Mediathek.',
+    'Upload: {count} von {total} Dateien übernommen; die übrige Datei liegt in der Mediathek.',
   'field.media.uploadCapped_other':
-    'Nur {count} von {total} Dateien übernommen (höchstens {max}); die übrigen Dateien liegen in der Mediathek.',
-  'field.media.uploadFull':
-    'Es war kein Platz mehr für die hochgeladenen Dateien (höchstens {max}); sie liegen in der Mediathek.',
-  'field.media.pickCapped_one':
-    'Es war nur noch Platz für {count} Datei (höchstens {max}). Ihre Auswahl wurde gekürzt.',
-  'field.media.pickCapped_other':
-    'Es war nur noch Platz für {count} Dateien (höchstens {max}). Ihre Auswahl wurde gekürzt.',
-  'field.media.pickFull':
-    'Es war kein Platz mehr für weitere Dateien (höchstens {max}). Ihre Auswahl wurde nicht übernommen.',
+    'Upload: {count} von {total} Dateien übernommen; die übrigen Dateien liegen in der Mediathek.',
+  'field.media.uploadFull': 'Im Feld war kein Platz mehr für den Upload; er liegt in der Mediathek.',
+  'field.media.pickCapped_one': 'Auswahl gekürzt: Im Feld war nur noch Platz für {count} Datei.',
+  'field.media.pickCapped_other': 'Auswahl gekürzt: Im Feld war nur noch Platz für {count} Dateien.',
+  'field.media.pickFull': 'Auswahl nicht übernommen: Im Feld war kein Platz mehr.',
+  'field.media.pickReplacedUpload':
+    'Der Upload wurde fertig, während die Auswahl offen war. Ihre Auswahl gilt, die hochgeladene Datei liegt in der Mediathek.',
   'field.media.uploadKept':
     'Das Feld wurde geändert, während die Datei hochgeladen wurde. Ihre Auswahl bleibt bestehen, die hochgeladene Datei liegt in der Mediathek.',
   'field.media.uploadNamed': '„{name}“:',

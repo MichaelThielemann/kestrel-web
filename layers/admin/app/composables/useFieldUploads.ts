@@ -1,11 +1,20 @@
-import { computed, effectScope, nextTick, onScopeDispose, ref, shallowReactive, type ComputedRef, type Ref } from 'vue'
+import {
+  computed,
+  effectScope,
+  nextTick,
+  onScopeDispose,
+  shallowReactive,
+  shallowRef,
+  type ComputedRef,
+  type Ref,
+} from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { uploadQuestion, uploadWriteQuestion } from '../utils/questions'
 import { leavesContent } from '../utils/route-update'
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 import { humanizeSize } from '../utils/library'
-import { uploadedEntries } from '../utils/uploaded-entries'
+import { uploadedEntries, type FieldNotice } from '../utils/uploaded-entries'
 import type { RowMemory } from '../utils/row-memory'
 import { uploadPlace } from '../utils/upload-place'
 import { findInTree, type BlockRow } from '../utils/block-tree'
@@ -32,7 +41,7 @@ export interface UploadField {
 export interface FieldUploadSession {
   intake: ReturnType<typeof useMediaFieldUpload>
   /** What a finished upload has to say to the field that is shown next. */
-  left: Ref<string>
+  left: Ref<FieldNotice | null>
   /** Shows the session in `field`; the returned function takes it off the screen again. */
   attach: (field: UploadField) => () => void
 }
@@ -177,7 +186,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       options.write(place.root, place.replaced(result.value), place.step)
       place.remember(result.value)
       for (const [list, rows] of entry.memory) options.memory.set(list, rows)
-      if (result.notice) toast.warning(`${missing.map((item) => item.filename).join(', ')}: ${result.notice}`, 0)
+      if (result.notice) toast.warning(`${missing.map((item) => item.filename).join(', ')}: ${result.notice.text}`, 0)
     }
   }
 
@@ -185,7 +194,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     let field = first
     let shown = false
     const session = `${++opened}`
-    const notice = ref('')
+    const notice = shallowRef<FieldNotice | null>(null)
     const inBlock = blockOf(address)
     const block = inBlock ? options.blockLabel(inBlock) : ''
 
@@ -283,7 +292,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
         options.write(place.root, place.replaced(result.value), place.step)
         place.remember(result.value)
       }
-      notice.value = result.notice ?? ''
+      notice.value = result.notice ?? null
       settle(uploads, items)
     }
 

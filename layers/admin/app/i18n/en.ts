@@ -3213,13 +3213,14 @@ export const en = {
   'field.media.count_of_other': '{n} of {max} files',
   'field.media.limit_reached_one': 'Limit reached: at most {count} file. Remove it to add another.',
   'field.media.limit_reached_other': 'Limit reached: at most {count} files. Remove one to add another.',
-  'field.media.uploadCapped_one': 'Added {count} of {total} files (limit {max}); the remaining file is in the library.',
-  'field.media.uploadCapped_other':
-    'Added {count} of {total} files (limit {max}); the remaining files are in the library.',
-  'field.media.uploadFull': 'There was no room for the uploaded files (limit {max}); they are in the library.',
-  'field.media.pickCapped_one': 'Only room for {count} more file (limit {max}). Your selection was shortened.',
-  'field.media.pickCapped_other': 'Only room for {count} more files (limit {max}). Your selection was shortened.',
-  'field.media.pickFull': 'There was no room for more files (limit {max}). Your selection was not added.',
+  'field.media.uploadCapped_one': 'Upload: added {count} of {total} files; the remaining file is in the library.',
+  'field.media.uploadCapped_other': 'Upload: added {count} of {total} files; the remaining files are in the library.',
+  'field.media.uploadFull': 'The field had no room for the upload; it is in the library.',
+  'field.media.pickCapped_one': 'Selection shortened: the field had room for only {count} more file.',
+  'field.media.pickCapped_other': 'Selection shortened: the field had room for only {count} more files.',
+  'field.media.pickFull': 'Selection not added: the field had no room left.',
+  'field.media.pickReplacedUpload':
+    'The upload finished while the selection was open. Your selection stays, the uploaded file is in the library.',
   'field.media.uploadKept':
     'The field changed while the file was uploading, so your choice stays. The uploaded file is in the library.',
   'field.media.uploadNamed': '“{name}”:',
