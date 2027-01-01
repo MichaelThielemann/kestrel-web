@@ -12,6 +12,7 @@ defineProps<{
   fix?: string
   reference?: string
   failure?: RenderFailureView
+  unreadNote?: string
 }>()
 const emit = defineEmits<{ jump: [id: string]; place: [pointer: string] }>()
 
@@ -53,6 +54,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
         />
       </span>
     </div>
+    <p v-if="unreadNote" class="editor-status-detail__unread">{{ unreadNote }}</p>
     <slot />
   </div>
 </template>
@@ -85,6 +87,12 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
     &__visitors {
       display: block;
       margin: 0;
+    }
+
+    &__unread {
+      margin: 0;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
 
     &__reference {

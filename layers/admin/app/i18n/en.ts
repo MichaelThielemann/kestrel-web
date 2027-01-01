@@ -2032,10 +2032,12 @@ export const en = {
   'editorStatus.delivery.redirectedWaiting':
     'This address was redirected when last rendered. The page will be re-rendered shortly.',
   'editorStatus.word.waiting': 'Delivery pending',
-  'editorStatus.word.unread': 'Not checked',
+  'editorStatus.word.unread': 'Delivery unknown',
+  'editorStatus.delivery.checking': 'The delivery status is being checked…',
+  'editorStatus.delivery.checkAgain': 'Check again',
   'editorStatus.delivery.unread': 'The delivery status could not be checked.',
   'editorStatus.delivery.unread.saved': 'Saved. The delivery status could not be checked.',
-  'editorStatus.delivery.unread.fix': 'Retry. If the error stays, tell an administrator.',
+  'editorStatus.delivery.unread.fix': 'Try again. If the error stays, tell an administrator.',
   'editorStatus.word.staleFailed': 'Re-render failed',
 
   'seo.sectionLabel': 'SEO & GEO',
@@ -4036,7 +4038,6 @@ export const en = {
   'editor.publishNeedsTranslation':
     'Create the translation first – save a title and URL segment in this language before publishing.',
   'editorStatus.word.loading': 'Loading…',
-  'editorStatus.live.unknown': 'Delivery status not known yet.',
   'editorStatus.live.livePath': 'Live – served at {path}.',
   'system.tabs.delivery': 'Delivery',
   'delivery.title': 'Static delivery',

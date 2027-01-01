@@ -43,6 +43,8 @@ export interface DeliveryLamp {
   retry?: boolean
   /** Whether the lamp offers to read the delivery status again. */
   recheck?: true
+  /** What is said of a failed read beside a render failure that was read before it. */
+  unreadNote?: string
   /** Whether the cause is the page's address, so the lamp leads to its field. */
   address?: true
 }
@@ -97,20 +99,34 @@ function noteOf(t: Translate, entry: EditedDelivery): Pick<DeliveryLamp, 'note'>
   return note === undefined ? {} : { note }
 }
 
+const refusedRead = (failure: ApiError): boolean => failure.status === 403
+
+const unreadWords = (t: Translate, checking: boolean): string =>
+  t(checking ? 'editorStatus.delivery.checking' : 'editorStatus.delivery.unread')
+
 /** The lamp of a page whose delivery status could not be read, with why and what to do. */
-export function unreadLamp(t: Translate, failure: ApiError): DeliveryLamp {
+export function unreadLamp(t: Translate, failure: ApiError, checking: boolean): DeliveryLamp {
   const said = apiErrorDisplay(t, failure, '')
   const reference = technicalOf(said).find((part) => part.errorId !== undefined)?.errorId
+  const refused = refusedRead(failure)
   return {
     tone: 'amber',
     word: t('editorStatus.word.unread'),
     icon: noticeIcon.warning,
-    detail: t('editorStatus.delivery.unread'),
+    detail: unreadWords(t, checking),
     cause: messageOf(said),
-    fix: fixOf(said) ?? t('editorStatus.delivery.unread.fix'),
+    fix: refused ? t('list.forbidden.fix') : (fixOf(said) ?? t('editorStatus.delivery.unread.fix')),
     ...(reference === undefined ? {} : { reference }),
-    recheck: true,
+    ...(refused ? {} : { recheck: true }),
   }
+}
+
+/** A render failure that was read before, kept as it is while the latest read failed. */
+export function besideFailedRead(t: Translate, lamp: DeliveryLamp, failure: ApiError, checking: boolean): DeliveryLamp {
+  const words = unreadWords(t, checking)
+  return refusedRead(failure)
+    ? { ...lamp, unreadNote: `${words} ${t('list.forbidden.fix')}` }
+    : { ...lamp, unreadNote: words, recheck: true }
 }
 
 /** The lamp of a page whose failed render is tried again by itself, which it says only where that can help. */

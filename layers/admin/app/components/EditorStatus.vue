@@ -55,7 +55,7 @@ onUnmounted(() => {
   clock = null
 })
 
-const { live, lamp, icon, unwordedIcon, online, unread, failed } = useDeliveryLamp(() => props)
+const { live, lamp, icon, unwordedIcon, online, loading, unread, failed } = useDeliveryLamp(() => props)
 
 const published = computed(() => props.workflow !== undefined && props.status === props.workflow.live)
 const pill = computed<{ word: string; detail: string } | null>(() => {
@@ -89,9 +89,15 @@ const detail = computed(() => {
   if (props.absent === 'new') return t('editorStatus.detail.neverSaved')
   if (props.behind) return t('editorStatus.detail.behind')
   if (props.copy) return t('workingCopy.detail.saved')
-  return failed.value || unread.value
+  return failed.value || unread.value || loading.value
     ? t('editorStatus.detail.savedOnly')
     : (pill.value?.detail ?? t('editorStatus.detail.saved'))
+})
+
+const spoken = computed(() => {
+  const state = live.value
+  if (!unread.value || state === null || props.deliveryWait === 'pending') return detail.value
+  return `${detail.value} ${state.unreadNote ?? state.detail}`
 })
 
 const when = computed(() =>
@@ -124,7 +130,7 @@ function onClosed(event: Event): void {
 
 <template>
   <span class="editor-status-group">
-    <span class="editor-status-sr" role="status" aria-live="polite">{{ detail }}</span>
+    <span class="editor-status-sr" role="status" aria-live="polite">{{ spoken }}</span>
 
     <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead ui-help-pair">
       <KestrelUiTooltip v-if="pill" side="bottom" :disabled="!pillBrief">
@@ -169,6 +175,7 @@ function onClosed(event: Event): void {
             :fix="live.fix"
             :reference="live.reference"
             :failure="live.failure"
+            :unread-note="live.unreadNote"
             @jump="(id) => leaveFor(() => emit('showBlock', id))"
             @place="(pointer) => leaveFor(() => emit('showPlace', pointer))"
           >
@@ -184,6 +191,7 @@ function onClosed(event: Event): void {
             <DeliveryRecheck
               v-if="live.recheck"
               :busy="deliveryLoading === true"
+              :again="live.unreadNote !== undefined"
               @recheck="emit('recheck')"
               @focus-lost="button?.focus()"
             />
@@ -203,7 +211,7 @@ function onClosed(event: Event): void {
       </KestrelUiPopover>
 
       <a
-        v-if="online && publicUrl"
+        v-if="online && !unread && publicUrl"
         v-show="!hideOpen"
         class="editor-status-open"
         :href="publicUrl"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ busy: boolean }>()
+defineProps<{ busy: boolean; again?: boolean }>()
 const emit = defineEmits<{ recheck: []; focusLost: [] }>()
 const { t } = useT()
 const root = useTemplateRef<HTMLElement>('root')
@@ -20,7 +20,7 @@ onBeforeUnmount(() => {
       icon="rotate-cw"
       :loading="busy"
       @click="emit('recheck')"
-      >{{ t('common.retry') }}</KestrelUiButton
+      >{{ t(again ? 'editorStatus.delivery.checkAgain' : 'common.retry') }}</KestrelUiButton
     >
   </div>
 </template>

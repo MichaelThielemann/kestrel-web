@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import {
+  besideFailedRead,
   deliveredOnline,
   givenUpLamp,
   knownFailure,
@@ -87,24 +88,12 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
     return t('editorStatus.live.updatedAt', { time: formatDateTime(d.getTime()) })
   })
 
-  const live = computed<DeliveryLamp | null>(() => {
-    const { deliveryEnabled, deliveryWait, deliveryLoading, deliveryFailure, delivery } = source()
-    const { workflow, status, redirected } = source()
-    if (deliveryEnabled !== true) return null
+  function readLamp(): DeliveryLamp | null {
+    const { workflow, status, redirected, deliveryLoading, delivery } = source()
     const delivered = entry.value
-    if (deliveryWait === 'pending')
-      return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
-    if (deliveryFailure) return unreadLamp(t, deliveryFailure)
-    if (deliveryWait === 'overdue')
-      return {
-        tone: 'amber',
-        word: t('editorStatus.word.waiting'),
-        icon: noticeIcon.warning,
-        detail: overdueText(t, capabilities.has('eventsDeliveryStatus')),
-      }
     if (!delivered) {
       if (deliveryLoading)
-        return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
+        return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.delivery.checking') }
       if (!delivery) return null
       return workflow !== undefined && status === workflow.live
         ? { tone: 'neutral', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.firstPending') }
@@ -145,6 +134,28 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
         : t('editorStatus.live.liveLocal'),
       when: publishedAtLabel.value,
     }
+  }
+
+  const live = computed<DeliveryLamp | null>(() => {
+    const { deliveryEnabled, deliveryWait, deliveryLoading, deliveryFailure } = source()
+    if (deliveryEnabled !== true) return null
+    if (deliveryWait === 'pending')
+      return { tone: 'amber', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.pending') }
+    if (deliveryFailure) {
+      const checking = deliveryLoading === true
+      const read = readLamp()
+      return read?.tone === 'red'
+        ? besideFailedRead(t, read, deliveryFailure, checking)
+        : unreadLamp(t, deliveryFailure, checking)
+    }
+    if (deliveryWait === 'overdue')
+      return {
+        tone: 'amber',
+        word: t('editorStatus.word.waiting'),
+        icon: noticeIcon.warning,
+        detail: overdueText(t, capabilities.has('eventsDeliveryStatus')),
+      }
+    return readLamp()
   })
 
   const unread = computed(() => source().deliveryEnabled === true && !!source().deliveryFailure)

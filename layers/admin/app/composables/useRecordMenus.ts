@@ -5,6 +5,7 @@ import type { MenuItem } from '../components/ui/Menu.vue'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { IconName } from '../utils/icons'
+import type { ApiError } from '#kestrel-core/app/utils/api-error'
 import { layoutTransitions, transitionIcon, type TransitionView } from '../utils/workflow-transitions'
 import type { WorkingCopyState } from '../utils/working-copy'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -27,6 +28,7 @@ export interface RecordMenuProps {
   published: boolean
   publishBlocked: boolean
   delivery: DeliveryEntry[] | null
+  deliveryFailure?: ApiError | null
   locale?: string
   publicUrl: string
   gone: boolean
@@ -242,7 +244,11 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
     return [...foldedItems.value, ...steps, ...copyItems.value].map(withIcon)
   })
 
-  const online = computed(() => deliveredOnline(source.props.delivery?.find((d) => d.locale === source.props.locale)))
+  const online = computed(
+    () =>
+      !source.props.deliveryFailure &&
+      deliveredOnline(source.props.delivery?.find((d) => d.locale === source.props.locale)),
+  )
 
   const transitionItems = computed(() => [
     ...(source.props.transitions ?? []).map((view) => ({

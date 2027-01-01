@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import type { TransitionView } from '../utils/workflow-transitions'
@@ -73,6 +74,19 @@ const menuIcons = () =>
   Array.from(document.querySelectorAll('.ui-menu__item'), (el) => el.querySelector('svg')?.getAttribute('data-icon'))
 
 describe('RecordHeaderActions', () => {
+  it('offers the page in the menu only while the last read of its delivery was answered', async () => {
+    const delivery = [{ locale: 'en', state: 'live', path: '/about', staleFailed: false }]
+    const online = { delivery, publicUrl: 'https://example.test/about' }
+    const named = (items: HTMLElement[]) => items.filter((el) => el.textContent?.includes(en['editorStatus.openPage']))
+    const answered = await openCompactMenu(online)
+    expect(named(answered.items)).toHaveLength(1)
+    answered.wrapper.unmount()
+    document.body.innerHTML = ''
+
+    const unread = await openCompactMenu({ ...online, deliveryFailure: new ApiError(500, 'refused', '') })
+    expect(named(unread.items)).toHaveLength(0)
+  })
+
   it('locks the deletion with its reason, in the row and in the menu', async () => {
     const deleteBlocked = 'This account does not see when this was last saved.'
     stubMatchMedia('desktop')
