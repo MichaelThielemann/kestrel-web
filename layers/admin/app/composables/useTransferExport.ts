@@ -1,7 +1,7 @@
 import { onUnmounted, ref } from 'vue'
-import { apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorDetails, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, outcomeWords, withOwnFix, type OutcomeWords } from '../utils/api-failure'
-import type { DisplayText } from '../utils/display-text'
+import { compactText, withMessage, type DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
 import { isTransferRunning, transferFailedDisplay, transferRequestText } from '../utils/transfer'
 import { useActionDeps } from './useActionDeps'
@@ -19,6 +19,7 @@ export interface ExportChoice {
 export type HiddenBlocks = 'omittable' | 'none' | 'unknown'
 
 const POLL_MS = 1500
+const POLL_MAX_MS = 30_000
 const DESCRIBE_MS = 250
 const PATIENCE_MS = 3000
 
@@ -52,6 +53,10 @@ export function useTransferExport(areaOf: (area: string) => string) {
   const saved = ref(false)
   const error = ref<DisplayText | null>(null)
   const foreign = ref(false)
+  const unreachable = ref<DisplayText | null>(null)
+  const reading = ref(false)
+  const refused = ref(false)
+  let failures = 0
   const hiddenBlocks = ref<HiddenBlocks>('none')
   const asking = ref(false)
   const unanswered = ref<DisplayText | null>(null)
@@ -68,30 +73,61 @@ export function useTransferExport(areaOf: (area: string) => string) {
     timer = null
   }
 
+  function answered() {
+    failures = 0
+    unreachable.value = null
+    refused.value = false
+  }
+
   function poll() {
     stopPolling()
-    if (disposed || job.value === null) return
+    if (disposed || job.value === null || refused.value || !isTransferRunning(job.value.phase)) return
     const current = job.value.id
-    timer = setTimeout(() => {
-      void tick(current)
-    }, POLL_MS)
+    timer = setTimeout(
+      () => {
+        void tick(current)
+      },
+      Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS),
+    )
+  }
+
+  function readFailed(e: unknown) {
+    if (apiErrorCode(e) === 'NOT_FOUND') {
+      reset()
+      error.value = compactText({ message: t('transfer.export.gone'), fix: t('transfer.export.gone.fix') })
+      return
+    }
+    failures += 1
+    refused.value = apiErrorStatus(e) === 403
+    const said = apiErrorDisplay(t, e, t('transfer.error.exportState'))
+    if (refused.value) unreachable.value = said
+    else if (failures > 1)
+      unreachable.value = withMessage(said, (message) => `${message} ${t('transfer.error.retrying')}`)
   }
 
   async function tick(current: string) {
     const asked = job.value
     if (asked?.id !== current) return
-    let answer: TransferExportJob
+    reading.value = true
     try {
-      answer = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), {
+      const answer = await deps.api<TransferExportJob>(deps.capabilities.route('readTransferExport', { id: current }), {
         background: true,
       })
+      if (job.value !== asked) return
+      answered()
+      job.value = answer
     } catch (e) {
-      if (job.value === asked) error.value = apiErrorDisplay(t, e, t('transfer.error.load'))
-      return
+      if (disposed || job.value !== asked) return
+      readFailed(e)
+    } finally {
+      reading.value = false
     }
-    if (job.value !== asked) return
-    job.value = answer
-    if (isTransferRunning(answer.phase)) poll()
+    poll()
+  }
+
+  function readNow(): Promise<void> {
+    stopPolling()
+    return job.value === null ? Promise.resolve() : tick(job.value.id)
   }
 
   function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
@@ -108,6 +144,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     if (busy.value) return
     busy.value = true
     error.value = null
+    answered()
     try {
       job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), {
         body: exportBody(choice),
@@ -123,13 +160,16 @@ export function useTransferExport(areaOf: (area: string) => string) {
   async function cancel() {
     if (job.value === null || busy.value) return
     busy.value = true
+    error.value = null
     stopPolling()
     try {
       job.value = await deps.api<TransferExportJob>(
         deps.capabilities.route('cancelTransferExport', { id: job.value.id }),
       )
+      answered()
     } catch (e) {
       fail(e, t('transfer.error.cancel'), outcomeWords(t, 'exportCancel'))
+      poll()
     } finally {
       busy.value = false
     }
@@ -238,6 +278,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
 
   function reset() {
     stopPolling()
+    answered()
     job.value = null
     error.value = null
     downloaded.value = 0
@@ -258,6 +299,10 @@ export function useTransferExport(areaOf: (area: string) => string) {
     saved,
     error,
     foreign,
+    unreachable,
+    reading,
+    refused,
+    readNow,
     hiddenBlocks,
     asking,
     unanswered,

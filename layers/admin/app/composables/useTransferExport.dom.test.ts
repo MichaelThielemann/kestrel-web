@@ -170,3 +170,95 @@ describe('useTransferExport refused start', () => {
     expect(said).toContain(en['error.idSegment'].replace('{id}', ''))
   })
 })
+
+describe('useTransferExport progress after a failed request', () => {
+  const wait = { timeout: 8000 }
+  const states: Record<number, [number, string]> = {
+    404: [404, 'NOT_FOUND'],
+    403: [403, 'FORBIDDEN'],
+    500: [500, 'INTERNAL'],
+  }
+
+  async function running(reads: (number | string)[], cancelStatus?: number) {
+    let read = 0
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => job('export-1', 'exporting') }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/export-1', {
+        method: 'GET',
+        handler: (event) => {
+          const answer = reads[Math.min(read++, reads.length - 1)]!
+          if (typeof answer === 'string') return job('export-1', answer)
+          const [status, code] = states[answer]!
+          setResponseStatus(event, status)
+          return { error: 'x', code }
+        },
+      }),
+    )
+    unregister.push(
+      registerEndpoint('/api/admin/transfer/exports/export-1/cancel', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, cancelStatus ?? 500)
+          return { error: 'x', code: 'INTERNAL' }
+        },
+      }),
+    )
+    await useSchema().load()
+    let api: ReturnType<typeof useTransferExport> | undefined
+    const wrapper = await mountSuspended(
+      defineComponent({
+        setup() {
+          api = useTransferExport((area) => area)
+          return () => h('div')
+        },
+      }),
+    )
+    onTestFinished(() => wrapper.unmount())
+    await api!.start(choice)
+    return { api: api!, reads: () => read }
+  }
+
+  it('asks again after one failed read and follows the export to its end', async () => {
+    const { api } = await running([500, 'finished'])
+
+    await vi.waitFor(() => expect(api.job.value?.phase).toBe('finished'), wait)
+    expect(api.unreachable.value).toBeNull()
+  }, 12_000)
+
+  it('says after repeated failures that it keeps asking, and takes that back with the next answer', async () => {
+    const { api } = await running([500, 500, 'exporting'])
+
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull(), wait)
+    expect(plainText(api.unreachable.value!)).toContain(en['transfer.error.exportState'])
+    expect(plainText(api.unreachable.value!)).toContain(en['transfer.error.retrying'])
+    await vi.waitFor(() => expect(api.unreachable.value).toBeNull(), wait)
+  }, 20_000)
+
+  it('stops asking about an export the account may not read and says so', async () => {
+    const { api, reads } = await running([403])
+
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull(), wait)
+    expect(plainText(api.unreachable.value!)).not.toContain(en['transfer.error.retrying'])
+    await new Promise((resolve) => setTimeout(resolve, 3500))
+    expect(reads()).toBe(1)
+  }, 12_000)
+
+  it('goes back to the choice when the export is gone from the server', async () => {
+    const { api } = await running([404])
+
+    await vi.waitFor(() => expect(api.job.value).toBeNull(), wait)
+    expect(plainText(api.error.value!)).toContain(en['transfer.export.gone'])
+  }, 12_000)
+
+  it('keeps following the export when cancelling it failed', async () => {
+    const { api } = await running(['finished'])
+
+    await api.cancel()
+
+    expect(plainText(api.error.value!)).toContain(en['transfer.error.cancel'])
+    await vi.waitFor(() => expect(api.job.value?.phase).toBe('finished'), wait)
+  }, 12_000)
+})

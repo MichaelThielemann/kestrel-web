@@ -5585,6 +5585,8 @@ export const de: Record<CatalogKey, string> = {
   'transfer.export.unreadable':
     'Die Auswahl enthält Einträge, die ein Import ablehnen würde. Es wurde keine Datei erstellt.',
   'transfer.export.unreadable.fix': 'Die betroffenen Einträge korrigieren und den Export erneut starten.',
+  'transfer.export.gone': 'Der Export liegt nicht mehr auf dem Server.',
+  'transfer.export.gone.fix': 'Den Export neu starten.',
   'transfer.export.foreign': 'Diesen Export hat jemand anderes angelegt.',
   'transfer.export.foreign.fix': 'Export selbst starten.',
   'transfer.export.unreadable.list': 'Betroffene Einträge: {n}',
@@ -5768,6 +5770,7 @@ export const de: Record<CatalogKey, string> = {
   'transfer.error.load': 'Der Import konnte nicht geladen werden.',
   'transfer.error.state': 'Der Stand des Imports konnte nicht geladen werden.',
   'transfer.error.retrying': 'Neuer Versuch automatisch.',
+  'transfer.error.exportState': 'Der Stand des Exports konnte nicht geladen werden.',
   'transfer.error.describe': 'Die Prüfung auf ausgeblendete Blöcke ist fehlgeschlagen.',
   'transfer.error.describe.fix': 'Erneut versuchen. Ein jetzt gestarteter Export folgt der Stellung des Schalters.',
   'transfer.error.exportStart': 'Der Export konnte nicht gestartet werden.',

@@ -3924,6 +3924,9 @@
   text any more.
 - Insights, "Module graph": switching "Contracts" or "Pipelines" on or off keeps the pan and zoom you set. Before, every
   such switch moved the graph back to its start; now that happens only when cards or columns are added or removed.
+- System, "Export": the progress keeps following an export after a request failed. In 3.0.1 one unanswered request for its
+  state, or a cancelling that failed, left the bar standing while the export ran on. The admin now asks again, says so while
+  the server does not answer, and goes back to the choice when the export is gone from the server.
 - System, "Export": an export started with "Leave hidden blocks out" leaves them out. In 3.0.1 the switch disappeared when the
   question whether there are any failed, and the export then took them along. The switch now stays, the failure is said
   with a button to ask again, and the server refuses an export that has no such blocks to leave out.

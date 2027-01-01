@@ -26,7 +26,8 @@ const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, saved, error, foreign, hiddenBlocks, asking, unanswered } = exporter
+const { job, busy, downloaded, saved, error, foreign, unreachable, reading, refused: unreadable } = exporter
+const { hiddenBlocks, asking, unanswered } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
 const media = ref(capabilities.has('listMedia'))
@@ -110,6 +111,17 @@ useUnsavedGuard(
   () => exportQuestion(t, { running: running.value, leaving: true }),
 )
 
+const panel = useTemplateRef<{ focusTitle: () => void }>('panel')
+const recovered = ref('')
+async function readAgain() {
+  recovered.value = ''
+  await exporter.readNow()
+  if (unreachable.value !== null || job.value === null) return
+  recovered.value = t('common.reloaded')
+  await nextTick()
+  panel.value?.focusTitle()
+}
+
 const ask = useConfirmQuestion()
 async function again() {
   if (unsaved() && !(await ask(exportQuestion(t)))) return
@@ -121,7 +133,7 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
 </script>
 
 <template>
-  <KestrelUiPanel :title="t('transfer.export.title')">
+  <KestrelUiPanel ref="panel" :title="t('transfer.export.title')">
     <template #help>{{ t('transfer.export.help') }}</template>
     <template v-if="job === null">
       <p class="transfer-export__lead">{{ t('transfer.export.lead') }}</p>
@@ -214,6 +226,21 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
         }}
       </p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="unreachable" variant="error" data-test="export-unreachable">
+        <KestrelUiMessageLines :text="unreachable" />
+        <template v-if="!unreadable" #actions>
+          <KestrelUiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="rotate-cw"
+            :loading="reading"
+            data-test="export-read-retry"
+            @click="readAgain"
+            >{{ t('common.retry') }}</KestrelUiButton
+          >
+        </template>
+      </KestrelUiAlert>
       <div class="transfer-export__actions">
         <KestrelUiButton variant="secondary" :loading="busy" @click="exporter.cancel">{{
           t('transfer.export.cancel')
@@ -267,6 +294,7 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
         }}</KestrelUiButton>
       </div>
     </template>
+    <KestrelUiLiveStatus :message="recovered" />
   </KestrelUiPanel>
 </template>
 
