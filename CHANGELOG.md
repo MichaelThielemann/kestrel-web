@@ -394,6 +394,8 @@
   shown any more. Upgrade rule: none, by hand.
 - The admin string `media.trash.expiresNext` is now `trash.expiresNext`; both trashes use it. Fix: move an override to the new key.
   Upgrade rule: none, by hand.
+- The admin string `editorStatus.live.unknown` is now `editorStatus.delivery.checking`. Fix: move an override to the new
+  key. Upgrade rule: none, by hand.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
